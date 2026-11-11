@@ -35,6 +35,15 @@ export const config = [
     },
   },
   {
-    ignores: ["dist/**"],
+    // Build output and tooling caches are never linted.
+    ignores: [
+      "dist/**",
+      "build/**",
+      ".next/**",
+      ".vinext/**",
+      ".cloudflare/**",
+      ".wrangler/**",
+      "coverage/**",
+    ],
   },
 ];

@@ -14,7 +14,7 @@
 	"observability": {
 		"enabled": true
 	},
-	"upload_source_maps": true
+	"upload_source_maps": true,
 	/**
 	 * Smart Placement
 	 * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement
@@ -38,4 +38,38 @@
 	 * https://developers.cloudflare.com/workers/wrangler/configuration/#service-bindings
 	 */
 	// "services": [  {   "binding": "MY_SERVICE",   "service": "my-service"  } ]
+	/**
+	 * D1 database bindings
+	 */
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "aivo",
+			"database_id": "6da2a146-c4fe-4c6d-8fdf-37529659252e",
+			"migrations_dir": "migrations"
+		}
+	],
+	/**
+	 * Cloudflare Email Service binding used to deliver OTP codes.
+	 */
+	"send_email": [
+		{
+			"name": "EMAIL",
+			"remote": true
+		}
+	],
+	/**
+	 * Auth configuration. Secrets are set with `wrangler secret put <NAME>`.
+	 */
+	"vars": {
+		"AUTH_SESSION_TTL_MINUTES": "10080",
+		"AUTH_OTP_TTL_MINUTES": "5",
+		"AUTH_OTP_MAX_ATTEMPTS": "5",
+		"AUTH_OTP_RESEND_COOLDOWN_SECONDS": "60",
+		"AUTH_OAUTH_STATE_TTL_SECONDS": "600",
+		"AUTH_EXCHANGE_CODE_TTL_SECONDS": "120",
+		"AUTH_SESSION_COOKIE_NAME": "aivo_session",
+		"AUTH_WEB_ALLOWED_REDIRECTS": "http://localhost:5173,http://localhost:3000",
+		"AUTH_MOBILE_ALLOWED_REDIRECTS": "aivo://auth/callback"
+	}
 }

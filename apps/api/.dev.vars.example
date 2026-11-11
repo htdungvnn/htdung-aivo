@@ -1,0 +1,21 @@
+# Local development secrets for the Auth Service.
+#
+# Copy this file to `.dev.vars` and fill in real values. `.dev.vars` is
+# git-ignored and must never be committed.
+#
+# Generate a session secret with:
+#   openssl rand -base64 48
+
+# Required. Used to hash OTPs, session tokens, OAuth state and exchange codes.
+AUTH_SESSION_SECRET=
+
+# Optional. Required to enable Google OAuth.
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+
+# Optional. Required to enable Facebook OAuth.
+FACEBOOK_CLIENT_ID=
+FACEBOOK_CLIENT_SECRET=
+
+# Optional. Required to deliver OTP emails through the Cloudflare Email Service.
+EMAIL_FROM=
