@@ -73,7 +73,10 @@ describe("VerifyOtpPage", () => {
     await user.click(screen.getByRole("button", { name: "Verify" }));
 
     await waitFor(() => {
-      expect(verifyCodeMock).toHaveBeenCalledWith("hello@example.com", "482921");
+      expect(verifyCodeMock).toHaveBeenCalledWith(
+        "hello@example.com",
+        "482921",
+      );
     });
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith("/app");
@@ -101,12 +104,16 @@ describe("VerifyOtpPage", () => {
 
     render(<VerifyOtpPage />);
 
-    expect(screen.getByRole("alert")).toHaveTextContent("The verification code is invalid.");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The verification code is invalid.",
+    );
   });
 
   it("disables resending during the cooldown", () => {
     render(<VerifyOtpPage />);
 
-    expect(screen.getByRole("button", { name: /Resend code in/ })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: /Resend code in/ }),
+    ).toBeDisabled();
   });
 });

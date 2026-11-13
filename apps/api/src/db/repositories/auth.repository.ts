@@ -1,6 +1,4 @@
-import type {
-  AuthProvider,
-} from "@aivo/types";
+import type { AuthProvider } from "@aivo/types";
 
 import type {
   AuthRepository,
@@ -154,7 +152,10 @@ export function createD1AuthRepository(db: D1Database): AuthRepository {
       };
     },
 
-    async findIdentity(provider: AuthProvider, providerUserId: string): Promise<IdentityRow | null> {
+    async findIdentity(
+      provider: AuthProvider,
+      providerUserId: string,
+    ): Promise<IdentityRow | null> {
       const result = await db
         .prepare(
           `SELECT ${identityColumns} FROM auth_identity
@@ -218,7 +219,14 @@ export function createD1AuthRepository(db: D1Database): AuthRepository {
              (id, user_id, token_hash, expires_at, revoked_at, created_at, updated_at)
            VALUES (?1, ?2, ?3, ?4, NULL, ?5, ?6)`,
         )
-        .bind(input.id, input.userId, input.tokenHash, input.expiresAt, input.now, input.now)
+        .bind(
+          input.id,
+          input.userId,
+          input.tokenHash,
+          input.expiresAt,
+          input.now,
+          input.now,
+        )
         .run();
       return {
         id: input.id,
@@ -230,9 +238,13 @@ export function createD1AuthRepository(db: D1Database): AuthRepository {
       };
     },
 
-    async findSessionByTokenHash(tokenHash: string): Promise<SessionRow | null> {
+    async findSessionByTokenHash(
+      tokenHash: string,
+    ): Promise<SessionRow | null> {
       const result = await db
-        .prepare(`SELECT ${sessionColumns} FROM auth_session WHERE token_hash = ?1`)
+        .prepare(
+          `SELECT ${sessionColumns} FROM auth_session WHERE token_hash = ?1`,
+        )
         .bind(tokenHash)
         .all<Record<string, unknown>>();
       const row = firstRow(result);
@@ -241,12 +253,16 @@ export function createD1AuthRepository(db: D1Database): AuthRepository {
 
     async revokeSession(id: string, now: string): Promise<void> {
       await db
-        .prepare(`UPDATE auth_session SET revoked_at = ?2, updated_at = ?2 WHERE id = ?1`)
+        .prepare(
+          `UPDATE auth_session SET revoked_at = ?2, updated_at = ?2 WHERE id = ?1`,
+        )
         .bind(id, now)
         .run();
     },
 
-    async createOtpChallenge(input: CreateOtpChallengeInput): Promise<OtpChallengeRow> {
+    async createOtpChallenge(
+      input: CreateOtpChallengeInput,
+    ): Promise<OtpChallengeRow> {
       await db
         .prepare(
           `INSERT INTO auth_otp_challenge
@@ -266,7 +282,9 @@ export function createD1AuthRepository(db: D1Database): AuthRepository {
       };
     },
 
-    async findLatestOtpChallenge(email: string): Promise<OtpChallengeRow | null> {
+    async findLatestOtpChallenge(
+      email: string,
+    ): Promise<OtpChallengeRow | null> {
       const result = await db
         .prepare(
           `SELECT ${otpColumns} FROM auth_otp_challenge
@@ -282,7 +300,9 @@ export function createD1AuthRepository(db: D1Database): AuthRepository {
 
     async incrementOtpAttempts(id: string): Promise<number> {
       await db
-        .prepare(`UPDATE auth_otp_challenge SET attempts = attempts + 1 WHERE id = ?1`)
+        .prepare(
+          `UPDATE auth_otp_challenge SET attempts = attempts + 1 WHERE id = ?1`,
+        )
         .bind(id)
         .run();
       const result = await db
@@ -323,9 +343,13 @@ export function createD1AuthRepository(db: D1Database): AuthRepository {
         .run();
     },
 
-    async findOAuthStateByHash(stateHash: string): Promise<OAuthStateRow | null> {
+    async findOAuthStateByHash(
+      stateHash: string,
+    ): Promise<OAuthStateRow | null> {
       const result = await db
-        .prepare(`SELECT ${oauthStateColumns} FROM auth_oauth_state WHERE state_hash = ?1`)
+        .prepare(
+          `SELECT ${oauthStateColumns} FROM auth_oauth_state WHERE state_hash = ?1`,
+        )
         .bind(stateHash)
         .all<Record<string, unknown>>();
       const row = firstRow(result);
@@ -363,9 +387,13 @@ export function createD1AuthRepository(db: D1Database): AuthRepository {
         .run();
     },
 
-    async findExchangeCodeByHash(codeHash: string): Promise<ExchangeCodeRow | null> {
+    async findExchangeCodeByHash(
+      codeHash: string,
+    ): Promise<ExchangeCodeRow | null> {
       const result = await db
-        .prepare(`SELECT ${exchangeCodeColumns} FROM auth_exchange_code WHERE code_hash = ?1`)
+        .prepare(
+          `SELECT ${exchangeCodeColumns} FROM auth_exchange_code WHERE code_hash = ?1`,
+        )
         .bind(codeHash)
         .all<Record<string, unknown>>();
       const row = firstRow(result);

@@ -25,28 +25,37 @@ export const STEP_TITLES: Record<OnboardingStep, string> = {
 
 /** The supporting text of every step. */
 export const STEP_LEADS: Partial<Record<OnboardingStep, string>> = {
-  PRIMARY_GOAL: "You can change this later. AIVO starts with what matters most to you now.",
-  BASIC_PROFILE: "We use this to improve your nutrition and activity estimates.",
-  WORKOUT_FREQUENCY: "Choose what fits your real schedule, not your perfect week.",
+  PRIMARY_GOAL:
+    "You can change this later. AIVO starts with what matters most to you now.",
+  BASIC_PROFILE:
+    "We use this to improve your nutrition and activity estimates.",
+  WORKOUT_FREQUENCY:
+    "Choose what fits your real schedule, not your perfect week.",
   NUTRITION_STYLE: "Only the modes AIVO can really plan for are listed.",
-  LIFESTYLE: "This helps AIVO place your training in a day that actually exists.",
+  LIFESTYLE:
+    "This helps AIVO place your training in a day that actually exists.",
   REVIEW: "Correct anything that doesn’t look right before the plan is built.",
 };
 /** The explanation of why AIVO asks, shown next to the question. */
 export const STEP_CONTEXT: Partial<Record<OnboardingStep, string>> = {
-  PRIMARY_GOAL: "Your goal decides how hard your plan pushes and where it lets you rest.",
+  PRIMARY_GOAL:
+    "Your goal decides how hard your plan pushes and where it lets you rest.",
   BASIC_PROFILE:
     "Age and body measurements let AIVO estimate your energy needs and set realistic targets.",
-  BODY_PROFILE: "Your starting point is the reference every later progress check is measured against.",
+  BODY_PROFILE:
+    "Your starting point is the reference every later progress check is measured against.",
   ACTIVITY_LEVEL:
     "How much you move on a normal day changes how much energy your plan should budget.",
   TRAINING_EXPERIENCE:
     "Your experience decides how complex the exercises are and how much detail the instructions need.",
-  WORKOUT_LOCATION: "A plan you cannot do where you actually are is not a plan.",
+  WORKOUT_LOCATION:
+    "A plan you cannot do where you actually are is not a plan.",
   WORKOUT_FREQUENCY:
     "A schedule you can keep is worth more than a perfect one you abandon in week two.",
-  NUTRITION_STYLE: "How you like to eat decides what your daily targets look like in practice.",
-  LIFESTYLE: "Sleep and schedule shape when your training fits into a normal day.",
+  NUTRITION_STYLE:
+    "How you like to eat decides what your daily targets look like in practice.",
+  LIFESTYLE:
+    "Sleep and schedule shape when your training fits into a normal day.",
   REVIEW: "Everything AIVO will base your first plan on, in one place.",
 };
 

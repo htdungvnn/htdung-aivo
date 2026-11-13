@@ -15,7 +15,9 @@ import { EXPERIENCE_OPTIONS, GOAL_OPTIONS, NUTRITION_OPTIONS } from "./options";
  * Add or remove a value from a list.
  */
 export function toggleValue<T extends string>(values: T[], value: T): T[] {
-  return values.includes(value) ? values.filter((entry) => entry !== value) : [...values, value];
+  return values.includes(value)
+    ? values.filter((entry) => entry !== value)
+    : [...values, value];
 }
 
 /** A row of the review summary. */
@@ -34,7 +36,10 @@ export function reviewRows(profile: OnboardingProfile): ReviewRow[] {
   const units = profile.units ?? "METRIC";
 
   return [
-    { label: "Your goal", value: GOAL_OPTIONS.find((o) => o.value === profile.primaryGoal)?.label },
+    {
+      label: "Your goal",
+      value: GOAL_OPTIONS.find((o) => o.value === profile.primaryGoal)?.label,
+    },
     {
       label: "Your start",
       value:
@@ -51,11 +56,14 @@ export function reviewRows(profile: OnboardingProfile): ReviewRow[] {
     },
     {
       label: "Experience",
-      value: EXPERIENCE_OPTIONS.find((o) => o.value === profile.trainingExperience)?.label,
+      value: EXPERIENCE_OPTIONS.find(
+        (o) => o.value === profile.trainingExperience,
+      )?.label,
     },
     {
       label: "Nutrition",
-      value: NUTRITION_OPTIONS.find((o) => o.value === profile.nutritionStyle)?.label,
+      value: NUTRITION_OPTIONS.find((o) => o.value === profile.nutritionStyle)
+        ?.label,
     },
   ];
 }

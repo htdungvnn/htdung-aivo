@@ -47,7 +47,8 @@ async function document(): Promise<Document> {
  * a trailing slash.
  */
 function toOpenApiPath(path: string): string {
-  const withoutTrailingSlash = path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
+  const withoutTrailingSlash =
+    path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
 
   return withoutTrailingSlash.replace(/:([A-Za-z0-9_]+)/g, "{$1}");
 }
@@ -86,8 +87,12 @@ describe("the OpenAPI document", () => {
 
     const declared = [
       ...AUTH_ROUTES.map((route) => toOpenApiPath(`/auth${route.path}`)),
-      ...ONBOARDING_ROUTES.map((route) => toOpenApiPath(`/onboarding${route.path}`)),
-      ...NUTRITION_ROUTES.map((route) => toOpenApiPath(`/nutrition${route.path}`)),
+      ...ONBOARDING_ROUTES.map((route) =>
+        toOpenApiPath(`/onboarding${route.path}`),
+      ),
+      ...NUTRITION_ROUTES.map((route) =>
+        toOpenApiPath(`/nutrition${route.path}`),
+      ),
     ];
 
     for (const path of declared) {
@@ -100,8 +105,12 @@ describe("the OpenAPI document", () => {
 
     const declared = new Set([
       ...AUTH_ROUTES.map((route) => toOpenApiPath(`/auth${route.path}`)),
-      ...ONBOARDING_ROUTES.map((route) => toOpenApiPath(`/onboarding${route.path}`)),
-      ...NUTRITION_ROUTES.map((route) => toOpenApiPath(`/nutrition${route.path}`)),
+      ...ONBOARDING_ROUTES.map((route) =>
+        toOpenApiPath(`/onboarding${route.path}`),
+      ),
+      ...NUTRITION_ROUTES.map((route) =>
+        toOpenApiPath(`/nutrition${route.path}`),
+      ),
       "/health",
     ]);
 
@@ -134,7 +143,10 @@ describe("the OpenAPI document", () => {
     for (const [path, method] of protectedRoutes) {
       const found = await operation(path, method);
 
-      expect(found.security).toEqual([{ sessionCookie: [] }, { sessionBearer: [] }]);
+      expect(found.security).toEqual([
+        { sessionCookie: [] },
+        { sessionBearer: [] },
+      ]);
     }
   });
 
@@ -159,7 +171,10 @@ describe("the OpenAPI document", () => {
           continue;
         }
 
-        expect(found.responses, `${method.toUpperCase()} ${path}`).toBeDefined();
+        expect(
+          found.responses,
+          `${method.toUpperCase()} ${path}`,
+        ).toBeDefined();
       }
     }
   });
@@ -175,21 +190,30 @@ describe("the OpenAPI document", () => {
   it("describes the query parameters of the routes that have one", async () => {
     const found = await operation("/nutrition/history", "get");
 
-    expect(found.parameters?.map((parameter) => parameter.name)).toEqual(["from", "to"]);
-    expect(found.parameters?.every((parameter) => parameter.in === "query")).toBe(true);
+    expect(found.parameters?.map((parameter) => parameter.name)).toEqual([
+      "from",
+      "to",
+    ]);
+    expect(
+      found.parameters?.every((parameter) => parameter.in === "query"),
+    ).toBe(true);
   });
 
   it("describes the request body of the routes that accept one", async () => {
     const found = await operation("/nutrition/meals", "post");
 
     expect(found.requestBody?.required).toBe(true);
-    expect(Object.keys(found.requestBody?.content ?? {})).toEqual(["application/json"]);
+    expect(Object.keys(found.requestBody?.content ?? {})).toEqual([
+      "application/json",
+    ]);
   });
 
   it("describes the multipart body of the scan endpoint", async () => {
     const found = await operation("/nutrition/scans", "post");
 
-    expect(Object.keys(found.requestBody?.content ?? {})).toEqual(["multipart/form-data"]);
+    expect(Object.keys(found.requestBody?.content ?? {})).toEqual([
+      "multipart/form-data",
+    ]);
   });
 
   it("describes the health endpoint", async () => {
@@ -200,7 +224,10 @@ describe("the OpenAPI document", () => {
   });
 
   it("declares the deployment the request came from as the server", async () => {
-    const doc = withServer(await buildOpenApiDocument(), "https://api.example.test");
+    const doc = withServer(
+      await buildOpenApiDocument(),
+      "https://api.example.test",
+    );
 
     expect(doc.servers).toEqual([
       { url: "https://api.example.test", description: "This deployment" },

@@ -70,7 +70,9 @@ export default function AppHome() {
     <main className="min-h-screen bg-canvas px-6 py-10 text-ink">
       <section className="mx-auto flex max-w-4xl flex-col gap-8">
         <div className="flex flex-col gap-4">
-          <p className="text-sm font-semibold tracking-wide text-forest">AIVO</p>
+          <p className="text-sm font-semibold tracking-wide text-forest">
+            AIVO
+          </p>
           <h1 className="max-w-2xl text-4xl font-semibold leading-tight sm:text-5xl">
             Your AI Health Coach.
           </h1>

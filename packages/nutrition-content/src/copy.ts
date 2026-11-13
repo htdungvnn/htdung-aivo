@@ -31,7 +31,10 @@ export const CONFIDENCE_LABELS = {
 } as const;
 
 /** The reason a recommendation fits, in a short sentence. */
-export const RECOMMENDATION_REASON_LABELS: Record<RecommendationReason, string> = {
+export const RECOMMENDATION_REASON_LABELS: Record<
+  RecommendationReason,
+  string
+> = {
   HIGH_PROTEIN: "High protein",
   FITS_REMAINING_CALORIES: "Fits your remaining calories",
   WITHIN_BUDGET: "Within your budget",

@@ -59,12 +59,21 @@ export function resolveAuthConfig(env: Record<string, unknown>): AuthConfig {
 
   return {
     sessionSecret: vars["AUTH_SESSION_SECRET"] ?? "",
-    sessionTtlMinutes: readNumber(vars["AUTH_SESSION_TTL_MINUTES"], 60 * 24 * 7),
+    sessionTtlMinutes: readNumber(
+      vars["AUTH_SESSION_TTL_MINUTES"],
+      60 * 24 * 7,
+    ),
     otpTtlMinutes: readNumber(vars["AUTH_OTP_TTL_MINUTES"], 5),
     otpMaxAttempts: readNumber(vars["AUTH_OTP_MAX_ATTEMPTS"], 5),
-    otpResendCooldownSeconds: readNumber(vars["AUTH_OTP_RESEND_COOLDOWN_SECONDS"], 60),
+    otpResendCooldownSeconds: readNumber(
+      vars["AUTH_OTP_RESEND_COOLDOWN_SECONDS"],
+      60,
+    ),
     oauthStateTtlSeconds: readNumber(vars["AUTH_OAUTH_STATE_TTL_SECONDS"], 600),
-    exchangeCodeTtlSeconds: readNumber(vars["AUTH_EXCHANGE_CODE_TTL_SECONDS"], 120),
+    exchangeCodeTtlSeconds: readNumber(
+      vars["AUTH_EXCHANGE_CODE_TTL_SECONDS"],
+      120,
+    ),
     sessionCookieName: vars["AUTH_SESSION_COOKIE_NAME"] ?? "aivo_session",
     webAllowedRedirects: readList(vars["AUTH_WEB_ALLOWED_REDIRECTS"]),
     mobileAllowedRedirects: readList(vars["AUTH_MOBILE_ALLOWED_REDIRECTS"]),
@@ -73,6 +82,9 @@ export function resolveAuthConfig(env: Record<string, unknown>): AuthConfig {
     facebookClientId: readOptional(vars["FACEBOOK_CLIENT_ID"]),
     facebookClientSecret: readOptional(vars["FACEBOOK_CLIENT_SECRET"]),
     emailFrom: readOptional(vars["EMAIL_FROM"]),
-    apiBaseUrl: (vars["AUTH_API_BASE_URL"] ?? "http://localhost:8787").replace(/\/+$/, ""),
+    apiBaseUrl: (vars["AUTH_API_BASE_URL"] ?? "http://localhost:8787").replace(
+      /\/+$/,
+      "",
+    ),
   };
 }

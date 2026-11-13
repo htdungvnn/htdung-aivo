@@ -34,7 +34,11 @@ export class ExchangeService {
   /**
    * Create an exchange code for an existing session.
    */
-  async create(sessionId: string, userId: string, redirectUri: string): Promise<ExchangeCode> {
+  async create(
+    sessionId: string,
+    userId: string,
+    redirectUri: string,
+  ): Promise<ExchangeCode> {
     const now = this.ctx.now();
     const code = generateToken();
     const expiresAt = new Date(
@@ -75,7 +79,10 @@ export class ExchangeService {
       throw authErrors.sessionInvalid("The sign-in link is no longer valid.");
     }
 
-    const consumed = await this.ctx.repository.consumeExchangeCode(row.id, now.toISOString());
+    const consumed = await this.ctx.repository.consumeExchangeCode(
+      row.id,
+      now.toISOString(),
+    );
     if (!consumed) {
       throw authErrors.sessionInvalid("The sign-in link is no longer valid.");
     }

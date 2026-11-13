@@ -19,7 +19,10 @@ export class NutritionTargetService {
    * @returns The target, or `null` when the user has no plan with nutrition
    * targets yet.
    */
-  async getTarget(userId: string, effectiveDate: string): Promise<NutritionTarget | null> {
+  async getTarget(
+    userId: string,
+    effectiveDate: string,
+  ): Promise<NutritionTarget | null> {
     const plan = await this.repository.findInitialPlan(userId);
     const nutrition = plan?.data.nutrition;
     if (!nutrition) {

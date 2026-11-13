@@ -1,56 +1,88 @@
-# Welcome to your Expo app 👋
+# `apps/mobile`
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+The AIVO mobile app. Expo Router, React Native, and the only place where the
+mobile specific UI lives.
 
-## Get started
+The full project overview lives in the [root README](../../README.md). The
+environment setup lives in [docs/environment.md](../../docs/environment.md).
 
-1. Install dependencies
+## Configuration
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+The app reads its configuration from `apps/mobile/.env.local`, which is
+created from the tracked template:
 
 ```bash
-npm run reset-project
+cp apps/mobile/.env.example apps/mobile/.env.local
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+```text
+EXPO_PUBLIC_AIVO_API_URL=https://api.htdung-aivo.workers.dev
+EXPO_PUBLIC_AIVO_REDIRECT_URI=aivo://auth/callback
+EXPO_PUBLIC_APP_VARIANT=development
+```
 
-### Other setup steps
+The Expo CLI inlines every `EXPO_PUBLIC_*` variable into the JavaScript
+bundle, so the dev server has to be restarted after a change. A variable that
+is already present in the shell environment wins over the value in the file.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+In the development mode the app talks to the Auth Service that is already
+deployed on the Cloudflare Worker, so no local API has to run for UI work.
 
-## Learn more
+## Commands
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+pnpm --filter mobile start        # the Expo dev server
+pnpm --filter mobile run:ios      # a native iOS build
+pnpm --filter mobile run:android  # a native Android build
+pnpm --filter mobile lint
+pnpm --filter mobile check-types
+pnpm --filter mobile test
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Layout
 
-## Join the community
+```text
+src/
+├── app/                  the routes, one file per screen
+├── components/           the shared UI components
+├── constants/            the design tokens
+├── features/
+│   ├── auth/             the sign-in flow, the session, the OAuth deep link
+│   ├── nutrition/        the scan, the diary, the meal plans
+│   └── onboarding/       the onboarding flow
+└── hooks/                the shared hooks
+```
 
-Join our community of developers creating universal apps.
+## Authentication
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+The app never makes an authentication decision on its own. The API is the
+only authority for authentication, session creation and session revocation.
+
+- **Email OTP.** The code is requested from `POST /auth/email/otp/request`
+  and verified with `POST /auth/email/otp/verify`, which declares
+  `client: "mobile"` so the session token comes back in the body.
+- **Google and Facebook.** The app opens the provider in a browser session
+  and the API redirects to the `aivo://auth/callback` deep link with a
+  single-use code. The code is redeemed once against
+  `POST /auth/session/exchange`.
+- **The session token** is stored in the device keychain with
+  `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, never in `AsyncStorage` or
+  `localStorage`. It is sent as a bearer credential, because React Native has
+  no cookie jar.
+
+The deep link must be present in the `AUTH_MOBILE_ALLOWED_REDIRECTS`
+allowlist of the API, otherwise the API rejects the redirect.
+
+## Navigation
+
+Every screen is a file under `src/app`. The `_layout.tsx` files define the
+navigators.
+
+```text
+src/app/
+├── (auth)/         the sign-in and the OTP verification
+├── (onboarding)/   the onboarding flow
+├── (tabs)/         the home and the explore screens
+├── auth/callback   the OAuth deep link
+└── nutrition/      the scan, the diary, the recommendations
+```

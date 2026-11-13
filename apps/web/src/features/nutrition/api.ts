@@ -50,9 +50,12 @@ export async function getHistory(
   to: string,
 ): Promise<{ meals: Meal[] }> {
   const query = new URLSearchParams({ from, to });
-  const response = await fetch(`${API_BASE_URL}/nutrition/history?${query.toString()}`, {
-    credentials: "include",
-  });
+  const response = await fetch(
+    `${API_BASE_URL}/nutrition/history?${query.toString()}`,
+    {
+      credentials: "include",
+    },
+  );
 
   if (!response.ok) {
     throw await toNutritionError(response);
@@ -196,9 +199,12 @@ export async function getRecommendations(
  */
 export async function searchFoods(query: string): Promise<FoodOption[]> {
   const search = new URLSearchParams({ query });
-  const response = await fetch(`${API_BASE_URL}/nutrition/foods?${search.toString()}`, {
-    credentials: "include",
-  });
+  const response = await fetch(
+    `${API_BASE_URL}/nutrition/foods?${search.toString()}`,
+    {
+      credentials: "include",
+    },
+  );
 
   if (!response.ok) {
     throw await toNutritionError(response);
@@ -236,9 +242,12 @@ export async function createMealPlan(input: {
  * Read a meal plan.
  */
 export async function getMealPlan(planId: string): Promise<MealPlan> {
-  const response = await fetch(`${API_BASE_URL}/nutrition/meal-plans/${planId}`, {
-    credentials: "include",
-  });
+  const response = await fetch(
+    `${API_BASE_URL}/nutrition/meal-plans/${planId}`,
+    {
+      credentials: "include",
+    },
+  );
 
   if (!response.ok) {
     throw await toNutritionError(response);

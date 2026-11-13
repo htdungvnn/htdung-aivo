@@ -7,7 +7,11 @@ import type { FoodScan, MealType } from "@aivo/types";
 import { SCAN_FAILED_NOTICE } from "@aivo/nutrition-content";
 
 import { ApiError, createMeal, scanFood } from "./api";
-import { CaptureStep, ConfirmStep, type EditableCandidate } from "./components/scan-flow";
+import {
+  CaptureStep,
+  ConfirmStep,
+  type EditableCandidate,
+} from "./components/scan-flow";
 
 /**
  * The scan flow.
@@ -68,14 +72,20 @@ export function ScanFlow() {
     setCandidates((current) =>
       current.map((candidate) =>
         candidate.id === id
-          ? { ...candidate, grams, amount: { ...candidate.amount, value: grams } }
+          ? {
+              ...candidate,
+              grams,
+              amount: { ...candidate.amount, value: grams },
+            }
           : candidate,
       ),
     );
   }, []);
 
   const remove = useCallback((id: string) => {
-    setCandidates((current) => current.filter((candidate) => candidate.id !== id));
+    setCandidates((current) =>
+      current.filter((candidate) => candidate.id !== id),
+    );
   }, []);
 
   const confirm = useCallback(async () => {
@@ -137,7 +147,11 @@ export function ScanFlow() {
         ) : null}
 
         {errorMessage ? (
-          <p className="text-sm text-danger" data-testid="nutrition-scan-error" role="alert">
+          <p
+            className="text-sm text-danger"
+            data-testid="nutrition-scan-error"
+            role="alert"
+          >
             {errorMessage}
           </p>
         ) : null}

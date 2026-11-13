@@ -4,11 +4,15 @@ import { createExchangeRunner, parseExchangeCode } from "./exchange";
 
 describe("parseExchangeCode", () => {
   it("reads the code from the mobile deep link", () => {
-    expect(parseExchangeCode("aivo://auth/callback?code=abc123")).toBe("abc123");
+    expect(parseExchangeCode("aivo://auth/callback?code=abc123")).toBe(
+      "abc123",
+    );
   });
 
   it("reads the code when other query parameters come first", () => {
-    expect(parseExchangeCode("aivo://auth/callback?isNewUser=true&code=abc123")).toBe("abc123");
+    expect(
+      parseExchangeCode("aivo://auth/callback?isNewUser=true&code=abc123"),
+    ).toBe("abc123");
   });
 
   it("decodes a percent-encoded code", () => {
@@ -17,7 +21,9 @@ describe("parseExchangeCode", () => {
 
   it("returns null when the URL carries no code", () => {
     expect(parseExchangeCode("aivo://auth/callback")).toBeNull();
-    expect(parseExchangeCode("aivo://auth/callback?error=access_denied")).toBeNull();
+    expect(
+      parseExchangeCode("aivo://auth/callback?error=access_denied"),
+    ).toBeNull();
   });
 });
 
@@ -25,10 +31,16 @@ describe("createExchangeRunner", () => {
   it("redeems a code only once for concurrent callers", async () => {
     const redeem = vi
       .fn()
-      .mockResolvedValue({ token: "token-1", expiresAt: "2026-11-18T00:00:00.000Z" });
+      .mockResolvedValue({
+        token: "token-1",
+        expiresAt: "2026-11-18T00:00:00.000Z",
+      });
     const runner = createExchangeRunner(redeem);
 
-    const [first, second] = await Promise.all([runner("code-1"), runner("code-1")]);
+    const [first, second] = await Promise.all([
+      runner("code-1"),
+      runner("code-1"),
+    ]);
 
     expect(redeem).toHaveBeenCalledTimes(1);
     expect(first).toEqual(second);
@@ -38,7 +50,10 @@ describe("createExchangeRunner", () => {
   it("resolves later calls with the cached result", async () => {
     const redeem = vi
       .fn()
-      .mockResolvedValue({ token: "token-1", expiresAt: "2026-11-18T00:00:00.000Z" });
+      .mockResolvedValue({
+        token: "token-1",
+        expiresAt: "2026-11-18T00:00:00.000Z",
+      });
     const runner = createExchangeRunner(redeem);
 
     const first = await runner("code-1");
@@ -52,10 +67,15 @@ describe("createExchangeRunner", () => {
     const redeem = vi
       .fn()
       .mockRejectedValueOnce(new Error("The sign-in link is no longer valid."))
-      .mockResolvedValueOnce({ token: "token-2", expiresAt: "2026-11-18T00:00:00.000Z" });
+      .mockResolvedValueOnce({
+        token: "token-2",
+        expiresAt: "2026-11-18T00:00:00.000Z",
+      });
     const runner = createExchangeRunner(redeem);
 
-    await expect(runner("code-1")).rejects.toThrow("The sign-in link is no longer valid.");
+    await expect(runner("code-1")).rejects.toThrow(
+      "The sign-in link is no longer valid.",
+    );
     await expect(runner("code-1")).resolves.toEqual({
       token: "token-2",
       expiresAt: "2026-11-18T00:00:00.000Z",
@@ -64,15 +84,16 @@ describe("createExchangeRunner", () => {
   });
 
   it("redeems different codes independently", async () => {
-    const redeem = vi
-      .fn()
-      .mockImplementation(async (code: string) => ({
-        token: `token-${code}`,
-        expiresAt: "2026-11-18T00:00:00.000Z",
-      }));
+    const redeem = vi.fn().mockImplementation(async (code: string) => ({
+      token: `token-${code}`,
+      expiresAt: "2026-11-18T00:00:00.000Z",
+    }));
     const runner = createExchangeRunner(redeem);
 
-    const [first, second] = await Promise.all([runner("code-1"), runner("code-2")]);
+    const [first, second] = await Promise.all([
+      runner("code-1"),
+      runner("code-2"),
+    ]);
 
     expect(redeem).toHaveBeenCalledTimes(2);
     expect(first.token).toBe("token-code-1");

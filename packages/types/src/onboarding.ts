@@ -15,10 +15,12 @@ export type Goal =
   | "BUILD_HEALTHIER_HABITS";
 
 /** How active a normal day is for the user. */
-export type ActivityLevel = "SEDENTARY" | "LIGHTLY_ACTIVE" | "ACTIVE" | "VERY_ACTIVE";
+export type ActivityLevel =
+  "SEDENTARY" | "LIGHTLY_ACTIVE" | "ACTIVE" | "VERY_ACTIVE";
 
 /** How experienced the user is with training. */
-export type TrainingExperience = "BEGINNER" | "OCCASIONAL" | "REGULAR" | "EXPERIENCED";
+export type TrainingExperience =
+  "BEGINNER" | "OCCASIONAL" | "REGULAR" | "EXPERIENCED";
 
 /** Where the user usually wants to train. */
 export type WorkoutLocation = "GYM" | "HOME" | "OUTDOORS";
@@ -33,26 +35,19 @@ export type Equipment =
 
 /** The kind of training the user enjoys. */
 export type WorkoutPreference =
-  | "STRENGTH"
-  | "CARDIO"
-  | "WALKING"
-  | "RUNNING"
-  | "MOBILITY"
-  | "MIXED";
+  "STRENGTH" | "CARDIO" | "WALKING" | "RUNNING" | "MOBILITY" | "MIXED";
 
 /** How the user prefers to eat. */
 export type NutritionStyle =
-  | "NO_PREFERENCE"
-  | "BALANCED"
-  | "HIGH_PROTEIN"
-  | "VEGETARIAN"
-  | "VEGAN";
+  "NO_PREFERENCE" | "BALANCED" | "HIGH_PROTEIN" | "VEGETARIAN" | "VEGAN";
 
 /** What eating normally looks like for the user. */
-export type FoodContext = "MOSTLY_VIETNAMESE" | "MIXED" | "COOK_MOST" | "EAT_OUT";
+export type FoodContext =
+  "MOSTLY_VIETNAMESE" | "MIXED" | "COOK_MOST" | "EAT_OUT";
 
 /** The kind of restriction the user reported. */
-export type DietaryRestrictionCategory = "ALLERGY" | "DIETARY_RESTRICTION" | "AVOIDED_FOOD";
+export type DietaryRestrictionCategory =
+  "ALLERGY" | "DIETARY_RESTRICTION" | "AVOIDED_FOOD";
 
 /** The unit system the user measures in. */
 export type UnitSystem = "METRIC" | "IMPERIAL";
@@ -66,7 +61,8 @@ export type UnitSystem = "METRIC" | "IMPERIAL";
 export type PhysiologicalProfile = "FEMALE" | "MALE";
 
 /** How much the user usually sleeps. */
-export type SleepRange = "UNDER_5" | "FIVE_TO_SIX" | "SIX_TO_SEVEN" | "SEVEN_TO_EIGHT" | "OVER_8";
+export type SleepRange =
+  "UNDER_5" | "FIVE_TO_SIX" | "SIX_TO_SEVEN" | "SEVEN_TO_EIGHT" | "OVER_8";
 
 /** When training usually fits in the user's day. */
 export type TrainingTime = "MORNING" | "MIDDAY" | "EVENING" | "VARIES";

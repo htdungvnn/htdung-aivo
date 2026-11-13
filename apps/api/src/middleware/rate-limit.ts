@@ -30,5 +30,11 @@ export async function consumeRateLimit(
   key: string,
 ): Promise<{ allowed: boolean; remaining: number }> {
   const hashedKey = await hashToken(ctx.secret, `${rule.bucket}:${key}`);
-  return ctx.repository.consume(rule.bucket, hashedKey, rule.limit, rule.windowMs, ctx.now().getTime());
+  return ctx.repository.consume(
+    rule.bucket,
+    hashedKey,
+    rule.limit,
+    rule.windowMs,
+    ctx.now().getTime(),
+  );
 }

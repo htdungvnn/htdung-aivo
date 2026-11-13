@@ -34,7 +34,10 @@ export function Footer() {
             </p>
           </div>
 
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-10 sm:gap-16">
+          <nav
+            aria-label="Footer"
+            className="grid grid-cols-2 gap-10 sm:gap-16"
+          >
             <div>
               <p className="text-[0.6875rem] font-semibold tracking-[0.18em] text-muted uppercase">
                 Product
@@ -80,7 +83,9 @@ export function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col gap-2 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[0.8125rem] text-muted">&copy; {new Date().getFullYear()} AIVO</p>
+          <p className="text-[0.8125rem] text-muted">
+            &copy; {new Date().getFullYear()} AIVO
+          </p>
           <p className="text-[0.8125rem] text-muted">Made in Vietnam</p>
         </div>
       </Container>

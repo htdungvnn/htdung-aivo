@@ -9,7 +9,9 @@
       "distribution": "internal",
       "channel": "development",
       "env": {
-        "EXPO_PUBLIC_APP_VARIANT": "development"
+        "EXPO_PUBLIC_APP_VARIANT": "development",
+        "EXPO_PUBLIC_AIVO_API_URL": "https://api.htdung-aivo.workers.dev",
+        "EXPO_PUBLIC_AIVO_REDIRECT_URI": "aivo://auth/callback"
       },
       "ios": {
         "simulator": true
@@ -19,7 +21,9 @@
       "distribution": "internal",
       "channel": "preview",
       "env": {
-        "EXPO_PUBLIC_APP_VARIANT": "preview"
+        "EXPO_PUBLIC_APP_VARIANT": "preview",
+        "EXPO_PUBLIC_AIVO_API_URL": "https://api.htdung-aivo.workers.dev",
+        "EXPO_PUBLIC_AIVO_REDIRECT_URI": "aivo://auth/callback"
       },
       "android": {
         "buildType": "apk"
@@ -33,7 +37,9 @@
       "channel": "production",
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_APP_VARIANT": "production"
+        "EXPO_PUBLIC_APP_VARIANT": "production",
+        "EXPO_PUBLIC_AIVO_API_URL": "https://api.htdung-aivo.workers.dev",
+        "EXPO_PUBLIC_AIVO_REDIRECT_URI": "aivo://auth/callback"
       },
       "android": {
         "buildType": "app-bundle"

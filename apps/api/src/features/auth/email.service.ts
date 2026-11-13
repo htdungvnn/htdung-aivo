@@ -60,7 +60,10 @@ export function buildOtpEmail(input: {
 /**
  * Create an email service backed by the Cloudflare Email Service binding.
  */
-export function createCloudflareEmailService(binding: SendEmailBinding, from: string): EmailService {
+export function createCloudflareEmailService(
+  binding: SendEmailBinding,
+  from: string,
+): EmailService {
   return {
     async sendOtp(input) {
       const message = buildOtpEmail(input);

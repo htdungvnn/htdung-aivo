@@ -1,22 +1,22 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
-import { AuthButton } from '@/features/auth/components/auth-button';
-import { OtpInput } from '@/features/auth/components/otp-input';
-import { useAuth } from '@/features/auth/hooks/use-auth';
-import { RESEND_COOLDOWN_SECONDS } from '@/features/auth/constants';
-import { validateOtpCode } from '@/features/auth/otp';
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import { Spacing } from "@/constants/theme";
+import { AuthButton } from "@/features/auth/components/auth-button";
+import { OtpInput } from "@/features/auth/components/otp-input";
+import { useAuth } from "@/features/auth/hooks/use-auth";
+import { RESEND_COOLDOWN_SECONDS } from "@/features/auth/constants";
+import { validateOtpCode } from "@/features/auth/otp";
 
 /**
  * The email verification screen.
@@ -30,9 +30,9 @@ export default function VerifyOtpScreen() {
   const { state, error, errorMessage, requestCode, verifyCode } = useAuth();
 
   const params = useLocalSearchParams<{ email?: string }>();
-  const email = typeof params.email === 'string' ? params.email : '';
+  const email = typeof params.email === "string" ? params.email : "";
 
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(RESEND_COOLDOWN_SECONDS);
@@ -45,7 +45,7 @@ export default function VerifyOtpScreen() {
     return () => clearInterval(timer);
   }, []);
 
-  const isBusy = state === 'authenticating' || isSubmitting;
+  const isBusy = state === "authenticating" || isSubmitting;
 
   const handleVerify = async (value: string) => {
     const message = validateOtpCode(value);
@@ -57,7 +57,7 @@ export default function VerifyOtpScreen() {
     setIsSubmitting(true);
     try {
       await verifyCode(email, value);
-      router.replace('/');
+      router.replace("/");
     } catch {
       // The error is exposed through the auth context.
     } finally {
@@ -78,24 +78,31 @@ export default function VerifyOtpScreen() {
   };
 
   const resendLabel = useMemo(
-    () => (secondsLeft > 0 ? `Resend code in ${secondsLeft}s` : 'Resend code'),
+    () => (secondsLeft > 0 ? `Resend code in ${secondsLeft}s` : "Resend code"),
     [secondsLeft],
   );
 
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + Spacing.six, paddingBottom: insets.bottom + Spacing.four },
+          {
+            paddingTop: insets.top + Spacing.six,
+            paddingBottom: insets.bottom + Spacing.four,
+          },
         ]}
-        keyboardShouldPersistTaps="handled">
+        keyboardShouldPersistTaps="handled"
+      >
         <ThemedView style={styles.hero}>
           <ThemedText type="title">Check your inbox</ThemedText>
           <ThemedText type="subtitle" themeColor="textSecondary">
-            {email ? `We sent a 6-digit code to ${email}.` : 'We sent you a 6-digit code.'}
+            {email
+              ? `We sent a 6-digit code to ${email}.`
+              : "We sent you a 6-digit code."}
           </ThemedText>
         </ThemedView>
 
@@ -143,7 +150,7 @@ export default function VerifyOtpScreen() {
         <AuthButton
           label="Use a different email"
           variant="secondary"
-          onPress={() => router.replace('/login')}
+          onPress={() => router.replace("/login")}
           disabled={isBusy}
           testID="verify-otp-change-email"
         />
@@ -155,7 +162,7 @@ export default function VerifyOtpScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: "#ffffff",
   },
   content: {
     flexGrow: 1,
@@ -167,6 +174,6 @@ const styles = StyleSheet.create({
   },
   error: {
     fontSize: 14,
-    color: '#D14343',
+    color: "#D14343",
   },
 });

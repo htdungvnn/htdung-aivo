@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { createClock, createMemoryAuthRepository } from "../../../test/fakes/memory";
+import {
+  createClock,
+  createMemoryAuthRepository,
+} from "../../../test/fakes/memory";
 import { createTestConfig } from "../../../test/fakes/config";
 import { hashToken } from "./crypto";
 import { SessionService } from "./session.service";
@@ -15,7 +18,9 @@ function createService(clock: ReturnType<typeof createClock>) {
   return { service, repository };
 }
 
-async function createUser(repository: ReturnType<typeof createMemoryAuthRepository>) {
+async function createUser(
+  repository: ReturnType<typeof createMemoryAuthRepository>,
+) {
   return repository.createUser({
     id: "user_1",
     email: "hello@example.com",
@@ -56,7 +61,9 @@ describe("SessionService.create", () => {
     await expect(service.validate(token)).resolves.toBeTruthy();
 
     clock.advance(2);
-    await expect(service.validate(token)).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
+    await expect(service.validate(token)).rejects.toMatchObject({
+      code: "SESSION_EXPIRED",
+    });
   });
 });
 
@@ -86,7 +93,9 @@ describe("SessionService.validate", () => {
     const clock = createClock(new Date("2026-01-01T00:00:00.000Z"));
     const { service } = createService(clock);
 
-    await expect(service.validate("")).rejects.toMatchObject({ code: "SESSION_INVALID" });
+    await expect(service.validate("")).rejects.toMatchObject({
+      code: "SESSION_INVALID",
+    });
   });
 
   it("rejects a revoked session", async () => {
@@ -97,7 +106,9 @@ describe("SessionService.validate", () => {
 
     await service.revoke(token);
 
-    await expect(service.validate(token)).rejects.toMatchObject({ code: "SESSION_INVALID" });
+    await expect(service.validate(token)).rejects.toMatchObject({
+      code: "SESSION_INVALID",
+    });
   });
 
   it("rejects a token issued with a different secret", async () => {
@@ -117,7 +128,9 @@ describe("SessionService.validate", () => {
 
     const { token } = await other.create(user.id);
 
-    await expect(service.validate(token)).rejects.toMatchObject({ code: "SESSION_INVALID" });
+    await expect(service.validate(token)).rejects.toMatchObject({
+      code: "SESSION_INVALID",
+    });
   });
 });
 

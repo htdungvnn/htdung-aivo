@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { FoodScan, FoodScanCandidate, MealType } from "@aivo/types";
-import { CONFIDENCE_LABELS, MEAL_TYPE_LABELS, portionUnitLabel } from "@aivo/nutrition-content";
+import {
+  CONFIDENCE_LABELS,
+  MEAL_TYPE_LABELS,
+  portionUnitLabel,
+} from "@aivo/nutrition-content";
 
 /**
  * The capture step of the food scan.
@@ -76,7 +80,9 @@ export function CaptureStep({
   return (
     <div>
       <fieldset>
-        <legend className="text-sm font-semibold text-muted">Which meal is this?</legend>
+        <legend className="text-sm font-semibold text-muted">
+          Which meal is this?
+        </legend>
         <div className="mt-3 flex flex-wrap gap-2">
           {MEAL_SLOTS.map((slot) => (
             <button
@@ -115,7 +121,9 @@ export function CaptureStep({
               <span aria-hidden="true" className="text-4xl">
                 📷
               </span>
-              <span className="text-base font-semibold text-ink">Take a photo of your meal</span>
+              <span className="text-base font-semibold text-ink">
+                Take a photo of your meal
+              </span>
               <span className="text-sm text-muted">
                 One clear photo of the whole plate works best.
               </span>
@@ -147,7 +155,8 @@ export function CaptureStep({
       </button>
 
       <p className="mt-4 text-sm leading-relaxed text-muted">
-        The photo is analysed and then discarded. AIVO never keeps your food photos.
+        The photo is analysed and then discarded. AIVO never keeps your food
+        photos.
       </p>
     </div>
   );
@@ -208,7 +217,11 @@ function GramsInput({
         min={1}
         onBlur={() => {
           const parsed = Number.parseInt(text, 10);
-          if (Number.isFinite(parsed) && parsed > 0 && parsed !== lastCommitted) {
+          if (
+            Number.isFinite(parsed) &&
+            parsed > 0 &&
+            parsed !== lastCommitted
+          ) {
             setLastCommitted(parsed);
             onGramsChange(candidate.id, parsed);
           } else if (!Number.isFinite(parsed) || parsed <= 0) {
@@ -228,7 +241,9 @@ function GramsInput({
         type="text"
         value={text}
       />
-      <span className="text-sm text-muted">{portionUnitLabel(candidate.amount.unit)}</span>
+      <span className="text-sm text-muted">
+        {portionUnitLabel(candidate.amount.unit)}
+      </span>
     </label>
   );
 }
@@ -268,8 +283,8 @@ export function ConfirmStep({
             {CONFIDENCE_LABELS[scan.confidence]}
           </p>
           <p className="mt-2 text-[0.9375rem] leading-relaxed text-forest/80">
-            Please check the portions below. AIVO estimates the amount from the photo, so it
-            is rarely exact.
+            Please check the portions below. AIVO estimates the amount from the
+            photo, so it is rarely exact.
           </p>
         </div>
       ) : null}
@@ -283,7 +298,9 @@ export function ConfirmStep({
           >
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-[1.0625rem] font-semibold text-ink">{candidate.name}</p>
+                <p className="text-[1.0625rem] font-semibold text-ink">
+                  {candidate.name}
+                </p>
                 <p className="mt-1 text-sm text-muted">
                   {CONFIDENCE_LABELS[candidate.confidence]}
                 </p>
@@ -298,16 +315,15 @@ export function ConfirmStep({
               </button>
             </div>
 
-            <GramsInput
-              candidate={candidate}
-              onGramsChange={onGramsChange}
-            />
+            <GramsInput candidate={candidate} onGramsChange={onGramsChange} />
           </li>
         ))}
       </ul>
 
       <div className="mt-6 rounded-2xl border border-line bg-surface p-5">
-        <p className="text-sm font-semibold text-muted">Estimated for this meal</p>
+        <p className="text-sm font-semibold text-muted">
+          Estimated for this meal
+        </p>
         <p
           className="mt-2 text-3xl font-extrabold tracking-[-0.03em] text-ink"
           data-testid="nutrition-scan-estimate"
@@ -316,7 +332,8 @@ export function ConfirmStep({
         </p>
         <p className="mt-1 text-[0.9375rem] text-muted">
           {scan.estimatedNutrition.protein}g protein ·{" "}
-          {scan.estimatedNutrition.carbohydrates}g carbs · {scan.estimatedNutrition.fat}g fat
+          {scan.estimatedNutrition.carbohydrates}g carbs ·{" "}
+          {scan.estimatedNutrition.fat}g fat
         </p>
       </div>
 

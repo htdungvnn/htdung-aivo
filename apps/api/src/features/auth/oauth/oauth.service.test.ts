@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import type { AuthProvider } from "@aivo/types";
 
-import { createClock, createMemoryAuthRepository } from "../../../../test/fakes/memory";
+import {
+  createClock,
+  createMemoryAuthRepository,
+} from "../../../../test/fakes/memory";
 import { createTestConfig } from "../../../../test/fakes/config";
 import { hashToken } from "../crypto";
 import type { ProviderProfile } from "../identity.service";
@@ -23,7 +26,10 @@ class FakeProvider implements OAuthProvider {
     return `https://provider.test/authorize?state=${state}&redirect_uri=${encodeURIComponent(redirectUri)}`;
   }
 
-  async exchangeCode(code: string, redirectUri: string): Promise<ProviderProfile> {
+  async exchangeCode(
+    code: string,
+    redirectUri: string,
+  ): Promise<ProviderProfile> {
     this.exchanged.push({ code, redirectUri });
     return this.profile;
   }
@@ -80,15 +86,25 @@ describe("OAuthService.start", () => {
     );
     expect(stored?.client).toBe("mobile");
     expect(stored?.postAuthRedirect).toBe("aivo://auth/callback");
-    expect(stored?.redirectUri).toBe("http://localhost:8787/auth/oauth/google/callback");
+    expect(stored?.redirectUri).toBe(
+      "http://localhost:8787/auth/oauth/google/callback",
+    );
   });
 
   it("generates a unique state per transaction", async () => {
     const clock = createClock(new Date("2026-01-01T00:00:00.000Z"));
     const { service } = createService(clock);
 
-    const first = await service.start({ provider: "google", client: "web", postAuthRedirect: null });
-    const second = await service.start({ provider: "google", client: "web", postAuthRedirect: null });
+    const first = await service.start({
+      provider: "google",
+      client: "web",
+      postAuthRedirect: null,
+    });
+    const second = await service.start({
+      provider: "google",
+      client: "web",
+      postAuthRedirect: null,
+    });
 
     expect(first.state).not.toBe(second.state);
   });
@@ -105,7 +121,11 @@ describe("OAuthService.callback", () => {
       postAuthRedirect: "http://localhost:5173",
     });
 
-    const result = await service.callback({ provider: "google", state, code: "auth-code" });
+    const result = await service.callback({
+      provider: "google",
+      state,
+      code: "auth-code",
+    });
 
     expect(result.isNewUser).toBe(true);
     expect(result.userId).toBeTruthy();
@@ -118,7 +138,11 @@ describe("OAuthService.callback", () => {
     const { service } = createService(clock);
 
     await expect(
-      service.callback({ provider: "google", state: "unknown", code: "auth-code" }),
+      service.callback({
+        provider: "google",
+        state: "unknown",
+        code: "auth-code",
+      }),
     ).rejects.toMatchObject({ code: "OAUTH_STATE_INVALID" });
   });
 

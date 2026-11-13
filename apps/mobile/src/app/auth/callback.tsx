@@ -1,14 +1,15 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
-import { parseExchangeCode } from '@/features/auth/exchange';
-import { useAuth } from '@/features/auth/hooks/use-auth';
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import { Spacing } from "@/constants/theme";
+import { parseExchangeCode } from "@/features/auth/exchange";
+import { useAuth } from "@/features/auth/hooks/use-auth";
 
-const INVALID_LINK_MESSAGE = 'The sign-in link is no longer valid. Please try again.';
+const INVALID_LINK_MESSAGE =
+  "The sign-in link is no longer valid. Please try again.";
 
 /**
  * The OAuth deep-link callback.
@@ -26,7 +27,7 @@ export default function AuthCallbackScreen() {
   const [failure, setFailure] = useState<string | null>(null);
 
   const code = useMemo(() => {
-    const raw = typeof params.code === 'string' ? params.code : null;
+    const raw = typeof params.code === "string" ? params.code : null;
     if (!raw) {
       return null;
     }
@@ -43,7 +44,7 @@ export default function AuthCallbackScreen() {
     void completeExchange(code)
       .then(() => {
         if (!cancelled) {
-          router.replace('/');
+          router.replace("/");
         }
       })
       .catch(() => {
@@ -85,18 +86,18 @@ export default function AuthCallbackScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#ffffff',
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#ffffff",
   },
   content: {
-    alignItems: 'center',
+    alignItems: "center",
     gap: Spacing.three,
     paddingHorizontal: Spacing.four,
   },
   error: {
     fontSize: 14,
-    color: '#D14343',
-    textAlign: 'center',
+    color: "#D14343",
+    textAlign: "center",
   },
 });

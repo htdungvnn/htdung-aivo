@@ -33,7 +33,10 @@ export function NumberStepper({
 
   return (
     <div className="rounded-2xl border border-line bg-surface p-5">
-      <label className="block text-sm font-semibold text-muted" htmlFor={testId ?? label}>
+      <label
+        className="block text-sm font-semibold text-muted"
+        htmlFor={testId ?? label}
+      >
         {label}
       </label>
       <div className="mt-4 flex items-center justify-between gap-4">

@@ -34,9 +34,13 @@ export class NutritionApiError extends Error {
 /**
  * Parse an API error response into a typed error.
  */
-async function toNutritionApiError(response: Response): Promise<NutritionApiError> {
+async function toNutritionApiError(
+  response: Response,
+): Promise<NutritionApiError> {
   try {
-    const body = (await response.json()) as { error?: { code?: string; message?: string } };
+    const body = (await response.json()) as {
+      error?: { code?: string; message?: string };
+    };
     const code = body.error?.code;
     const message = body.error?.message;
     if (typeof code === "string" && typeof message === "string") {
@@ -45,13 +49,19 @@ async function toNutritionApiError(response: Response): Promise<NutritionApiErro
   } catch {
     // Fall through to the generic error below.
   }
-  return new NutritionApiError("NUTRITION_INTERNAL_ERROR", "Something went wrong. Please try again.");
+  return new NutritionApiError(
+    "NUTRITION_INTERNAL_ERROR",
+    "Something went wrong. Please try again.",
+  );
 }
 
 /**
  * The nutrition of a day.
  */
-export async function getToday(token: string, date?: string): Promise<DailyNutrition> {
+export async function getToday(
+  token: string,
+  date?: string,
+): Promise<DailyNutrition> {
   const query = date ? `?date=${encodeURIComponent(date)}` : "";
   const response = await fetch(`${API_BASE_URL}/nutrition/today${query}`, {
     headers: { authorization: `Bearer ${token}` },
@@ -73,9 +83,12 @@ export async function getHistory(
   to: string,
 ): Promise<{ meals: Meal[] }> {
   const query = new URLSearchParams({ from, to });
-  const response = await fetch(`${API_BASE_URL}/nutrition/history?${query.toString()}`, {
-    headers: { authorization: `Bearer ${token}` },
-  });
+  const response = await fetch(
+    `${API_BASE_URL}/nutrition/history?${query.toString()}`,
+    {
+      headers: { authorization: `Bearer ${token}` },
+    },
+  );
 
   if (!response.ok) {
     throw await toNutritionApiError(response);
@@ -190,11 +203,17 @@ export async function getRecommendations(
 /**
  * Search the curated food library.
  */
-export async function searchFoods(token: string, query: string): Promise<FoodOption[]> {
+export async function searchFoods(
+  token: string,
+  query: string,
+): Promise<FoodOption[]> {
   const search = new URLSearchParams({ query });
-  const response = await fetch(`${API_BASE_URL}/nutrition/foods?${search.toString()}`, {
-    headers: { authorization: `Bearer ${token}` },
-  });
+  const response = await fetch(
+    `${API_BASE_URL}/nutrition/foods?${search.toString()}`,
+    {
+      headers: { authorization: `Bearer ${token}` },
+    },
+  );
 
   if (!response.ok) {
     throw await toNutritionApiError(response);

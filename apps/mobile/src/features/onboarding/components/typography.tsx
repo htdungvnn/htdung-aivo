@@ -1,6 +1,10 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import { OnboardingColors, OnboardingRadius, OnboardingSpacing } from "../theme";
+import {
+  OnboardingColors,
+  OnboardingRadius,
+  OnboardingSpacing,
+} from "../theme";
 
 /**
  * The heading of an onboarding step.

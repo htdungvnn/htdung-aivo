@@ -17,7 +17,9 @@ import { OTP_LENGTH } from "./constants";
  */
 export function validateEmail(email: string): string | null {
   const result = emailSchema.safeParse(email);
-  return result.success ? null : (result.error.issues[0]?.message ?? "Invalid email address.");
+  return result.success
+    ? null
+    : (result.error.issues[0]?.message ?? "Invalid email address.");
 }
 
 /**
@@ -27,7 +29,9 @@ export function validateEmail(email: string): string | null {
  */
 export function validateOtpCode(code: string): string | null {
   const result = otpCodeSchema.safeParse(code);
-  return result.success ? null : (result.error.issues[0]?.message ?? "Invalid verification code.");
+  return result.success
+    ? null
+    : (result.error.issues[0]?.message ?? "Invalid verification code.");
 }
 
 /**

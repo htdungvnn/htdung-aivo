@@ -33,7 +33,9 @@ export function Reveal({
       return;
     }
 
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    );
     if (prefersReducedMotion.matches) {
       setVisible(true);
       return;

@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import type { MealRecommendation, MealType, RecommendationResponse } from "@aivo/types";
+import type {
+  MealRecommendation,
+  MealType,
+  RecommendationResponse,
+} from "@aivo/types";
 import { MEAL_BY_ID, MEAL_TYPE_LABELS } from "@aivo/nutrition-content";
 
 import { ApiError, createMeal, getRecommendations } from "./api";
@@ -34,7 +38,9 @@ export function RecommendationsScreen() {
     try {
       const result = await getRecommendations({
         mealType,
-        ...(budgetAmount ? { budgetAmount: Number.parseInt(budgetAmount, 10) } : {}),
+        ...(budgetAmount
+          ? { budgetAmount: Number.parseInt(budgetAmount, 10) }
+          : {}),
         ...(maxTimeMinutes
           ? { maxTimeMinutes: Number.parseInt(maxTimeMinutes, 10) }
           : {}),
@@ -46,7 +52,9 @@ export function RecommendationsScreen() {
         return;
       }
       setErrorMessage(
-        caught instanceof Error ? caught.message : "We couldn't find a match for you.",
+        caught instanceof Error
+          ? caught.message
+          : "We couldn't find a match for you.",
       );
     } finally {
       setIsLoading(false);
@@ -82,7 +90,9 @@ export function RecommendationsScreen() {
         router.push("/nutrition");
       } catch (caught) {
         setErrorMessage(
-          caught instanceof Error ? caught.message : "We couldn't log that meal.",
+          caught instanceof Error
+            ? caught.message
+            : "We couldn't log that meal.",
         );
       } finally {
         setIsLogging(null);
@@ -123,24 +133,32 @@ export function RecommendationsScreen() {
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             <label className="block">
-              <span className="text-sm font-semibold text-muted">Budget (₫)</span>
+              <span className="text-sm font-semibold text-muted">
+                Budget (₫)
+              </span>
               <input
                 className="mt-2 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-forest"
                 data-testid="nutrition-recommendation-budget"
                 inputMode="numeric"
-                onChange={(event) => setBudgetAmount(event.target.value.replace(/\D/g, ""))}
+                onChange={(event) =>
+                  setBudgetAmount(event.target.value.replace(/\D/g, ""))
+                }
                 placeholder="30000"
                 type="text"
                 value={budgetAmount}
               />
             </label>
             <label className="block">
-              <span className="text-sm font-semibold text-muted">Max prep time (min)</span>
+              <span className="text-sm font-semibold text-muted">
+                Max prep time (min)
+              </span>
               <input
                 className="mt-2 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-forest"
                 data-testid="nutrition-recommendation-time"
                 inputMode="numeric"
-                onChange={(event) => setMaxTimeMinutes(event.target.value.replace(/\D/g, ""))}
+                onChange={(event) =>
+                  setMaxTimeMinutes(event.target.value.replace(/\D/g, ""))
+                }
                 placeholder="20"
                 type="text"
                 value={maxTimeMinutes}
@@ -151,7 +169,9 @@ export function RecommendationsScreen() {
 
         {response ? (
           <section className="rounded-[1.75rem] border border-line bg-mist p-6">
-            <p className="text-sm font-semibold text-forest/70">LEFT FOR TODAY</p>
+            <p className="text-sm font-semibold text-forest/70">
+              LEFT FOR TODAY
+            </p>
             <p className="mt-2 text-3xl font-extrabold tracking-[-0.03em] text-forest">
               {response.remaining.calories.toLocaleString("en-US")} kcal
             </p>
@@ -171,7 +191,10 @@ export function RecommendationsScreen() {
             {response.notice}
           </p>
         ) : (
-          <ul className="flex flex-col gap-4" data-testid="nutrition-recommendation-list">
+          <ul
+            className="flex flex-col gap-4"
+            data-testid="nutrition-recommendation-list"
+          >
             {response?.recommendations.map((recommendation) => (
               <RecommendationCard
                 key={recommendation.id}

@@ -90,7 +90,10 @@ export type NutritionRouteDependencies = {
  * The specification is the single source of truth for the paths: the runtime
  * app and the OpenAPI document are both built from it.
  */
-export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDependencies>[] = [
+export const NUTRITION_ROUTES: RouteSpecification<
+  NutritionEnv,
+  NutritionRouteDependencies
+>[] = [
   /**
    * Analyse a photo of a meal.
    */
@@ -131,52 +134,54 @@ export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDe
         500: errorResponses[500],
       },
     },
-    handler:
-      (deps) =>
-      async (c) => {
-        const unauthenticated = await requireAuth(c, deps.authOptions);
-        if (unauthenticated) {
-          return unauthenticated;
-        }
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
 
-        const contentType = c.req.header("content-type") ?? "";
-        if (!contentType.includes("multipart/form-data")) {
-          return errorResponse("INVALID_REQUEST", "A photo is required.", 400);
-        }
+      const contentType = c.req.header("content-type") ?? "";
+      if (!contentType.includes("multipart/form-data")) {
+        return errorResponse("INVALID_REQUEST", "A photo is required.", 400);
+      }
 
-        // The body is parsed once, because the meal type and the photo live in
-        // the same multipart body.
-        const form = await c.req.formData().catch(() => null);
+      // The body is parsed once, because the meal type and the photo live in
+      // the same multipart body.
+      const form = await c.req.formData().catch(() => null);
 
-        const parsed = nutritionScanRequestSchema.safeParse({
-          mealType: form?.get("mealType"),
+      const parsed = nutritionScanRequestSchema.safeParse({
+        mealType: form?.get("mealType"),
+      });
+      if (!parsed.success) {
+        return errorResponse(
+          "INVALID_REQUEST",
+          "The meal type is invalid.",
+          400,
+        );
+      }
+
+      const auth = getAuthContext(c);
+
+      try {
+        const file = readImage(form, deps.maxImageBytes);
+        const scan = await deps.scanService.analyze({
+          userId: auth.userId,
+          imageBytes: new Uint8Array(await file.arrayBuffer()),
+          mediaType: file.type,
+          mealType: parsed.data.mealType,
         });
-        if (!parsed.success) {
-          return errorResponse("INVALID_REQUEST", "The meal type is invalid.", 400);
+        return c.json(scan);
+      } catch (error) {
+        if (error instanceof NutritionError) {
+          return errorResponse(error.code, error.message, error.status);
         }
-
-        const auth = getAuthContext(c);
-
-        try {
-          const file = readImage(form, deps.maxImageBytes);
-          const scan = await deps.scanService.analyze({
-            userId: auth.userId,
-            imageBytes: new Uint8Array(await file.arrayBuffer()),
-            mediaType: file.type,
-            mealType: parsed.data.mealType,
-          });
-          return c.json(scan);
-        } catch (error) {
-          if (error instanceof NutritionError) {
-            return errorResponse(error.code, error.message, error.status);
-          }
-          return errorResponse(
-            "NUTRITION_INTERNAL_ERROR",
-            "Something went wrong. Please try again.",
-            500,
-          );
-        }
-      },
+        return errorResponse(
+          "NUTRITION_INTERNAL_ERROR",
+          "Something went wrong. Please try again.",
+          500,
+        );
+      }
+    },
   },
 
   /**
@@ -198,30 +203,31 @@ export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDe
         404: errorResponses[404],
       },
     },
-    handler:
-      (deps) =>
-      async (c) => {
-        const unauthenticated = await requireAuth(c, deps.authOptions);
-        if (unauthenticated) {
-          return unauthenticated;
-        }
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
 
-        const auth = getAuthContext(c);
+      const auth = getAuthContext(c);
 
-        try {
-          const scan = await deps.scanService.getScan(auth.userId, pathParameter(c, "id"));
-          return c.json(scan);
-        } catch (error) {
-          if (error instanceof NutritionError) {
-            return errorResponse(error.code, error.message, error.status);
-          }
-          return errorResponse(
-            "NUTRITION_INTERNAL_ERROR",
-            "Something went wrong. Please try again.",
-            500,
-          );
+      try {
+        const scan = await deps.scanService.getScan(
+          auth.userId,
+          pathParameter(c, "id"),
+        );
+        return c.json(scan);
+      } catch (error) {
+        if (error instanceof NutritionError) {
+          return errorResponse(error.code, error.message, error.status);
         }
-      },
+        return errorResponse(
+          "NUTRITION_INTERNAL_ERROR",
+          "Something went wrong. Please try again.",
+          500,
+        );
+      }
+    },
   },
 
   /**
@@ -251,44 +257,46 @@ export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDe
         500: errorResponses[500],
       },
     },
-    handler:
-      (deps) =>
-      async (c) => {
-        const unauthenticated = await requireAuth(c, deps.authOptions);
-        if (unauthenticated) {
-          return unauthenticated;
-        }
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
 
-        const body = await c.req.json().catch(() => null);
-        const parsed = createMealRequestSchema.safeParse(body);
-        if (!parsed.success) {
-          return errorResponse("INVALID_REQUEST", "The meal is invalid.", 400);
-        }
+      const body = await c.req.json().catch(() => null);
+      const parsed = createMealRequestSchema.safeParse(body);
+      if (!parsed.success) {
+        return errorResponse("INVALID_REQUEST", "The meal is invalid.", 400);
+      }
 
-        const auth = getAuthContext(c);
+      const auth = getAuthContext(c);
 
-        try {
-          const meal = parsed.data.scanId
-            ? await deps.mealService.confirmScan(auth.userId, parsed.data.scanId, parsed.data.foods)
-            : await deps.mealService.createManual(auth.userId, {
-                type: parsed.data.type,
-                foods: parsed.data.foods,
-                ...(parsed.data.consumedAt === undefined
-                  ? {}
-                  : { consumedAt: parsed.data.consumedAt }),
-              });
-          return c.json(meal, 201);
-        } catch (error) {
-          if (error instanceof NutritionError) {
-            return errorResponse(error.code, error.message, error.status);
-          }
-          return errorResponse(
-            "NUTRITION_INTERNAL_ERROR",
-            "Something went wrong. Please try again.",
-            500,
-          );
+      try {
+        const meal = parsed.data.scanId
+          ? await deps.mealService.confirmScan(
+              auth.userId,
+              parsed.data.scanId,
+              parsed.data.foods,
+            )
+          : await deps.mealService.createManual(auth.userId, {
+              type: parsed.data.type,
+              foods: parsed.data.foods,
+              ...(parsed.data.consumedAt === undefined
+                ? {}
+                : { consumedAt: parsed.data.consumedAt }),
+            });
+        return c.json(meal, 201);
+      } catch (error) {
+        if (error instanceof NutritionError) {
+          return errorResponse(error.code, error.message, error.status);
         }
-      },
+        return errorResponse(
+          "NUTRITION_INTERNAL_ERROR",
+          "Something went wrong. Please try again.",
+          500,
+        );
+      }
+    },
   },
 
   /**
@@ -300,7 +308,8 @@ export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDe
     spec: {
       operationId: "updateMeal",
       summary: "Update a logged meal",
-      description: "Replaces the foods of a logged meal and recalculates its nutrition.",
+      description:
+        "Replaces the foods of a logged meal and recalculates its nutrition.",
       tags: ["Nutrition"],
       security: SESSION_SECURITY,
       parameters: pathParameters(["id"]),
@@ -318,45 +327,51 @@ export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDe
         500: errorResponses[500],
       },
     },
-    handler:
-      (deps) =>
-      async (c) => {
-        const unauthenticated = await requireAuth(c, deps.authOptions);
-        if (unauthenticated) {
-          return unauthenticated;
-        }
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
 
-        const body = await c.req.json().catch(() => null);
-        const parsed = updateMealRequestSchema.safeParse(body);
-        if (!parsed.success) {
-          return errorResponse("INVALID_REQUEST", "The meal is invalid.", 400);
-        }
-        if (!parsed.data.foods) {
-          return errorResponse("INVALID_REQUEST", "A meal needs at least one food.", 400);
-        }
+      const body = await c.req.json().catch(() => null);
+      const parsed = updateMealRequestSchema.safeParse(body);
+      if (!parsed.success) {
+        return errorResponse("INVALID_REQUEST", "The meal is invalid.", 400);
+      }
+      if (!parsed.data.foods) {
+        return errorResponse(
+          "INVALID_REQUEST",
+          "A meal needs at least one food.",
+          400,
+        );
+      }
 
-        const auth = getAuthContext(c);
+      const auth = getAuthContext(c);
 
-        try {
-          const meal = await deps.mealService.update(auth.userId, pathParameter(c, "id"), {
+      try {
+        const meal = await deps.mealService.update(
+          auth.userId,
+          pathParameter(c, "id"),
+          {
             type: parsed.data.type ?? "LUNCH",
             foods: parsed.data.foods,
             ...(parsed.data.consumedAt === undefined
               ? {}
               : { consumedAt: parsed.data.consumedAt }),
-          });
-          return c.json(meal);
-        } catch (error) {
-          if (error instanceof NutritionError) {
-            return errorResponse(error.code, error.message, error.status);
-          }
-          return errorResponse(
-            "NUTRITION_INTERNAL_ERROR",
-            "Something went wrong. Please try again.",
-            500,
-          );
+          },
+        );
+        return c.json(meal);
+      } catch (error) {
+        if (error instanceof NutritionError) {
+          return errorResponse(error.code, error.message, error.status);
         }
-      },
+        return errorResponse(
+          "NUTRITION_INTERNAL_ERROR",
+          "Something went wrong. Please try again.",
+          500,
+        );
+      }
+    },
   },
 
   /**
@@ -379,30 +394,28 @@ export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDe
         500: errorResponses[500],
       },
     },
-    handler:
-      (deps) =>
-      async (c) => {
-        const unauthenticated = await requireAuth(c, deps.authOptions);
-        if (unauthenticated) {
-          return unauthenticated;
-        }
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
 
-        const auth = getAuthContext(c);
+      const auth = getAuthContext(c);
 
-        try {
-          await deps.mealService.delete(auth.userId, pathParameter(c, "id"));
-          return c.json({ deleted: true });
-        } catch (error) {
-          if (error instanceof NutritionError) {
-            return errorResponse(error.code, error.message, error.status);
-          }
-          return errorResponse(
-            "NUTRITION_INTERNAL_ERROR",
-            "Something went wrong. Please try again.",
-            500,
-          );
+      try {
+        await deps.mealService.delete(auth.userId, pathParameter(c, "id"));
+        return c.json({ deleted: true });
+      } catch (error) {
+        if (error instanceof NutritionError) {
+          return errorResponse(error.code, error.message, error.status);
         }
-      },
+        return errorResponse(
+          "NUTRITION_INTERNAL_ERROR",
+          "Something went wrong. Please try again.",
+          500,
+        );
+      }
+    },
   },
 
   /**
@@ -425,31 +438,30 @@ export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDe
         500: errorResponses[500],
       },
     },
-    handler:
-      (deps) =>
-      async (c) => {
-        const unauthenticated = await requireAuth(c, deps.authOptions);
-        if (unauthenticated) {
-          return unauthenticated;
-        }
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
 
-        const auth = getAuthContext(c);
-        const date = c.req.query("date") ?? new Date(deps.now()).toISOString().slice(0, 10);
+      const auth = getAuthContext(c);
+      const date =
+        c.req.query("date") ?? new Date(deps.now()).toISOString().slice(0, 10);
 
-        try {
-          const today = await deps.mealService.getToday(auth.userId, date);
-          return c.json(today);
-        } catch (error) {
-          if (error instanceof NutritionError) {
-            return errorResponse(error.code, error.message, error.status);
-          }
-          return errorResponse(
-            "NUTRITION_INTERNAL_ERROR",
-            "Something went wrong. Please try again.",
-            500,
-          );
+      try {
+        const today = await deps.mealService.getToday(auth.userId, date);
+        return c.json(today);
+      } catch (error) {
+        if (error instanceof NutritionError) {
+          return errorResponse(error.code, error.message, error.status);
         }
-      },
+        return errorResponse(
+          "NUTRITION_INTERNAL_ERROR",
+          "Something went wrong. Please try again.",
+          500,
+        );
+      }
+    },
   },
 
   /**
@@ -472,33 +484,31 @@ export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDe
         500: errorResponses[500],
       },
     },
-    handler:
-      (deps) =>
-      async (c) => {
-        const unauthenticated = await requireAuth(c, deps.authOptions);
-        if (unauthenticated) {
-          return unauthenticated;
-        }
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
 
-        const auth = getAuthContext(c);
-        const today = new Date(deps.now()).toISOString().slice(0, 10);
-        const from = c.req.query("from") ?? today;
-        const to = c.req.query("to") ?? today;
+      const auth = getAuthContext(c);
+      const today = new Date(deps.now()).toISOString().slice(0, 10);
+      const from = c.req.query("from") ?? today;
+      const to = c.req.query("to") ?? today;
 
-        try {
-          const meals = await deps.mealService.listHistory(auth.userId, from, to);
-          return c.json({ meals });
-        } catch (error) {
-          if (error instanceof NutritionError) {
-            return errorResponse(error.code, error.message, error.status);
-          }
-          return errorResponse(
-            "NUTRITION_INTERNAL_ERROR",
-            "Something went wrong. Please try again.",
-            500,
-          );
+      try {
+        const meals = await deps.mealService.listHistory(auth.userId, from, to);
+        return c.json({ meals });
+      } catch (error) {
+        if (error instanceof NutritionError) {
+          return errorResponse(error.code, error.message, error.status);
         }
-      },
+        return errorResponse(
+          "NUTRITION_INTERNAL_ERROR",
+          "Something went wrong. Please try again.",
+          500,
+        );
+      }
+    },
   },
 
   /**
@@ -520,37 +530,35 @@ export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDe
         401: errorResponses[401],
       },
     },
-    handler:
-      (deps) =>
-      async (c) => {
-        const unauthenticated = await requireAuth(c, deps.authOptions);
-        if (unauthenticated) {
-          return unauthenticated;
-        }
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
 
-        const query = c.req.query("query") ?? "";
-        const foods = await deps.mealService.searchFoods(query);
+      const query = c.req.query("query") ?? "";
+      const foods = await deps.mealService.searchFoods(query);
 
-        return c.json({
-          foods: foods.map((food) => ({
-            id: food.id,
-            name: food.name,
-            nameEn: food.nameEn,
-            category: food.category,
-            typicalServingGrams: food.typicalServingGrams,
-            nutritionPer100g: food.per100g,
-            price:
-              food.priceVnd === undefined
-                ? null
-                : {
-                    amount: food.priceVnd,
-                    currency: "VND",
-                    source: "CURATED_ESTIMATE",
-                    observedAt: food.priceObservedAt ?? null,
-                  },
-          })),
-        });
-      },
+      return c.json({
+        foods: foods.map((food) => ({
+          id: food.id,
+          name: food.name,
+          nameEn: food.nameEn,
+          category: food.category,
+          typicalServingGrams: food.typicalServingGrams,
+          nutritionPer100g: food.per100g,
+          price:
+            food.priceVnd === undefined
+              ? null
+              : {
+                  amount: food.priceVnd,
+                  currency: "VND",
+                  source: "CURATED_ESTIMATE",
+                  observedAt: food.priceObservedAt ?? null,
+                },
+        })),
+      });
+    },
   },
 
   /**
@@ -573,31 +581,38 @@ export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDe
         },
       },
       responses: {
-        200: jsonResponse("The ranked recommendations.", recommendationResponseSchema),
+        200: jsonResponse(
+          "The ranked recommendations.",
+          recommendationResponseSchema,
+        ),
         400: errorResponses[400],
         401: errorResponses[401],
         409: errorResponses[409],
         500: errorResponses[500],
       },
     },
-    handler:
-      (deps) =>
-      async (c) => {
-        const unauthenticated = await requireAuth(c, deps.authOptions);
-        if (unauthenticated) {
-          return unauthenticated;
-        }
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
 
-        const body = await c.req.json().catch(() => null);
-        const parsed = recommendationRequestSchema.safeParse(body);
-        if (!parsed.success) {
-          return errorResponse("INVALID_REQUEST", "The recommendation request is invalid.", 400);
-        }
+      const body = await c.req.json().catch(() => null);
+      const parsed = recommendationRequestSchema.safeParse(body);
+      if (!parsed.success) {
+        return errorResponse(
+          "INVALID_REQUEST",
+          "The recommendation request is invalid.",
+          400,
+        );
+      }
 
-        const auth = getAuthContext(c);
+      const auth = getAuthContext(c);
 
-        try {
-          const response = await deps.recommendationService.recommend(auth.userId, {
+      try {
+        const response = await deps.recommendationService.recommend(
+          auth.userId,
+          {
             mealType: parsed.data.mealType,
             ...(parsed.data.budgetAmount === undefined
               ? {}
@@ -611,19 +626,20 @@ export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDe
             ...(parsed.data.excludeMealIds === undefined
               ? {}
               : { excludeMealIds: parsed.data.excludeMealIds }),
-          });
-          return c.json(response);
-        } catch (error) {
-          if (error instanceof NutritionError) {
-            return errorResponse(error.code, error.message, error.status);
-          }
-          return errorResponse(
-            "NUTRITION_INTERNAL_ERROR",
-            "Something went wrong. Please try again.",
-            500,
-          );
+          },
+        );
+        return c.json(response);
+      } catch (error) {
+        if (error instanceof NutritionError) {
+          return errorResponse(error.code, error.message, error.status);
         }
-      },
+        return errorResponse(
+          "NUTRITION_INTERNAL_ERROR",
+          "Something went wrong. Please try again.",
+          500,
+        );
+      }
+    },
   },
 
   /**
@@ -654,36 +670,38 @@ export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDe
         500: errorResponses[500],
       },
     },
-    handler:
-      (deps) =>
-      async (c) => {
-        const unauthenticated = await requireAuth(c, deps.authOptions);
-        if (unauthenticated) {
-          return unauthenticated;
-        }
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
 
-        const body = await c.req.json().catch(() => null);
-        const parsed = mealPlanRequestSchema.safeParse(body);
-        if (!parsed.success) {
-          return errorResponse("INVALID_REQUEST", "The meal plan request is invalid.", 400);
-        }
+      const body = await c.req.json().catch(() => null);
+      const parsed = mealPlanRequestSchema.safeParse(body);
+      if (!parsed.success) {
+        return errorResponse(
+          "INVALID_REQUEST",
+          "The meal plan request is invalid.",
+          400,
+        );
+      }
 
-        const auth = getAuthContext(c);
+      const auth = getAuthContext(c);
 
-        try {
-          const plan = await deps.planService.create(auth.userId, parsed.data);
-          return c.json(plan, 201);
-        } catch (error) {
-          if (error instanceof NutritionError) {
-            return errorResponse(error.code, error.message, error.status);
-          }
-          return errorResponse(
-            "NUTRITION_INTERNAL_ERROR",
-            "Something went wrong. Please try again.",
-            500,
-          );
+      try {
+        const plan = await deps.planService.create(auth.userId, parsed.data);
+        return c.json(plan, 201);
+      } catch (error) {
+        if (error instanceof NutritionError) {
+          return errorResponse(error.code, error.message, error.status);
         }
-      },
+        return errorResponse(
+          "NUTRITION_INTERNAL_ERROR",
+          "Something went wrong. Please try again.",
+          500,
+        );
+      }
+    },
   },
 
   /**
@@ -695,7 +713,8 @@ export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDe
     spec: {
       operationId: "listMealPlans",
       summary: "List the meal plans",
-      description: "Returns the meal plans of the signed in user, newest first.",
+      description:
+        "Returns the meal plans of the signed in user, newest first.",
       tags: ["Nutrition"],
       security: SESSION_SECURITY,
       responses: {
@@ -704,30 +723,28 @@ export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDe
         500: errorResponses[500],
       },
     },
-    handler:
-      (deps) =>
-      async (c) => {
-        const unauthenticated = await requireAuth(c, deps.authOptions);
-        if (unauthenticated) {
-          return unauthenticated;
-        }
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
 
-        const auth = getAuthContext(c);
+      const auth = getAuthContext(c);
 
-        try {
-          const plans = await deps.planService.list(auth.userId);
-          return c.json({ plans });
-        } catch (error) {
-          if (error instanceof NutritionError) {
-            return errorResponse(error.code, error.message, error.status);
-          }
-          return errorResponse(
-            "NUTRITION_INTERNAL_ERROR",
-            "Something went wrong. Please try again.",
-            500,
-          );
+      try {
+        const plans = await deps.planService.list(auth.userId);
+        return c.json({ plans });
+      } catch (error) {
+        if (error instanceof NutritionError) {
+          return errorResponse(error.code, error.message, error.status);
         }
-      },
+        return errorResponse(
+          "NUTRITION_INTERNAL_ERROR",
+          "Something went wrong. Please try again.",
+          500,
+        );
+      }
+    },
   },
 
   /**
@@ -750,30 +767,31 @@ export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDe
         500: errorResponses[500],
       },
     },
-    handler:
-      (deps) =>
-      async (c) => {
-        const unauthenticated = await requireAuth(c, deps.authOptions);
-        if (unauthenticated) {
-          return unauthenticated;
-        }
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
 
-        const auth = getAuthContext(c);
+      const auth = getAuthContext(c);
 
-        try {
-          const plan = await deps.planService.get(auth.userId, pathParameter(c, "id"));
-          return c.json(plan);
-        } catch (error) {
-          if (error instanceof NutritionError) {
-            return errorResponse(error.code, error.message, error.status);
-          }
-          return errorResponse(
-            "NUTRITION_INTERNAL_ERROR",
-            "Something went wrong. Please try again.",
-            500,
-          );
+      try {
+        const plan = await deps.planService.get(
+          auth.userId,
+          pathParameter(c, "id"),
+        );
+        return c.json(plan);
+      } catch (error) {
+        if (error instanceof NutritionError) {
+          return errorResponse(error.code, error.message, error.status);
         }
-      },
+        return errorResponse(
+          "NUTRITION_INTERNAL_ERROR",
+          "Something went wrong. Please try again.",
+          500,
+        );
+      }
+    },
   },
 
   /**
@@ -793,7 +811,9 @@ export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDe
       requestBody: {
         required: true,
         content: {
-          "application/json": { schema: resolver(mealPlanReplaceRequestSchema) },
+          "application/json": {
+            schema: resolver(mealPlanReplaceRequestSchema),
+          },
         },
       },
       responses: {
@@ -805,41 +825,43 @@ export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDe
         500: errorResponses[500],
       },
     },
-    handler:
-      (deps) =>
-      async (c) => {
-        const unauthenticated = await requireAuth(c, deps.authOptions);
-        if (unauthenticated) {
-          return unauthenticated;
-        }
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
 
-        const body = await c.req.json().catch(() => null);
-        const parsed = mealPlanReplaceRequestSchema.safeParse(body);
-        if (!parsed.success) {
-          return errorResponse("INVALID_REQUEST", "The replacement request is invalid.", 400);
-        }
+      const body = await c.req.json().catch(() => null);
+      const parsed = mealPlanReplaceRequestSchema.safeParse(body);
+      if (!parsed.success) {
+        return errorResponse(
+          "INVALID_REQUEST",
+          "The replacement request is invalid.",
+          400,
+        );
+      }
 
-        const auth = getAuthContext(c);
+      const auth = getAuthContext(c);
 
-        try {
-          const plan = await deps.planService.replace(
-            auth.userId,
-            pathParameter(c, "id"),
-            pathParameter(c, "mealId"),
-            parsed.data.reason,
-          );
-          return c.json(plan);
-        } catch (error) {
-          if (error instanceof NutritionError) {
-            return errorResponse(error.code, error.message, error.status);
-          }
-          return errorResponse(
-            "NUTRITION_INTERNAL_ERROR",
-            "Something went wrong. Please try again.",
-            500,
-          );
+      try {
+        const plan = await deps.planService.replace(
+          auth.userId,
+          pathParameter(c, "id"),
+          pathParameter(c, "mealId"),
+          parsed.data.reason,
+        );
+        return c.json(plan);
+      } catch (error) {
+        if (error instanceof NutritionError) {
+          return errorResponse(error.code, error.message, error.status);
         }
-      },
+        return errorResponse(
+          "NUTRITION_INTERNAL_ERROR",
+          "Something went wrong. Please try again.",
+          500,
+        );
+      }
+    },
   },
 
   /**
@@ -859,7 +881,9 @@ export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDe
       requestBody: {
         required: false,
         content: {
-          "application/json": { schema: resolver(completePlannedMealRequestSchema) },
+          "application/json": {
+            schema: resolver(completePlannedMealRequestSchema),
+          },
         },
       },
       responses: {
@@ -869,42 +893,40 @@ export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDe
         500: errorResponses[500],
       },
     },
-    handler:
-      (deps) =>
-      async (c) => {
-        const unauthenticated = await requireAuth(c, deps.authOptions);
-        if (unauthenticated) {
-          return unauthenticated;
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
+
+      const body = await c.req.json().catch(() => ({}));
+      const actualMealId =
+        body && typeof body === "object" && "actualMealId" in body
+          ? String((body as { actualMealId?: unknown }).actualMealId ?? "")
+          : "";
+      const resolved = actualMealId.length > 0 ? actualMealId : null;
+
+      const auth = getAuthContext(c);
+
+      try {
+        const plan = await deps.planService.complete(
+          auth.userId,
+          pathParameter(c, "id"),
+          pathParameter(c, "mealId"),
+          resolved,
+        );
+        return c.json(plan);
+      } catch (error) {
+        if (error instanceof NutritionError) {
+          return errorResponse(error.code, error.message, error.status);
         }
-
-        const body = await c.req.json().catch(() => ({}));
-        const actualMealId =
-          body && typeof body === "object" && "actualMealId" in body
-            ? String((body as { actualMealId?: unknown }).actualMealId ?? "")
-            : "";
-        const resolved = actualMealId.length > 0 ? actualMealId : null;
-
-        const auth = getAuthContext(c);
-
-        try {
-          const plan = await deps.planService.complete(
-            auth.userId,
-            pathParameter(c, "id"),
-            pathParameter(c, "mealId"),
-            resolved,
-          );
-          return c.json(plan);
-        } catch (error) {
-          if (error instanceof NutritionError) {
-            return errorResponse(error.code, error.message, error.status);
-          }
-          return errorResponse(
-            "NUTRITION_INTERNAL_ERROR",
-            "Something went wrong. Please try again.",
-            500,
-          );
-        }
-      },
+        return errorResponse(
+          "NUTRITION_INTERNAL_ERROR",
+          "Something went wrong. Please try again.",
+          500,
+        );
+      }
+    },
   },
 ];
 
@@ -943,10 +965,16 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
     if (error instanceof NutritionError) {
       return errorResponse(error.code, error.message, error.status);
     }
-    return errorResponse("NUTRITION_INTERNAL_ERROR", "Something went wrong. Please try again.", 500);
+    return errorResponse(
+      "NUTRITION_INTERNAL_ERROR",
+      "Something went wrong. Please try again.",
+      500,
+    );
   });
 
-  const targetService = new NutritionTargetService(options.onboardingRepository);
+  const targetService = new NutritionTargetService(
+    options.onboardingRepository,
+  );
   const mealService = new MealService({
     repository: options.repository,
     targetService,

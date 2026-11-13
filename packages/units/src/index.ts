@@ -76,7 +76,10 @@ export function formatWeight(kilograms: number, system: UnitSystem): string {
  * @returns The height in centimeters, or `null` when the input is not a
  * usable number.
  */
-export function parseHeightInput(value: string, system: UnitSystem): number | null {
+export function parseHeightInput(
+  value: string,
+  system: UnitSystem,
+): number | null {
   const parsed = parseNumber(value);
   if (parsed === null) {
     return null;
@@ -91,7 +94,10 @@ export function parseHeightInput(value: string, system: UnitSystem): number | nu
  * @returns The weight in kilograms, or `null` when the input is not a usable
  * number.
  */
-export function parseWeightInput(value: string, system: UnitSystem): number | null {
+export function parseWeightInput(
+  value: string,
+  system: UnitSystem,
+): number | null {
   const parsed = parseNumber(value);
   if (parsed === null) {
     return null;

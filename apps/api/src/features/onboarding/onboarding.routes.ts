@@ -1,5 +1,9 @@
 import { Hono } from "hono";
-import { onboardingDraftRequestSchema, onboardingCompleteResponseSchema, onboardingStateResponseSchema } from "@aivo/validation";
+import {
+  onboardingDraftRequestSchema,
+  onboardingCompleteResponseSchema,
+  onboardingStateResponseSchema,
+} from "@aivo/validation";
 import { resolver } from "hono-openapi";
 
 import type { OnboardingRepository } from "../../db/types";
@@ -7,7 +11,11 @@ import { getAuthContext, requireAuth } from "../../middleware/auth.middleware";
 import type { AuthVariables } from "../../middleware/auth.middleware";
 import { errorResponse } from "../../middleware/error.middleware";
 import { errorResponses, jsonResponse } from "../../openapi/components";
-import { registerRoutes, SESSION_SECURITY, type RouteSpecification } from "../../openapi/route-spec";
+import {
+  registerRoutes,
+  SESSION_SECURITY,
+  type RouteSpecification,
+} from "../../openapi/route-spec";
 
 import type { AuthConfig } from "../auth/auth.config";
 import type { AuthRepository } from "../../db/types";
@@ -47,7 +55,10 @@ export type OnboardingRouteDependencies = {
  * The specification is the single source of truth for the paths: the runtime
  * app and the OpenAPI document are both built from it.
  */
-export const ONBOARDING_ROUTES: RouteSpecification<OnboardingEnv, OnboardingRouteDependencies>[] = [
+export const ONBOARDING_ROUTES: RouteSpecification<
+  OnboardingEnv,
+  OnboardingRouteDependencies
+>[] = [
   /**
    * Read the onboarding state of the signed-in user.
    */
@@ -62,23 +73,24 @@ export const ONBOARDING_ROUTES: RouteSpecification<OnboardingEnv, OnboardingRout
       tags: ["Onboarding"],
       security: SESSION_SECURITY,
       responses: {
-        200: jsonResponse("The onboarding state.", onboardingStateResponseSchema),
+        200: jsonResponse(
+          "The onboarding state.",
+          onboardingStateResponseSchema,
+        ),
         401: errorResponses[401],
       },
     },
-    handler:
-      (deps) =>
-      async (c) => {
-        const unauthenticated = await requireAuth(c, deps.authOptions);
-        if (unauthenticated) {
-          return unauthenticated;
-        }
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
 
-        const auth = getAuthContext(c);
-        const state = await deps.service.getState(auth.userId);
+      const auth = getAuthContext(c);
+      const state = await deps.service.getState(auth.userId);
 
-        return c.json(state);
-      },
+      return c.json(state);
+    },
   },
 
   /**
@@ -97,47 +109,54 @@ export const ONBOARDING_ROUTES: RouteSpecification<OnboardingEnv, OnboardingRout
       requestBody: {
         required: true,
         content: {
-          "application/json": { schema: resolver(onboardingDraftRequestSchema) },
+          "application/json": {
+            schema: resolver(onboardingDraftRequestSchema),
+          },
         },
       },
       responses: {
-        200: jsonResponse("The saved onboarding state.", onboardingStateResponseSchema),
+        200: jsonResponse(
+          "The saved onboarding state.",
+          onboardingStateResponseSchema,
+        ),
         400: errorResponses[400],
         401: errorResponses[401],
         409: errorResponses[409],
       },
     },
-    handler:
-      (deps) =>
-      async (c) => {
-        const unauthenticated = await requireAuth(c, deps.authOptions);
-        if (unauthenticated) {
-          return unauthenticated;
-        }
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
 
-        const parsed = onboardingDraftRequestSchema.safeParse(
-          await c.req.json().catch(() => null),
+      const parsed = onboardingDraftRequestSchema.safeParse(
+        await c.req.json().catch(() => null),
+      );
+      if (!parsed.success) {
+        return errorResponse(
+          "INVALID_REQUEST",
+          "Some of your answers are not valid.",
+          400,
         );
-        if (!parsed.success) {
-          return errorResponse("INVALID_REQUEST", "Some of your answers are not valid.", 400);
-        }
+      }
 
-        const auth = getAuthContext(c);
+      const auth = getAuthContext(c);
 
-        try {
-          const state = await deps.service.saveDraft(auth.userId, parsed.data);
-          return c.json(state);
-        } catch (error) {
-          if (error instanceof OnboardingError) {
-            return errorResponse(error.code, error.message, error.status);
-          }
-          return errorResponse(
-            "ONBOARDING_INTERNAL_ERROR",
-            "Something went wrong. Please try again.",
-            500,
-          );
+      try {
+        const state = await deps.service.saveDraft(auth.userId, parsed.data);
+        return c.json(state);
+      } catch (error) {
+        if (error instanceof OnboardingError) {
+          return errorResponse(error.code, error.message, error.status);
         }
-      },
+        return errorResponse(
+          "ONBOARDING_INTERNAL_ERROR",
+          "Something went wrong. Please try again.",
+          500,
+        );
+      }
+    },
   },
 
   /**
@@ -156,34 +175,35 @@ export const ONBOARDING_ROUTES: RouteSpecification<OnboardingEnv, OnboardingRout
       tags: ["Onboarding"],
       security: SESSION_SECURITY,
       responses: {
-        200: jsonResponse("The updated onboarding state.", onboardingStateResponseSchema),
+        200: jsonResponse(
+          "The updated onboarding state.",
+          onboardingStateResponseSchema,
+        ),
         401: errorResponses[401],
       },
     },
-    handler:
-      (deps) =>
-      async (c) => {
-        const unauthenticated = await requireAuth(c, deps.authOptions);
-        if (unauthenticated) {
-          return unauthenticated;
-        }
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
 
-        const auth = getAuthContext(c);
+      const auth = getAuthContext(c);
 
-        try {
-          const state = await deps.service.dismiss(auth.userId);
-          return c.json(state);
-        } catch (error) {
-          if (error instanceof OnboardingError) {
-            return errorResponse(error.code, error.message, error.status);
-          }
-          return errorResponse(
-            "ONBOARDING_INTERNAL_ERROR",
-            "Something went wrong. Please try again.",
-            500,
-          );
+      try {
+        const state = await deps.service.dismiss(auth.userId);
+        return c.json(state);
+      } catch (error) {
+        if (error instanceof OnboardingError) {
+          return errorResponse(error.code, error.message, error.status);
         }
-      },
+        return errorResponse(
+          "ONBOARDING_INTERNAL_ERROR",
+          "Something went wrong. Please try again.",
+          500,
+        );
+      }
+    },
   },
 
   /**
@@ -200,37 +220,38 @@ export const ONBOARDING_ROUTES: RouteSpecification<OnboardingEnv, OnboardingRout
       tags: ["Onboarding"],
       security: SESSION_SECURITY,
       responses: {
-        200: jsonResponse("The onboarding is complete.", onboardingCompleteResponseSchema),
+        200: jsonResponse(
+          "The onboarding is complete.",
+          onboardingCompleteResponseSchema,
+        ),
         400: errorResponses[400],
         401: errorResponses[401],
         409: errorResponses[409],
         500: errorResponses[500],
       },
     },
-    handler:
-      (deps) =>
-      async (c) => {
-        const unauthenticated = await requireAuth(c, deps.authOptions);
-        if (unauthenticated) {
-          return unauthenticated;
-        }
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
 
-        const auth = getAuthContext(c);
+      const auth = getAuthContext(c);
 
-        try {
-          const result = await deps.service.complete(auth.userId);
-          return c.json(result);
-        } catch (error) {
-          if (error instanceof OnboardingError) {
-            return errorResponse(error.code, error.message, error.status);
-          }
-          return errorResponse(
-            "ONBOARDING_INTERNAL_ERROR",
-            "Something went wrong. Please try again.",
-            500,
-          );
+      try {
+        const result = await deps.service.complete(auth.userId);
+        return c.json(result);
+      } catch (error) {
+        if (error instanceof OnboardingError) {
+          return errorResponse(error.code, error.message, error.status);
         }
-      },
+        return errorResponse(
+          "ONBOARDING_INTERNAL_ERROR",
+          "Something went wrong. Please try again.",
+          500,
+        );
+      }
+    },
   },
 ];
 
@@ -247,7 +268,11 @@ export function createOnboardingRoutes(options: OnboardingRoutesOptions) {
     if (error instanceof OnboardingError) {
       return errorResponse(error.code, error.message, error.status);
     }
-    return errorResponse("ONBOARDING_INTERNAL_ERROR", "Something went wrong. Please try again.", 500);
+    return errorResponse(
+      "ONBOARDING_INTERNAL_ERROR",
+      "Something went wrong. Please try again.",
+      500,
+    );
   });
 
   const dependencies: OnboardingRouteDependencies = {

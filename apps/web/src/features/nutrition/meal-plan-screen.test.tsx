@@ -43,7 +43,13 @@ const plan = {
     {
       date: "2026-11-12",
       dayIndex: 0,
-      nutrition: { calories: 1800, protein: 110, carbohydrates: 200, fat: 55, fiber: 20 },
+      nutrition: {
+        calories: 1800,
+        protein: 110,
+        carbohydrates: 200,
+        fat: 55,
+        fiber: 20,
+      },
       estimatedCost: 95000,
       prepMinutes: 60,
       meals: [
@@ -93,7 +99,13 @@ describe("MealPlanScreen", () => {
       days: [
         {
           ...plan.days[0]!,
-          meals: [{ ...plan.days[0]!.meals[0]!, completed: true, completedMealId: null }],
+          meals: [
+            {
+              ...plan.days[0]!.meals[0]!,
+              completed: true,
+              completedMealId: null,
+            },
+          ],
         },
       ],
     });
@@ -119,7 +131,9 @@ describe("MealPlanScreen", () => {
 
     await user.click(screen.getByTestId("nutrition-plan-build"));
 
-    expect(await screen.findByTestId("nutrition-plan")).toHaveTextContent("Bánh mì ốp la");
+    expect(await screen.findByTestId("nutrition-plan")).toHaveTextContent(
+      "Bánh mì ốp la",
+    );
   });
 
   it("sends the budget the user chose", async () => {
@@ -162,11 +176,15 @@ describe("MealPlanScreen", () => {
     await waitFor(() => {
       expect(completePlannedMeal).toHaveBeenCalledWith("plan-1", "plan-meal-1");
     });
-    expect(await screen.findByTestId("nutrition-plan-done")).toBeInTheDocument();
+    expect(
+      await screen.findByTestId("nutrition-plan-done"),
+    ).toBeInTheDocument();
   });
 
   it("shows an error when the plan cannot be built", async () => {
-    createMealPlan.mockRejectedValue(new Error("Your budget doesn't cover this week."));
+    createMealPlan.mockRejectedValue(
+      new Error("Your budget doesn't cover this week."),
+    );
     const user = userEvent.setup();
     render(<MealPlanScreen />);
 
@@ -179,7 +197,9 @@ describe("MealPlanScreen", () => {
 
   it("sends an unauthenticated visitor to the login screen", async () => {
     const { ApiError } = await import("./api");
-    createMealPlan.mockRejectedValue(new ApiError("SESSION_INVALID", "Session invalid"));
+    createMealPlan.mockRejectedValue(
+      new ApiError("SESSION_INVALID", "Session invalid"),
+    );
     const user = userEvent.setup();
     render(<MealPlanScreen />);
 

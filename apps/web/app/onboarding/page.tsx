@@ -4,7 +4,8 @@ import { OnboardingFlow } from "@/src/features/onboarding/onboarding-flow";
 
 export const metadata: Metadata = {
   title: "Set up your plan — AIVO",
-  description: "Tell AIVO about your goals, lifestyle and preferences so it can build your plan.",
+  description:
+    "Tell AIVO about your goals, lifestyle and preferences so it can build your plan.",
 };
 
 /**

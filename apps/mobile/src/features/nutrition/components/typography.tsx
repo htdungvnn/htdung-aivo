@@ -61,7 +61,8 @@ export function NutritionBar({
       accessible
       accessibilityLabel={`${label}: ${Math.round(current)} of ${Math.round(target)}${unit}`}
       accessibilityRole="progressbar"
-      style={styles.barGroup}>
+      style={styles.barGroup}
+    >
       <View style={styles.barLabelRow}>
         <Text style={styles.barLabel}>{label}</Text>
         <Text style={styles.barValue}>
@@ -75,7 +76,8 @@ export function NutritionBar({
             styles.barFill,
             {
               width: `${percent}%`,
-              backgroundColor: ratio > 1 ? NutritionColors.lime : NutritionColors.forest,
+              backgroundColor:
+                ratio > 1 ? NutritionColors.lime : NutritionColors.forest,
             },
           ]}
         />

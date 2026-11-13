@@ -1,12 +1,12 @@
-import { ScrollView, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import { AuthButton } from '@/features/auth/components/auth-button';
-import { useAuth } from '@/features/auth/hooks/use-auth';
+import { AnimatedIcon } from "@/components/animated-icon";
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
+import { AuthButton } from "@/features/auth/components/auth-button";
+import { useAuth } from "@/features/auth/hooks/use-auth";
 
 /**
  * The home screen of the signed-in area.
@@ -24,7 +24,8 @@ export default function HomeScreen() {
             paddingTop: insets.top + Spacing.four,
             paddingBottom: insets.bottom + BottomTabInset + Spacing.three,
           },
-        ]}>
+        ]}
+      >
         <ThemedView style={styles.heroSection}>
           <AnimatedIcon />
           <ThemedText type="title" style={styles.title}>
@@ -61,17 +62,17 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: Spacing.four,
     maxWidth: MaxContentWidth,
-    alignSelf: 'center',
+    alignSelf: "center",
     gap: Spacing.four,
   },
   heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     flex: 1,
     paddingHorizontal: Spacing.four,
     gap: Spacing.three,
   },
   title: {
-    textAlign: 'center',
+    textAlign: "center",
   },
 });

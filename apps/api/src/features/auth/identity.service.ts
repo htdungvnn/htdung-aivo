@@ -48,10 +48,18 @@ export class IdentityService {
    * Resolve the AIVO user for a provider profile, creating the user and
    * identity when they do not exist yet.
    */
-  async resolveForProvider(provider: AuthProvider, profile: ProviderProfile): Promise<IdentityResolution> {
-    const existingIdentity = await this.ctx.repository.findIdentity(provider, profile.providerUserId);
+  async resolveForProvider(
+    provider: AuthProvider,
+    profile: ProviderProfile,
+  ): Promise<IdentityResolution> {
+    const existingIdentity = await this.ctx.repository.findIdentity(
+      provider,
+      profile.providerUserId,
+    );
     if (existingIdentity) {
-      const user = await this.ctx.repository.findUserById(existingIdentity.userId);
+      const user = await this.ctx.repository.findUserById(
+        existingIdentity.userId,
+      );
       if (!user) {
         throw new Error("Identity points at a missing user");
       }
@@ -98,10 +106,18 @@ export class IdentityService {
   /**
    * Resolve the AIVO user for a verified email identity.
    */
-  async resolveForEmail(email: string, emailVerified: boolean): Promise<IdentityResolution> {
-    const existingIdentity = await this.ctx.repository.findIdentity("email", email);
+  async resolveForEmail(
+    email: string,
+    emailVerified: boolean,
+  ): Promise<IdentityResolution> {
+    const existingIdentity = await this.ctx.repository.findIdentity(
+      "email",
+      email,
+    );
     if (existingIdentity) {
-      const user = await this.ctx.repository.findUserById(existingIdentity.userId);
+      const user = await this.ctx.repository.findUserById(
+        existingIdentity.userId,
+      );
       if (!user) {
         throw new Error("Identity points at a missing user");
       }
@@ -152,7 +168,9 @@ export class IdentityService {
    * email never links, which prevents account takeover through a provider
    * account that merely claims an address.
    */
-  private async findLinkableUser(profile: ProviderProfile): Promise<UserRow | null> {
+  private async findLinkableUser(
+    profile: ProviderProfile,
+  ): Promise<UserRow | null> {
     if (!profile.email || !profile.emailVerified) {
       return null;
     }

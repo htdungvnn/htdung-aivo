@@ -1,11 +1,14 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme, View } from 'react-native';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { useColorScheme, View } from "react-native";
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import { AuthProvider, useAuth } from '@/features/auth/hooks/use-auth';
-import { resolveOnboardingGuard } from '@/features/onboarding/guard';
-import { OnboardingProvider, useOnboarding } from '@/features/onboarding/hooks/use-onboarding';
+import { AnimatedSplashOverlay } from "@/components/animated-icon";
+import { AuthProvider, useAuth } from "@/features/auth/hooks/use-auth";
+import { resolveOnboardingGuard } from "@/features/onboarding/guard";
+import {
+  OnboardingProvider,
+  useOnboarding,
+} from "@/features/onboarding/hooks/use-onboarding";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -21,13 +24,17 @@ function RootNavigator() {
   const { state } = useAuth();
   const { loadState, state: onboardingState } = useOnboarding();
 
-  const isResolved = state !== 'unknown';
-  const isAuthenticated = state === 'authenticated';
+  const isResolved = state !== "unknown";
+  const isAuthenticated = state === "authenticated";
 
   // The server owns the onboarding state, so the app area is only offered
   // once it is known. A user who dismissed the onboarding can still use the
   // app and resume the flow later.
-  const { canShowApp, needsOnboarding, isResolved: isOnboardingResolved } = resolveOnboardingGuard({
+  const {
+    canShowApp,
+    needsOnboarding,
+    isResolved: isOnboardingResolved,
+  } = resolveOnboardingGuard({
     isAuthenticated,
     state: onboardingState,
     loadState,
@@ -39,7 +46,8 @@ function RootNavigator() {
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Protected
             guard={canShowApp}
-            redirectTo={needsOnboarding ? '/onboarding' : '/login'}>
+            redirectTo={needsOnboarding ? "/onboarding" : "/login"}
+          >
             <Stack.Screen name="(tabs)" />
           </Stack.Protected>
 
@@ -64,7 +72,7 @@ export default function RootLayout() {
   const colorScheme = useColorScheme();
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
       <AuthProvider>
         <OnboardingProvider>
           <RootNavigator />

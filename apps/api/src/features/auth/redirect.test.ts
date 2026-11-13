@@ -3,16 +3,21 @@ import { describe, expect, it } from "vitest";
 import { resolveRedirect, resolveRedirectForClient } from "./redirect";
 
 describe("resolveRedirect", () => {
-  const allowlist = ["http://localhost:5173", "http://localhost:5173/dashboard"];
+  const allowlist = [
+    "http://localhost:5173",
+    "http://localhost:5173/dashboard",
+  ];
 
   it("keeps an allowlisted destination", () => {
-    expect(resolveRedirect("http://localhost:5173/dashboard", allowlist, "/")).toBe(
-      "http://localhost:5173/dashboard",
-    );
+    expect(
+      resolveRedirect("http://localhost:5173/dashboard", allowlist, "/"),
+    ).toBe("http://localhost:5173/dashboard");
   });
 
   it("falls back for an external destination", () => {
-    expect(resolveRedirect("https://evil.example.com", allowlist, "/")).toBe("/");
+    expect(resolveRedirect("https://evil.example.com", allowlist, "/")).toBe(
+      "/",
+    );
   });
 
   it("falls back for a protocol relative destination", () => {
@@ -20,7 +25,9 @@ describe("resolveRedirect", () => {
   });
 
   it("falls back for a destination that only shares a prefix", () => {
-    expect(resolveRedirect("http://localhost:5173.evil.com", allowlist, "/")).toBe("/");
+    expect(
+      resolveRedirect("http://localhost:5173.evil.com", allowlist, "/"),
+    ).toBe("/");
   });
 
   it("falls back for an empty destination", () => {
@@ -50,11 +57,18 @@ describe("resolveRedirectForClient", () => {
 
   it("does not allow a web destination for the mobile client", () => {
     expect(
-      resolveRedirectForClient("http://localhost:5173", "mobile", allowlist, ""),
+      resolveRedirectForClient(
+        "http://localhost:5173",
+        "mobile",
+        allowlist,
+        "",
+      ),
     ).toBe("");
   });
 
   it("does not allow a mobile destination for the web client", () => {
-    expect(resolveRedirectForClient("aivo://auth/callback", "web", allowlist, "/")).toBe("/");
+    expect(
+      resolveRedirectForClient("aivo://auth/callback", "web", allowlist, "/"),
+    ).toBe("/");
   });
 });

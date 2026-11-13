@@ -21,7 +21,8 @@ export function OnboardingProgress({ step }: { step: OnboardingStep }) {
         accessibilityLabel={`Step ${current} of ${TOTAL_STEPS}`}
         accessibilityRole="progressbar"
         accessibilityValue={{ max: TOTAL_STEPS, min: 0, now: current }}
-        style={styles.track}>
+        style={styles.track}
+      >
         <View style={[styles.fill, { width: `${percentage}%` }]} />
       </View>
       <Text style={styles.label}>

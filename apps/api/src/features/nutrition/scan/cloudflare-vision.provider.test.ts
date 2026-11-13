@@ -63,7 +63,9 @@ describe("parseVisionAnswer", () => {
   });
 
   it("rejects an answer that does not match the schema", () => {
-    expect(() => parseVisionAnswer(JSON.stringify({ foods: [{ name: "rice" }] }))).toThrow();
+    expect(() =>
+      parseVisionAnswer(JSON.stringify({ foods: [{ name: "rice" }] })),
+    ).toThrow();
   });
 
   it("rejects a confidence outside the valid range", () => {
@@ -87,9 +89,14 @@ describe("parseVisionAnswer", () => {
 
 describe("CloudflareNutritionVisionProvider", () => {
   it("uses the fast model first", async () => {
-    const { provider, calls } = createProvider(() => ({ response: validAnswer }));
+    const { provider, calls } = createProvider(() => ({
+      response: validAnswer,
+    }));
 
-    await provider.analyzeFoodImage({ imageBase64: IMAGE, mediaType: "image/jpeg" });
+    await provider.analyzeFoodImage({
+      imageBase64: IMAGE,
+      mediaType: "image/jpeg",
+    });
 
     expect(calls).toEqual(["@cf/meta/llama-3.2-11b-vision-instruct"]);
     expect(provider.lastModel).toBe("@cf/meta/llama-3.2-11b-vision-instruct");
@@ -113,7 +120,10 @@ describe("CloudflareNutritionVisionProvider", () => {
         : { response: validAnswer },
     );
 
-    await provider.analyzeFoodImage({ imageBase64: IMAGE, mediaType: "image/jpeg" });
+    await provider.analyzeFoodImage({
+      imageBase64: IMAGE,
+      mediaType: "image/jpeg",
+    });
 
     expect(calls).toEqual([
       "@cf/meta/llama-3.2-11b-vision-instruct",
@@ -147,7 +157,10 @@ describe("CloudflareNutritionVisionProvider", () => {
       { visionFallbackModel: "@cf/meta/llama-4-scout-17b-16e-instruct" },
     );
 
-    await provider.analyzeFoodImage({ imageBase64: IMAGE, mediaType: "image/jpeg" });
+    await provider.analyzeFoodImage({
+      imageBase64: IMAGE,
+      mediaType: "image/jpeg",
+    });
 
     expect(calls).toEqual([
       "@cf/meta/llama-3.2-11b-vision-instruct",
@@ -163,7 +176,10 @@ describe("CloudflareNutritionVisionProvider", () => {
     });
 
     await expect(
-      provider.analyzeFoodImage({ imageBase64: IMAGE, mediaType: "image/jpeg" }),
+      provider.analyzeFoodImage({
+        imageBase64: IMAGE,
+        mediaType: "image/jpeg",
+      }),
     ).rejects.toThrow();
   });
 
@@ -191,9 +207,14 @@ describe("CloudflareNutritionVisionProvider", () => {
       resolveNutritionConfig({}),
     );
 
-    await provider.analyzeFoodImage({ imageBase64: IMAGE, mediaType: "image/jpeg" });
+    await provider.analyzeFoodImage({
+      imageBase64: IMAGE,
+      mediaType: "image/jpeg",
+    });
 
     expect(received[0]!["image"]).toBe(IMAGE);
-    expect(received[0]!["response_format"]).toMatchObject({ type: "json_schema" });
+    expect(received[0]!["response_format"]).toMatchObject({
+      type: "json_schema",
+    });
   });
 });

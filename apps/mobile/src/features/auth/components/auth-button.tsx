@@ -1,4 +1,10 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 export type AuthButtonVariant = "primary" | "secondary";
 
@@ -42,7 +48,8 @@ export function AuthButton({
         variant === "primary" ? styles.primary : styles.secondary,
         isDisabled && styles.disabled,
         pressed && !isDisabled && styles.pressed,
-      ]}>
+      ]}
+    >
       <View style={styles.content}>
         {loading ? (
           <ActivityIndicator
@@ -52,7 +59,12 @@ export function AuthButton({
         ) : (
           icon
         )}
-        <Text style={[styles.label, variant === "primary" ? styles.primaryLabel : styles.secondaryLabel]}>
+        <Text
+          style={[
+            styles.label,
+            variant === "primary" ? styles.primaryLabel : styles.secondaryLabel,
+          ]}
+        >
           {label}
         </Text>
       </View>

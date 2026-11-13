@@ -6,9 +6,23 @@ import type { MealPlan, MealType } from "@aivo/types";
 import { MEAL_TYPE_LABELS } from "@aivo/nutrition-content";
 
 import { useAuth } from "../../auth/hooks/use-auth";
-import { completePlannedMeal, createMealPlan, listMealPlans, replacePlannedMeal } from "../api";
-import { NutritionError, NutritionLabel, NutritionTitle } from "../components/typography";
-import { MIN_TOUCH_TARGET, NutritionColors, NutritionRadius, NutritionSpacing } from "../theme";
+import {
+  completePlannedMeal,
+  createMealPlan,
+  listMealPlans,
+  replacePlannedMeal,
+} from "../api";
+import {
+  NutritionError,
+  NutritionLabel,
+  NutritionTitle,
+} from "../components/typography";
+import {
+  MIN_TOUCH_TARGET,
+  NutritionColors,
+  NutritionRadius,
+  NutritionSpacing,
+} from "../theme";
 
 const MEAL_SLOTS: MealType[] = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"];
 
@@ -24,7 +38,11 @@ export function NutritionMealPlanScreen() {
   const { getToken } = useAuth();
 
   const [period, setPeriod] = useState<"DAY" | "WEEK">("WEEK");
-  const [meals, setMeals] = useState<MealType[]>(["BREAKFAST", "LUNCH", "DINNER"]);
+  const [meals, setMeals] = useState<MealType[]>([
+    "BREAKFAST",
+    "LUNCH",
+    "DINNER",
+  ]);
   const [plan, setPlan] = useState<MealPlan | null>(null);
   const [isBuilding, setIsBuilding] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
@@ -79,7 +97,9 @@ export function NutritionMealPlanScreen() {
       setPlan(created);
     } catch (caught) {
       setErrorMessage(
-        caught instanceof Error ? caught.message : "We couldn't build your plan.",
+        caught instanceof Error
+          ? caught.message
+          : "We couldn't build your plan.",
       );
     } finally {
       setIsBuilding(false);
@@ -97,11 +117,18 @@ export function NutritionMealPlanScreen() {
       setErrorMessage(null);
 
       try {
-        const updated = await replacePlannedMeal(token, plan.id, mealId, "SOMETHING_ELSE");
+        const updated = await replacePlannedMeal(
+          token,
+          plan.id,
+          mealId,
+          "SOMETHING_ELSE",
+        );
         setPlan(updated);
       } catch (caught) {
         setErrorMessage(
-          caught instanceof Error ? caught.message : "We couldn't swap that meal.",
+          caught instanceof Error
+            ? caught.message
+            : "We couldn't swap that meal.",
         );
       } finally {
         setIsBusy(false);
@@ -125,7 +152,9 @@ export function NutritionMealPlanScreen() {
         setPlan(updated);
       } catch (caught) {
         setErrorMessage(
-          caught instanceof Error ? caught.message : "We couldn't mark that meal.",
+          caught instanceof Error
+            ? caught.message
+            : "We couldn't mark that meal.",
         );
       } finally {
         setIsBusy(false);
@@ -143,7 +172,8 @@ export function NutritionMealPlanScreen() {
           paddingBottom: insets.bottom + NutritionSpacing.xxl,
         },
       ]}
-      style={styles.screen}>
+      style={styles.screen}
+    >
       <NutritionTitle>Meal Plan</NutritionTitle>
 
       <View style={styles.card}>
@@ -158,8 +188,11 @@ export function NutritionMealPlanScreen() {
                 key={option}
                 onPress={() => setPeriod(option)}
                 style={[styles.chip, selected && styles.chipSelected]}
-                testID={`nutrition-plan-period-${option.toLowerCase()}`}>
-                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                testID={`nutrition-plan-period-${option.toLowerCase()}`}
+              >
+                <Text
+                  style={[styles.chipText, selected && styles.chipTextSelected]}
+                >
                   {option === "DAY" ? "One day" : "One week"}
                 </Text>
               </Pressable>
@@ -178,8 +211,11 @@ export function NutritionMealPlanScreen() {
                 key={mealType}
                 onPress={() => toggleMeal(mealType)}
                 style={[styles.chip, selected && styles.chipSelected]}
-                testID={`nutrition-plan-meal-slot-${mealType.toLowerCase()}`}>
-                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                testID={`nutrition-plan-meal-slot-${mealType.toLowerCase()}`}
+              >
+                <Text
+                  style={[styles.chipText, selected && styles.chipTextSelected]}
+                >
                   {MEAL_TYPE_LABELS[mealType]}
                 </Text>
               </Pressable>
@@ -196,7 +232,8 @@ export function NutritionMealPlanScreen() {
             (isBuilding || meals.length === 0) && styles.disabled,
             pressed && styles.pressed,
           ]}
-          testID="nutrition-plan-build">
+          testID="nutrition-plan-build"
+        >
           <Text style={styles.primaryButtonText}>
             {isBuilding ? "Building your plan..." : "Build my plan"}
           </Text>
@@ -218,7 +255,9 @@ export function NutritionMealPlanScreen() {
 
             {day.meals.map((meal) => (
               <View key={meal.id} style={styles.mealRow}>
-                <Text style={styles.mealSlot}>{MEAL_TYPE_LABELS[meal.mealType]}</Text>
+                <Text style={styles.mealSlot}>
+                  {MEAL_TYPE_LABELS[meal.mealType]}
+                </Text>
                 <Text style={styles.mealName}>{meal.name}</Text>
                 <Text style={styles.mealMeta}>
                   {meal.nutrition.calories.toLocaleString("en-US")} kcal ·{" "}
@@ -233,14 +272,16 @@ export function NutritionMealPlanScreen() {
                       accessibilityRole="button"
                       disabled={isBusy}
                       onPress={() => void replace(meal.id)}
-                      style={styles.swapButton}>
+                      style={styles.swapButton}
+                    >
                       <Text style={styles.swapButtonText}>Swap</Text>
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
                       disabled={isBusy}
                       onPress={() => void complete(meal.id)}
-                      style={styles.completeButton}>
+                      style={styles.completeButton}
+                    >
                       <Text style={styles.completeButtonText}>I ate this</Text>
                     </Pressable>
                   </View>
@@ -251,8 +292,8 @@ export function NutritionMealPlanScreen() {
         ))
       ) : (
         <Text style={styles.muted}>
-          Build a plan and AIVO will fill your week with dishes that fit your targets, your
-          budget and the time you have.
+          Build a plan and AIVO will fill your week with dishes that fit your
+          targets, your budget and the time you have.
         </Text>
       )}
 
@@ -261,7 +302,11 @@ export function NutritionMealPlanScreen() {
       <Pressable
         accessibilityRole="button"
         onPress={() => router.replace("/nutrition")}
-        style={({ pressed }) => [styles.outlineButton, pressed && styles.pressed]}>
+        style={({ pressed }) => [
+          styles.outlineButton,
+          pressed && styles.pressed,
+        ]}
+      >
         <Text style={styles.outlineButtonText}>Back to today</Text>
       </Pressable>
     </ScrollView>

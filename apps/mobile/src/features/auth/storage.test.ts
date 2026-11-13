@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SESSION_TOKEN_KEY } from "./constants";
-import { clearSessionToken, readSessionToken, writeSessionToken } from "./storage";
+import {
+  clearSessionToken,
+  readSessionToken,
+  writeSessionToken,
+} from "./storage";
 
 const secureStore = {
   getItemAsync: vi.fn(),
@@ -44,7 +48,9 @@ describe("session storage", () => {
     const [key, value, options] = secureStore.setItemAsync.mock.calls[0];
     expect(key).toBe(SESSION_TOKEN_KEY);
     expect(value).toBe("session-token");
-    expect(options).toEqual({ keychainAccessible: "WHEN_UNLOCKED_THIS_DEVICE_ONLY" });
+    expect(options).toEqual({
+      keychainAccessible: "WHEN_UNLOCKED_THIS_DEVICE_ONLY",
+    });
   });
 
   it("reads the session token from the keychain", async () => {
@@ -61,7 +67,9 @@ describe("session storage", () => {
   });
 
   it("treats an unreadable keychain entry as no session", async () => {
-    secureStore.getItemAsync.mockRejectedValue(new Error("keychain unavailable"));
+    secureStore.getItemAsync.mockRejectedValue(
+      new Error("keychain unavailable"),
+    );
 
     await expect(readSessionToken()).resolves.toBeNull();
   });
@@ -69,15 +77,22 @@ describe("session storage", () => {
   it("removes the session token on sign out", async () => {
     await clearSessionToken();
 
-    expect(secureStore.deleteItemAsync).toHaveBeenCalledWith(SESSION_TOKEN_KEY, {
-      keychainAccessible: "WHEN_UNLOCKED_THIS_DEVICE_ONLY",
-    });
+    expect(secureStore.deleteItemAsync).toHaveBeenCalledWith(
+      SESSION_TOKEN_KEY,
+      {
+        keychainAccessible: "WHEN_UNLOCKED_THIS_DEVICE_ONLY",
+      },
+    );
   });
 
   it("never falls back to plain storage when the keychain fails", async () => {
-    secureStore.setItemAsync.mockRejectedValue(new Error("keychain unavailable"));
+    secureStore.setItemAsync.mockRejectedValue(
+      new Error("keychain unavailable"),
+    );
 
-    await expect(writeSessionToken("session-token")).rejects.toThrow("keychain unavailable");
+    await expect(writeSessionToken("session-token")).rejects.toThrow(
+      "keychain unavailable",
+    );
     expect(secureStore.setItemAsync).toHaveBeenCalledTimes(1);
   });
 });

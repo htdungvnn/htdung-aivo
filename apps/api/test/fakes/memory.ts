@@ -139,7 +139,10 @@ export function createMemoryAuthRepository(): AuthRepository {
     },
     async findLatestOtpChallenge(email) {
       const candidates = [...otpChallenges.values()]
-        .filter((challenge) => challenge.email === email && challenge.consumedAt === null)
+        .filter(
+          (challenge) =>
+            challenge.email === email && challenge.consumedAt === null,
+        )
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       return candidates[0] ?? null;
     },
@@ -176,7 +179,9 @@ export function createMemoryAuthRepository(): AuthRepository {
       return oauthStates.get(stateHash) ?? null;
     },
     async consumeOAuthState(id, now) {
-      const entry = [...oauthStates.entries()].find(([, state]) => state.id === id);
+      const entry = [...oauthStates.entries()].find(
+        ([, state]) => state.id === id,
+      );
       if (!entry) {
         return false;
       }
@@ -207,7 +212,9 @@ export function createMemoryAuthRepository(): AuthRepository {
       return exchangeCodes.get(codeHash) ?? null;
     },
     async consumeExchangeCode(id, now) {
-      const entry = [...exchangeCodes.entries()].find(([, code]) => code.id === id);
+      const entry = [...exchangeCodes.entries()].find(
+        ([, code]) => code.id === id,
+      );
       if (!entry) {
         return false;
       }
@@ -240,7 +247,10 @@ export function createMemoryRateLimitRepository(): RateLimitRepository {
         return { allowed: false, remaining: 0 };
       }
       buckets.set(bucketKey, { count: existing.count + 1, lastRequestAt: now });
-      return { allowed: true, remaining: Math.max(0, limit - existing.count - 1) };
+      return {
+        allowed: true,
+        remaining: Math.max(0, limit - existing.count - 1),
+      };
     },
   };
 }
@@ -249,7 +259,8 @@ export function createMemoryRateLimitRepository(): RateLimitRepository {
 export function createRecordingEmailService(): EmailService & {
   sent: Array<{ email: string; code: string; expiresInMinutes: number }>;
 } {
-  const sent: Array<{ email: string; code: string; expiresInMinutes: number }> = [];
+  const sent: Array<{ email: string; code: string; expiresInMinutes: number }> =
+    [];
   return {
     sent,
     async sendOtp(input) {
@@ -358,8 +369,10 @@ export function createMemoryNutritionRepository(): NutritionRepository {
   const planMeals = new Map<string, MealPlanMealRow[]>();
   const preferences = new Map<string, FoodPreferenceRow>();
 
-  const scanKey = (userId: string, imageHash: string) => `${userId}:${imageHash}`;
-  const planKey = (userId: string, requestHash: string) => `${userId}:${requestHash}`;
+  const scanKey = (userId: string, imageHash: string) =>
+    `${userId}:${imageHash}`;
+  const planKey = (userId: string, requestHash: string) =>
+    `${userId}:${requestHash}`;
   const preferenceKey = (userId: string, kind: string, value: string) =>
     `${userId}:${kind}:${value}`;
 
@@ -566,7 +579,9 @@ export function createMemoryNutritionRepository(): NutritionRepository {
       return row;
     },
     async listFoodPreferences(userId) {
-      return [...preferences.values()].filter((entry) => entry.userId === userId);
+      return [...preferences.values()].filter(
+        (entry) => entry.userId === userId,
+      );
     },
   };
 }

@@ -31,12 +31,24 @@ const meal = {
       nameEn: "Steamed rice",
       amount: { value: 180, unit: "GRAM" },
       grams: 180,
-      nutrition: { calories: 234, protein: 4.9, carbohydrates: 51.5, fat: 0.4, fiber: 0.6 },
+      nutrition: {
+        calories: 234,
+        protein: 4.9,
+        carbohydrates: 51.5,
+        fat: 0.4,
+        fiber: 0.6,
+      },
       source: "AIVO_CURATED",
       confidence: "HIGH",
     },
   ],
-  nutrition: { calories: 234, protein: 4.9, carbohydrates: 51.5, fat: 0.4, fiber: 0.6 },
+  nutrition: {
+    calories: 234,
+    protein: 4.9,
+    carbohydrates: 51.5,
+    fat: 0.4,
+    fiber: 0.6,
+  },
   source: "SCAN",
   scanId: "scan-1",
   createdAt: "2026-11-12T12:00:00.000Z",
@@ -56,7 +68,13 @@ const scan = {
       grams: 180,
       confidence: "HIGH",
       rawConfidence: 0.9,
-      nutrition: { calories: 234, protein: 4.9, carbohydrates: 51.5, fat: 0.4, fiber: 0.6 },
+      nutrition: {
+        calories: 234,
+        protein: 4.9,
+        carbohydrates: 51.5,
+        fat: 0.4,
+        fiber: 0.6,
+      },
       source: "AIVO_CURATED",
     },
   ],
@@ -82,7 +100,13 @@ const plan = {
     {
       date: "2026-11-12",
       dayIndex: 0,
-      nutrition: { calories: 1800, protein: 110, carbohydrates: 200, fat: 55, fiber: 20 },
+      nutrition: {
+        calories: 1800,
+        protein: 110,
+        carbohydrates: 200,
+        fat: 55,
+        fiber: 20,
+      },
       estimatedCost: 95000,
       prepMinutes: 60,
       meals: [
@@ -92,7 +116,13 @@ const plan = {
           dayIndex: 0,
           name: "Bánh mì ốp la",
           nameEn: "Fried egg baguette",
-          nutrition: { calories: 420, protein: 18, carbohydrates: 46, fat: 16, fiber: 2 },
+          nutrition: {
+            calories: 420,
+            protein: 18,
+            carbohydrates: 46,
+            fat: 16,
+            fiber: 2,
+          },
           price: {
             amount: 25000,
             currency: "VND",
@@ -135,7 +165,7 @@ async function fulfillJson(route: Route, status: number, body: unknown) {
  */
 async function mockNutrition(page: Page) {
   const model = {
-    meals: [] as typeof meal[],
+    meals: [] as (typeof meal)[],
     plan: null as typeof plan | null,
   };
 
@@ -263,8 +293,12 @@ test.describe("nutrition flow", () => {
   test("shows the progress of the day", async ({ page }) => {
     await page.goto("/nutrition");
 
-    await expect(page.getByTestId("nutrition-calorie-headline")).toContainText("1,840");
-    await expect(page.getByTestId("nutrition-macro-rows")).toContainText("Protein");
+    await expect(page.getByTestId("nutrition-calorie-headline")).toContainText(
+      "1,840",
+    );
+    await expect(page.getByTestId("nutrition-macro-rows")).toContainText(
+      "Protein",
+    );
     await expect(page.getByTestId("nutrition-scan-cta")).toBeVisible();
   });
 
@@ -285,26 +319,30 @@ test.describe("nutrition flow", () => {
     });
     await page.getByTestId("nutrition-analyze").click();
 
-    await expect(page.getByTestId("nutrition-candidate-candidate-1")).toContainText(
-      "Cơm trắng",
+    await expect(
+      page.getByTestId("nutrition-candidate-candidate-1"),
+    ).toContainText("Cơm trắng");
+    await expect(page.getByTestId("nutrition-scan-estimate")).toContainText(
+      "234 kcal",
     );
-    await expect(page.getByTestId("nutrition-scan-estimate")).toContainText("234 kcal");
 
     await page.getByTestId("nutrition-confirm").click();
 
     await expect(page).toHaveURL(/\/nutrition$/);
-    await expect(page.getByTestId("nutrition-meal-row")).toContainText("Cơm trắng");
+    await expect(page.getByTestId("nutrition-meal-row")).toContainText(
+      "Cơm trắng",
+    );
   });
 
   test("explains why a recommendation fits", async ({ page }) => {
     await page.goto("/nutrition/recommendations");
 
-    await expect(page.getByTestId("nutrition-recommendation-meal-com-ga-xe")).toContainText(
-      "Cơm gà xe",
-    );
-    await expect(page.getByTestId("nutrition-recommendation-reason").first()).toContainText(
-      "High protein",
-    );
+    await expect(
+      page.getByTestId("nutrition-recommendation-meal-com-ga-xe"),
+    ).toContainText("Cơm gà xe");
+    await expect(
+      page.getByTestId("nutrition-recommendation-reason").first(),
+    ).toContainText("High protein");
   });
 
   test("builds a meal plan", async ({ page }) => {
@@ -312,7 +350,9 @@ test.describe("nutrition flow", () => {
 
     await page.getByTestId("nutrition-plan-build").click();
 
-    await expect(page.getByTestId("nutrition-plan")).toContainText("Bánh mì ốp la");
+    await expect(page.getByTestId("nutrition-plan")).toContainText(
+      "Bánh mì ốp la",
+    );
   });
 
   test("can be operated with the keyboard alone", async ({ page }) => {
@@ -321,9 +361,8 @@ test.describe("nutrition flow", () => {
     await page.getByTestId("nutrition-recommendation-slot-dinner").focus();
     await page.keyboard.press("Enter");
 
-    await expect(page.getByTestId("nutrition-recommendation-slot-dinner")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect(
+      page.getByTestId("nutrition-recommendation-slot-dinner"),
+    ).toHaveAttribute("aria-pressed", "true");
   });
 });

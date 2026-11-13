@@ -58,10 +58,12 @@ export function CalorieHeadline({
   if (!target) {
     return (
       <div data-testid="nutrition-no-target">
-        <p className="text-sm font-semibold tracking-wide text-forest/70">TODAY</p>
+        <p className="text-sm font-semibold tracking-wide text-forest/70">
+          TODAY
+        </p>
         <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
-          AIVO doesn&rsquo;t have a nutrition target for you yet. Finish your plan and it will
-          set one.
+          AIVO doesn&rsquo;t have a nutrition target for you yet. Finish your
+          plan and it will set one.
         </p>
       </div>
     );
@@ -71,7 +73,9 @@ export function CalorieHeadline({
 
   return (
     <div data-testid="nutrition-calorie-headline">
-      <p className="text-sm font-semibold tracking-wide text-forest/70">TODAY</p>
+      <p className="text-sm font-semibold tracking-wide text-forest/70">
+        TODAY
+      </p>
       <p className="mt-3 text-[3rem] leading-none font-extrabold tracking-[-0.04em] text-ink">
         {consumed.calories.toLocaleString("en-US")}
         <span className="text-[1.25rem] font-bold text-muted">
@@ -96,9 +100,12 @@ export function CalorieHeadline({
         />
       </div>
       {ratio > 1 ? (
-        <p className="mt-3 text-sm text-muted" data-testid="nutrition-over-target">
-          You&rsquo;re over your calorie target. That happens — the rest of your day still
-          counts.
+        <p
+          className="mt-3 text-sm text-muted"
+          data-testid="nutrition-over-target"
+        >
+          You&rsquo;re over your calorie target. That happens — the rest of your
+          day still counts.
         </p>
       ) : null}
     </div>
@@ -129,7 +136,9 @@ export function MacroRows({
         return (
           <li key={row.label}>
             <div className="flex items-baseline justify-between gap-3">
-              <span className="text-sm font-semibold text-muted">{row.label}</span>
+              <span className="text-sm font-semibold text-muted">
+                {row.label}
+              </span>
               <span className="text-[0.9375rem] font-semibold text-ink">
                 {Math.round(row.current)} / {Math.round(row.target)}
                 {row.unit}

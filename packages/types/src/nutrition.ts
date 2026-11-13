@@ -19,10 +19,7 @@ export type MealSource = "SCAN" | "MANUAL" | "MEAL_PLAN";
  * whether a value is measured or estimated.
  */
 export type NutritionSource =
-  | "VERIFIED_DATABASE"
-  | "AIVO_CURATED"
-  | "USER_ENTERED"
-  | "AI_ESTIMATED";
+  "VERIFIED_DATABASE" | "AIVO_CURATED" | "USER_ENTERED" | "AI_ESTIMATED";
 
 /** The broad category of a food. */
 export type FoodCategory =
@@ -44,7 +41,8 @@ export type FoodCategory =
 export type PortionUnit = "GRAM" | "PIECE" | "BOWL" | "PLATE" | "CUP";
 
 /** How a food may be eaten. */
-export type DietTag = "VEGETARIAN" | "VEGAN" | "HALAL" | "HIGH_PROTEIN" | "LOW_FAT";
+export type DietTag =
+  "VEGETARIAN" | "VEGAN" | "HALAL" | "HIGH_PROTEIN" | "LOW_FAT";
 
 /** The confidence of an AI identification, as a product level classification. */
 export type ConfidenceLevel = "HIGH" | "NEEDS_REVIEW" | "UNABLE_TO_ESTIMATE";

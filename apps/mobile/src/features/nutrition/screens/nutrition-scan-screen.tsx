@@ -1,14 +1,34 @@
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { MealType } from "@aivo/types";
-import { CONFIDENCE_LABELS, MEAL_TYPE_LABELS, portionUnitLabel } from "@aivo/nutrition-content";
+import {
+  CONFIDENCE_LABELS,
+  MEAL_TYPE_LABELS,
+  portionUnitLabel,
+} from "@aivo/nutrition-content";
 
 import { useFoodScan } from "../hooks/use-food-scan";
-import { NutritionError, NutritionLabel, NutritionTitle } from "../components/typography";
-import { MIN_TOUCH_TARGET, NutritionColors, NutritionRadius, NutritionSpacing } from "../theme";
+import {
+  NutritionError,
+  NutritionLabel,
+  NutritionTitle,
+} from "../components/typography";
+import {
+  MIN_TOUCH_TARGET,
+  NutritionColors,
+  NutritionRadius,
+  NutritionSpacing,
+} from "../theme";
 
 const MEAL_SLOTS: MealType[] = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"];
 
@@ -48,7 +68,8 @@ export function NutritionScanScreen() {
         },
       ]}
       keyboardShouldPersistTaps="handled"
-      style={styles.screen}>
+      style={styles.screen}
+    >
       <NutritionTitle>Scan my food</NutritionTitle>
 
       {step === "capture" ? (
@@ -65,8 +86,14 @@ export function NutritionScanScreen() {
                     key={slot}
                     onPress={() => setMealType(slot)}
                     style={[styles.chip, selected && styles.chipSelected]}
-                    testID={`nutrition-meal-slot-${slot.toLowerCase()}`}>
-                    <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                    testID={`nutrition-meal-slot-${slot.toLowerCase()}`}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        selected && styles.chipTextSelected,
+                      ]}
+                    >
                       {MEAL_TYPE_LABELS[slot]}
                     </Text>
                   </Pressable>
@@ -84,9 +111,14 @@ export function NutritionScanScreen() {
               testID="nutrition-photo-preview"
             />
           ) : (
-            <View style={styles.placeholder} testID="nutrition-photo-placeholder">
+            <View
+              style={styles.placeholder}
+              testID="nutrition-photo-placeholder"
+            >
               <Text style={styles.placeholderText}>📷</Text>
-              <Text style={styles.placeholderTitle}>Take a photo of your meal</Text>
+              <Text style={styles.placeholderTitle}>
+                Take a photo of your meal
+              </Text>
               <Text style={styles.placeholderLead}>
                 One clear photo of the whole plate works best.
               </Text>
@@ -97,15 +129,23 @@ export function NutritionScanScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={() => void pickPhoto("camera")}
-              style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
-              testID="nutrition-take-photo">
+              style={({ pressed }) => [
+                styles.secondaryButton,
+                pressed && styles.pressed,
+              ]}
+              testID="nutrition-take-photo"
+            >
               <Text style={styles.secondaryButtonText}>Camera</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               onPress={() => void pickPhoto("library")}
-              style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
-              testID="nutrition-pick-photo">
+              style={({ pressed }) => [
+                styles.secondaryButton,
+                pressed && styles.pressed,
+              ]}
+              testID="nutrition-pick-photo"
+            >
               <Text style={styles.secondaryButtonText}>Photos</Text>
             </Pressable>
           </View>
@@ -119,24 +159,28 @@ export function NutritionScanScreen() {
               (!photoUri || isAnalyzing) && styles.disabled,
               pressed && styles.pressed,
             ]}
-            testID="nutrition-analyze">
+            testID="nutrition-analyze"
+          >
             <Text style={styles.primaryButtonText}>
               {isAnalyzing ? "Looking at your meal..." : "Analyze my meal"}
             </Text>
           </Pressable>
 
           <Text style={styles.privacyNote}>
-            The photo is analysed and then discarded. AIVO never keeps your food photos.
+            The photo is analysed and then discarded. AIVO never keeps your food
+            photos.
           </Text>
         </>
       ) : (
         <>
           {scan && scan.confidence !== "HIGH" ? (
             <View style={styles.notice} testID="nutrition-review-notice">
-              <Text style={styles.noticeTitle}>{CONFIDENCE_LABELS[scan.confidence]}</Text>
+              <Text style={styles.noticeTitle}>
+                {CONFIDENCE_LABELS[scan.confidence]}
+              </Text>
               <Text style={styles.noticeText}>
-                Please check the portions below. AIVO estimates the amount from the photo, so it
-                is rarely exact.
+                Please check the portions below. AIVO estimates the amount from
+                the photo, so it is rarely exact.
               </Text>
             </View>
           ) : null}
@@ -154,7 +198,8 @@ export function NutritionScanScreen() {
                   accessibilityLabel={`Remove ${candidate.name}`}
                   accessibilityRole="button"
                   onPress={() => removeCandidate(candidate.id)}
-                  style={styles.removeButton}>
+                  style={styles.removeButton}
+                >
                   <Text style={styles.removeButtonText}>Remove</Text>
                 </Pressable>
               </View>
@@ -165,7 +210,10 @@ export function NutritionScanScreen() {
                   accessibilityLabel={`Portion of ${candidate.name} in grams`}
                   keyboardType="number-pad"
                   onChangeText={(text) => {
-                    const parsed = Number.parseInt(text.replace(/[^\d]/g, ""), 10);
+                    const parsed = Number.parseInt(
+                      text.replace(/[^\d]/g, ""),
+                      10,
+                    );
                     if (Number.isFinite(parsed) && parsed > 0) {
                       changeGrams(candidate.id, parsed);
                     }
@@ -175,7 +223,9 @@ export function NutritionScanScreen() {
                   testID={`nutrition-grams-${candidate.id}`}
                   value={String(candidate.grams)}
                 />
-                <Text style={styles.portionUnit}>{portionUnitLabel(candidate.amount.unit)}</Text>
+                <Text style={styles.portionUnit}>
+                  {portionUnitLabel(candidate.amount.unit)}
+                </Text>
               </View>
             </View>
           ))}
@@ -209,7 +259,8 @@ export function NutritionScanScreen() {
               (isSaving || candidates.length === 0) && styles.disabled,
               pressed && styles.pressed,
             ]}
-            testID="nutrition-confirm">
+            testID="nutrition-confirm"
+          >
             <Text style={styles.primaryButtonText}>
               {isSaving ? "Saving..." : "Log this meal"}
             </Text>

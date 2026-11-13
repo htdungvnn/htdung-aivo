@@ -1,159 +1,528 @@
-# Turborepo starter
+# AIVO
 
-This Turborepo starter is maintained by the Turborepo core team.
+**Vietnam-first AI fitness, nutrition and wellness platform.**
 
-## Using this example
+AIVO connects nutrition, training and progress into a single personalized plan,
+then lets an AI Coach adapt that plan over time.
 
-Run the following command:
+|            |                                                                                               |
+| ---------- | --------------------------------------------------------------------------------------------- |
+| Stack      | TypeScript (strict) · Turborepo · pnpm                                                        |
+| Runtime    | Node.js >= 24                                                                                 |
+| Deployment | Cloudflare Workers (API, D1, Workers AI) · Cloudflare Workers via vinext (Web) · EAS (Mobile) |
 
-```sh
-npx create-turbo@latest
+---
+
+## Table of contents
+
+- [Overview](#overview)
+- [Repository layout](#repository-layout)
+- [Applications](#applications)
+- [Shared packages](#shared-packages)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Getting started](#getting-started)
+- [Environment variables](#environment-variables)
+- [Database](#database)
+- [Scripts](#scripts)
+- [CI/CD](#cicd)
+- [Conventions](#conventions)
+
+---
+
+## Overview
+
+AIVO is organized as a Turborepo monorepo with three applications and a set of
+shared packages.
+
+```text
+mobile ─┐
+        ├──> API ──> feature service ──> repository ──> D1 / Workers AI
+web ────┘
 ```
 
-## What's inside?
+- **Mobile and Web are UI clients.** They never touch the database and never
+  make an authentication decision of their own.
+- **The API is the only authority** for business logic, authentication and
+  authorization.
+- **Shared packages** hold the types, the validation schemas, the units and the
+  domain content that the clients and the API agree on.
 
-This Turborepo includes the following packages/apps:
+---
 
-### Apps and Packages
+## Repository layout
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `@next/eslint-plugin-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo build
+```text
+htdung-aivo/
+├── apps/
+│   ├── api/            Hono on Cloudflare Workers
+│   ├── mobile/         Expo + React Native
+│   └── web/            Next.js
+├── packages/
+│   ├── types/          Shared TypeScript contracts
+│   ├── validation/     Shared Zod schemas
+│   ├── units/          Unit conversion and formatting
+│   ├── nutrition-content/  Nutrition domain logic and Vietnamese food data
+│   ├── onboarding-content/  Onboarding steps, options and copy
+│   ├── ui/             Shared React components
+│   ├── eslint-config/  Shared ESLint configuration
+│   └── typescript-config/  Shared tsconfig bases
+├── docs/
+│   ├── features/       Feature specifications (source of truth)
+│   ├── plans/          Implementation plans
+│   ├── environment.md  Environment setup guide
+│   └── CICD.md         CI/CD runbook
+└── turbo.json          Task graph
 ```
 
-Without global `turbo`, use your package manager:
+---
 
-```sh
-cd my-turborepo
-npx turbo build
-pnpm exec turbo build
-pnpm exec turbo build
+## Applications
+
+### `apps/api` — Hono on Cloudflare Workers
+
+The backend and the only place where business rules live.
+
+- Request flow: `route → middleware → validation → service → repository`.
+- Bindings: `DB` (D1), `AI` (Workers AI), `EMAIL` (email delivery).
+- Endpoints are documented with an OpenAPI 3.1 document that is built from the
+  route specifications of the features, so the document always matches the
+  routes the Worker actually serves.
+
+| Endpoint        | Content                                |
+| --------------- | -------------------------------------- |
+| `/health`       | Liveness and deployed version          |
+| `/openapi.json` | The OpenAPI 3.1 document               |
+| `/docs`         | The interactive API reference (Scalar) |
+
+Feature routes:
+
+| Prefix          | Feature                                   |
+| --------------- | ----------------------------------------- |
+| `/auth/*`       | Authentication: OAuth, Email OTP, session |
+| `/onboarding/*` | Onboarding state, saving and completion   |
+| `/nutrition/*`  | Scan, diary, recommendations, meal plans  |
+
+```bash
+pnpm --filter api dev              # local Worker on :8787
+pnpm --filter api cf-typegen       # refresh the binding types
+pnpm --filter api db:migrate:local # apply the migrations to local D1
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+### `apps/mobile` — Expo + React Native
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+The iOS and Android client, built with Expo Router.
 
-```sh
-turbo build --filter=docs
+```text
+src/app/
+├── (auth)/        login, verify-otp
+├── (onboarding)/  onboarding flow
+├── (tabs)/        home, explore
+├── auth/          OAuth deep-link callback
+└── nutrition/     scan, recommendations, meal plan
+
+src/features/
+├── auth/          api client, hooks, OAuth exchange, secure storage
+├── onboarding/    api client, guard, hooks, screens
+└── nutrition/    api client, hooks, scan, screens
 ```
 
-Without global `turbo`:
+- The session token lives in `expo-secure-store` with
+  `WHEN_UNLOCKED_THIS_DEVICE_ONLY`.
+- The OAuth redirect is `aivo://auth/callback`; the code inside it is single use.
 
-```sh
-npx turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
+```bash
+pnpm --filter mobile start
 ```
 
-### Develop
+### `apps/web` — Next.js
 
-To develop all apps and packages, run the following command:
+The browser client, built with the Next.js App Router.
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+```text
+app/
+├── page.tsx                 the landing page
+├── login/                   the login screen
+├── verify/                  the OTP verification screen
+├── onboarding/              the onboarding flow
+└── nutrition/
+    ├── page.tsx             nutrition home
+    ├── scan/                the scan flow
+    ├── recommendations/     meal recommendations
+    └── meal-plan/           the weekly meal plan
 
-```sh
-cd my-turborepo
-turbo dev
+src/features/
+├── auth/          session restore and the login screen
+├── landing/       the landing page components
+├── onboarding/    the onboarding flow
+└── nutrition/     scan flow, nutrition home, recommendations, meal plan
 ```
 
-Without global `turbo`, use your package manager:
+- The session travels in an `HttpOnly` cookie, so the token never reaches
+  JavaScript.
+- Redirect destinations are always validated against the server-side
+  allowlist.
 
-```sh
-cd my-turborepo
-npx turbo dev
-pnpm exec turbo dev
-pnpm exec turbo dev
+```bash
+pnpm --filter web dev
+pnpm --filter web deploy   # deploy to Cloudflare Workers
 ```
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+---
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+## Shared packages
 
-```sh
-turbo dev --filter=web
+| Package                    | Purpose                                                      |
+| -------------------------- | ------------------------------------------------------------ |
+| `@aivo/types`              | Shared TypeScript contracts (`AuthUser`, `AuthErrorCode`, …) |
+| `@aivo/validation`         | Shared Zod request and domain schemas                        |
+| `@aivo/units`              | Metric and imperial unit conversion and formatting           |
+| `@aivo/nutrition-content`  | Nutrition calculation, Vietnamese food data, meal copy       |
+| `@aivo/onboarding-content` | Onboarding steps, option sets and copy                       |
+| `@repo/ui`                 | Shared React components                                      |
+| `@repo/eslint-config`      | Shared ESLint configuration                                  |
+| `@repo/typescript-config`  | Shared `tsconfig.json` bases                                 |
+
+Shared packages never import from an application.
+
+---
+
+## Features
+
+The specifications under [`docs/features/`](./docs/features) are the source of
+truth for product behavior. Each feature specification lists its own goals,
+flow, API design, data model, security requirements, UI states, acceptance
+criteria and definition of done.
+
+| Feature        | Specification                                                      | Status      |
+| -------------- | ------------------------------------------------------------------ | ----------- |
+| Authentication | [docs/features/auth.md](./docs/features/auth.md)                   | Implemented |
+| Onboarding     | [docs/features/onboarding.md](./docs/features/onboarding.md)       | Implemented |
+| Nutrition      | [docs/features/nutrion.md](./docs/features/nutrion.md)             | Implemented |
+| Landing page   | [docs/features/landing-page.md](./docs/features/landing-page.md)   | Implemented |
+| API reference  | [docs/features/api-reference.md](./docs/features/api-reference.md) | Implemented |
+| AI Coach       | [docs/features/coach.md](./docs/features/coach.md)                 | Planned     |
+
+### Authentication
+
+The only supported methods are **Google OAuth**, **Facebook OAuth** and
+**Email OTP**. There is no password login, no password reset, no Apple login,
+no phone OTP and no magic link.
+
+- The API is the only authentication authority.
+- The API never returns an OTP, an OTP hash, an OAuth access token, a session
+  token to a web client, or any provider secret.
+- OTP requests answer with a generic `{ "success": true }`, so account
+  existence is never revealed.
+- OTPs expire, OTP verification attempts are limited, and OTP requests are
+  rate limited per email and per IP.
+- OAuth `state` is stored hashed, expires quickly and is consumed once.
+- The session travels as an `HttpOnly` cookie on Web and as a bearer token in
+  `expo-secure-store` on Mobile.
+
+```text
+POST /auth/email/otp/request
+POST /auth/email/otp/verify
+GET  /auth/oauth/:provider
+GET  /auth/oauth/:provider/callback
+POST /auth/session/exchange
+GET  /auth/session
+POST /auth/logout
 ```
 
-Without global `turbo`:
+Errors always use one shape:
 
-```sh
-npx turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
+```json
+{ "error": { "code": "OTP_EXPIRED", "message": "..." } }
 ```
 
-### Remote Caching
+### Onboarding
 
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
+Collects the minimum information needed to build an initial personalized plan:
+goal, age, physiological input, body profile, target weight, activity level,
+training experience, equipment, training preferences, nutrition style, food
+restrictions, lifestyle and sleep.
 
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
+- The flow resumes after a restart and keeps its progress locally.
+- The API owns the onboarding state machine; the clients only render it.
+- Health and body data are treated as sensitive user data.
 
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
+```text
+GET  /onboarding
+PUT  /onboarding
+POST /onboarding/dismiss
+POST /onboarding/complete
 ```
 
-Without global `turbo`, use your package manager:
+### Nutrition
 
-```sh
-cd my-turborepo
-npx turbo login
-pnpm exec turbo login
-pnpm exec turbo login
+Photo capture, AI food recognition, nutrition estimation, manual confirmation
+and correction, daily tracking, meal recommendations, budget and time aware
+recommendations, and weekly meal planning.
+
+- The food scan uses Cloudflare Workers AI vision models. The model identifiers
+  live in the environment, so a model can be replaced without touching the
+  domain logic.
+- A fast model handles the common case, a standard model the harder photos,
+  and a fallback model is used when both others fail.
+- The user confirms the analysis and can correct any value before it is saved.
+- Recommendations are constrained by budget, time and goal.
+
+```text
+POST   /nutrition/scans
+GET    /nutrition/scans/:id
+GET    /nutrition/today
+GET    /nutrition/history
+GET    /nutrition/foods
+POST   /nutrition/meals
+PUT    /nutrition/meals/:id
+DELETE /nutrition/meals/:id
+POST   /nutrition/recommendations
+POST   /nutrition/meal-plans
+GET    /nutrition/meal-plans
+GET    /nutrition/meal-plans/:id
+POST   /nutrition/meal-plans/:id/meals/:mealId/replace
+POST   /nutrition/meal-plans/:id/meals/:mealId/complete
 ```
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
+### Landing page
 
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
+The public marketing page. Mobile-first, premium, and built to communicate the
+value loop of AIVO: understand the user → build a personal plan → connect
+nutrition, training and progress → let the AI Coach adapt the plan.
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+### API reference
 
-```sh
-turbo link
+The API is documented with an OpenAPI 3.1 document and an interactive reference.
+
+| URL             | Content                                |
+| --------------- | -------------------------------------- |
+| `/openapi.json` | The OpenAPI 3.1 document               |
+| `/docs`         | The interactive API reference (Scalar) |
+
+Both are served by the Worker in every environment:
+
+```text
+local      http://localhost:8787/docs
+preview    https://<preview-host>/docs
+production https://api.aivo.vn/docs
 ```
 
-Without global `turbo`:
+### AI Coach
 
-```sh
-npx turbo link
-pnpm exec turbo link
-pnpm exec turbo link
+Planned. The specification file exists as a placeholder and is not yet
+written.
+
+---
+
+## Architecture
+
+### Dependency direction
+
+```text
+mobile ─┐
+        ├──> API ──> service / domain ──> repository ──> database
+web ────┘
 ```
 
-## Useful Links
+Never allowed:
 
-Learn more about the power of Turborepo:
+- `mobile → database`
+- `browser → private database`
 
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+Business rules are never duplicated between the mobile client, the web client
+and the API. Reusable logic belongs in a shared package.
+
+### Security
+
+- No secrets in the source. Auth settings come from Worker bindings and
+  secrets, never from source constants.
+- Every external input is validated with the shared Zod schemas.
+- Authentication and authorization are separate concerns. A valid session
+  never implies access to a resource.
+- Internal errors are never returned to the client.
+- Health, nutrition, weight and progress data are treated as sensitive.
+
+---
+
+## Getting started
+
+### Prerequisites
+
+- Node.js >= 24
+- pnpm 11
+- A Cloudflare account for the API (optional for the clients alone)
+
+### Install
+
+```bash
+pnpm install
+```
+
+### Configure
+
+```bash
+cp .env.example .env.local
+cp apps/api/.dev.vars.example apps/api/.dev.vars
+cp apps/web/.env.example apps/web/.env.local
+cp apps/mobile/.env.example apps/mobile/.env.local
+```
+
+Generate a session secret for the API:
+
+```bash
+openssl rand -base64 48
+```
+
+The mobile and the web clients can talk to an already deployed Worker, so a
+local API is not required for UI work.
+
+The full walkthrough is in [docs/environment.md](./docs/environment.md).
+
+### Run
+
+```bash
+pnpm dev                              # every app at once
+pnpm --filter api dev                 # the Worker only
+pnpm --filter web dev                 # the web client only
+pnpm --filter mobile start            # the mobile client only
+```
+
+### Verify
+
+```bash
+pnpm lint
+pnpm check-types
+pnpm test
+pnpm build
+```
+
+---
+
+## Environment variables
+
+The apps read their environment from local files. Every `.env*` file that
+holds a secret is git-ignored.
+
+The complete guide, including which tool reads which file and how the mobile
+app in the development mode reaches the deployed Worker, lives in
+[docs/environment.md](./docs/environment.md).
+
+| File                     | Purpose                                            |
+| ------------------------ | -------------------------------------------------- |
+| `.env.local`             | The Turbo tasks of the whole workspace             |
+| `apps/api/.dev.vars`     | The secrets and the bindings of the local Worker   |
+| `apps/web/.env.local`    | The `NEXT_PUBLIC_*` variables of the web client    |
+| `apps/mobile/.env.local` | The `EXPO_PUBLIC_*` variables of the mobile client |
+
+### API bindings and secrets
+
+| Binding                                         | Purpose                                                                   |
+| ----------------------------------------------- | ------------------------------------------------------------------------- |
+| `AUTH_SESSION_SECRET`                           | HMAC secret for OTP, session token, OAuth state and exchange code hashing |
+| `AUTH_API_BASE_URL`                             | Public base URL used to build the OAuth callback URLs                     |
+| `AUTH_SESSION_TTL_MINUTES`                      | Session lifetime                                                          |
+| `AUTH_OTP_TTL_MINUTES`                          | OTP lifetime                                                              |
+| `AUTH_OTP_MAX_ATTEMPTS`                         | OTP attempt limit                                                         |
+| `AUTH_OTP_RESEND_COOLDOWN_SECONDS`              | OTP resend cooldown                                                       |
+| `AUTH_OAUTH_STATE_TTL_SECONDS`                  | OAuth state lifetime                                                      |
+| `AUTH_EXCHANGE_CODE_TTL_SECONDS`                | Exchange code lifetime                                                    |
+| `AUTH_SESSION_COOKIE_NAME`                      | Web session cookie name                                                   |
+| `AUTH_WEB_ALLOWED_REDIRECTS`                    | Comma-separated web redirect allowlist                                    |
+| `AUTH_MOBILE_ALLOWED_REDIRECTS`                 | Comma-separated mobile deep-link allowlist                                |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`     | Enable Google OAuth                                                       |
+| `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET` | Enable Facebook OAuth                                                     |
+| `EMAIL_FROM`                                    | Enable OTP email delivery                                                 |
+| `NUTRITION_VISION_MODEL_FAST`                   | The fast vision model of the food scan                                    |
+| `NUTRITION_VISION_MODEL_STANDARD`               | The standard vision model                                                 |
+| `NUTRITION_VISION_MODEL_FALLBACK`               | The fallback vision model                                                 |
+| `NUTRITION_VISION_CONFIDENCE_THRESHOLD`         | The confidence below which the analysis needs a review                    |
+| `NUTRITION_MAX_IMAGE_BYTES`                     | The largest accepted photo                                                |
+
+### Client variables
+
+| Variable                        | App    | Purpose                                     |
+| ------------------------------- | ------ | ------------------------------------------- |
+| `NEXT_PUBLIC_AIVO_API_URL`      | Web    | The base URL of the API                     |
+| `EXPO_PUBLIC_AIVO_API_URL`      | Mobile | The base URL of the API                     |
+| `EXPO_PUBLIC_AIVO_REDIRECT_URI` | Mobile | The OAuth deep link, `aivo://auth/callback` |
+| `EXPO_PUBLIC_APP_VARIANT`       | Mobile | The variant of the build                    |
+
+---
+
+## Database
+
+The database is Cloudflare D1. The schema lives in `apps/api/migrations`.
+
+```bash
+pnpm --filter api db:migrate:local  # local D1
+pnpm --filter api db:migrate        # remote D1
+```
+
+| Migration                  | Tables                                                                                                                                                                |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0001_aivo_auth.sql`       | `auth_user`, `auth_identity`, `auth_session`, `auth_otp_challenge`, `auth_exchange_code`, `auth_oauth_state`, `auth_rate_limit`                                       |
+| `0002_aivo_onboarding.sql` | `onboarding_profile`, `initial_plan`                                                                                                                                  |
+| `0003_aivo_nutrition.sql`  | `nutrition_scan`, `nutrition_scan_candidate`, `nutrition_meal`, `nutrition_meal_food`, `nutrition_meal_plan`, `nutrition_meal_plan_meal`, `nutrition_food_preference` |
+
+All access goes through the repositories in `apps/api/src/db/repositories`.
+
+---
+
+## Scripts
+
+Run from the root of the monorepo.
+
+| Script             | Description                                          |
+| ------------------ | ---------------------------------------------------- |
+| `pnpm dev`         | Runs every app in watch mode                         |
+| `pnpm build`       | Builds every app and package                         |
+| `pnpm lint`        | Runs ESLint across the workspace                     |
+| `pnpm check-types` | Runs the TypeScript compiler in strict mode          |
+| `pnpm test`        | Runs the test suites                                 |
+| `pnpm format`      | Formats the source with Prettier                     |
+| `pnpm audit`       | Audits the dependencies for high severity advisories |
+
+---
+
+## CI/CD
+
+Four independent pipelines, described in detail in
+[docs/CICD.md](./docs/CICD.md).
+
+| Workflow                | Trigger         | Purpose                                                                       |
+| ----------------------- | --------------- | ----------------------------------------------------------------------------- |
+| `ci.yml`                | Pull request    | The quality gate: lint, types, test, build, security, web E2E, mobile CI      |
+| `preview.yml`           | Pull request    | Deploys the API and the web preview, then cleans them up                      |
+| `deploy-production.yml` | Push to `main`  | Preflight, validate, migrate, deploy the API and the web app, then smoke test |
+| `mobile.yml`            | Manual dispatch | Builds the mobile preview with EAS                                            |
+
+---
+
+## Conventions
+
+The engineering rules live in [`.cursor/rules/`](./.cursor/rules) and the agent
+instructions live in [AGENTS.md](./AGENTS.md).
+
+| Rule                  | Topic                                         |
+| --------------------- | --------------------------------------------- |
+| `00-project.mdc`      | Project overview and workflow                 |
+| `01-architecture.mdc` | Dependency direction and package boundaries   |
+| `02-coding.mdc`       | TypeScript style and error handling           |
+| `03-mobile.mdc`       | Expo and React Native conventions             |
+| `05-api.mdc`          | Hono route, service and repository flow       |
+| `07-security.mdc`     | Secrets, sessions, OTP, sensitive health data |
+| `09-workflow.mdc`     | Implementation and verification steps         |
+
+Before implementing a feature:
+
+1. Read the specification under `docs/features/`.
+2. Inspect the existing implementation.
+3. Reuse the existing packages and patterns.
+4. Do not add a dependency when an existing one solves the problem.
+
+---
+
+## License
+
+Private repository. All rights reserved.

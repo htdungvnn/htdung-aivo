@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { createClock, createMemoryAuthRepository } from "../../../test/fakes/memory";
+import {
+  createClock,
+  createMemoryAuthRepository,
+} from "../../../test/fakes/memory";
 import { IdentityService } from "./identity.service";
 
 function createService(clock: ReturnType<typeof createClock>) {

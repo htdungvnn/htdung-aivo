@@ -37,7 +37,13 @@ describe("nutrition api client", () => {
     (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
       jsonResponse({
         date: "2026-11-12",
-        consumed: { calories: 0, protein: 0, carbohydrates: 0, fat: 0, fiber: 0 },
+        consumed: {
+          calories: 0,
+          protein: 0,
+          carbohydrates: 0,
+          fat: 0,
+          fiber: 0,
+        },
         target: null,
         remaining: null,
       }),
@@ -45,14 +51,17 @@ describe("nutrition api client", () => {
 
     const today = await getToday("session-token");
 
-    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0];
     expect(url).toContain("/nutrition/today");
     expect(init.headers.authorization).toBe("Bearer session-token");
     expect(today.date).toBe("2026-11-12");
   });
 
   it("reads the history of a date range", async () => {
-    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(jsonResponse({ meals: [] }));
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
+      jsonResponse({ meals: [] }),
+    );
 
     await getHistory("session-token", "2026-11-12", "2026-11-18");
 
@@ -63,12 +72,21 @@ describe("nutrition api client", () => {
 
   it("sends the photo as a multipart body", async () => {
     (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
-      jsonResponse({ id: "scan-1", status: "NEEDS_CONFIRMATION", candidates: [] }),
+      jsonResponse({
+        id: "scan-1",
+        status: "NEEDS_CONFIRMATION",
+        candidates: [],
+      }),
     );
 
-    await scanFood("session-token", new Blob([new Uint8Array([1, 2, 3])]), "LUNCH");
+    await scanFood(
+      "session-token",
+      new Blob([new Uint8Array([1, 2, 3])]),
+      "LUNCH",
+    );
 
-    const [, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0];
     expect(init.method).toBe("POST");
     expect(init.body).toBeInstanceOf(FormData);
     expect(init.headers.authorization).toBe("Bearer session-token");
@@ -91,7 +109,8 @@ describe("nutrition api client", () => {
       ],
     });
 
-    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0];
     expect(url).toContain("/nutrition/meals");
     expect(init.method).toBe("POST");
     expect(JSON.parse(init.body).type).toBe("LUNCH");
@@ -102,13 +121,25 @@ describe("nutrition api client", () => {
 
   it("asks for the recommendations", async () => {
     (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
-      jsonResponse({ remaining: {}, recommendations: [], infeasible: false, notice: null }),
+      jsonResponse({
+        remaining: {},
+        recommendations: [],
+        infeasible: false,
+        notice: null,
+      }),
     );
 
-    await getRecommendations("session-token", { mealType: "DINNER", budgetAmount: 50000 });
+    await getRecommendations("session-token", {
+      mealType: "DINNER",
+      budgetAmount: 50000,
+    });
 
-    const [, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(JSON.parse(init.body)).toEqual({ mealType: "DINNER", budgetAmount: 50000 });
+    const [, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0];
+    expect(JSON.parse(init.body)).toEqual({
+      mealType: "DINNER",
+      budgetAmount: 50000,
+    });
   });
 
   it("creates a meal plan", async () => {
@@ -118,13 +149,16 @@ describe("nutrition api client", () => {
 
     await createMealPlan("session-token", { period: "WEEK", meals: ["LUNCH"] });
 
-    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0];
     expect(url).toContain("/nutrition/meal-plans");
     expect(JSON.parse(init.body)).toEqual({ period: "WEEK", meals: ["LUNCH"] });
   });
 
   it("lists the meal plans", async () => {
-    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(jsonResponse({ plans: [] }));
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
+      jsonResponse({ plans: [] }),
+    );
 
     const plans = await listMealPlans("session-token");
 
@@ -136,9 +170,15 @@ describe("nutrition api client", () => {
       jsonResponse({ id: "plan-1" }),
     );
 
-    await replacePlannedMeal("session-token", "plan-1", "meal-1", "TOO_EXPENSIVE");
+    await replacePlannedMeal(
+      "session-token",
+      "plan-1",
+      "meal-1",
+      "TOO_EXPENSIVE",
+    );
 
-    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0];
     expect(url).toContain("/nutrition/meal-plans/plan-1/meals/meal-1/replace");
     expect(JSON.parse(init.body)).toEqual({ reason: "TOO_EXPENSIVE" });
   });
@@ -155,21 +195,29 @@ describe("nutrition api client", () => {
   });
 
   it("deletes a meal", async () => {
-    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(new Response(null, { status: 204 }));
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
+      new Response(null, { status: 204 }),
+    );
 
     await deleteMeal("session-token", "meal-1");
 
-    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0];
     expect(url).toContain("/nutrition/meals/meal-1");
     expect(init.method).toBe("DELETE");
   });
 
   it("maps a failure onto a typed error", async () => {
     (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
-      jsonResponse({ error: { code: "NUTRITION_NO_TARGET", message: "No target yet." } }, 409),
+      jsonResponse(
+        { error: { code: "NUTRITION_NO_TARGET", message: "No target yet." } },
+        409,
+      ),
     );
 
-    const failure = await getToday("session-token").catch((error: unknown) => error);
+    const failure = await getToday("session-token").catch(
+      (error: unknown) => error,
+    );
 
     expect(failure).toBeInstanceOf(NutritionApiError);
     expect((failure as NutritionApiError).code).toBe("NUTRITION_NO_TARGET");
@@ -180,9 +228,13 @@ describe("nutrition api client", () => {
       new Response("<html>boom</html>", { status: 500 }),
     );
 
-    const failure = await getToday("session-token").catch((error: unknown) => error);
+    const failure = await getToday("session-token").catch(
+      (error: unknown) => error,
+    );
 
-    expect((failure as NutritionApiError).code).toBe("NUTRITION_INTERNAL_ERROR");
+    expect((failure as NutritionApiError).code).toBe(
+      "NUTRITION_INTERNAL_ERROR",
+    );
     expect((failure as NutritionApiError).message).not.toContain("boom");
   });
 });

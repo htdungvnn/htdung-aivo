@@ -10,9 +10,8 @@ import { ONBOARDING_STEPS } from "@aivo/validation";
 export const STEPS: readonly OnboardingStep[] = ONBOARDING_STEPS;
 
 /** The steps that are shown as a progress step, without the welcome screen. */
-export const QUESTION_STEPS: readonly OnboardingStep[] = ONBOARDING_STEPS.filter(
-  (step) => step !== "WELCOME",
-);
+export const QUESTION_STEPS: readonly OnboardingStep[] =
+  ONBOARDING_STEPS.filter((step) => step !== "WELCOME");
 
 /**
  * The index of a step in the question flow.
@@ -46,7 +45,9 @@ export function nextStep(step: OnboardingStep): OnboardingStep {
   if (index < 0) {
     return QUESTION_STEPS[0] ?? "PRIMARY_GOAL";
   }
-  return QUESTION_STEPS[Math.min(index + 1, QUESTION_STEPS.length - 1)] ?? "REVIEW";
+  return (
+    QUESTION_STEPS[Math.min(index + 1, QUESTION_STEPS.length - 1)] ?? "REVIEW"
+  );
 }
 
 /**

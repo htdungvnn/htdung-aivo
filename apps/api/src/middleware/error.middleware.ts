@@ -17,7 +17,11 @@ export type ApiErrorBody = {
 /**
  * Build a JSON error response with the stable public error shape.
  */
-export function errorResponse(code: ApiErrorCode, message: string, status: number): Response {
+export function errorResponse(
+  code: ApiErrorCode,
+  message: string,
+  status: number,
+): Response {
   const body: ApiErrorBody = { error: { code, message } };
   return new Response(JSON.stringify(body), {
     status,
@@ -41,5 +45,9 @@ export function toErrorResponse(error: unknown): Response {
   if (error instanceof NutritionError) {
     return errorResponse(error.code, error.message, error.status);
   }
-  return errorResponse("AUTH_INTERNAL_ERROR", "Something went wrong. Please try again.", 500);
+  return errorResponse(
+    "AUTH_INTERNAL_ERROR",
+    "Something went wrong. Please try again.",
+    500,
+  );
 }

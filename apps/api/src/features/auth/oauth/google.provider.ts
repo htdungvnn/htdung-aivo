@@ -1,6 +1,10 @@
 import { authErrors } from "../auth.errors";
 import type { ProviderProfile } from "../identity.service";
-import { fetchProviderToken, type OAuthProvider, type OAuthProviderConfig } from "./provider";
+import {
+  fetchProviderToken,
+  type OAuthProvider,
+  type OAuthProviderConfig,
+} from "./provider";
 
 const AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -37,7 +41,10 @@ export class GoogleProvider implements OAuthProvider {
     return `${AUTHORIZE_URL}?${params.toString()}`;
   }
 
-  async exchangeCode(code: string, redirectUri: string): Promise<ProviderProfile> {
+  async exchangeCode(
+    code: string,
+    redirectUri: string,
+  ): Promise<ProviderProfile> {
     const accessToken = await fetchProviderToken({
       tokenUrl: TOKEN_URL,
       body: new URLSearchParams({

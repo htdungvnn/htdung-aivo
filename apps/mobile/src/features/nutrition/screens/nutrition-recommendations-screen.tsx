@@ -3,12 +3,25 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { MealRecommendation, MealType } from "@aivo/types";
-import { MEAL_BY_ID, MEAL_TYPE_LABELS, RECOMMENDATION_REASON_LABELS } from "@aivo/nutrition-content";
+import {
+  MEAL_BY_ID,
+  MEAL_TYPE_LABELS,
+  RECOMMENDATION_REASON_LABELS,
+} from "@aivo/nutrition-content";
 
 import { useAuth } from "../../auth/hooks/use-auth";
 import { createMeal, getRecommendations } from "../api";
-import { NutritionError, NutritionLabel, NutritionTitle } from "../components/typography";
-import { MIN_TOUCH_TARGET, NutritionColors, NutritionRadius, NutritionSpacing } from "../theme";
+import {
+  NutritionError,
+  NutritionLabel,
+  NutritionTitle,
+} from "../components/typography";
+import {
+  MIN_TOUCH_TARGET,
+  NutritionColors,
+  NutritionRadius,
+  NutritionSpacing,
+} from "../theme";
 
 const MEAL_SLOTS: MealType[] = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"];
 
@@ -25,8 +38,13 @@ export function NutritionRecommendationsScreen() {
 
   const [mealType, setMealType] = useState<MealType>("LUNCH");
   const [budgetAmount, setBudgetAmount] = useState("");
-  const [remaining, setRemaining] = useState<{ calories: number; protein: number } | null>(null);
-  const [recommendations, setRecommendations] = useState<MealRecommendation[]>([]);
+  const [remaining, setRemaining] = useState<{
+    calories: number;
+    protein: number;
+  } | null>(null);
+  const [recommendations, setRecommendations] = useState<MealRecommendation[]>(
+    [],
+  );
   const [notice, setNotice] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -46,13 +64,18 @@ export function NutritionRecommendationsScreen() {
       try {
         const result = await getRecommendations(token, {
           mealType,
-          ...(budgetAmount ? { budgetAmount: Number.parseInt(budgetAmount, 10) } : {}),
+          ...(budgetAmount
+            ? { budgetAmount: Number.parseInt(budgetAmount, 10) }
+            : {}),
         });
 
         if (!active) {
           return;
         }
-        setRemaining({ calories: result.remaining.calories, protein: result.remaining.protein });
+        setRemaining({
+          calories: result.remaining.calories,
+          protein: result.remaining.protein,
+        });
         setRecommendations(result.recommendations);
         setNotice(result.notice);
       } catch (caught) {
@@ -60,7 +83,9 @@ export function NutritionRecommendationsScreen() {
           return;
         }
         setErrorMessage(
-          caught instanceof Error ? caught.message : "We couldn't find a match for you.",
+          caught instanceof Error
+            ? caught.message
+            : "We couldn't find a match for you.",
         );
       } finally {
         if (active) {
@@ -102,7 +127,9 @@ export function NutritionRecommendationsScreen() {
         router.replace("/nutrition");
       } catch (caught) {
         setErrorMessage(
-          caught instanceof Error ? caught.message : "We couldn't log that meal.",
+          caught instanceof Error
+            ? caught.message
+            : "We couldn't log that meal.",
         );
       }
     },
@@ -119,7 +146,8 @@ export function NutritionRecommendationsScreen() {
         },
       ]}
       keyboardShouldPersistTaps="handled"
-      style={styles.screen}>
+      style={styles.screen}
+    >
       <NutritionTitle>What should I eat?</NutritionTitle>
 
       <View style={styles.card}>
@@ -134,8 +162,11 @@ export function NutritionRecommendationsScreen() {
                 key={slot}
                 onPress={() => setMealType(slot)}
                 style={[styles.chip, selected && styles.chipSelected]}
-                testID={`nutrition-recommendation-slot-${slot.toLowerCase()}`}>
-                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                testID={`nutrition-recommendation-slot-${slot.toLowerCase()}`}
+              >
+                <Text
+                  style={[styles.chipText, selected && styles.chipTextSelected]}
+                >
                   {MEAL_TYPE_LABELS[slot]}
                 </Text>
               </Pressable>
@@ -150,8 +181,17 @@ export function NutritionRecommendationsScreen() {
               accessibilityRole="button"
               key={preset || "any"}
               onPress={() => setBudgetAmount(preset)}
-              style={[styles.preset, budgetAmount === preset && styles.presetSelected]}>
-              <Text style={[styles.presetText, budgetAmount === preset && styles.chipTextSelected]}>
+              style={[
+                styles.preset,
+                budgetAmount === preset && styles.presetSelected,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.presetText,
+                  budgetAmount === preset && styles.chipTextSelected,
+                ]}
+              >
                 {preset ? `${preset}k` : "Any"}
               </Text>
             </Pressable>
@@ -165,7 +205,9 @@ export function NutritionRecommendationsScreen() {
           <Text style={styles.remainingValue}>
             {remaining.calories.toLocaleString("en-US")} kcal
           </Text>
-          <Text style={styles.remainingMeta}>{remaining.protein}g protein left</Text>
+          <Text style={styles.remainingMeta}>
+            {remaining.protein}g protein left
+          </Text>
         </View>
       ) : null}
 
@@ -180,13 +222,17 @@ export function NutritionRecommendationsScreen() {
           <View
             key={recommendation.id}
             style={styles.card}
-            testID={`nutrition-recommendation-${recommendation.id}`}>
+            testID={`nutrition-recommendation-${recommendation.id}`}
+          >
             <View style={styles.recommendationHeader}>
               <View style={styles.recommendationText}>
-                <Text style={styles.recommendationName}>{recommendation.name}</Text>
+                <Text style={styles.recommendationName}>
+                  {recommendation.name}
+                </Text>
                 <Text style={styles.recommendationMeta}>
-                  {recommendation.nutrition.calories.toLocaleString("en-US")} kcal ·{" "}
-                  {recommendation.nutrition.protein}g protein · {recommendation.prepMinutes} min
+                  {recommendation.nutrition.calories.toLocaleString("en-US")}{" "}
+                  kcal · {recommendation.nutrition.protein}g protein ·{" "}
+                  {recommendation.prepMinutes} min
                 </Text>
               </View>
               {recommendation.price ? (
@@ -199,7 +245,9 @@ export function NutritionRecommendationsScreen() {
             <View style={styles.reasonRow}>
               {recommendation.reasons.map((reason) => (
                 <View key={reason} style={styles.reason}>
-                  <Text style={styles.reasonText}>{RECOMMENDATION_REASON_LABELS[reason]}</Text>
+                  <Text style={styles.reasonText}>
+                    {RECOMMENDATION_REASON_LABELS[reason]}
+                  </Text>
                 </View>
               ))}
             </View>
@@ -207,8 +255,12 @@ export function NutritionRecommendationsScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={() => void log(recommendation)}
-              style={({ pressed }) => [styles.outlineButton, pressed && styles.pressed]}
-              testID={`nutrition-recommendation-choose-${recommendation.id}`}>
+              style={({ pressed }) => [
+                styles.outlineButton,
+                pressed && styles.pressed,
+              ]}
+              testID={`nutrition-recommendation-choose-${recommendation.id}`}
+            >
               <Text style={styles.outlineButtonText}>Log this meal</Text>
             </Pressable>
           </View>

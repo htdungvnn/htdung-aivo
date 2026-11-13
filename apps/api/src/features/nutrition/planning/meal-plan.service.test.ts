@@ -34,7 +34,12 @@ async function seedTarget(context: ReturnType<typeof createService>) {
         fatGrams: 60,
         carbohydrateGrams: 210,
       },
-      training: { daysPerWeek: 4, sessionMinutes: 45, focus: [], weeklySplit: [] },
+      training: {
+        daysPerWeek: 4,
+        sessionMinutes: 45,
+        focus: [],
+        weeklySplit: [],
+      },
       movement: { dailySteps: 8000 },
       generatedAt: "2026-11-12T09:00:00.000Z",
     },
@@ -84,10 +89,7 @@ describe("MealPlanService.create", () => {
       budgetAmount: 700000,
     });
 
-    const total = plan.days.reduce(
-      (sum, day) => sum + day.estimatedCost,
-      0,
-    );
+    const total = plan.days.reduce((sum, day) => sum + day.estimatedCost, 0);
     expect(total).toBeLessThanOrEqual(700000);
   });
 
@@ -103,7 +105,9 @@ describe("MealPlanService.create", () => {
       })
       .catch((error: unknown) => error);
 
-    expect((failure as { code?: string }).code).toBe("NUTRITION_PLAN_INFEASIBLE");
+    expect((failure as { code?: string }).code).toBe(
+      "NUTRITION_PLAN_INFEASIBLE",
+    );
     expect((failure as Error).message).toContain("budget");
   });
 
@@ -135,7 +139,9 @@ describe("MealPlanService.create", () => {
       .get("user-2", plan.id)
       .catch((error: unknown) => error);
 
-    expect((failure as { code?: string }).code).toBe("NUTRITION_PLAN_NOT_FOUND");
+    expect((failure as { code?: string }).code).toBe(
+      "NUTRITION_PLAN_NOT_FOUND",
+    );
   });
 
   it("never plans a dish that contains an allergen the user reported", async () => {
@@ -173,7 +179,12 @@ describe("MealPlanService.replace", () => {
     });
 
     const mealId = plan.days[0]!.meals[0]!.id;
-    const updated = await context.service.replace("user-1", plan.id, mealId, "SOMETHING_ELSE");
+    const updated = await context.service.replace(
+      "user-1",
+      plan.id,
+      mealId,
+      "SOMETHING_ELSE",
+    );
 
     expect(updated.days[0]!.meals).toHaveLength(1);
     expect(updated.days[0]!.meals[0]!.nutrition.calories).toBeGreaterThan(0);
@@ -211,7 +222,9 @@ describe("MealPlanService.replace", () => {
       .replace("user-1", plan.id, "meal_missing", "SOMETHING_ELSE")
       .catch((error: unknown) => error);
 
-    expect((failure as { code?: string }).code).toBe("NUTRITION_PLAN_NOT_FOUND");
+    expect((failure as { code?: string }).code).toBe(
+      "NUTRITION_PLAN_NOT_FOUND",
+    );
   });
 });
 
@@ -225,7 +238,12 @@ describe("MealPlanService.complete", () => {
     });
 
     const mealId = plan.days[0]!.meals[0]!.id;
-    const updated = await context.service.complete("user-1", plan.id, mealId, null);
+    const updated = await context.service.complete(
+      "user-1",
+      plan.id,
+      mealId,
+      null,
+    );
 
     expect(updated.days[0]!.meals[0]!.completed).toBe(true);
     expect(updated.days[0]!.meals[0]!.completedMealId).toBeNull();
@@ -246,13 +264,24 @@ describe("MealPlanService.complete", () => {
       consumedAt: "2026-11-12T12:00:00.000Z",
       source: "MANUAL",
       scanId: null,
-      nutrition: { calories: 500, protein: 30, carbohydrates: 50, fat: 15, fiber: 5 },
+      nutrition: {
+        calories: 500,
+        protein: 30,
+        carbohydrates: 50,
+        fat: 15,
+        fiber: 5,
+      },
       foods: [],
       now: "2026-11-12T12:00:00.000Z",
     });
 
     const mealId = plan.days[0]!.meals[0]!.id;
-    const updated = await context.service.complete("user-1", plan.id, mealId, meal.id);
+    const updated = await context.service.complete(
+      "user-1",
+      plan.id,
+      mealId,
+      meal.id,
+    );
 
     expect(updated.days[0]!.meals[0]!.completed).toBe(true);
     expect(updated.days[0]!.meals[0]!.completedMealId).toBe("meal-1");
@@ -270,6 +299,8 @@ describe("MealPlanService.complete", () => {
       .complete("user-2", plan.id, plan.days[0]!.meals[0]!.id, null)
       .catch((error: unknown) => error);
 
-    expect((failure as { code?: string }).code).toBe("NUTRITION_PLAN_NOT_FOUND");
+    expect((failure as { code?: string }).code).toBe(
+      "NUTRITION_PLAN_NOT_FOUND",
+    );
   });
 });

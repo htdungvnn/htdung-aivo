@@ -9,7 +9,12 @@ import type {
   NutritionTarget,
   PortionAmount,
 } from "@aivo/types";
-import { FOOD_BY_ID, remainingNutrition, scaleToGrams, sumNutrition } from "@aivo/nutrition-content";
+import {
+  FOOD_BY_ID,
+  remainingNutrition,
+  scaleToGrams,
+  sumNutrition,
+} from "@aivo/nutrition-content";
 
 import type { NutritionRepository } from "../../../db/types";
 import { generateToken } from "../../auth/crypto";
@@ -73,7 +78,9 @@ export class MealService {
       throw nutritionErrors.scanNotFound();
     }
     if (scan.status !== "NEEDS_CONFIRMATION") {
-      throw nutritionErrors.invalidRequest("That scan has already been confirmed.");
+      throw nutritionErrors.invalidRequest(
+        "That scan has already been confirmed.",
+      );
     }
 
     const meal = await this.save(userId, {
@@ -102,7 +109,11 @@ export class MealService {
   /**
    * Update the foods of a meal.
    */
-  async update(userId: string, mealId: string, request: MealRequest): Promise<Meal> {
+  async update(
+    userId: string,
+    mealId: string,
+    request: MealRequest,
+  ): Promise<Meal> {
     const existing = await this.ctx.repository.findMealById(userId, mealId);
     if (!existing) {
       throw nutritionErrors.mealNotFound();

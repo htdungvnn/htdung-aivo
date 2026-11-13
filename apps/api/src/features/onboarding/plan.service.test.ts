@@ -28,7 +28,8 @@ describe("PlanService", () => {
   });
 
   it("does not produce nutrition targets without the physiological profile", () => {
-    const { physiologicalProfile: _ignored, ...withoutProfile } = completeProfile;
+    const { physiologicalProfile: _ignored, ...withoutProfile } =
+      completeProfile;
 
     const plan = service.generate(withoutProfile, generatedAt);
 
@@ -50,7 +51,9 @@ describe("PlanService", () => {
       generatedAt,
     );
 
-    expect(loseFat.nutrition!.dailyCalories).toBeLessThan(maintain.nutrition!.dailyCalories);
+    expect(loseFat.nutrition!.dailyCalories).toBeLessThan(
+      maintain.nutrition!.dailyCalories,
+    );
   });
 
   it("raises the calories for the muscle building goal", () => {
@@ -60,7 +63,9 @@ describe("PlanService", () => {
       generatedAt,
     );
 
-    expect(buildMuscle.nutrition!.dailyCalories).toBeGreaterThan(maintain.nutrition!.dailyCalories);
+    expect(buildMuscle.nutrition!.dailyCalories).toBeGreaterThan(
+      maintain.nutrition!.dailyCalories,
+    );
   });
 
   it("raises the protein target for the muscle building goal", () => {
@@ -85,11 +90,16 @@ describe("PlanService", () => {
       generatedAt,
     );
 
-    expect(veryActive.movement.dailySteps).toBeGreaterThan(sedentary.movement.dailySteps);
+    expect(veryActive.movement.dailySteps).toBeGreaterThan(
+      sedentary.movement.dailySteps,
+    );
   });
 
   it("uses the training days and duration of the profile", () => {
-    const plan = service.generate({ ...completeProfile, workoutDaysPerWeek: 4 }, generatedAt);
+    const plan = service.generate(
+      { ...completeProfile, workoutDaysPerWeek: 4 },
+      generatedAt,
+    );
 
     expect(plan.training.daysPerWeek).toBe(4);
     expect(plan.training.sessionMinutes).toBe(45);

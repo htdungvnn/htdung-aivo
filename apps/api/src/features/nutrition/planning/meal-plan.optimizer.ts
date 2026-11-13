@@ -60,7 +60,10 @@ export type PlanResult = {
  * A weekday and a weekend can have different limits, so the limit of a day is
  * resolved from the day index.
  */
-export function preparationLimit(request: PlanRequest, dayIndex: number): number | null {
+export function preparationLimit(
+  request: PlanRequest,
+  dayIndex: number,
+): number | null {
   const isWeekend = dayIndex % 7 >= 5;
 
   if (isWeekend && request.weekendMaxPreparationMinutes !== undefined) {
@@ -85,11 +88,16 @@ export function candidatesFor(
     if (!meal.mealTypes.includes(mealType)) {
       return false;
     }
-    if (maxPreparationMinutes !== null && meal.prepMinutes > maxPreparationMinutes) {
+    if (
+      maxPreparationMinutes !== null &&
+      meal.prepMinutes > maxPreparationMinutes
+    ) {
       return false;
     }
 
-    const mealAllergens = meal.allergens.map((allergen) => allergen.toLowerCase());
+    const mealAllergens = meal.allergens.map((allergen) =>
+      allergen.toLowerCase(),
+    );
     const hitsAllergen = context.allergens.some((allergen) =>
       mealAllergens.some((mealAllergen) => mealAllergen.includes(allergen)),
     );
@@ -211,9 +219,12 @@ function pickBest(
 
     // A dish that is far cheaper than the budget leaves room for the rest.
     const costRoom =
-      spent === 0 ? 0 : Math.max(0, 1 - candidate.priceVnd / Math.max(1, spent)) * 5;
+      spent === 0
+        ? 0
+        : Math.max(0, 1 - candidate.priceVnd / Math.max(1, spent)) * 5;
 
-    const score = calorieDeviation * 1 + proteinDeviation * 2 - repetition + costRoom;
+    const score =
+      calorieDeviation * 1 + proteinDeviation * 2 - repetition + costRoom;
 
     if (score > bestScore) {
       bestScore = score;
@@ -222,7 +233,9 @@ function pickBest(
   }
 
   // The candidate list is never empty at this point.
-  return best ?? { meal: candidates[0]!, nutrition: mealNutrition(candidates[0]!) };
+  return (
+    best ?? { meal: candidates[0]!, nutrition: mealNutrition(candidates[0]!) }
+  );
 }
 
 /**

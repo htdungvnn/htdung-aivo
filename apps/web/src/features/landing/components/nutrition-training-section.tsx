@@ -24,8 +24,9 @@ export function NutritionTrainingSection() {
           heading="Built to work together."
           lead={
             <>
-              Your meals shouldn&rsquo;t ignore your training. Your training shouldn&rsquo;t ignore
-              your recovery. AIVO keeps the whole plan connected.
+              Your meals shouldn&rsquo;t ignore your training. Your training
+              shouldn&rsquo;t ignore your recovery. AIVO keeps the whole plan
+              connected.
             </>
           }
         />
@@ -33,23 +34,35 @@ export function NutritionTrainingSection() {
         <Reveal className="mt-12">
           <div className="grid items-stretch gap-5 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-6">
             <article className="flex flex-col rounded-[var(--radius-panel)] border border-line bg-surface p-7 shadow-[var(--shadow-lift)]">
-              <p className="text-[0.9375rem] font-semibold text-forest/70">Nutrition</p>
+              <p className="text-[0.9375rem] font-semibold text-forest/70">
+                Nutrition
+              </p>
 
               <div className="mt-4 flex items-baseline gap-2">
                 <span className="text-[2rem] leading-none font-extrabold tracking-[-0.03em] text-ink tabular-nums">
                   1,420
                 </span>
-                <span className="text-base font-medium text-muted tabular-nums">/ 1,840 kcal</span>
+                <span className="text-base font-medium text-muted tabular-nums">
+                  / 1,840 kcal
+                </span>
               </div>
 
-              <div aria-hidden="true" className="mt-4 h-2.5 overflow-hidden rounded-full bg-mist">
+              <div
+                aria-hidden="true"
+                className="mt-4 h-2.5 overflow-hidden rounded-full bg-mist"
+              >
                 <div className="h-full w-[77%] rounded-full bg-forest" />
               </div>
 
               <dl className="mt-7 space-y-3.5">
                 {MACROS.map((macro) => (
-                  <div className="flex items-baseline justify-between gap-4" key={macro.label}>
-                    <dt className="text-[0.9375rem] text-muted">{macro.label}</dt>
+                  <div
+                    className="flex items-baseline justify-between gap-4"
+                    key={macro.label}
+                  >
+                    <dt className="text-[0.9375rem] text-muted">
+                      {macro.label}
+                    </dt>
                     <dd className="text-[0.9375rem] font-semibold text-ink tabular-nums">
                       {macro.current} / {macro.target}
                       {macro.unit}
@@ -78,7 +91,9 @@ export function NutritionTrainingSection() {
             </div>
 
             <article className="flex flex-col rounded-[var(--radius-panel)] border border-line bg-surface p-7 shadow-[var(--shadow-lift)]">
-              <p className="text-[0.9375rem] font-semibold text-forest/70">Today&apos;s workout</p>
+              <p className="text-[0.9375rem] font-semibold text-forest/70">
+                Today&apos;s workout
+              </p>
 
               <h3 className="mt-4 text-[1.75rem] leading-tight font-extrabold tracking-[-0.03em] text-ink">
                 Upper body
@@ -91,11 +106,15 @@ export function NutritionTrainingSection() {
                 </div>
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-[0.9375rem] text-muted">Duration</dt>
-                  <dd className="text-[0.9375rem] font-semibold text-ink">~42 min</dd>
+                  <dd className="text-[0.9375rem] font-semibold text-ink">
+                    ~42 min
+                  </dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-[0.9375rem] text-muted">Intensity</dt>
-                  <dd className="text-[0.9375rem] font-semibold text-ink">Medium</dd>
+                  <dd className="text-[0.9375rem] font-semibold text-ink">
+                    Medium
+                  </dd>
                 </div>
               </dl>
 

@@ -38,7 +38,10 @@ export function round(value: number, decimals = 0): number {
  * a person; the macronutrients keep one decimal because that is the precision
  * the food composition tables are given in.
  */
-export function scaleToGrams(per100g: NutritionSummary, grams: number): NutritionSummary {
+export function scaleToGrams(
+  per100g: NutritionSummary,
+  grams: number,
+): NutritionSummary {
   const factor = grams / 100;
 
   return {
@@ -80,7 +83,10 @@ export function remainingNutrition(
   return {
     calories: Math.max(0, target.calories - consumed.calories),
     protein: round(Math.max(0, target.protein - consumed.protein), 1),
-    carbohydrates: round(Math.max(0, target.carbohydrates - consumed.carbohydrates), 1),
+    carbohydrates: round(
+      Math.max(0, target.carbohydrates - consumed.carbohydrates),
+      1,
+    ),
     fat: round(Math.max(0, target.fat - consumed.fat), 1),
     fiber: round(Math.max(0, target.fiber - consumed.fiber), 1),
   };
@@ -93,7 +99,10 @@ export function remainingNutrition(
  * counted in pieces must declare how heavy one piece is; otherwise the
  * conversion would be a guess, and AIVO never guesses a weight silently.
  */
-export function portionToGrams(food: CuratedFood, portion: PortionAmount): number {
+export function portionToGrams(
+  food: CuratedFood,
+  portion: PortionAmount,
+): number {
   switch (portion.unit) {
     case "GRAM":
       return portion.value;
@@ -115,7 +124,10 @@ export function portionToGrams(food: CuratedFood, portion: PortionAmount): numbe
 /**
  * The portion of a food that matches a weight, in grams.
  */
-export function gramsToPortion(food: CuratedFood, grams: number): PortionAmount {
+export function gramsToPortion(
+  food: CuratedFood,
+  grams: number,
+): PortionAmount {
   if (food.pieceGrams !== undefined && grams === food.pieceGrams) {
     return { value: 1, unit: "PIECE" };
   }
@@ -129,7 +141,9 @@ export function gramsToPortion(food: CuratedFood, grams: number): PortionAmount 
  * recipe never carries its own hand-written totals that could drift away from
  * the ingredients.
  */
-export function mealNutrition(meal: Pick<CuratedMeal, "ingredients">): NutritionSummary {
+export function mealNutrition(
+  meal: Pick<CuratedMeal, "ingredients">,
+): NutritionSummary {
   return sumNutrition(
     meal.ingredients.map((ingredient) => {
       const food = ingredient.food;
@@ -172,7 +186,10 @@ export function normalizeFoodText(value: string): string {
  * returns for a local dish. The English name is matched as well so that a
  * model that answers in English still resolves to the same food.
  */
-export function foodsMatching(text: string, foods: CuratedFood[]): CuratedFood[] {
+export function foodsMatching(
+  text: string,
+  foods: CuratedFood[],
+): CuratedFood[] {
   const needle = normalizeFoodText(text);
   if (needle.length === 0) {
     return [];
@@ -181,7 +198,11 @@ export function foodsMatching(text: string, foods: CuratedFood[]): CuratedFood[]
   return foods.filter((food) => {
     const local = normalizeFoodText(food.name);
     const english = normalizeFoodText(food.nameEn);
-    return local.includes(needle) || english.includes(needle) || needle.includes(local);
+    return (
+      local.includes(needle) ||
+      english.includes(needle) ||
+      needle.includes(local)
+    );
   });
 }
 

@@ -25,7 +25,9 @@ export type NutritionDiaryState = {
 export function useNutritionDiary(): NutritionDiaryState {
   const { getToken } = useAuth();
 
-  const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "error">(
+    "loading",
+  );
   const [today, setToday] = useState<DailyNutrition | null>(null);
   const [meals, setMeals] = useState<Meal[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -58,7 +60,9 @@ export function useNutritionDiary(): NutritionDiaryState {
           return;
         }
         setErrorMessage(
-          caught instanceof Error ? caught.message : "We couldn't load your nutrition.",
+          caught instanceof Error
+            ? caught.message
+            : "We couldn't load your nutrition.",
         );
         setLoadState("error");
       }
@@ -83,7 +87,9 @@ export function useNutritionDiary(): NutritionDiaryState {
         setNonce((current) => current + 1);
       } catch (caught) {
         setErrorMessage(
-          caught instanceof Error ? caught.message : "We couldn't remove that meal.",
+          caught instanceof Error
+            ? caught.message
+            : "We couldn't remove that meal.",
         );
       }
     },

@@ -98,10 +98,12 @@ export type AuthErrorResponse = {
 };
 
 /** The client-side authentication state machine. */
-export type AuthState = "unknown" | "unauthenticated" | "authenticating" | "authenticated";
+export type AuthState =
+  "unknown" | "unauthenticated" | "authenticating" | "authenticated";
 
 /** Every public error code the API can return. */
-export type ApiErrorCode = AuthErrorCode | OnboardingErrorCode | NutritionErrorCode;
+export type ApiErrorCode =
+  AuthErrorCode | OnboardingErrorCode | NutritionErrorCode;
 
 export * from "./onboarding";
 export * from "./nutrition";

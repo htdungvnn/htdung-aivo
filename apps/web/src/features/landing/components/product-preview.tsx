@@ -35,14 +35,18 @@ function TodayPlanCard() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-[0.8125rem] font-semibold text-forest/70">Today</p>
-          <p className="mt-1 text-xl font-bold tracking-[-0.02em] text-ink">Good morning</p>
+          <p className="mt-1 text-xl font-bold tracking-[-0.02em] text-ink">
+            Good morning
+          </p>
         </div>
         <span className="rounded-full bg-mist px-2.5 py-1 text-[0.6875rem] font-semibold text-forest">
           Day 12
         </span>
       </div>
 
-      <p className="mt-6 text-[0.8125rem] font-semibold text-forest/70">Today&apos;s plan</p>
+      <p className="mt-6 text-[0.8125rem] font-semibold text-forest/70">
+        Today&apos;s plan
+      </p>
 
       <dl className="mt-3.5 space-y-3 text-[0.9375rem]">
         <div className="flex items-baseline justify-between gap-4">
@@ -80,7 +84,13 @@ function CoachCard() {
     <div className="w-full rounded-[var(--radius-card)] border border-line/70 bg-surface p-5 shadow-[var(--shadow-lift)]">
       <div className="flex items-center gap-2">
         <span className="grid h-6 w-6 place-items-center rounded-lg bg-forest">
-          <svg aria-hidden="true" fill="none" height="13" viewBox="0 0 18 18" width="13">
+          <svg
+            aria-hidden="true"
+            fill="none"
+            height="13"
+            viewBox="0 0 18 18"
+            width="13"
+          >
             <path
               d="M3.5 12.5c2.6 0 3.4-3.4 5.2-4.9 1.5-1.2 3.4-1.3 5.3-1.4"
               stroke="var(--color-lime)"
@@ -91,10 +101,13 @@ function CoachCard() {
             <circle cx="14" cy="6.2" fill="var(--color-lime)" r="1.6" />
           </svg>
         </span>
-        <p className="text-[0.8125rem] font-semibold text-forest/70">AI Coach</p>
+        <p className="text-[0.8125rem] font-semibold text-forest/70">
+          AI Coach
+        </p>
       </div>
       <p className="mt-3 text-[0.9375rem] leading-[1.6] font-medium text-ink">
-        Your sleep was shorter last night. I adjusted today&apos;s workout volume.
+        Your sleep was shorter last night. I adjusted today&apos;s workout
+        volume.
       </p>
       <div className="mt-4 flex items-center gap-2 text-[0.8125rem] font-semibold text-forest">
         <span className="h-1.5 w-1.5 rounded-full bg-lime" />
@@ -110,7 +123,9 @@ function CoachCard() {
 function ProgressCard() {
   return (
     <div className="w-full rounded-[var(--radius-card)] border border-forest-deep/40 bg-forest p-5 text-white shadow-[var(--shadow-panel)]">
-      <p className="text-[0.8125rem] font-semibold text-white/60">Weekly progress</p>
+      <p className="text-[0.8125rem] font-semibold text-white/60">
+        Weekly progress
+      </p>
       <TrendLine className="mt-3 h-16 w-full text-lime" />
       <div className="mt-2 flex items-baseline justify-between">
         <span className="text-[0.9375rem] font-semibold">Consistency</span>

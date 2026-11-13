@@ -2,7 +2,10 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 
-import { useAuth, type UseAuthResult } from "@/src/features/auth/hooks/use-auth";
+import {
+  useAuth,
+  type UseAuthResult,
+} from "@/src/features/auth/hooks/use-auth";
 
 /**
  * The landing page renders several calls to action, and every one of them
@@ -15,7 +18,11 @@ const LandingAuthContext = createContext<UseAuthResult | null>(null);
 
 export function LandingAuthProvider({ children }: { children: ReactNode }) {
   const auth = useAuth();
-  return <LandingAuthContext.Provider value={auth}>{children}</LandingAuthContext.Provider>;
+  return (
+    <LandingAuthContext.Provider value={auth}>
+      {children}
+    </LandingAuthContext.Provider>
+  );
 }
 
 export function useLandingAuth(): UseAuthResult {

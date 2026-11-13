@@ -7,7 +7,10 @@ import { createD1NutritionRepository } from "./db/repositories/nutrition.reposit
 import { createD1OnboardingRepository } from "./db/repositories/onboarding.repository";
 import { createD1RateLimitRepository } from "./db/repositories/rate-limit.repository";
 import { resolveAuthConfig } from "./features/auth/auth.config";
-import { createAuthRoutes, createEmailService } from "./features/auth/auth.routes";
+import {
+  createAuthRoutes,
+  createEmailService,
+} from "./features/auth/auth.routes";
 import { FacebookProvider } from "./features/auth/oauth/facebook.provider";
 import { GoogleProvider } from "./features/auth/oauth/google.provider";
 import { createNutritionRoutes } from "./features/nutrition/nutrition.routes";
@@ -136,7 +139,9 @@ function buildOnboardingRoutes(env: CloudflareBindings) {
  */
 function buildNutritionRoutes(env: CloudflareBindings) {
   const config = resolveAuthConfig(env as unknown as Record<string, unknown>);
-  const nutritionConfig = resolveNutritionConfig(env as unknown as Record<string, unknown>);
+  const nutritionConfig = resolveNutritionConfig(
+    env as unknown as Record<string, unknown>,
+  );
 
   return createNutritionRoutes({
     config,
@@ -159,9 +164,12 @@ function createCors(allowedMethods: string[]): MiddlewareHandler<{
   Bindings: CloudflareBindings;
 }> {
   return async (c, next) => {
-    const config = resolveAuthConfig(c.env as unknown as Record<string, unknown>);
+    const config = resolveAuthConfig(
+      c.env as unknown as Record<string, unknown>,
+    );
     const origin = c.req.header("origin");
-    const allowedOrigin = origin && config.webAllowedRedirects.includes(origin) ? origin : null;
+    const allowedOrigin =
+      origin && config.webAllowedRedirects.includes(origin) ? origin : null;
 
     if (c.req.method === "OPTIONS") {
       const headers: Record<string, string> = {
@@ -200,7 +208,10 @@ app.use("/onboarding/*", createCors(["GET", "PUT", "POST", "OPTIONS"]));
  * routes, because the web client authenticates with the session cookie.
  */
 app.use("/nutrition", createCors(["GET", "PUT", "POST", "DELETE", "OPTIONS"]));
-app.use("/nutrition/*", createCors(["GET", "PUT", "POST", "DELETE", "OPTIONS"]));
+app.use(
+  "/nutrition/*",
+  createCors(["GET", "PUT", "POST", "DELETE", "OPTIONS"]),
+);
 
 /**
  * The authentication routes are mounted behind a delegating handler because

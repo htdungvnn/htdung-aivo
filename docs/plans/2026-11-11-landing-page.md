@@ -15,11 +15,11 @@ Current web routes: `/` (protected home), `/login`, `/verify`.
 
 The landing page must be the public entry point, so:
 
-| Route | Change |
-| --- | --- |
-| `/` | Becomes the public landing page (SEO surface) |
-| `/app` | New protected home screen (the previous content of `/`) |
-| `/login`, `/verify` | Unchanged, except `/verify` now redirects to `/app` |
+| Route               | Change                                                  |
+| ------------------- | ------------------------------------------------------- |
+| `/`                 | Becomes the public landing page (SEO surface)           |
+| `/app`              | New protected home screen (the previous content of `/`) |
+| `/login`, `/verify` | Unchanged, except `/verify` now redirects to `/app`     |
 
 Rationale: the spec (§26) requires the landing page to be reachable by
 unauthenticated visitors while already-authenticated visitors get an

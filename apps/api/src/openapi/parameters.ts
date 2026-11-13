@@ -40,7 +40,10 @@ export function queryParameters(
   schema: OpenApiSchema;
 }[] {
   const converted = toOpenApiSchema(schema);
-  const properties = (converted["properties"] ?? {}) as Record<string, OpenApiSchema>;
+  const properties = (converted["properties"] ?? {}) as Record<
+    string,
+    OpenApiSchema
+  >;
   const required = new Set((converted["required"] ?? []) as string[]);
 
   return Object.entries(properties).map(([name, propertySchema]) => ({

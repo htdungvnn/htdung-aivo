@@ -17,7 +17,11 @@ import type {
 import { z } from "zod";
 
 import { onboardingProfileSchema } from "./onboarding";
-import { nutritionSummarySchema, portionAmountSchema, portionUnitSchema } from "./nutrition";
+import {
+  nutritionSummarySchema,
+  portionAmountSchema,
+  portionUnitSchema,
+} from "./nutrition";
 
 /**
  * The shared response validation.
@@ -207,33 +211,36 @@ export const foodOptionSchema: z.ZodType<FoodOption> = z.object({
 });
 
 /** A ranked meal recommendation. */
-export const mealRecommendationSchema: z.ZodType<MealRecommendation> = z.object({
-  id: z.string(),
-  name: z.string(),
-  nameEn: z.string().nullable(),
-  nutrition: nutritionSummarySchema,
-  price: priceInfoSchema.nullable(),
-  prepMinutes: z.number(),
-  reasons: z.array(
-    z.enum([
-      "HIGH_PROTEIN",
-      "FITS_REMAINING_CALORIES",
-      "WITHIN_BUDGET",
-      "READY_QUICKLY",
-      "MATCHES_PREFERENCE",
-      "MATCHES_DIET",
-    ]),
-  ),
-  score: z.number(),
-});
+export const mealRecommendationSchema: z.ZodType<MealRecommendation> = z.object(
+  {
+    id: z.string(),
+    name: z.string(),
+    nameEn: z.string().nullable(),
+    nutrition: nutritionSummarySchema,
+    price: priceInfoSchema.nullable(),
+    prepMinutes: z.number(),
+    reasons: z.array(
+      z.enum([
+        "HIGH_PROTEIN",
+        "FITS_REMAINING_CALORIES",
+        "WITHIN_BUDGET",
+        "READY_QUICKLY",
+        "MATCHES_PREFERENCE",
+        "MATCHES_DIET",
+      ]),
+    ),
+    score: z.number(),
+  },
+);
 
 /** The response of `POST /nutrition/recommendations`. */
-export const recommendationResponseSchema: z.ZodType<RecommendationResponse> = z.object({
-  remaining: nutritionSummarySchema,
-  recommendations: z.array(mealRecommendationSchema),
-  infeasible: z.boolean(),
-  notice: z.string().nullable(),
-});
+export const recommendationResponseSchema: z.ZodType<RecommendationResponse> =
+  z.object({
+    remaining: nutritionSummarySchema,
+    recommendations: z.array(mealRecommendationSchema),
+    infeasible: z.boolean(),
+    notice: z.string().nullable(),
+  });
 
 /** A planned meal inside a plan. */
 export const mealPlanMealSchema = z.object({
@@ -271,26 +278,27 @@ export const mealPlanSchema: z.ZodType<MealPlan> = z.object({
 });
 
 /** The onboarding state of a user. */
-export const onboardingStateResponseSchema: z.ZodType<OnboardingStateResponse> = z.object({
-  status: z.enum(["NOT_STARTED", "IN_PROGRESS", "COMPLETED"]),
-  currentStep: z.enum([
-    "WELCOME",
-    "PRIMARY_GOAL",
-    "BASIC_PROFILE",
-    "BODY_PROFILE",
-    "ACTIVITY_LEVEL",
-    "TRAINING_EXPERIENCE",
-    "WORKOUT_LOCATION",
-    "WORKOUT_FREQUENCY",
-    "NUTRITION_INTRO",
-    "NUTRITION_STYLE",
-    "LIFESTYLE",
-    "REVIEW",
-  ]),
-  profile: onboardingProfileSchema as z.ZodType<OnboardingProfile>,
-  completedAt: z.string().nullable(),
-  dismissed: z.boolean(),
-});
+export const onboardingStateResponseSchema: z.ZodType<OnboardingStateResponse> =
+  z.object({
+    status: z.enum(["NOT_STARTED", "IN_PROGRESS", "COMPLETED"]),
+    currentStep: z.enum([
+      "WELCOME",
+      "PRIMARY_GOAL",
+      "BASIC_PROFILE",
+      "BODY_PROFILE",
+      "ACTIVITY_LEVEL",
+      "TRAINING_EXPERIENCE",
+      "WORKOUT_LOCATION",
+      "WORKOUT_FREQUENCY",
+      "NUTRITION_INTRO",
+      "NUTRITION_STYLE",
+      "LIFESTYLE",
+      "REVIEW",
+    ]),
+    profile: onboardingProfileSchema as z.ZodType<OnboardingProfile>,
+    completedAt: z.string().nullable(),
+    dismissed: z.boolean(),
+  });
 
 /** The nutrition part of the initial plan. */
 const planNutritionSchema = z.object({

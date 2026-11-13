@@ -24,14 +24,20 @@ export type OAuthOutcome =
  * provider response. The app only opens the browser session and reads the
  * single-use code from the approved deep link.
  */
-export async function startOAuth(provider: OAuthProvider): Promise<OAuthOutcome> {
+export async function startOAuth(
+  provider: OAuthProvider,
+): Promise<OAuthOutcome> {
   const startUrl = buildOAuthStartUrl(provider);
 
   let result: WebBrowser.WebBrowserAuthSessionResult;
   try {
-    result = await WebBrowser.openAuthSessionAsync(startUrl, MOBILE_REDIRECT_URI, {
-      preferEphemeralSession: true,
-    });
+    result = await WebBrowser.openAuthSessionAsync(
+      startUrl,
+      MOBILE_REDIRECT_URI,
+      {
+        preferEphemeralSession: true,
+      },
+    );
   } catch (error) {
     return {
       type: "failed",

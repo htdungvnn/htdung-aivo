@@ -54,7 +54,9 @@ export class SessionService {
    *
    * The raw token is never persisted.
    */
-  async create(userId: string): Promise<{ session: AuthSession; token: string }> {
+  async create(
+    userId: string,
+  ): Promise<{ session: AuthSession; token: string }> {
     const token = generateToken();
     const tokenHash = await hashToken(this.ctx.config.sessionSecret, token);
     const now = this.ctx.now();
@@ -116,7 +118,10 @@ export class SessionService {
     if (!row || row.revokedAt) {
       return;
     }
-    await this.ctx.repository.revokeSession(row.id, this.ctx.now().toISOString());
+    await this.ctx.repository.revokeSession(
+      row.id,
+      this.ctx.now().toISOString(),
+    );
   }
 }
 

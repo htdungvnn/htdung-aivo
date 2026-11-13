@@ -62,7 +62,9 @@ export class OtpService {
       id: crypto.randomUUID(),
       email,
       codeHash: await hashOtp(this.ctx.config.sessionSecret, email, code),
-      expiresAt: new Date(now.getTime() + this.ctx.config.otpTtlMinutes * 60_000).toISOString(),
+      expiresAt: new Date(
+        now.getTime() + this.ctx.config.otpTtlMinutes * 60_000,
+      ).toISOString(),
       now: now.toISOString(),
     });
   }
@@ -72,7 +74,10 @@ export class OtpService {
    *
    * @throws AuthError `OTP_INVALID`, `OTP_EXPIRED` or `OTP_ATTEMPTS_EXCEEDED`.
    */
-  async verifyOtp(email: string, code: string): Promise<AuthResult & { token: string }> {
+  async verifyOtp(
+    email: string,
+    code: string,
+  ): Promise<AuthResult & { token: string }> {
     const now = this.ctx.now();
     const challenge = await this.ctx.repository.findLatestOtpChallenge(email);
 
@@ -95,9 +100,15 @@ export class OtpService {
     }
 
     // A challenge is single use: consume it before creating the session.
-    await this.ctx.repository.consumeOtpChallenge(challenge.id, now.toISOString());
+    await this.ctx.repository.consumeOtpChallenge(
+      challenge.id,
+      now.toISOString(),
+    );
 
-    const { user, isNewUser } = await this.identities.resolveForEmail(email, true);
+    const { user, isNewUser } = await this.identities.resolveForEmail(
+      email,
+      true,
+    );
     const { session, token } = await this.sessions.create(user.id);
 
     return { user, session, isNewUser, token };
@@ -115,7 +126,12 @@ export class OtpService {
       return 0;
     }
     const createdAt = new Date(challenge.createdAt).getTime();
-    const elapsedSeconds = Math.floor((this.ctx.now().getTime() - createdAt) / 1000);
-    return Math.max(0, this.ctx.config.otpResendCooldownSeconds - elapsedSeconds);
+    const elapsedSeconds = Math.floor(
+      (this.ctx.now().getTime() - createdAt) / 1000,
+    );
+    return Math.max(
+      0,
+      this.ctx.config.otpResendCooldownSeconds - elapsedSeconds,
+    );
   }
 }

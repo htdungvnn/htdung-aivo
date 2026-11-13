@@ -17,7 +17,8 @@ const dismissOnboarding = vi.fn();
 
 vi.mock("./api", () => ({
   getOnboardingState: () => getOnboardingState(),
-  saveOnboardingDraft: (profile: unknown, step: unknown) => saveOnboardingDraft(profile, step),
+  saveOnboardingDraft: (profile: unknown, step: unknown) =>
+    saveOnboardingDraft(profile, step),
   completeOnboarding: () => completeOnboarding(),
   dismissOnboarding: () => dismissOnboarding(),
   ApiError: class ApiError extends Error {
@@ -50,8 +51,9 @@ describe("OnboardingFlow", () => {
     dismissOnboarding.mockReset();
 
     getOnboardingState.mockResolvedValue(state());
-    saveOnboardingDraft.mockImplementation(async (profile: Record<string, unknown>, step: string) =>
-      state({ profile, currentStep: step }),
+    saveOnboardingDraft.mockImplementation(
+      async (profile: Record<string, unknown>, step: string) =>
+        state({ profile, currentStep: step }),
     );
     completeOnboarding.mockResolvedValue({
       status: "COMPLETED",
@@ -60,7 +62,12 @@ describe("OnboardingFlow", () => {
         workoutsPerWeek: 4,
         averageSessionMinutes: 45,
         dailySteps: 7500,
-        nutrition: { dailyCalories: 2100, proteinGrams: 125, fatGrams: 58, carbohydrateGrams: 240 },
+        nutrition: {
+          dailyCalories: 2100,
+          proteinGrams: 125,
+          fatGrams: 58,
+          carbohydrateGrams: 240,
+        },
         createdAt: "2026-01-01T00:00:00.000Z",
       },
     });
@@ -70,16 +77,22 @@ describe("OnboardingFlow", () => {
   it("shows the welcome screen for a new user", async () => {
     render(<OnboardingFlow />);
 
-    expect(await screen.findByText(/Let’s build a plan around your life/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Let’s build a plan around your life/),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("onboarding-start")).toBeInTheDocument();
   });
 
   it("resumes from the step the server reports", async () => {
-    getOnboardingState.mockResolvedValue(state({ currentStep: "ACTIVITY_LEVEL" }));
+    getOnboardingState.mockResolvedValue(
+      state({ currentStep: "ACTIVITY_LEVEL" }),
+    );
 
     render(<OnboardingFlow />);
 
-    expect(await screen.findByText("What does a normal day look like?")).toBeInTheDocument();
+    expect(
+      await screen.findByText("What does a normal day look like?"),
+    ).toBeInTheDocument();
   });
 
   it("sends a completed user back to the app", async () => {
@@ -94,7 +107,9 @@ describe("OnboardingFlow", () => {
 
   it("sends an unauthenticated visitor to the login screen", async () => {
     const { ApiError } = await import("./api");
-    getOnboardingState.mockRejectedValue(new ApiError("SESSION_INVALID", "Session invalid"));
+    getOnboardingState.mockRejectedValue(
+      new ApiError("SESSION_INVALID", "Session invalid"),
+    );
 
     render(<OnboardingFlow />);
 
@@ -117,11 +132,15 @@ describe("OnboardingFlow", () => {
         "BASIC_PROFILE",
       );
     });
-    expect(await screen.findByText("A few basics about you")).toBeInTheDocument();
+    expect(
+      await screen.findByText("A few basics about you"),
+    ).toBeInTheDocument();
   });
 
   it("keeps the answers when the save fails", async () => {
-    saveOnboardingDraft.mockRejectedValue(new Error("We couldn't save your answer."));
+    saveOnboardingDraft.mockRejectedValue(
+      new Error("We couldn't save your answer."),
+    );
     const user = userEvent.setup();
     render(<OnboardingFlow />);
 
@@ -168,7 +187,9 @@ describe("OnboardingFlow", () => {
 
     await user.click(await screen.findByTestId("onboarding-build-plan"));
 
-    expect(await screen.findByText(/Here’s what AIVO built for you/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Here’s what AIVO built for you/),
+    ).toBeInTheDocument();
     expect(screen.getByText("4 workouts")).toBeInTheDocument();
     expect(screen.getByText("2,100 kcal")).toBeInTheDocument();
   });
@@ -189,7 +210,9 @@ describe("OnboardingFlow", () => {
       }),
     );
     completeOnboarding.mockRejectedValue(
-      new Error("We couldn't finish your plan yet. Your answers have been saved."),
+      new Error(
+        "We couldn't finish your plan yet. Your answers have been saved.",
+      ),
     );
     const user = userEvent.setup();
     render(<OnboardingFlow />);

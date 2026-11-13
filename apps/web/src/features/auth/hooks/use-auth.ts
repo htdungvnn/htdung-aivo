@@ -1,7 +1,13 @@
 import type { AuthErrorCode, AuthState, AuthUser } from "@aivo/types";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { AuthApiError, getSession, logout as logoutRequest, requestOtp, verifyOtp } from "../api";
+import {
+  AuthApiError,
+  getSession,
+  logout as logoutRequest,
+  requestOtp,
+  verifyOtp,
+} from "../api";
 
 export type UseAuthResult = {
   state: AuthState;
@@ -27,7 +33,9 @@ export function useAuth(): UseAuthResult {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    setState((current) => (current === "authenticated" ? "authenticating" : current));
+    setState((current) =>
+      current === "authenticated" ? "authenticating" : current,
+    );
     try {
       const session = await getSession();
       setUser(session.user);
@@ -56,7 +64,9 @@ export function useAuth(): UseAuthResult {
     setErrorMessage(null);
     try {
       await requestOtp(email);
-      setState((current) => (current === "authenticated" ? current : "unauthenticated"));
+      setState((current) =>
+        current === "authenticated" ? current : "unauthenticated",
+      );
     } catch (caught) {
       setState("unauthenticated");
       if (caught instanceof AuthApiError) {
@@ -93,7 +103,25 @@ export function useAuth(): UseAuthResult {
   }, []);
 
   return useMemo(
-    () => ({ state, user, error, errorMessage, requestCode, verifyCode, logout, refresh }),
-    [state, user, error, errorMessage, requestCode, verifyCode, logout, refresh],
+    () => ({
+      state,
+      user,
+      error,
+      errorMessage,
+      requestCode,
+      verifyCode,
+      logout,
+      refresh,
+    }),
+    [
+      state,
+      user,
+      error,
+      errorMessage,
+      requestCode,
+      verifyCode,
+      logout,
+      refresh,
+    ],
   );
 }

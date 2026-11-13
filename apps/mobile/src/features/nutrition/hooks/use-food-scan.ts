@@ -143,14 +143,20 @@ export function useFoodScan(): FoodScanState {
     setCandidates((current) =>
       current.map((candidate) =>
         candidate.id === id
-          ? { ...candidate, grams, amount: { ...candidate.amount, value: grams } }
+          ? {
+              ...candidate,
+              grams,
+              amount: { ...candidate.amount, value: grams },
+            }
           : candidate,
       ),
     );
   }, []);
 
   const removeCandidate = useCallback((id: string) => {
-    setCandidates((current) => current.filter((candidate) => candidate.id !== id));
+    setCandidates((current) =>
+      current.filter((candidate) => candidate.id !== id),
+    );
   }, []);
 
   const confirm = useCallback(async (): Promise<boolean> => {

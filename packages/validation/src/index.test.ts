@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { emailSchema, normalizeEmail, requestOtpSchema, verifyOtpSchema } from "./index";
+import {
+  emailSchema,
+  normalizeEmail,
+  requestOtpSchema,
+  verifyOtpSchema,
+} from "./index";
 
 describe("normalizeEmail", () => {
   it("trims and lowercases the address", () => {
@@ -29,7 +34,9 @@ describe("emailSchema", () => {
 
 describe("requestOtpSchema", () => {
   it("parses a normalized email", () => {
-    expect(requestOtpSchema.parse({ email: " A@B.com " })).toEqual({ email: "a@b.com" });
+    expect(requestOtpSchema.parse({ email: " A@B.com " })).toEqual({
+      email: "a@b.com",
+    });
   });
 
   it("rejects an invalid email", () => {
@@ -39,19 +46,31 @@ describe("requestOtpSchema", () => {
 
 describe("verifyOtpSchema", () => {
   it("accepts a 6 digit code", () => {
-    expect(verifyOtpSchema.parse({ email: "a@b.com", code: "482921" })).toEqual({
-      email: "a@b.com",
-      code: "482921",
-    });
+    expect(verifyOtpSchema.parse({ email: "a@b.com", code: "482921" })).toEqual(
+      {
+        email: "a@b.com",
+        code: "482921",
+      },
+    );
   });
 
   it("rejects a code that is not 6 digits", () => {
-    expect(verifyOtpSchema.safeParse({ email: "a@b.com", code: "12345" }).success).toBe(false);
-    expect(verifyOtpSchema.safeParse({ email: "a@b.com", code: "12345a" }).success).toBe(false);
+    expect(
+      verifyOtpSchema.safeParse({ email: "a@b.com", code: "12345" }).success,
+    ).toBe(false);
+    expect(
+      verifyOtpSchema.safeParse({ email: "a@b.com", code: "12345a" }).success,
+    ).toBe(false);
   });
 
   it("accepts an optional client discriminator", () => {
-    expect(verifyOtpSchema.parse({ email: "a@b.com", code: "482921", client: "mobile" })).toEqual({
+    expect(
+      verifyOtpSchema.parse({
+        email: "a@b.com",
+        code: "482921",
+        client: "mobile",
+      }),
+    ).toEqual({
       email: "a@b.com",
       code: "482921",
       client: "mobile",
@@ -60,7 +79,11 @@ describe("verifyOtpSchema", () => {
 
   it("rejects an unknown client discriminator", () => {
     expect(
-      verifyOtpSchema.safeParse({ email: "a@b.com", code: "482921", client: "desktop" }).success,
+      verifyOtpSchema.safeParse({
+        email: "a@b.com",
+        code: "482921",
+        client: "desktop",
+      }).success,
     ).toBe(false);
   });
 });

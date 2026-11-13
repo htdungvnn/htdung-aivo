@@ -27,16 +27,20 @@ export const authErrors = {
     new AuthError("OTP_INVALID", message, 400),
   otpExpired: (message = "The verification code has expired.") =>
     new AuthError("OTP_EXPIRED", message, 400),
-  otpAttemptsExceeded: (message = "Too many incorrect attempts. Please request a new code.") =>
-    new AuthError("OTP_ATTEMPTS_EXCEEDED", message, 429),
-  oauthFailed: (message = "We could not complete the sign-in with this provider.") =>
-    new AuthError("OAUTH_FAILED", message, 400),
-  oauthStateInvalid: (message = "The sign-in request is invalid or has expired.") =>
-    new AuthError("OAUTH_STATE_INVALID", message, 400),
+  otpAttemptsExceeded: (
+    message = "Too many incorrect attempts. Please request a new code.",
+  ) => new AuthError("OTP_ATTEMPTS_EXCEEDED", message, 429),
+  oauthFailed: (
+    message = "We could not complete the sign-in with this provider.",
+  ) => new AuthError("OAUTH_FAILED", message, 400),
+  oauthStateInvalid: (
+    message = "The sign-in request is invalid or has expired.",
+  ) => new AuthError("OAUTH_STATE_INVALID", message, 400),
   sessionInvalid: (message = "Your session is no longer valid.") =>
     new AuthError("SESSION_INVALID", message, 401),
-  sessionExpired: (message = "Your session has expired. Please sign in again.") =>
-    new AuthError("SESSION_EXPIRED", message, 401),
+  sessionExpired: (
+    message = "Your session has expired. Please sign in again.",
+  ) => new AuthError("SESSION_EXPIRED", message, 401),
   internal: (message = "Something went wrong. Please try again.") =>
     new AuthError("AUTH_INTERNAL_ERROR", message, 500),
 } as const;

@@ -69,7 +69,9 @@ describe("POST /auth/email/otp/request", () => {
     });
 
     expect(response.status).toBe(400);
-    expect((await json(response)).error).toMatchObject({ code: "INVALID_REQUEST" });
+    expect((await json(response)).error).toMatchObject({
+      code: "INVALID_REQUEST",
+    });
   });
 
   it("rate limits repeated requests for the same email", async () => {
@@ -151,7 +153,9 @@ describe("POST /auth/email/otp/verify", () => {
     });
 
     expect(response.status).toBe(400);
-    expect((await json(response)).error).toMatchObject({ code: "INVALID_REQUEST" });
+    expect((await json(response)).error).toMatchObject({
+      code: "INVALID_REQUEST",
+    });
   });
 
   it("rejects a reused code", async () => {
@@ -212,7 +216,11 @@ describe("POST /auth/email/otp/verify", () => {
     const response = await app.request("/email/otp/verify", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email: "hello@example.com", code, client: "mobile" }),
+      body: JSON.stringify({
+        email: "hello@example.com",
+        code,
+        client: "mobile",
+      }),
     });
 
     expect(response.status).toBe(200);
@@ -235,7 +243,9 @@ describe("GET /auth/session", () => {
     const response = await app.request("/session");
 
     expect(response.status).toBe(401);
-    expect((await json(response)).error).toMatchObject({ code: "SESSION_INVALID" });
+    expect((await json(response)).error).toMatchObject({
+      code: "SESSION_INVALID",
+    });
   });
 
   it("returns the current user for a valid bearer token", async () => {
@@ -273,7 +283,9 @@ describe("GET /auth/session", () => {
     });
 
     expect(response.status).toBe(401);
-    expect((await json(response)).error).toMatchObject({ code: "SESSION_INVALID" });
+    expect((await json(response)).error).toMatchObject({
+      code: "SESSION_INVALID",
+    });
   });
 });
 
@@ -306,7 +318,9 @@ describe("POST /auth/logout", () => {
       headers: { authorization: `Bearer ${token}` },
     });
     expect(after.status).toBe(401);
-    expect((await json(after)).error).toMatchObject({ code: "SESSION_INVALID" });
+    expect((await json(after)).error).toMatchObject({
+      code: "SESSION_INVALID",
+    });
   });
 });
 
@@ -317,7 +331,9 @@ describe("GET /auth/oauth/:provider/callback", () => {
     const response = await app.request("/oauth/google/callback?code=abc");
 
     expect(response.status).toBe(400);
-    expect((await json(response)).error).toMatchObject({ code: "OAUTH_STATE_INVALID" });
+    expect((await json(response)).error).toMatchObject({
+      code: "OAUTH_STATE_INVALID",
+    });
   });
 });
 
@@ -328,7 +344,9 @@ describe("GET /auth/oauth/:provider", () => {
     const response = await app.request("/oauth/apple");
 
     expect(response.status).toBe(400);
-    expect((await json(response)).error).toMatchObject({ code: "INVALID_REQUEST" });
+    expect((await json(response)).error).toMatchObject({
+      code: "INVALID_REQUEST",
+    });
   });
 
   it("rejects a provider that is not configured", async () => {
@@ -337,7 +355,9 @@ describe("GET /auth/oauth/:provider", () => {
     const response = await app.request("/oauth/google");
 
     expect(response.status).toBe(400);
-    expect((await json(response)).error).toMatchObject({ code: "INVALID_REQUEST" });
+    expect((await json(response)).error).toMatchObject({
+      code: "INVALID_REQUEST",
+    });
   });
 });
 
@@ -352,7 +372,9 @@ describe("POST /auth/session/exchange", () => {
     });
 
     expect(response.status).toBe(401);
-    expect((await json(response)).error).toMatchObject({ code: "SESSION_INVALID" });
+    expect((await json(response)).error).toMatchObject({
+      code: "SESSION_INVALID",
+    });
   });
 });
 
@@ -398,7 +420,9 @@ describe("the mobile OAuth deep link flow", () => {
   it("redirects to the mobile deep link with a single use code", async () => {
     const { app } = createMobileApp();
 
-    const start = await app.request("/oauth/google?client=mobile&redirect=aivo://auth/callback");
+    const start = await app.request(
+      "/oauth/google?client=mobile&redirect=aivo://auth/callback",
+    );
     expect(start.status).toBe(302);
 
     const authorizeUrl = new URL(start.headers.get("location") ?? "");
@@ -419,7 +443,9 @@ describe("the mobile OAuth deep link flow", () => {
   it("exchanges the deep link code for a session token exactly once", async () => {
     const { app } = createMobileApp();
 
-    const start = await app.request("/oauth/google?client=mobile&redirect=aivo://auth/callback");
+    const start = await app.request(
+      "/oauth/google?client=mobile&redirect=aivo://auth/callback",
+    );
     const authorizeUrl = new URL(start.headers.get("location") ?? "");
     const state = authorizeUrl.searchParams.get("state") ?? "";
 
@@ -445,7 +471,9 @@ describe("the mobile OAuth deep link flow", () => {
       headers: { authorization: `Bearer ${token}` },
     });
     expect(session.status).toBe(200);
-    expect(((await json(session)).user as { email: string }).email).toBe("hello@example.com");
+    expect(((await json(session)).user as { email: string }).email).toBe(
+      "hello@example.com",
+    );
 
     // The code cannot be redeemed twice.
     const second = await app.request("/session/exchange", {
@@ -454,13 +482,17 @@ describe("the mobile OAuth deep link flow", () => {
       body: JSON.stringify({ code }),
     });
     expect(second.status).toBe(401);
-    expect((await json(second)).error).toMatchObject({ code: "SESSION_INVALID" });
+    expect((await json(second)).error).toMatchObject({
+      code: "SESSION_INVALID",
+    });
   });
 
   it("rejects a mobile redirect that is not on the allowlist", async () => {
     const { app } = createMobileApp();
 
-    const start = await app.request("/oauth/google?client=mobile&redirect=https://evil.example.com");
+    const start = await app.request(
+      "/oauth/google?client=mobile&redirect=https://evil.example.com",
+    );
     expect(start.status).toBe(302);
 
     const authorizeUrl = new URL(start.headers.get("location") ?? "");
@@ -471,22 +503,30 @@ describe("the mobile OAuth deep link flow", () => {
     );
 
     // The callback must fall back to the allowlisted mobile deep link.
-    expect(callback.headers.get("location") ?? "").toContain("aivo://auth/callback");
+    expect(callback.headers.get("location") ?? "").toContain(
+      "aivo://auth/callback",
+    );
   });
 
   it("rejects an OAuth state that was already used", async () => {
     const { app } = createMobileApp();
 
-    const start = await app.request("/oauth/google?client=mobile&redirect=aivo://auth/callback");
+    const start = await app.request(
+      "/oauth/google?client=mobile&redirect=aivo://auth/callback",
+    );
     const authorizeUrl = new URL(start.headers.get("location") ?? "");
     const state = authorizeUrl.searchParams.get("state") ?? "";
 
-    await app.request(`/oauth/google/callback?state=${encodeURIComponent(state)}&code=auth-code`);
+    await app.request(
+      `/oauth/google/callback?state=${encodeURIComponent(state)}&code=auth-code`,
+    );
 
     const second = await app.request(
       `/oauth/google/callback?state=${encodeURIComponent(state)}&code=auth-code`,
     );
     expect(second.status).toBe(400);
-    expect((await json(second)).error).toMatchObject({ code: "OAUTH_STATE_INVALID" });
+    expect((await json(second)).error).toMatchObject({
+      code: "OAUTH_STATE_INVALID",
+    });
   });
 });

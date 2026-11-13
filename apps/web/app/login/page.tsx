@@ -70,12 +70,21 @@ export default function LoginPage() {
 
           <div className="flex items-center gap-3 py-1">
             <span className="h-px flex-1 bg-slate-200" />
-            <span className="text-xs uppercase tracking-wide text-slate-400">OR</span>
+            <span className="text-xs uppercase tracking-wide text-slate-400">
+              OR
+            </span>
             <span className="h-px flex-1 bg-slate-200" />
           </div>
 
-          <form className="flex flex-col gap-3" noValidate onSubmit={handleSubmit}>
-            <label className="text-sm font-medium text-slate-700" htmlFor="email">
+          <form
+            className="flex flex-col gap-3"
+            noValidate
+            onSubmit={handleSubmit}
+          >
+            <label
+              className="text-sm font-medium text-slate-700"
+              htmlFor="email"
+            >
               Email
             </label>
             <input

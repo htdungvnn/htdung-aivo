@@ -36,7 +36,11 @@ import {
   toggleValue,
   type ChoiceOption,
 } from "@aivo/onboarding-content";
-import type { OnboardingProfile, OnboardingStep, PlanSummary } from "@aivo/types";
+import type {
+  OnboardingProfile,
+  OnboardingStep,
+  PlanSummary,
+} from "@aivo/types";
 import { formatHeight, formatWeight } from "@aivo/units";
 
 import { useOnboarding } from "../hooks/use-onboarding";
@@ -51,7 +55,12 @@ import {
   OnboardingLead,
   OnboardingTitle,
 } from "../components/typography";
-import { MIN_TOUCH_TARGET, OnboardingColors, OnboardingRadius, OnboardingSpacing } from "../theme";
+import {
+  MIN_TOUCH_TARGET,
+  OnboardingColors,
+  OnboardingRadius,
+  OnboardingSpacing,
+} from "../theme";
 
 /**
  * The onboarding screen of the mobile app.
@@ -103,7 +112,9 @@ export function OnboardingScreen() {
 
   if (loadState === "loading") {
     return (
-      <View style={[styles.screen, styles.centered, { paddingTop: insets.top }]}>
+      <View
+        style={[styles.screen, styles.centered, { paddingTop: insets.top }]}
+      >
         <Text style={styles.loadingText}>Loading your plan...</Text>
       </View>
     );
@@ -111,13 +122,21 @@ export function OnboardingScreen() {
 
   if (loadState === "error") {
     return (
-      <View style={[styles.screen, styles.centered, { paddingTop: insets.top }]}>
+      <View
+        style={[styles.screen, styles.centered, { paddingTop: insets.top }]}
+      >
         <OnboardingTitle>We couldn&apos;t load your answers</OnboardingTitle>
-        <OnboardingLead>{errorMessage ?? "Something went wrong."}</OnboardingLead>
+        <OnboardingLead>
+          {errorMessage ?? "Something went wrong."}
+        </OnboardingLead>
         <Pressable
           accessibilityRole="button"
           onPress={() => void leave()}
-          style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}>
+          style={({ pressed }) => [
+            styles.primaryButton,
+            pressed && styles.pressed,
+          ]}
+        >
           <Text style={styles.primaryButtonLabel}>Back to the app</Text>
         </Pressable>
       </View>
@@ -133,15 +152,25 @@ export function OnboardingScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={styles.screen}>
-      <View style={[styles.header, { paddingTop: insets.top + OnboardingSpacing.md }]}>
+      style={styles.screen}
+    >
+      <View
+        style={[
+          styles.header,
+          { paddingTop: insets.top + OnboardingSpacing.md },
+        ]}
+      >
         {previousStep(step) ? (
           <Pressable
             accessibilityLabel="Go back"
             accessibilityRole="button"
             onPress={() => setStep(previousStep(step) as OnboardingStep)}
-            style={({ pressed }) => [styles.skipButton, pressed && styles.pressed]}
-            testID="onboarding-back">
+            style={({ pressed }) => [
+              styles.skipButton,
+              pressed && styles.pressed,
+            ]}
+            testID="onboarding-back"
+          >
             <Text style={styles.skipLabel}>Back</Text>
           </Pressable>
         ) : (
@@ -149,7 +178,11 @@ export function OnboardingScreen() {
             accessibilityLabel="Continue later"
             accessibilityRole="button"
             onPress={() => void leave()}
-            style={({ pressed }) => [styles.skipButton, pressed && styles.pressed]}>
+            style={({ pressed }) => [
+              styles.skipButton,
+              pressed && styles.pressed,
+            ]}
+          >
             <Text style={styles.skipLabel}>Later</Text>
           </Pressable>
         )}
@@ -163,20 +196,25 @@ export function OnboardingScreen() {
           styles.content,
           { paddingBottom: insets.bottom + OnboardingSpacing.xxl },
         ]}
-        keyboardShouldPersistTaps="handled">
+        keyboardShouldPersistTaps="handled"
+      >
         {step === "WELCOME" ? (
           <Welcome onStart={() => setStep("PRIMARY_GOAL")} />
         ) : (
           <>
             <OnboardingTitle>{STEP_TITLES[step]}</OnboardingTitle>
-            {STEP_LEADS[step] ? <OnboardingLead>{STEP_LEADS[step]}</OnboardingLead> : null}
+            {STEP_LEADS[step] ? (
+              <OnboardingLead>{STEP_LEADS[step]}</OnboardingLead>
+            ) : null}
             {context ? <OnboardingContext>{context}</OnboardingContext> : null}
 
             <View style={styles.stepBody}>
               <StepView draft={draft} step={step} update={update} />
             </View>
 
-            {errorMessage ? <OnboardingError>{errorMessage}</OnboardingError> : null}
+            {errorMessage ? (
+              <OnboardingError>{errorMessage}</OnboardingError>
+            ) : null}
 
             {step === "REVIEW" ? (
               <Pressable
@@ -188,7 +226,8 @@ export function OnboardingScreen() {
                   isBusy && styles.disabled,
                   pressed && styles.pressed,
                 ]}
-                testID="onboarding-build-plan">
+                testID="onboarding-build-plan"
+              >
                 <Text style={styles.primaryButtonLabel}>
                   {isBusy ? "Building your plan..." : "Build my plan"}
                 </Text>
@@ -203,8 +242,11 @@ export function OnboardingScreen() {
                   isBusy && styles.disabled,
                   pressed && styles.pressed,
                 ]}
-                testID="onboarding-continue">
-                <Text style={styles.primaryButtonLabel}>{isBusy ? "Saving..." : "Continue"}</Text>
+                testID="onboarding-continue"
+              >
+                <Text style={styles.primaryButtonLabel}>
+                  {isBusy ? "Saving..." : "Continue"}
+                </Text>
               </Pressable>
             )}
           </>
@@ -221,17 +263,26 @@ function Welcome({ onStart }: { onStart: () => void }) {
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.welcome, { paddingTop: insets.top + OnboardingSpacing.xxl }]}>
+    <View
+      style={[
+        styles.welcome,
+        { paddingTop: insets.top + OnboardingSpacing.xxl },
+      ]}
+    >
       <Text style={styles.welcomeTitle}>{STEP_TITLES.WELCOME}</Text>
       <Text style={styles.welcomeLead}>
-        AIVO will ask about your goals, lifestyle, nutrition and training preferences. It takes about
-        3–5 minutes.
+        AIVO will ask about your goals, lifestyle, nutrition and training
+        preferences. It takes about 3–5 minutes.
       </Text>
       <Pressable
         accessibilityRole="button"
         onPress={onStart}
-        style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
-        testID="onboarding-start">
+        style={({ pressed }) => [
+          styles.primaryButton,
+          pressed && styles.pressed,
+        ]}
+        testID="onboarding-start"
+      >
         <Text style={styles.primaryButtonLabel}>Let&apos;s get started</Text>
       </Pressable>
     </View>
@@ -281,9 +332,12 @@ function StepView({
           />
           <View style={styles.group}>
             <OnboardingFieldsetLabel>
-              Which physiological profile should AIVO use for energy calculations?
+              Which physiological profile should AIVO use for energy
+              calculations?
             </OnboardingFieldsetLabel>
-            <OnboardingHint>This is used for the energy estimate only.</OnboardingHint>
+            <OnboardingHint>
+              This is used for the energy estimate only.
+            </OnboardingHint>
             <View style={styles.groupOptions}>
               {PHYSIOLOGICAL_OPTIONS.map((option) => (
                 <ChoiceCard
@@ -323,10 +377,14 @@ function StepView({
           />
           <TargetWeight draft={draft} update={update} />
           {draft.heightCm ? (
-            <Text style={styles.preview}>{formatHeight(draft.heightCm, draft.units ?? "METRIC")}</Text>
+            <Text style={styles.preview}>
+              {formatHeight(draft.heightCm, draft.units ?? "METRIC")}
+            </Text>
           ) : null}
           {draft.weightKg ? (
-            <Text style={styles.preview}>{formatWeight(draft.weightKg, draft.units ?? "METRIC")}</Text>
+            <Text style={styles.preview}>
+              {formatWeight(draft.weightKg, draft.units ?? "METRIC")}
+            </Text>
           ) : null}
         </View>
       );
@@ -357,7 +415,12 @@ function StepView({
           <MultiChoiceList
             name="workoutLocations"
             onToggle={(value) =>
-              update({ workoutLocations: toggleValue(draft.workoutLocations ?? [], value) })
+              update({
+                workoutLocations: toggleValue(
+                  draft.workoutLocations ?? [],
+                  value,
+                ),
+              })
             }
             options={LOCATION_OPTIONS}
             selected={draft.workoutLocations ?? []}
@@ -365,7 +428,12 @@ function StepView({
           <MultiChoiceList
             name="availableEquipment"
             onToggle={(value) =>
-              update({ availableEquipment: toggleValue(draft.availableEquipment ?? [], value) })
+              update({
+                availableEquipment: toggleValue(
+                  draft.availableEquipment ?? [],
+                  value,
+                ),
+              })
             }
             options={EQUIPMENT_OPTIONS}
             selected={draft.availableEquipment ?? []}
@@ -373,7 +441,12 @@ function StepView({
           <MultiChoiceList
             name="workoutPreferences"
             onToggle={(value) =>
-              update({ workoutPreferences: toggleValue(draft.workoutPreferences ?? [], value) })
+              update({
+                workoutPreferences: toggleValue(
+                  draft.workoutPreferences ?? [],
+                  value,
+                ),
+              })
             }
             options={PREFERENCE_OPTIONS}
             selected={draft.workoutPreferences ?? []}
@@ -388,7 +461,9 @@ function StepView({
             <OnboardingFieldsetLabel>
               How many days can you realistically train each week?
             </OnboardingFieldsetLabel>
-            <OnboardingHint>Choose what fits your real schedule, not your perfect week.</OnboardingHint>
+            <OnboardingHint>
+              Choose what fits your real schedule, not your perfect week.
+            </OnboardingHint>
             <View style={styles.chipRow}>
               {DAYS_OPTIONS.map((days) => (
                 <ChoiceChip
@@ -403,7 +478,9 @@ function StepView({
           </View>
 
           <View style={styles.group}>
-            <OnboardingFieldsetLabel>How much time do you have for most workouts?</OnboardingFieldsetLabel>
+            <OnboardingFieldsetLabel>
+              How much time do you have for most workouts?
+            </OnboardingFieldsetLabel>
             <View style={styles.chipRow}>
               {DURATION_OPTIONS.map((minutes) => (
                 <ChoiceChip
@@ -422,8 +499,12 @@ function StepView({
     case "NUTRITION_INTRO":
       return (
         <View style={styles.stack}>
-          <Text style={styles.introText}>Training is only part of your plan.</Text>
-          <Text style={styles.introText}>Let&apos;s make nutrition work with your real life.</Text>
+          <Text style={styles.introText}>
+            Training is only part of your plan.
+          </Text>
+          <Text style={styles.introText}>
+            Let&apos;s make nutrition work with your real life.
+          </Text>
         </View>
       );
 
@@ -491,8 +572,12 @@ function TargetWeight({
       <Pressable
         accessibilityRole="button"
         onPress={() => setIsOpen(true)}
-        style={({ pressed }) => [styles.dashedButton, pressed && styles.pressed]}
-        testID="onboarding-target-weight-toggle">
+        style={({ pressed }) => [
+          styles.dashedButton,
+          pressed && styles.pressed,
+        ]}
+        testID="onboarding-target-weight-toggle"
+      >
         <Text style={styles.dashedLabel}>Do you have a target weight?</Text>
         <Text style={styles.dashedAction}>Not sure yet</Text>
       </Pressable>
@@ -508,7 +593,8 @@ function TargetWeight({
           onPress={() => {
             setIsOpen(false);
             update({ targetWeightKg: undefined });
-          }}>
+          }}
+        >
           <Text style={styles.dashedAction}>Not sure yet</Text>
         </Pressable>
       </View>
@@ -539,7 +625,9 @@ function RestrictionInput({
 
   return (
     <View style={styles.group}>
-      <OnboardingFieldsetLabel>Anything AIVO should avoid?</OnboardingFieldsetLabel>
+      <OnboardingFieldsetLabel>
+        Anything AIVO should avoid?
+      </OnboardingFieldsetLabel>
       <OnboardingHint>
         Always verify ingredients yourself when managing a serious food allergy.
       </OnboardingHint>
@@ -558,7 +646,10 @@ function RestrictionInput({
           disabled={value.trim().length === 0}
           onPress={() => {
             update({
-              dietaryRestrictions: [...(draft.dietaryRestrictions ?? []), value.trim()],
+              dietaryRestrictions: [
+                ...(draft.dietaryRestrictions ?? []),
+                value.trim(),
+              ],
             });
             setValue("");
           }}
@@ -566,7 +657,8 @@ function RestrictionInput({
             styles.secondaryButton,
             value.trim().length === 0 && styles.disabled,
             pressed && styles.pressed,
-          ]}>
+          ]}
+        >
           <Text style={styles.secondaryButtonLabel}>Add</Text>
         </Pressable>
       </View>
@@ -604,7 +696,13 @@ function Review({ draft }: { draft: OnboardingProfile }) {
 /**
  * The screen that shows the generated plan.
  */
-function PlanReady({ plan, onContinue }: { plan: PlanSummary; onContinue: () => void }) {
+function PlanReady({
+  plan,
+  onContinue,
+}: {
+  plan: PlanSummary;
+  onContinue: () => void;
+}) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -615,7 +713,8 @@ function PlanReady({ plan, onContinue }: { plan: PlanSummary; onContinue: () => 
           paddingTop: insets.top + OnboardingSpacing.xxl,
           paddingBottom: insets.bottom + OnboardingSpacing.xxl,
         },
-      ]}>
+      ]}
+    >
       <Text style={styles.eyebrow}>Your plan is ready.</Text>
       <OnboardingTitle>Here&apos;s what AIVO built for you.</OnboardingTitle>
 
@@ -623,11 +722,15 @@ function PlanReady({ plan, onContinue }: { plan: PlanSummary; onContinue: () => 
         <View style={styles.planCard}>
           <Text style={styles.planLabel}>This week</Text>
           <Text style={styles.planValue}>{plan.workoutsPerWeek} workouts</Text>
-          <Text style={styles.planHint}>{plan.averageSessionMinutes} min average</Text>
+          <Text style={styles.planHint}>
+            {plan.averageSessionMinutes} min average
+          </Text>
         </View>
         <View style={[styles.planCard, styles.planCardLavender]}>
           <Text style={styles.planLabel}>Movement goal</Text>
-          <Text style={styles.planValue}>{plan.dailySteps.toLocaleString("en-US")} steps</Text>
+          <Text style={styles.planValue}>
+            {plan.dailySteps.toLocaleString("en-US")} steps
+          </Text>
           <Text style={styles.planHint}>a day</Text>
         </View>
         {plan.nutrition ? (
@@ -636,7 +739,9 @@ function PlanReady({ plan, onContinue }: { plan: PlanSummary; onContinue: () => 
             <Text style={styles.planValue}>
               {plan.nutrition.dailyCalories.toLocaleString("en-US")} kcal
             </Text>
-            <Text style={styles.planHint}>{plan.nutrition.proteinGrams} g of protein a day</Text>
+            <Text style={styles.planHint}>
+              {plan.nutrition.proteinGrams} g of protein a day
+            </Text>
           </View>
         ) : null}
       </View>
@@ -644,8 +749,12 @@ function PlanReady({ plan, onContinue }: { plan: PlanSummary; onContinue: () => 
       <Pressable
         accessibilityRole="button"
         onPress={onContinue}
-        style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
-        testID="onboarding-continue-home">
+        style={({ pressed }) => [
+          styles.primaryButton,
+          pressed && styles.pressed,
+        ]}
+        testID="onboarding-continue-home"
+      >
         <Text style={styles.primaryButtonLabel}>See today&apos;s plan</Text>
       </Pressable>
     </ScrollView>
@@ -698,7 +807,9 @@ function MultiChoiceList<T extends string>({
 }) {
   return (
     <View style={styles.group}>
-      <OnboardingFieldsetLabel>{FIELDSET_LABELS[name] ?? name}</OnboardingFieldsetLabel>
+      <OnboardingFieldsetLabel>
+        {FIELDSET_LABELS[name] ?? name}
+      </OnboardingFieldsetLabel>
       <View style={styles.chipRow}>
         {options.map((option) => (
           <ChoiceChip

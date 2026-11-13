@@ -47,7 +47,10 @@ export class OnboardingService {
 
     return {
       status: profile.status,
-      currentStep: resumeStep(profile.data, profile.currentStep as OnboardingStep),
+      currentStep: resumeStep(
+        profile.data,
+        profile.currentStep as OnboardingStep,
+      ),
       profile: profile.data,
       dismissed: profile.dismissed,
       completedAt: profile.completedAt,
@@ -127,7 +130,9 @@ export class OnboardingService {
    * The operation is safe to retry: when the user already has an initial
    * plan, the existing plan is returned instead of creating a second one.
    */
-  async complete(userId: string): Promise<{ status: OnboardingStatus; plan: PlanSummary }> {
+  async complete(
+    userId: string,
+  ): Promise<{ status: OnboardingStatus; plan: PlanSummary }> {
     const profile = await this.ctx.repository.findProfile(userId);
 
     if (profile?.status === "COMPLETED") {
@@ -173,7 +178,10 @@ export class OnboardingService {
  * Only the fields the client actually sent are overwritten, so an answer that
  * was deliberately left out stays untouched.
  */
-function mergeProfile(existing: OnboardingProfile, incoming: OnboardingProfile): OnboardingProfile {
+function mergeProfile(
+  existing: OnboardingProfile,
+  incoming: OnboardingProfile,
+): OnboardingProfile {
   const merged: OnboardingProfile = { ...existing };
 
   for (const [key, value] of Object.entries(incoming)) {
@@ -217,8 +225,12 @@ export function resumeStep(
  *
  * The server uses it to tell a resuming client where to continue.
  */
-export function firstIncompleteStep(profile: OnboardingProfile): OnboardingStep {
-  const requiredByStep: Partial<Record<OnboardingStep, (keyof OnboardingProfile)[]>> = {
+export function firstIncompleteStep(
+  profile: OnboardingProfile,
+): OnboardingStep {
+  const requiredByStep: Partial<
+    Record<OnboardingStep, (keyof OnboardingProfile)[]>
+  > = {
     PRIMARY_GOAL: ["primaryGoal"],
     BASIC_PROFILE: ["units", "age"],
     BODY_PROFILE: ["heightCm", "weightKg"],

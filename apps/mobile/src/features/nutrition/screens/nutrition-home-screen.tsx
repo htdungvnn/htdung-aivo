@@ -11,7 +11,12 @@ import {
   NutritionLead,
   NutritionTitle,
 } from "../components/typography";
-import { MIN_TOUCH_TARGET, NutritionColors, NutritionRadius, NutritionSpacing } from "../theme";
+import {
+  MIN_TOUCH_TARGET,
+  NutritionColors,
+  NutritionRadius,
+  NutritionSpacing,
+} from "../theme";
 
 /**
  * The nutrition home screen of the mobile app.
@@ -22,11 +27,14 @@ import { MIN_TOUCH_TARGET, NutritionColors, NutritionRadius, NutritionSpacing } 
 export function NutritionHomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { loadState, today, meals, errorMessage, removeMeal } = useNutritionDiary();
+  const { loadState, today, meals, errorMessage, removeMeal } =
+    useNutritionDiary();
 
   if (loadState === "loading") {
     return (
-      <View style={[styles.screen, styles.centered, { paddingTop: insets.top }]}>
+      <View
+        style={[styles.screen, styles.centered, { paddingTop: insets.top }]}
+      >
         <Text style={styles.mutedText}>Loading your nutrition...</Text>
       </View>
     );
@@ -34,7 +42,9 @@ export function NutritionHomeScreen() {
 
   if (loadState === "error") {
     return (
-      <View style={[styles.screen, styles.centered, { paddingTop: insets.top }]}>
+      <View
+        style={[styles.screen, styles.centered, { paddingTop: insets.top }]}
+      >
         <NutritionTitle>We couldn&apos;t load your nutrition</NutritionTitle>
         <NutritionLead>{errorMessage ?? "Something went wrong."}</NutritionLead>
       </View>
@@ -53,7 +63,8 @@ export function NutritionHomeScreen() {
           paddingBottom: insets.bottom + NutritionSpacing.xxl,
         },
       ]}
-      style={styles.screen}>
+      style={styles.screen}
+    >
       <NutritionTitle>Nutrition</NutritionTitle>
 
       <View style={styles.card}>
@@ -94,8 +105,8 @@ export function NutritionHomeScreen() {
           </>
         ) : (
           <NutritionLead>
-            AIVO doesn&apos;t have a nutrition target for you yet. Finish your plan and it will set
-            one.
+            AIVO doesn&apos;t have a nutrition target for you yet. Finish your
+            plan and it will set one.
           </NutritionLead>
         )}
       </View>
@@ -104,23 +115,32 @@ export function NutritionHomeScreen() {
         accessibilityRole="button"
         onPress={() => router.push("/nutrition/scan")}
         style={({ pressed }) => [styles.scanButton, pressed && styles.pressed]}
-        testID="nutrition-scan-cta">
+        testID="nutrition-scan-cta"
+      >
         <Text style={styles.scanButtonText}>📷 Scan my food</Text>
       </Pressable>
 
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push("/nutrition/recommendations")}
-        style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
-        testID="nutrition-recommendations-cta">
+        style={({ pressed }) => [
+          styles.secondaryButton,
+          pressed && styles.pressed,
+        ]}
+        testID="nutrition-recommendations-cta"
+      >
         <Text style={styles.secondaryButtonText}>What should I eat?</Text>
       </Pressable>
 
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push("/nutrition/meal-plan")}
-        style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
-        testID="nutrition-meal-plan-cta">
+        style={({ pressed }) => [
+          styles.secondaryButton,
+          pressed && styles.pressed,
+        ]}
+        testID="nutrition-meal-plan-cta"
+      >
         <Text style={styles.secondaryButtonText}>Meal plan</Text>
       </Pressable>
 
@@ -129,15 +149,23 @@ export function NutritionHomeScreen() {
 
         {meals.length === 0 ? (
           <NutritionLead>
-            Nothing logged yet. Take a photo of your meal and AIVO will help estimate it.
+            Nothing logged yet. Take a photo of your meal and AIVO will help
+            estimate it.
           </NutritionLead>
         ) : (
           meals.map((meal) => (
-            <View key={meal.id} style={styles.mealRow} testID="nutrition-meal-row">
+            <View
+              key={meal.id}
+              style={styles.mealRow}
+              testID="nutrition-meal-row"
+            >
               <View style={styles.mealText}>
-                <Text style={styles.mealSlot}>{MEAL_TYPE_LABELS[meal.type]}</Text>
+                <Text style={styles.mealSlot}>
+                  {MEAL_TYPE_LABELS[meal.type]}
+                </Text>
                 <Text style={styles.mealName}>
-                  {meal.foods.map((food) => food.name).join(", ") || "Logged meal"}
+                  {meal.foods.map((food) => food.name).join(", ") ||
+                    "Logged meal"}
                 </Text>
                 <Text style={styles.mealMeta}>
                   {meal.nutrition.calories.toLocaleString("en-US")} kcal ·{" "}
@@ -148,7 +176,8 @@ export function NutritionHomeScreen() {
                 accessibilityLabel={`Remove the ${MEAL_TYPE_LABELS[meal.type]} meal`}
                 accessibilityRole="button"
                 onPress={() => void removeMeal(meal.id)}
-                style={styles.removeButton}>
+                style={styles.removeButton}
+              >
                 <Text style={styles.removeButtonText}>Remove</Text>
               </Pressable>
             </View>

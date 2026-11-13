@@ -29,31 +29,41 @@ export function ValueStrip() {
         <Reveal>
           <div className="grid items-end gap-x-6 gap-y-8 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
             <ul className="grid gap-6 sm:grid-cols-2">
-            {INPUTS.map((input) => (
-              <li key={input.label}>
-                <p className="text-lg font-bold tracking-[-0.02em] text-ink">{input.label}</p>
-                <p className="mt-1 text-[0.9375rem] text-muted">{input.detail}</p>
-              </li>
-            ))}
-          </ul>
+              {INPUTS.map((input) => (
+                <li key={input.label}>
+                  <p className="text-lg font-bold tracking-[-0.02em] text-ink">
+                    {input.label}
+                  </p>
+                  <p className="mt-1 text-[0.9375rem] text-muted">
+                    {input.detail}
+                  </p>
+                </li>
+              ))}
+            </ul>
 
-          <div className="flex items-center gap-3 lg:flex-col" aria-hidden="true">
-            <span className="h-px w-10 bg-line lg:h-10 lg:w-px" />
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-forest text-xs font-bold text-lime">
-              &#8595;
-            </span>
-            <span className="h-px w-10 bg-line lg:h-10 lg:w-px" />
-          </div>
+            <div
+              className="flex items-center gap-3 lg:flex-col"
+              aria-hidden="true"
+            >
+              <span className="h-px w-10 bg-line lg:h-10 lg:w-px" />
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-forest text-xs font-bold text-lime">
+                &#8595;
+              </span>
+              <span className="h-px w-10 bg-line lg:h-10 lg:w-px" />
+            </div>
 
-          <div className="rounded-[var(--radius-card)] bg-forest px-6 py-7 text-center lg:text-left">
-              <p className="text-[0.9375rem] font-semibold text-lime-soft">The result</p>
-            <p className="mt-2 text-xl font-extrabold tracking-[-0.02em] text-white sm:text-2xl">
-              One adaptive plan
-            </p>
-            <p className="mt-2 text-[0.9375rem] leading-[1.6] text-white/80">
-              Nutrition, training and progress feed the same set of daily targets.
-            </p>
-          </div>
+            <div className="rounded-[var(--radius-card)] bg-forest px-6 py-7 text-center lg:text-left">
+              <p className="text-[0.9375rem] font-semibold text-lime-soft">
+                The result
+              </p>
+              <p className="mt-2 text-xl font-extrabold tracking-[-0.02em] text-white sm:text-2xl">
+                One adaptive plan
+              </p>
+              <p className="mt-2 text-[0.9375rem] leading-[1.6] text-white/80">
+                Nutrition, training and progress feed the same set of daily
+                targets.
+              </p>
+            </div>
           </div>
         </Reveal>
       </Container>

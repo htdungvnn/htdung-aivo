@@ -125,7 +125,8 @@ function mapPlan(row: Record<string, unknown>): MealPlanRow {
     id: String(row["id"]),
     userId: String(row["user_id"]),
     period: String(row["period"]) as "DAY" | "WEEK",
-    budgetAmount: row["budget_amount"] === null ? null : Number(row["budget_amount"]),
+    budgetAmount:
+      row["budget_amount"] === null ? null : Number(row["budget_amount"]),
     currency: String(row["currency"]) as Currency,
     requestHash: String(row["request_hash"]),
     createdAt: String(row["created_at"]),
@@ -142,7 +143,8 @@ function mapPlanMeal(row: Record<string, unknown>): MealPlanMealRow {
     name: String(row["name"]),
     nameEn: (row["name_en"] as string | null) ?? null,
     nutrition: parseNutrition(row["nutrition"]),
-    priceAmount: row["price_amount"] === null ? null : Number(row["price_amount"]),
+    priceAmount:
+      row["price_amount"] === null ? null : Number(row["price_amount"]),
     priceSource: (row["price_source"] as PriceSource | null) ?? null,
     priceObservedAt: (row["price_observed_at"] as string | null) ?? null,
     prepMinutes: Number(row["prep_minutes"] ?? 0),
@@ -169,7 +171,9 @@ function mapPreference(row: Record<string, unknown>): FoodPreferenceRow {
  * into SQL. Every read is scoped to the owner of the record, so a user can
  * never reach another user's meals, scans or plans.
  */
-export function createD1NutritionRepository(db: D1Database): NutritionRepository {
+export function createD1NutritionRepository(
+  db: D1Database,
+): NutritionRepository {
   const selectScan = `SELECT id, user_id, image_hash, status, meal_type, model, confidence,
                              estimated_nutrition, created_at
                       FROM nutrition_scan`;
@@ -197,7 +201,10 @@ export function createD1NutritionRepository(db: D1Database): NutritionRepository
         )
         .run();
 
-      const stored = await this.findScanByImageHash(input.userId, input.imageHash);
+      const stored = await this.findScanByImageHash(
+        input.userId,
+        input.imageHash,
+      );
       if (!stored) {
         throw new Error("Food scan could not be read after creating it.");
       }
@@ -236,7 +243,10 @@ export function createD1NutritionRepository(db: D1Database): NutritionRepository
       return stored;
     },
 
-    async findScanById(userId: string, scanId: string): Promise<FoodScanRow | null> {
+    async findScanById(
+      userId: string,
+      scanId: string,
+    ): Promise<FoodScanRow | null> {
       const result = await db
         .prepare(`${selectScan} WHERE user_id = ?1 AND id = ?2`)
         .bind(userId, scanId)
@@ -245,7 +255,10 @@ export function createD1NutritionRepository(db: D1Database): NutritionRepository
       return row ? mapScan(row) : null;
     },
 
-    async findScanByImageHash(userId: string, imageHash: string): Promise<FoodScanRow | null> {
+    async findScanByImageHash(
+      userId: string,
+      imageHash: string,
+    ): Promise<FoodScanRow | null> {
       const result = await db
         .prepare(`${selectScan} WHERE user_id = ?1 AND image_hash = ?2`)
         .bind(userId, imageHash)
@@ -268,7 +281,11 @@ export function createD1NutritionRepository(db: D1Database): NutritionRepository
       return (result?.results ?? []).map(mapCandidate);
     },
 
-    async markScanConfirmed(userId: string, scanId: string, _now: string): Promise<void> {
+    async markScanConfirmed(
+      userId: string,
+      scanId: string,
+      _now: string,
+    ): Promise<void> {
       await db
         .prepare(
           `UPDATE nutrition_scan SET status = 'CONFIRMED' WHERE id = ?1 AND user_id = ?2`,
@@ -303,7 +320,10 @@ export function createD1NutritionRepository(db: D1Database): NutritionRepository
         )
         .run();
 
-      await db.prepare(`DELETE FROM nutrition_meal_food WHERE meal_id = ?1`).bind(input.id).run();
+      await db
+        .prepare(`DELETE FROM nutrition_meal_food WHERE meal_id = ?1`)
+        .bind(input.id)
+        .run();
 
       for (const [position, food] of input.foods.entries()) {
         await db
@@ -336,7 +356,10 @@ export function createD1NutritionRepository(db: D1Database): NutritionRepository
       return stored;
     },
 
-    async findMealById(userId: string, mealId: string): Promise<MealRow | null> {
+    async findMealById(
+      userId: string,
+      mealId: string,
+    ): Promise<MealRow | null> {
       const result = await db
         .prepare(
           `SELECT id, user_id, type, consumed_at, source, scan_id, nutrition, created_at, updated_at
@@ -381,7 +404,10 @@ export function createD1NutritionRepository(db: D1Database): NutritionRepository
       if (!existing) {
         return false;
       }
-      await db.prepare(`DELETE FROM nutrition_meal WHERE id = ?1`).bind(mealId).run();
+      await db
+        .prepare(`DELETE FROM nutrition_meal WHERE id = ?1`)
+        .bind(mealId)
+        .run();
       return true;
     },
 
@@ -404,7 +430,10 @@ export function createD1NutritionRepository(db: D1Database): NutritionRepository
         )
         .run();
 
-      const stored = await this.findMealPlanByRequestHash(input.userId, input.requestHash);
+      const stored = await this.findMealPlanByRequestHash(
+        input.userId,
+        input.requestHash,
+      );
       if (!stored) {
         throw new Error("Meal plan could not be read after creating it.");
       }
@@ -441,7 +470,10 @@ export function createD1NutritionRepository(db: D1Database): NutritionRepository
       return stored;
     },
 
-    async findMealPlanById(userId: string, planId: string): Promise<MealPlanRow | null> {
+    async findMealPlanById(
+      userId: string,
+      planId: string,
+    ): Promise<MealPlanRow | null> {
       const result = await db
         .prepare(
           `SELECT id, user_id, period, budget_amount, currency, request_hash, created_at
@@ -454,7 +486,10 @@ export function createD1NutritionRepository(db: D1Database): NutritionRepository
       return row ? mapPlan(row) : null;
     },
 
-    async findMealPlanByRequestHash(userId: string, requestHash: string): Promise<MealPlanRow | null> {
+    async findMealPlanByRequestHash(
+      userId: string,
+      requestHash: string,
+    ): Promise<MealPlanRow | null> {
       const result = await db
         .prepare(
           `SELECT id, user_id, period, budget_amount, currency, request_hash, created_at
@@ -523,7 +558,9 @@ export function createD1NutritionRepository(db: D1Database): NutritionRepository
         .run();
     },
 
-    async completeMealPlanMeal(input: CompleteMealPlanMealInput): Promise<void> {
+    async completeMealPlanMeal(
+      input: CompleteMealPlanMealInput,
+    ): Promise<void> {
       await db
         .prepare(
           `UPDATE nutrition_meal_plan_meal
@@ -534,7 +571,9 @@ export function createD1NutritionRepository(db: D1Database): NutritionRepository
         .run();
     },
 
-    async createFoodPreference(input: CreateFoodPreferenceInput): Promise<FoodPreferenceRow> {
+    async createFoodPreference(
+      input: CreateFoodPreferenceInput,
+    ): Promise<FoodPreferenceRow> {
       await db
         .prepare(
           `INSERT INTO nutrition_food_preference (id, user_id, kind, value, created_at)

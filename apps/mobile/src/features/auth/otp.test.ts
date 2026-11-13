@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { sanitizeOtpInput, splitPastedCode, validateEmail, validateOtpCode } from "./otp";
+import {
+  sanitizeOtpInput,
+  splitPastedCode,
+  validateEmail,
+  validateOtpCode,
+} from "./otp";
 
 describe("validateEmail", () => {
   it("accepts a valid address", () => {
@@ -58,6 +63,13 @@ describe("splitPastedCode", () => {
   });
 
   it("caps a pasted code at six digits", () => {
-    expect(splitPastedCode("1234567890")).toEqual(["1", "2", "3", "4", "5", "6"]);
+    expect(splitPastedCode("1234567890")).toEqual([
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+    ]);
   });
 });

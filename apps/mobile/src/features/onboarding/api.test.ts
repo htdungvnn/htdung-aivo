@@ -40,7 +40,8 @@ describe("onboarding api client", () => {
 
     const state = await getOnboardingState("session-token");
 
-    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0];
     expect(url).toContain("/onboarding");
     expect(init.headers.authorization).toBe("Bearer session-token");
     expect(state.currentStep).toBe("PRIMARY_GOAL");
@@ -57,9 +58,14 @@ describe("onboarding api client", () => {
       }),
     );
 
-    await saveOnboardingDraft("session-token", { primaryGoal: "LOSE_FAT" }, "BODY_PROFILE");
+    await saveOnboardingDraft(
+      "session-token",
+      { primaryGoal: "LOSE_FAT" },
+      "BODY_PROFILE",
+    );
 
-    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0];
     expect(url).toContain("/onboarding");
     expect(init.method).toBe("PUT");
     expect(init.headers.authorization).toBe("Bearer session-token");
@@ -82,7 +88,8 @@ describe("onboarding api client", () => {
 
     const state = await dismissOnboarding("session-token");
 
-    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0];
     expect(url).toContain("/onboarding/dismiss");
     expect(init.method).toBe("POST");
     expect(state.dismissed).toBe(true);
@@ -105,7 +112,8 @@ describe("onboarding api client", () => {
 
     const result = await completeOnboarding("session-token");
 
-    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0];
     expect(url).toContain("/onboarding/complete");
     expect(init.method).toBe("POST");
     expect(result.plan.workoutsPerWeek).toBe(3);
@@ -114,7 +122,12 @@ describe("onboarding api client", () => {
   it("maps a public error code from the API", async () => {
     (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
       jsonResponse(
-        { error: { code: "ONBOARDING_INCOMPLETE", message: "Some answers are still missing." } },
+        {
+          error: {
+            code: "ONBOARDING_INCOMPLETE",
+            message: "Some answers are still missing.",
+          },
+        },
         400,
       ),
     );
@@ -134,10 +147,14 @@ describe("onboarding api client", () => {
       }),
     );
 
-    const error = await getOnboardingState("session-token").catch((caught: unknown) => caught);
+    const error = await getOnboardingState("session-token").catch(
+      (caught: unknown) => caught,
+    );
 
     expect(error).toBeInstanceOf(OnboardingApiError);
-    expect((error as OnboardingApiError).code).toBe("ONBOARDING_INTERNAL_ERROR");
+    expect((error as OnboardingApiError).code).toBe(
+      "ONBOARDING_INTERNAL_ERROR",
+    );
     expect((error as OnboardingApiError).message).not.toContain("SQLITE");
   });
 });

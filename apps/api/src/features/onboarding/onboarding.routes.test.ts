@@ -53,7 +53,11 @@ async function signIn(context: ReturnType<typeof createApp>) {
   const response = await context.authApp.request("/email/otp/verify", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: "hello@example.com", code, client: "mobile" }),
+    body: JSON.stringify({
+      email: "hello@example.com",
+      code,
+      client: "mobile",
+    }),
   });
 
   const body = (await response.json()) as { token: string };
@@ -83,7 +87,9 @@ describe("GET /onboarding", () => {
     const response = await app.request("/");
 
     expect(response.status).toBe(401);
-    expect((await json(response)).error).toMatchObject({ code: "SESSION_INVALID" });
+    expect((await json(response)).error).toMatchObject({
+      code: "SESSION_INVALID",
+    });
   });
 
   it("rejects an unknown token", async () => {
@@ -136,7 +142,10 @@ describe("PUT /onboarding", () => {
         authorization: `Bearer ${token}`,
         "content-type": "application/json",
       },
-      body: JSON.stringify({ currentStep: "BODY_PROFILE", profile: { heightCm: 172 } }),
+      body: JSON.stringify({
+        currentStep: "BODY_PROFILE",
+        profile: { heightCm: 172 },
+      }),
     });
 
     expect(response.status).toBe(200);
@@ -160,7 +169,9 @@ describe("PUT /onboarding", () => {
     });
 
     expect(response.status).toBe(400);
-    expect((await json(response)).error).toMatchObject({ code: "INVALID_REQUEST" });
+    expect((await json(response)).error).toMatchObject({
+      code: "INVALID_REQUEST",
+    });
   });
 
   it("rejects an out of range measurement", async () => {
@@ -224,7 +235,9 @@ describe("POST /onboarding/complete", () => {
     });
 
     expect(response.status).toBe(400);
-    expect((await json(response)).error).toMatchObject({ code: "ONBOARDING_INCOMPLETE" });
+    expect((await json(response)).error).toMatchObject({
+      code: "ONBOARDING_INCOMPLETE",
+    });
   });
 
   it("does not complete the onboarding when an answer is missing", async () => {
@@ -326,7 +339,10 @@ describe("POST /onboarding/complete", () => {
       headers: { authorization: `Bearer ${otherToken}` },
     });
 
-    expect(await json(response)).toMatchObject({ status: "NOT_STARTED", profile: {} });
+    expect(await json(response)).toMatchObject({
+      status: "NOT_STARTED",
+      profile: {},
+    });
   });
 });
 

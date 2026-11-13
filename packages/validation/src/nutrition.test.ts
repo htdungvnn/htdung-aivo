@@ -12,41 +12,62 @@ import {
 
 describe("portionAmountSchema", () => {
   it("accepts a positive gram portion", () => {
-    expect(portionAmountSchema.safeParse({ value: 180, unit: "GRAM" }).success).toBe(true);
+    expect(
+      portionAmountSchema.safeParse({ value: 180, unit: "GRAM" }).success,
+    ).toBe(true);
   });
 
   it("rejects a negative portion", () => {
-    expect(portionAmountSchema.safeParse({ value: -10, unit: "GRAM" }).success).toBe(false);
+    expect(
+      portionAmountSchema.safeParse({ value: -10, unit: "GRAM" }).success,
+    ).toBe(false);
   });
 
   it("rejects a zero portion", () => {
-    expect(portionAmountSchema.safeParse({ value: 0, unit: "GRAM" }).success).toBe(false);
+    expect(
+      portionAmountSchema.safeParse({ value: 0, unit: "GRAM" }).success,
+    ).toBe(false);
   });
 
   it("rejects an unknown unit", () => {
-    expect(portionAmountSchema.safeParse({ value: 10, unit: "LITRE" }).success).toBe(false);
+    expect(
+      portionAmountSchema.safeParse({ value: 10, unit: "LITRE" }).success,
+    ).toBe(false);
   });
 });
 
 describe("nutritionScanRequestSchema", () => {
   it("accepts a known meal type", () => {
-    expect(nutritionScanRequestSchema.safeParse({ mealType: "LUNCH" }).success).toBe(true);
+    expect(
+      nutritionScanRequestSchema.safeParse({ mealType: "LUNCH" }).success,
+    ).toBe(true);
   });
 
   it("rejects an unknown meal type", () => {
-    expect(nutritionScanRequestSchema.safeParse({ mealType: "BRUNCH" }).success).toBe(false);
+    expect(
+      nutritionScanRequestSchema.safeParse({ mealType: "BRUNCH" }).success,
+    ).toBe(false);
   });
 });
 
 describe("createMealRequestSchema", () => {
-  const food = { name: "Cơm trắng", amount: { value: 180, unit: "GRAM" }, grams: 180 };
+  const food = {
+    name: "Cơm trắng",
+    amount: { value: 180, unit: "GRAM" },
+    grams: 180,
+  };
 
   it("accepts a meal with foods", () => {
-    expect(createMealRequestSchema.safeParse({ type: "LUNCH", foods: [food] }).success).toBe(true);
+    expect(
+      createMealRequestSchema.safeParse({ type: "LUNCH", foods: [food] })
+        .success,
+    ).toBe(true);
   });
 
   it("rejects a meal without foods", () => {
-    expect(createMealRequestSchema.safeParse({ type: "LUNCH", foods: [] }).success).toBe(false);
+    expect(
+      createMealRequestSchema.safeParse({ type: "LUNCH", foods: [] }).success,
+    ).toBe(false);
   });
 
   it("rejects a food with a zero gram portion", () => {
@@ -84,7 +105,9 @@ describe("updateMealRequestSchema", () => {
   });
 
   it("rejects an update with an empty food list", () => {
-    expect(updateMealRequestSchema.safeParse({ foods: [] }).success).toBe(false);
+    expect(updateMealRequestSchema.safeParse({ foods: [] }).success).toBe(
+      false,
+    );
   });
 });
 
@@ -101,13 +124,19 @@ describe("recommendationRequestSchema", () => {
 
   it("rejects a negative budget", () => {
     expect(
-      recommendationRequestSchema.safeParse({ mealType: "DINNER", budgetAmount: -1 }).success,
+      recommendationRequestSchema.safeParse({
+        mealType: "DINNER",
+        budgetAmount: -1,
+      }).success,
     ).toBe(false);
   });
 
   it("rejects a time limit above the maximum", () => {
     expect(
-      recommendationRequestSchema.safeParse({ mealType: "DINNER", maxTimeMinutes: 500 }).success,
+      recommendationRequestSchema.safeParse({
+        mealType: "DINNER",
+        maxTimeMinutes: 500,
+      }).success,
     ).toBe(false);
   });
 });
@@ -124,12 +153,15 @@ describe("mealPlanRequestSchema", () => {
   });
 
   it("rejects a plan without meals", () => {
-    expect(mealPlanRequestSchema.safeParse({ period: "WEEK", meals: [] }).success).toBe(false);
+    expect(
+      mealPlanRequestSchema.safeParse({ period: "WEEK", meals: [] }).success,
+    ).toBe(false);
   });
 
   it("rejects an unknown period", () => {
     expect(
-      mealPlanRequestSchema.safeParse({ period: "MONTH", meals: ["LUNCH"] }).success,
+      mealPlanRequestSchema.safeParse({ period: "MONTH", meals: ["LUNCH"] })
+        .success,
     ).toBe(false);
   });
 });
@@ -137,11 +169,14 @@ describe("mealPlanRequestSchema", () => {
 describe("mealPlanReplaceRequestSchema", () => {
   it("accepts a known replacement reason", () => {
     expect(
-      mealPlanReplaceRequestSchema.safeParse({ reason: "TOO_EXPENSIVE" }).success,
+      mealPlanReplaceRequestSchema.safeParse({ reason: "TOO_EXPENSIVE" })
+        .success,
     ).toBe(true);
   });
 
   it("rejects an unknown replacement reason", () => {
-    expect(mealPlanReplaceRequestSchema.safeParse({ reason: "BORED" }).success).toBe(false);
+    expect(
+      mealPlanReplaceRequestSchema.safeParse({ reason: "BORED" }).success,
+    ).toBe(false);
   });
 });

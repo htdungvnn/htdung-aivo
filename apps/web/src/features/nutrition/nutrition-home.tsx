@@ -49,7 +49,9 @@ export function NutritionHome() {
           return;
         }
         setErrorMessage(
-          caught instanceof Error ? caught.message : "We couldn't load your nutrition.",
+          caught instanceof Error
+            ? caught.message
+            : "We couldn't load your nutrition.",
         );
         setLoadState("error");
       });
@@ -68,7 +70,9 @@ export function NutritionHome() {
         load();
       } catch (caught) {
         setErrorMessage(
-          caught instanceof Error ? caught.message : "We couldn't remove that meal.",
+          caught instanceof Error
+            ? caught.message
+            : "We couldn't remove that meal.",
         );
       }
     },
@@ -87,8 +91,12 @@ export function NutritionHome() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-canvas px-6">
         <div className="max-w-md text-center">
-          <h1 className="text-2xl font-bold text-ink">We couldn&rsquo;t load your nutrition</h1>
-          <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">{errorMessage}</p>
+          <h1 className="text-2xl font-bold text-ink">
+            We couldn&rsquo;t load your nutrition
+          </h1>
+          <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
+            {errorMessage}
+          </p>
           <button
             className="mt-8 rounded-full bg-forest px-7 py-4 text-base font-semibold text-white"
             onClick={() => window.location.reload()}
@@ -137,12 +145,28 @@ export function NutritionHome() {
 
         <section className="rounded-[1.75rem] border border-line bg-surface p-8">
           <CalorieHeadline
-            consumed={today?.consumed ?? { calories: 0, protein: 0, carbohydrates: 0, fat: 0, fiber: 0 }}
+            consumed={
+              today?.consumed ?? {
+                calories: 0,
+                protein: 0,
+                carbohydrates: 0,
+                fat: 0,
+                fiber: 0,
+              }
+            }
             target={today?.target ?? null}
           />
           <div className="mt-7">
             <MacroRows
-              consumed={today?.consumed ?? { calories: 0, protein: 0, carbohydrates: 0, fat: 0, fiber: 0 }}
+              consumed={
+                today?.consumed ?? {
+                  calories: 0,
+                  protein: 0,
+                  carbohydrates: 0,
+                  fat: 0,
+                  fiber: 0,
+                }
+              }
               target={today?.target ?? null}
             />
           </div>
@@ -157,10 +181,15 @@ export function NutritionHome() {
         </Link>
 
         <section>
-          <h2 className="text-sm font-semibold tracking-wide text-forest/70">TODAY&rsquo;S MEALS</h2>
+          <h2 className="text-sm font-semibold tracking-wide text-forest/70">
+            TODAY&rsquo;S MEALS
+          </h2>
 
           {meals.length === 0 ? (
-            <p className="mt-4 text-[1.0625rem] leading-relaxed text-muted" data-testid="nutrition-empty">
+            <p
+              className="mt-4 text-[1.0625rem] leading-relaxed text-muted"
+              data-testid="nutrition-empty"
+            >
               {EMPTY_DIARY_NOTICE}
             </p>
           ) : (
@@ -176,7 +205,8 @@ export function NutritionHome() {
                       {MEAL_TYPE_LABELS[meal.type]}
                     </p>
                     <p className="mt-1 text-[1.0625rem] font-semibold text-ink">
-                      {meal.foods.map((food) => food.name).join(", ") || "Logged meal"}
+                      {meal.foods.map((food) => food.name).join(", ") ||
+                        "Logged meal"}
                     </p>
                     <p className="mt-1 text-sm text-muted">
                       {meal.nutrition.calories.toLocaleString("en-US")} kcal ·{" "}

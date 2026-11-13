@@ -68,11 +68,15 @@ function VerifyOtpContent() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-6 py-10">
       <section className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-center text-xl font-semibold text-slate-950">Check your email</h1>
+        <h1 className="text-center text-xl font-semibold text-slate-950">
+          Check your email
+        </h1>
         <p className="mt-2 text-center text-sm text-slate-600">
           We sent a verification code to:
         </p>
-        <p className="mt-1 text-center text-sm font-medium text-slate-900">{email}</p>
+        <p className="mt-1 text-center text-sm font-medium text-slate-900">
+          {email}
+        </p>
 
         <form className="mt-8 flex flex-col gap-4" onSubmit={handleSubmit}>
           <label className="text-sm font-medium text-slate-700" htmlFor="code">
@@ -86,7 +90,11 @@ function VerifyOtpContent() {
             inputMode="numeric"
             maxLength={OTP_LENGTH}
             name="code"
-            onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH))}
+            onChange={(event) =>
+              setCode(
+                event.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH),
+              )
+            }
             placeholder="000000"
             value={code}
           />

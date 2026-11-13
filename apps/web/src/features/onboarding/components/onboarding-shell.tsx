@@ -22,7 +22,9 @@ export function OnboardingShell({
     <main className="min-h-screen bg-canvas px-5 py-8 text-ink sm:px-8 lg:py-16">
       <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-[1240px] flex-col">
         <header className="flex items-center justify-between">
-          <p className="text-base font-extrabold tracking-[-0.02em] text-forest">AIVO</p>
+          <p className="text-base font-extrabold tracking-[-0.02em] text-forest">
+            AIVO
+          </p>
           {onSkip ? (
             <button
               className="text-sm font-medium text-muted transition-colors hover:text-forest"

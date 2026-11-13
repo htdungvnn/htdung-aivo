@@ -44,10 +44,12 @@ export function AiCoachSection() {
                   </dd>
                 </div>
                 <div className="rounded-[var(--radius-card)] border border-lime/35 bg-lime/10 p-5">
-                  <dt className="text-[0.9375rem] font-semibold text-lime-soft">AIVO</dt>
+                  <dt className="text-[0.9375rem] font-semibold text-lime-soft">
+                    AIVO
+                  </dt>
                   <dd className="mt-2 text-[0.9375rem] leading-[1.6] font-medium text-white">
-                    &ldquo;Based on your plan and progress, here is what we&rsquo;re changing
-                    today.&rdquo;
+                    &ldquo;Based on your plan and progress, here is what
+                    we&rsquo;re changing today.&rdquo;
                   </dd>
                 </div>
               </dl>
@@ -58,15 +60,31 @@ export function AiCoachSection() {
             <div className="rounded-[var(--radius-panel)] border border-white/12 bg-white/[0.06] p-5 shadow-[var(--shadow-panel)] sm:p-7">
               <div className="flex items-center gap-2.5 border-b border-white/10 pb-5">
                 <span className="grid h-8 w-8 place-items-center rounded-xl bg-lime">
-                  <svg aria-hidden="true" fill="none" height="16" viewBox="0 0 18 18" width="16">
+                  <svg
+                    aria-hidden="true"
+                    fill="none"
+                    height="16"
+                    viewBox="0 0 18 18"
+                    width="16"
+                  >
                     <path
                       d="M3.5 12.5c2.6 0 3.4-3.4 5.2-4.9 1.5-1.2 3.4-1.3 5.3-1.4"
                       stroke="var(--color-forest)"
                       strokeLinecap="round"
                       strokeWidth="2"
                     />
-                    <circle cx="3.5" cy="12.5" fill="var(--color-forest)" r="1.6" />
-                    <circle cx="14" cy="6.2" fill="var(--color-forest)" r="1.6" />
+                    <circle
+                      cx="3.5"
+                      cy="12.5"
+                      fill="var(--color-forest)"
+                      r="1.6"
+                    />
+                    <circle
+                      cx="14"
+                      cy="6.2"
+                      fill="var(--color-forest)"
+                      r="1.6"
+                    />
                   </svg>
                 </span>
                 <p className="text-sm font-semibold text-white">AIVO Coach</p>
@@ -74,17 +92,21 @@ export function AiCoachSection() {
 
               <div className="mt-6 space-y-5">
                 <div className="max-w-[85%]">
-                  <p className="text-[0.8125rem] font-semibold text-white/70">You</p>
+                  <p className="text-[0.8125rem] font-semibold text-white/70">
+                    You
+                  </p>
                   <p className="mt-2 rounded-2xl rounded-tl-sm bg-white/10 px-4 py-3 text-[0.9375rem] leading-[1.6] text-white/90">
                     I don&apos;t have much energy today.
                   </p>
                 </div>
 
                 <div className="ml-auto max-w-[92%]">
-                  <p className="text-right text-[0.8125rem] font-semibold text-lime">AIVO</p>
+                  <p className="text-right text-[0.8125rem] font-semibold text-lime">
+                    AIVO
+                  </p>
                   <p className="mt-2 rounded-2xl rounded-tr-sm bg-lime px-4 py-3 text-[0.9375rem] leading-[1.6] font-medium text-forest">
-                    Let&rsquo;s make today lighter. I&rsquo;ve reduced your workout volume while
-                    keeping your nutrition target on track.
+                    Let&rsquo;s make today lighter. I&rsquo;ve reduced your
+                    workout volume while keeping your nutrition target on track.
                   </p>
                 </div>
               </div>
@@ -105,7 +127,9 @@ export function AiCoachSection() {
                       <dd className="flex items-baseline gap-2 text-[0.9375rem] tabular-nums">
                         <span
                           className={
-                            adjustment.kept ? "text-white/60" : "text-white/60 line-through"
+                            adjustment.kept
+                              ? "text-white/60"
+                              : "text-white/60 line-through"
                           }
                         >
                           {adjustment.before}
@@ -113,7 +137,9 @@ export function AiCoachSection() {
                         <span aria-hidden="true" className="text-lime-soft">
                           &rarr;
                         </span>
-                        <span className="font-bold text-lime-soft">{adjustment.after}</span>
+                        <span className="font-bold text-lime-soft">
+                          {adjustment.after}
+                        </span>
                       </dd>
                     </div>
                   ))}

@@ -4,7 +4,9 @@ import { resolveAuthConfig } from "../../src/features/auth/auth.config";
 /**
  * Build a deterministic auth configuration for tests.
  */
-export function createTestConfig(overrides: Partial<AuthConfig> = {}): AuthConfig {
+export function createTestConfig(
+  overrides: Partial<AuthConfig> = {},
+): AuthConfig {
   const base = resolveAuthConfig({
     AUTH_SESSION_SECRET: "test-session-secret",
     AUTH_SESSION_TTL_MINUTES: "60",

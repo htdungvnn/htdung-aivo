@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { createClock, createMemoryOnboardingRepository } from "../../../test/fakes/memory";
+import {
+  createClock,
+  createMemoryOnboardingRepository,
+} from "../../../test/fakes/memory";
 import { OnboardingService } from "./onboarding.service";
 import { OnboardingError } from "./onboarding.errors";
 import { PlanService } from "./plan.service";
@@ -42,7 +45,10 @@ describe("OnboardingService.getState", () => {
   it("returns the stored draft", async () => {
     const { service } = createService();
 
-    await service.saveDraft("user-1", { currentStep: "BODY_PROFILE", profile: { heightCm: 172 } });
+    await service.saveDraft("user-1", {
+      currentStep: "BODY_PROFILE",
+      profile: { heightCm: 172 },
+    });
     const state = await service.getState("user-1");
 
     expect(state.status).toBe("IN_PROGRESS");
@@ -65,7 +71,10 @@ describe("OnboardingService.getState", () => {
   it("keeps the stored step when every earlier answer is present", async () => {
     const { service } = createService();
 
-    await service.saveDraft("user-1", { currentStep: "ACTIVITY_LEVEL", profile: answers });
+    await service.saveDraft("user-1", {
+      currentStep: "ACTIVITY_LEVEL",
+      profile: answers,
+    });
 
     const state = await service.getState("user-1");
 
@@ -78,7 +87,9 @@ describe("OnboardingService.saveDraft", () => {
     const { service } = createService();
 
     await service.saveDraft("user-1", { profile: { primaryGoal: "LOSE_FAT" } });
-    const state = await service.saveDraft("user-1", { profile: { heightCm: 172 } });
+    const state = await service.saveDraft("user-1", {
+      profile: { heightCm: 172 },
+    });
 
     expect(state.profile.primaryGoal).toBe("LOSE_FAT");
     expect(state.profile.heightCm).toBe(172);
@@ -88,7 +99,9 @@ describe("OnboardingService.saveDraft", () => {
     const { service } = createService();
 
     await service.saveDraft("user-1", { profile: { primaryGoal: "LOSE_FAT" } });
-    const state = await service.saveDraft("user-1", { profile: { heightCm: 172 } });
+    const state = await service.saveDraft("user-1", {
+      profile: { heightCm: 172 },
+    });
 
     expect(state.profile.primaryGoal).toBe("LOSE_FAT");
   });
@@ -99,9 +112,9 @@ describe("OnboardingService.saveDraft", () => {
     await service.saveDraft("user-1", { profile: answers });
     await service.complete("user-1");
 
-    await expect(service.saveDraft("user-1", { profile: { heightCm: 170 } })).rejects.toThrow(
-      OnboardingError,
-    );
+    await expect(
+      service.saveDraft("user-1", { profile: { heightCm: 170 } }),
+    ).rejects.toThrow(OnboardingError);
   });
 });
 
@@ -119,7 +132,10 @@ describe("OnboardingService.dismiss", () => {
   it("resumes from the stored step", async () => {
     const { service } = createService();
 
-    await service.saveDraft("user-1", { currentStep: "ACTIVITY_LEVEL", profile: answers });
+    await service.saveDraft("user-1", {
+      currentStep: "ACTIVITY_LEVEL",
+      profile: answers,
+    });
     const state = await service.dismiss("user-1");
 
     expect(state.currentStep).toBe("ACTIVITY_LEVEL");
@@ -147,7 +163,9 @@ describe("OnboardingService.complete", () => {
   it("does not complete the onboarding when a required answer is missing", async () => {
     const { service } = createService();
 
-    await service.saveDraft("user-1", { profile: { ...answers, heightCm: undefined } });
+    await service.saveDraft("user-1", {
+      profile: { ...answers, heightCm: undefined },
+    });
 
     await expect(service.complete("user-1")).rejects.toThrow(OnboardingError);
     const state = await service.getState("user-1");

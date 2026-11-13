@@ -10,9 +10,14 @@ import {
 import { createTestConfig } from "../../../test/fakes/config";
 import { createAuthRoutes } from "../auth/auth.routes";
 import { createNutritionRoutes } from "./nutrition.routes";
-import type { FoodVisionResult, NutritionVisionProvider } from "./scan/food-vision.provider";
+import type {
+  FoodVisionResult,
+  NutritionVisionProvider,
+} from "./scan/food-vision.provider";
 
-const IMAGE_BYTES = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x41, 0x49, 0x56, 0x50]);
+const IMAGE_BYTES = new Uint8Array([
+  0xff, 0xd8, 0xff, 0xe0, 0x41, 0x49, 0x56, 0x50,
+]);
 
 const visionResult: FoodVisionResult = {
   foods: [
@@ -26,7 +31,9 @@ const visionResult: FoodVisionResult = {
   mealConfidence: 0.9,
 };
 
-function createStubProvider(result: FoodVisionResult = visionResult): NutritionVisionProvider {
+function createStubProvider(
+  result: FoodVisionResult = visionResult,
+): NutritionVisionProvider {
   return {
     lastModel: "stub-model",
     async analyzeFoodImage() {
@@ -46,7 +53,9 @@ function createApp(provider: NutritionVisionProvider = createStubProvider()) {
   const authApp = createAuthRoutes({
     config,
     repository: authRepository,
-    rateLimitRepository: { consume: async () => ({ allowed: true, remaining: 0 }) },
+    rateLimitRepository: {
+      consume: async () => ({ allowed: true, remaining: 0 }),
+    },
     emailService,
     providers: {},
     now: clock.now,
@@ -64,7 +73,15 @@ function createApp(provider: NutritionVisionProvider = createStubProvider()) {
     now: clock.now,
   });
 
-  return { app, authApp, clock, repository, onboardingRepository, emailService, config };
+  return {
+    app,
+    authApp,
+    clock,
+    repository,
+    onboardingRepository,
+    emailService,
+    config,
+  };
 }
 
 /**
@@ -84,7 +101,11 @@ async function signIn(context: ReturnType<typeof createApp>) {
   const response = await context.authApp.request("/email/otp/verify", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: "hello@example.com", code, client: "mobile" }),
+    body: JSON.stringify({
+      email: "hello@example.com",
+      code,
+      client: "mobile",
+    }),
   });
 
   const body = (await response.json()) as { token: string };
@@ -106,7 +127,12 @@ async function signIn(context: ReturnType<typeof createApp>) {
         fatGrams: 60,
         carbohydrateGrams: 210,
       },
-      training: { daysPerWeek: 4, sessionMinutes: 45, focus: [], weeklySplit: [] },
+      training: {
+        daysPerWeek: 4,
+        sessionMinutes: 45,
+        focus: [],
+        weeklySplit: [],
+      },
       movement: { dailySteps: 8000 },
       generatedAt: "2026-11-12T09:00:00.000Z",
     },
@@ -160,7 +186,9 @@ describe("POST /nutrition/scans", () => {
     });
 
     expect(response.status).toBe(400);
-    expect((await json(response)).error).toMatchObject({ code: "INVALID_REQUEST" });
+    expect((await json(response)).error).toMatchObject({
+      code: "INVALID_REQUEST",
+    });
   });
 
   it("rejects an unknown meal type", async () => {
@@ -187,7 +215,9 @@ describe("POST /nutrition/scans", () => {
     });
 
     expect(response.status).toBe(413);
-    expect((await json(response)).error).toMatchObject({ code: "NUTRITION_IMAGE_TOO_LARGE" });
+    expect((await json(response)).error).toMatchObject({
+      code: "NUTRITION_IMAGE_TOO_LARGE",
+    });
   });
 
   it("returns the candidates and waits for a confirmation", async () => {
@@ -266,9 +296,7 @@ describe("POST /nutrition/meals", () => {
       },
       body: JSON.stringify({
         type: "LUNCH",
-        foods: [
-          { name: "Cơm", amount: { value: 0, unit: "GRAM" }, grams: 0 },
-        ],
+        foods: [{ name: "Cơm", amount: { value: 0, unit: "GRAM" }, grams: 0 }],
       }),
     });
 
@@ -352,7 +380,9 @@ describe("POST /nutrition/meals", () => {
       body: buildScanForm(),
     });
     const scanBody = await json(scan);
-    const candidate = (scanBody.candidates as Array<Record<string, unknown>>)[0]!;
+    const candidate = (
+      scanBody.candidates as Array<Record<string, unknown>>
+    )[0]!;
 
     // The client sends the candidate back as it received it, including the
     // id of the curated food, so the diary never trusts the client for the
@@ -450,7 +480,11 @@ describe("POST /nutrition/recommendations", () => {
         authorization: `Bearer ${token}`,
         "content-type": "application/json",
       },
-      body: JSON.stringify({ mealType: "LUNCH", dailyCalories: 99999, proteinGrams: 99999 }),
+      body: JSON.stringify({
+        mealType: "LUNCH",
+        dailyCalories: 99999,
+        proteinGrams: 99999,
+      }),
     });
 
     expect(response.status).toBe(200);
@@ -473,7 +507,9 @@ describe("POST /nutrition/recommendations", () => {
 
     expect(response.status).toBe(200);
     const body = await json(response);
-    for (const recommendation of body.recommendations as { price: { amount: number } }[]) {
+    for (const recommendation of body.recommendations as {
+      price: { amount: number };
+    }[]) {
       expect(recommendation.price.amount).toBeLessThanOrEqual(20000);
     }
   });
@@ -529,7 +565,9 @@ describe("POST /nutrition/meal-plans", () => {
     });
 
     expect(response.status).toBe(422);
-    expect((await json(response)).error).toMatchObject({ code: "NUTRITION_PLAN_INFEASIBLE" });
+    expect((await json(response)).error).toMatchObject({
+      code: "NUTRITION_PLAN_INFEASIBLE",
+    });
   });
 });
 
@@ -581,7 +619,9 @@ describe("cross user access", () => {
     });
 
     expect(response.status).toBe(404);
-    expect((await json(response)).error).toMatchObject({ code: "NUTRITION_MEAL_NOT_FOUND" });
+    expect((await json(response)).error).toMatchObject({
+      code: "NUTRITION_MEAL_NOT_FOUND",
+    });
   });
 
   it("does not let one user delete the meal of another user", async () => {

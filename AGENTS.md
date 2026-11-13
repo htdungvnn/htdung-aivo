@@ -1154,22 +1154,34 @@ pnpm --filter api db:migrate:local
 
 Copy `apps/api/.dev.vars.example` to `apps/api/.dev.vars` for local secrets. `.dev.vars` is git-ignored.
 
-| Binding | Purpose |
-| --- | --- |
-| `AUTH_SESSION_SECRET` | HMAC secret for OTP, session token, OAuth state and exchange code hashing |
-| `AUTH_API_BASE_URL` | Public base URL used to build OAuth callback URLs |
-| `AUTH_SESSION_TTL_MINUTES` | Session lifetime |
-| `AUTH_OTP_TTL_MINUTES` | OTP lifetime |
-| `AUTH_OTP_MAX_ATTEMPTS` | OTP attempt limit |
-| `AUTH_OTP_RESEND_COOLDOWN_SECONDS` | OTP resend cooldown |
-| `AUTH_OAUTH_STATE_TTL_SECONDS` | OAuth state lifetime |
-| `AUTH_EXCHANGE_CODE_TTL_SECONDS` | Exchange code lifetime |
-| `AUTH_SESSION_COOKIE_NAME` | Web session cookie name |
-| `AUTH_WEB_ALLOWED_REDIRECTS` | Comma-separated web redirect allowlist |
-| `AUTH_MOBILE_ALLOWED_REDIRECTS` | Comma-separated mobile deep-link allowlist |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Enable Google OAuth |
-| `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET` | Enable Facebook OAuth |
-| `EMAIL_FROM` | Enable OTP email delivery |
+| Binding                                         | Purpose                                                                   |
+| ----------------------------------------------- | ------------------------------------------------------------------------- |
+| `AUTH_SESSION_SECRET`                           | HMAC secret for OTP, session token, OAuth state and exchange code hashing |
+| `AUTH_API_BASE_URL`                             | Public base URL used to build OAuth callback URLs                         |
+| `AUTH_SESSION_TTL_MINUTES`                      | Session lifetime                                                          |
+| `AUTH_OTP_TTL_MINUTES`                          | OTP lifetime                                                              |
+| `AUTH_OTP_MAX_ATTEMPTS`                         | OTP attempt limit                                                         |
+| `AUTH_OTP_RESEND_COOLDOWN_SECONDS`              | OTP resend cooldown                                                       |
+| `AUTH_OAUTH_STATE_TTL_SECONDS`                  | OAuth state lifetime                                                      |
+| `AUTH_EXCHANGE_CODE_TTL_SECONDS`                | Exchange code lifetime                                                    |
+| `AUTH_SESSION_COOKIE_NAME`                      | Web session cookie name                                                   |
+| `AUTH_WEB_ALLOWED_REDIRECTS`                    | Comma-separated web redirect allowlist                                    |
+| `AUTH_MOBILE_ALLOWED_REDIRECTS`                 | Comma-separated mobile deep-link allowlist                                |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`     | Enable Google OAuth                                                       |
+| `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET` | Enable Facebook OAuth                                                     |
+| `EMAIL_FROM`                                    | Enable OTP email delivery                                                 |
+
+The clients read their own configuration from environment files.
+
+| Variable                        | App    | Purpose                                             |
+| ------------------------------- | ------ | --------------------------------------------------- |
+| `EXPO_PUBLIC_AIVO_API_URL`      | mobile | Base URL of the AIVO API                            |
+| `EXPO_PUBLIC_AIVO_REDIRECT_URI` | mobile | Deep link the API redirects to after an OAuth login |
+| `NEXT_PUBLIC_AIVO_API_URL`      | web    | Base URL of the AIVO API                            |
+
+The tracked templates are `apps/mobile/.env.example`, `apps/web/.env.example` and `apps/api/.dev.vars.example`. The local files (`apps/mobile/.env.local`, `apps/web/.env.local`, `apps/api/.dev.vars`) are git-ignored. In the development mode the mobile app talks to the Auth Service that is already deployed on the Worker.
+
+The complete environment guide lives in `docs/environment.md`. It documents which tool reads which file, the loading order, the deep link allowlist and the troubleshooting steps.
 
 ## Error Codes
 

@@ -4,10 +4,10 @@
 
 The AIVO API is documented with an OpenAPI 3.1 document and an interactive API reference.
 
-| URL | Content |
-| --- | --- |
-| `/openapi.json` | The OpenAPI 3.1 document |
-| `/docs` | The interactive API reference (Scalar) |
+| URL             | Content                                |
+| --------------- | -------------------------------------- |
+| `/openapi.json` | The OpenAPI 3.1 document               |
+| `/docs`         | The interactive API reference (Scalar) |
 
 Both endpoints are served by the Worker in `apps/api` and are available in every environment:
 
@@ -25,11 +25,11 @@ reference was opened on.
 
 ## 2. Libraries
 
-| Package | Version | Role |
-| --- | --- | --- |
-| `hono-openapi` | `1.5.0` | Generates the OpenAPI 3.1 document from the route metadata |
-| `@scalar/hono-api-reference` | `0.12.20` | Renders the interactive API reference |
-| `zod` | `^4.6.7` | The single Zod instance of the workspace |
+| Package                      | Version   | Role                                                       |
+| ---------------------------- | --------- | ---------------------------------------------------------- |
+| `hono-openapi`               | `1.5.0`   | Generates the OpenAPI 3.1 document from the route metadata |
+| `@scalar/hono-api-reference` | `0.12.20` | Renders the interactive API reference                      |
+| `zod`                        | `^4.6.7`  | The single Zod instance of the workspace                   |
 
 `hono-openapi` reads the metadata that `describeRoute()` attaches to a route.
 The document is generated from those routes, never from a hand-written list.
@@ -72,12 +72,17 @@ app would be empty.
 Every feature declares its routes once, in a specification array:
 
 ```typescript
-export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDependencies>[] = [
+export const NUTRITION_ROUTES: RouteSpecification<
+  NutritionEnv,
+  NutritionRouteDependencies
+>[] = [
   {
     method: "post",
     path: "/scans",
-    spec: { operationId: "createFoodScan", /* ... */ },
-    handler: (deps) => async (c) => { /* ... */ },
+    spec: { operationId: "createFoodScan" /* ... */ },
+    handler: (deps) => async (c) => {
+      /* ... */
+    },
   },
 ];
 ```
@@ -153,15 +158,15 @@ The `spec` field holds the OpenAPI metadata of the route:
 
 ### The shared building blocks
 
-| Helper | Role |
-| --- | --- |
-| `jsonResponse(description, schema)` | A documented JSON response, built from a Zod schema |
-| `errorResponses[status]` | The standard error response of a status code |
-| `queryParameters(schema)` | The query parameters of a route, built from a Zod schema |
-| `pathParameters(names)` | The path parameters of a route |
-| `SESSION_SECURITY` | The security requirement of a protected route |
-| `SESSION_SECURITY_SCHEMES` | The security schemes of the document |
-| `pathParameter(c, name)` | Read a path parameter as a string |
+| Helper                              | Role                                                     |
+| ----------------------------------- | -------------------------------------------------------- |
+| `jsonResponse(description, schema)` | A documented JSON response, built from a Zod schema      |
+| `errorResponses[status]`            | The standard error response of a status code             |
+| `queryParameters(schema)`           | The query parameters of a route, built from a Zod schema |
+| `pathParameters(names)`             | The path parameters of a route                           |
+| `SESSION_SECURITY`                  | The security requirement of a protected route            |
+| `SESSION_SECURITY_SCHEMES`          | The security schemes of the document                     |
+| `pathParameter(c, name)`            | Read a path parameter as a string                        |
 
 ### The schemas
 
@@ -172,7 +177,7 @@ A response schema is constrained against the shared type, so the document and
 the implementation cannot drift apart:
 
 ```typescript
-export const mealSchema: z.ZodType<Meal> = z.object({ /* ... */ });
+export const mealSchema: z.ZodType<Meal> = z.object({/* ... */});
 ```
 
 ---
@@ -264,12 +269,20 @@ served, even on a preview Worker without any binding.
 1. Declare the route in the specification array of the feature:
 
    ```typescript
-   export const NUTRITION_ROUTES: RouteSpecification<NutritionEnv, NutritionRouteDependencies>[] = [
+   export const NUTRITION_ROUTES: RouteSpecification<
+     NutritionEnv,
+     NutritionRouteDependencies
+   >[] = [
      {
        method: "get",
        path: "/water",
-       spec: { operationId: "readWater", summary: "Read the water intake", /* ... */ },
-       handler: (deps) => async (c) => { /* ... */ },
+       spec: {
+         operationId: "readWater",
+         summary: "Read the water intake" /* ... */,
+       },
+       handler: (deps) => async (c) => {
+         /* ... */
+       },
      },
    ];
    ```

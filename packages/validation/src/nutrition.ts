@@ -13,7 +13,13 @@ import { z } from "zod";
 export const mealTypeSchema = z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK"]);
 
 /** The unit a portion is expressed in. */
-export const portionUnitSchema = z.enum(["GRAM", "PIECE", "BOWL", "PLATE", "CUP"]);
+export const portionUnitSchema = z.enum([
+  "GRAM",
+  "PIECE",
+  "BOWL",
+  "PLATE",
+  "CUP",
+]);
 
 /** Where the nutrition values of a food come from. */
 export const nutritionSourceSchema = z.enum([
@@ -100,7 +106,12 @@ export const recommendationRequestSchema = z.object({
   mealType: mealTypeSchema,
   budgetAmount: z.number().int().positive().max(MAX_BUDGET_VND).optional(),
   currency: z.literal("VND").optional(),
-  maxTimeMinutes: z.number().int().positive().max(MAX_PREPARATION_MINUTES).optional(),
+  maxTimeMinutes: z
+    .number()
+    .int()
+    .positive()
+    .max(MAX_PREPARATION_MINUTES)
+    .optional(),
   cookingPreference: z.enum(["COOK", "BUY", "EITHER"]).optional(),
   excludeMealIds: z.array(z.string().trim().min(1).max(64)).max(50).optional(),
 });
@@ -110,7 +121,12 @@ export const mealPlanRequestSchema = z.object({
   period: z.enum(["DAY", "WEEK"]),
   budgetAmount: z.number().int().positive().max(MAX_BUDGET_VND).optional(),
   currency: z.literal("VND").optional(),
-  maxPreparationMinutes: z.number().int().positive().max(MAX_PREPARATION_MINUTES).optional(),
+  maxPreparationMinutes: z
+    .number()
+    .int()
+    .positive()
+    .max(MAX_PREPARATION_MINUTES)
+    .optional(),
   weekdayMaxPreparationMinutes: z
     .number()
     .int()
@@ -173,10 +189,16 @@ export const foodSearchQuerySchema = z.object({
   query: z.string().max(120).optional(),
 });
 
-export type NutritionScanRequestInput = z.infer<typeof nutritionScanRequestSchema>;
+export type NutritionScanRequestInput = z.infer<
+  typeof nutritionScanRequestSchema
+>;
 export type MealFoodInput = z.infer<typeof mealFoodInputSchema>;
 export type CreateMealRequestInput = z.infer<typeof createMealRequestSchema>;
 export type UpdateMealRequestInput = z.infer<typeof updateMealRequestSchema>;
-export type RecommendationRequestInput = z.infer<typeof recommendationRequestSchema>;
+export type RecommendationRequestInput = z.infer<
+  typeof recommendationRequestSchema
+>;
 export type MealPlanRequestInput = z.infer<typeof mealPlanRequestSchema>;
-export type MealPlanReplaceRequestInput = z.infer<typeof mealPlanReplaceRequestSchema>;
+export type MealPlanReplaceRequestInput = z.infer<
+  typeof mealPlanReplaceRequestSchema
+>;

@@ -21,12 +21,14 @@ export class OnboardingError extends Error {
 export const onboardingErrors = {
   invalidRequest: (message = "The onboarding answer is invalid.") =>
     new OnboardingError("INVALID_REQUEST", message, 400),
-  incomplete: (message = "Some answers are still missing. Please review your plan.") =>
-    new OnboardingError("ONBOARDING_INCOMPLETE", message, 400),
+  incomplete: (
+    message = "Some answers are still missing. Please review your plan.",
+  ) => new OnboardingError("ONBOARDING_INCOMPLETE", message, 400),
   alreadyCompleted: (message = "Your onboarding is already complete.") =>
     new OnboardingError("ONBOARDING_ALREADY_COMPLETED", message, 409),
-  planGenerationFailed: (message = "We couldn't finish your plan yet. Your answers have been saved.") =>
-    new OnboardingError("PLAN_GENERATION_FAILED", message, 500),
+  planGenerationFailed: (
+    message = "We couldn't finish your plan yet. Your answers have been saved.",
+  ) => new OnboardingError("PLAN_GENERATION_FAILED", message, 500),
   internal: (message = "Something went wrong. Please try again.") =>
     new OnboardingError("ONBOARDING_INTERNAL_ERROR", message, 500),
 } as const;

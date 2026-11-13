@@ -51,7 +51,10 @@ export type ScanRequest = {
  * "unable" is half the threshold, so a result that is clearly recognised but
  * not certain still reaches the user as something they can correct.
  */
-export function toConfidenceLevel(rawConfidence: number, threshold: number): ConfidenceLevel {
+export function toConfidenceLevel(
+  rawConfidence: number,
+  threshold: number,
+): ConfidenceLevel {
   if (rawConfidence >= threshold) {
     return "HIGH";
   }
@@ -77,7 +80,10 @@ export class FoodScanService {
     const imageBase64 = toDataUri(request.imageBytes, request.mediaType);
     const imageHash = await this.ctx.hashImage(imageBase64);
 
-    const existing = await this.ctx.repository.findScanByImageHash(request.userId, imageHash);
+    const existing = await this.ctx.repository.findScanByImageHash(
+      request.userId,
+      imageHash,
+    );
     if (existing) {
       return this.toFoodScan(existing);
     }
@@ -94,29 +100,39 @@ export class FoodScanService {
       throw nutritionErrors.scanFailed();
     }
 
-    const candidates: FoodScanCandidate[] = vision.foods.map((food, position) => {
-      const resolved = resolveCandidate({
-        name: food.name,
-        localName: food.localName,
-        estimatedAmount: food.estimatedAmount,
-      });
+    const candidates: FoodScanCandidate[] = vision.foods.map(
+      (food, position) => {
+        const resolved = resolveCandidate({
+          name: food.name,
+          localName: food.localName,
+          estimatedAmount: food.estimatedAmount,
+        });
 
-      return {
-        id: `candidate_${position}`,
-        foodId: resolved.food?.id ?? null,
-        name: resolved.name,
-        localName: resolved.localName,
-        amount: resolved.amount,
-        grams: resolved.grams,
-        confidence: toConfidenceLevel(food.confidence, this.ctx.confidenceThreshold),
-        rawConfidence: food.confidence,
-        nutrition: resolved.nutrition,
-        source: resolved.source,
-      };
-    });
+        return {
+          id: `candidate_${position}`,
+          foodId: resolved.food?.id ?? null,
+          name: resolved.name,
+          localName: resolved.localName,
+          amount: resolved.amount,
+          grams: resolved.grams,
+          confidence: toConfidenceLevel(
+            food.confidence,
+            this.ctx.confidenceThreshold,
+          ),
+          rawConfidence: food.confidence,
+          nutrition: resolved.nutrition,
+          source: resolved.source,
+        };
+      },
+    );
 
-    const estimatedNutrition = sumNutrition(candidates.map((candidate) => candidate.nutrition));
-    const confidence = this.overallConfidence(candidates, vision.mealConfidence);
+    const estimatedNutrition = sumNutrition(
+      candidates.map((candidate) => candidate.nutrition),
+    );
+    const confidence = this.overallConfidence(
+      candidates,
+      vision.mealConfidence,
+    );
 
     const row = await this.ctx.repository.createScan({
       id: generateToken(16),
@@ -197,18 +213,20 @@ export class FoodScanService {
   ): Promise<FoodScan> {
     const stored =
       candidates ??
-      (await this.ctx.repository.listScanCandidates(row.id)).map((candidate) => ({
-        id: candidate.id,
-        foodId: candidate.foodId,
-        name: candidate.name,
-        localName: candidate.localName,
-        amount: { value: candidate.amountValue, unit: candidate.amountUnit },
-        grams: candidate.grams,
-        confidence: candidate.confidence,
-        rawConfidence: candidate.rawConfidence,
-        nutrition: candidate.nutrition,
-        source: candidate.nutritionSource,
-      }));
+      (await this.ctx.repository.listScanCandidates(row.id)).map(
+        (candidate) => ({
+          id: candidate.id,
+          foodId: candidate.foodId,
+          name: candidate.name,
+          localName: candidate.localName,
+          amount: { value: candidate.amountValue, unit: candidate.amountUnit },
+          grams: candidate.grams,
+          confidence: candidate.confidence,
+          rawConfidence: candidate.rawConfidence,
+          nutrition: candidate.nutrition,
+          source: candidate.nutritionSource,
+        }),
+      );
 
     return {
       id: row.id,

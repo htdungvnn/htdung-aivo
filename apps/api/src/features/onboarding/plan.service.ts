@@ -62,8 +62,23 @@ const WEEKLY_SPLITS: Record<number, string[]> = {
   3: ["Strength", "Full body", "Cardio & mobility"],
   4: ["Strength", "Full body", "Cardio & mobility", "Conditioning"],
   5: ["Strength", "Strength", "Full body", "Cardio & mobility", "Conditioning"],
-  6: ["Strength", "Strength", "Full body", "Cardio & mobility", "Conditioning", "Recovery"],
-  7: ["Strength", "Strength", "Full body", "Cardio & mobility", "Conditioning", "Recovery", "Active recovery"],
+  6: [
+    "Strength",
+    "Strength",
+    "Full body",
+    "Cardio & mobility",
+    "Conditioning",
+    "Recovery",
+  ],
+  7: [
+    "Strength",
+    "Strength",
+    "Full body",
+    "Cardio & mobility",
+    "Conditioning",
+    "Recovery",
+    "Active recovery",
+  ],
 };
 
 /** The default session length when the user did not provide one. */
@@ -93,7 +108,8 @@ export class PlanService {
     const goal = profile.primaryGoal ?? "MAINTAIN_HEALTH";
     const activityLevel = profile.activityLevel ?? "SEDENTARY";
     const daysPerWeek = profile.workoutDaysPerWeek ?? 3;
-    const sessionMinutes = profile.workoutDurationMinutes ?? DEFAULT_SESSION_MINUTES;
+    const sessionMinutes =
+      profile.workoutDurationMinutes ?? DEFAULT_SESSION_MINUTES;
     const focus = profile.workoutPreferences?.length
       ? profile.workoutPreferences
       : DEFAULT_FOCUS[goal];
@@ -148,11 +164,13 @@ export class PlanService {
     }
 
     const base = 10 * weightKg + 6.25 * heightCm - 5 * age;
-    const basal =
-      physiologicalProfile === "MALE" ? base + 5 : base - 161;
+    const basal = physiologicalProfile === "MALE" ? base + 5 : base - 161;
 
     const maintenance = basal * ACTIVITY_FACTORS[activityLevel];
-    const calories = Math.max(1200, round(maintenance * (1 + GOAL_CALORIE_ADJUSTMENT[goal])));
+    const calories = Math.max(
+      1200,
+      round(maintenance * (1 + GOAL_CALORIE_ADJUSTMENT[goal])),
+    );
 
     const proteinGrams = round(weightKg * GOAL_PROTEIN_PER_KG[goal]);
     const fatGrams = round((calories * 0.25) / 9);
@@ -161,6 +179,11 @@ export class PlanService {
       round((calories - proteinGrams * 4 - fatGrams * 9) / 4),
     );
 
-    return { dailyCalories: calories, proteinGrams, fatGrams, carbohydrateGrams };
+    return {
+      dailyCalories: calories,
+      proteinGrams,
+      fatGrams,
+      carbohydrateGrams,
+    };
   }
 }

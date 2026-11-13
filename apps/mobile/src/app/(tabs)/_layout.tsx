@@ -1,4 +1,4 @@
-import AppTabs from '@/components/app-tabs';
+import AppTabs from "@/components/app-tabs";
 
 /**
  * The signed-in area of the app.

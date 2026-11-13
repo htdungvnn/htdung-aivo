@@ -44,7 +44,13 @@ const scan = {
       grams: 180,
       confidence: "HIGH",
       rawConfidence: 0.9,
-      nutrition: { calories: 234, protein: 4.9, carbohydrates: 51.5, fat: 0.4, fiber: 0.6 },
+      nutrition: {
+        calories: 234,
+        protein: 4.9,
+        carbohydrates: 51.5,
+        fat: 0.4,
+        fiber: 0.6,
+      },
       source: "AIVO_CURATED",
     },
   ],
@@ -64,7 +70,9 @@ const scan = {
  * Build a photo file the browser accepts.
  */
 function buildFile(name = "meal.jpg") {
-  return new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], name, { type: "image/jpeg" });
+  return new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], name, {
+    type: "image/jpeg",
+  });
 }
 
 describe("ScanFlow", () => {
@@ -81,7 +89,9 @@ describe("ScanFlow", () => {
   it("asks for a photo before analysing anything", async () => {
     render(<ScanFlow />);
 
-    expect(await screen.findByTestId("nutrition-photo-picker")).toBeInTheDocument();
+    expect(
+      await screen.findByTestId("nutrition-photo-picker"),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("nutrition-analyze")).toBeDisabled();
   });
 
@@ -105,10 +115,12 @@ describe("ScanFlow", () => {
     await user.upload(screen.getByTestId("nutrition-photo-input"), buildFile());
     await user.click(screen.getByTestId("nutrition-analyze"));
 
-    expect(await screen.findByTestId("nutrition-candidate-candidate-1")).toHaveTextContent(
-      "Cơm trắng",
+    expect(
+      await screen.findByTestId("nutrition-candidate-candidate-1"),
+    ).toHaveTextContent("Cơm trắng");
+    expect(screen.getByTestId("nutrition-scan-estimate")).toHaveTextContent(
+      "234 kcal",
     );
-    expect(screen.getByTestId("nutrition-scan-estimate")).toHaveTextContent("234 kcal");
   });
 
   it("does not log the meal before the user confirms", async () => {
@@ -181,24 +193,32 @@ describe("ScanFlow", () => {
     await user.upload(screen.getByTestId("nutrition-photo-input"), buildFile());
     await user.click(screen.getByTestId("nutrition-analyze"));
 
-    expect(await screen.findByTestId("nutrition-review-notice")).toBeInTheDocument();
+    expect(
+      await screen.findByTestId("nutrition-review-notice"),
+    ).toBeInTheDocument();
   });
 
   it("shows an error when the scan fails", async () => {
     const { ApiError } = await import("./api");
-    scanFood.mockRejectedValue(new ApiError("NUTRITION_SCAN_FAILED", "We couldn't."));
+    scanFood.mockRejectedValue(
+      new ApiError("NUTRITION_SCAN_FAILED", "We couldn't."),
+    );
     const user = userEvent.setup();
     render(<ScanFlow />);
 
     await user.upload(screen.getByTestId("nutrition-photo-input"), buildFile());
     await user.click(screen.getByTestId("nutrition-analyze"));
 
-    expect(await screen.findByTestId("nutrition-scan-error")).toBeInTheDocument();
+    expect(
+      await screen.findByTestId("nutrition-scan-error"),
+    ).toBeInTheDocument();
   });
 
   it("sends an unauthenticated visitor to the login screen", async () => {
     const { ApiError } = await import("./api");
-    scanFood.mockRejectedValue(new ApiError("SESSION_INVALID", "Session invalid"));
+    scanFood.mockRejectedValue(
+      new ApiError("SESSION_INVALID", "Session invalid"),
+    );
     const user = userEvent.setup();
     render(<ScanFlow />);
 
@@ -220,7 +240,9 @@ describe("ScanFlow", () => {
     container.innerHTML = renderToString(element);
     document.body.appendChild(container);
 
-    const input = container.querySelector("#nutrition-photo") as HTMLInputElement;
+    const input = container.querySelector(
+      "#nutrition-photo",
+    ) as HTMLInputElement;
     Object.defineProperty(input, "files", {
       configurable: true,
       value: [buildFile()],

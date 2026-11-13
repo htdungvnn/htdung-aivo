@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRouter } from "expo-router";
+import { useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -8,15 +8,15 @@ import {
   Text,
   TextInput,
   View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
-import { AuthButton } from '@/features/auth/components/auth-button';
-import { useAuth } from '@/features/auth/hooks/use-auth';
-import { validateEmail } from '@/features/auth/otp';
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import { Spacing } from "@/constants/theme";
+import { AuthButton } from "@/features/auth/components/auth-button";
+import { useAuth } from "@/features/auth/hooks/use-auth";
+import { validateEmail } from "@/features/auth/otp";
 
 /**
  * The sign-in screen.
@@ -27,13 +27,14 @@ import { validateEmail } from '@/features/auth/otp';
 export default function LoginScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { state, error, errorMessage, requestCode, signInWithProvider } = useAuth();
+  const { state, error, errorMessage, requestCode, signInWithProvider } =
+    useAuth();
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const isBusy = state === 'authenticating' || isSubmitting;
+  const isBusy = state === "authenticating" || isSubmitting;
 
   const handleEmailSignIn = async () => {
     const message = validateEmail(email);
@@ -45,7 +46,7 @@ export default function LoginScreen() {
     setIsSubmitting(true);
     try {
       await requestCode(email);
-      router.push({ pathname: '/verify-otp', params: { email } });
+      router.push({ pathname: "/verify-otp", params: { email } });
     } catch {
       // The error is exposed through the auth context.
     } finally {
@@ -53,20 +54,25 @@ export default function LoginScreen() {
     }
   };
 
-  const handleProviderSignIn = async (provider: 'google' | 'facebook') => {
+  const handleProviderSignIn = async (provider: "google" | "facebook") => {
     await signInWithProvider(provider);
   };
 
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + Spacing.six, paddingBottom: insets.bottom + Spacing.four },
+          {
+            paddingTop: insets.top + Spacing.six,
+            paddingBottom: insets.bottom + Spacing.four,
+          },
         ]}
-        keyboardShouldPersistTaps="handled">
+        keyboardShouldPersistTaps="handled"
+      >
         <ThemedView style={styles.hero}>
           <ThemedText type="title">AIVO</ThemedText>
           <ThemedText type="subtitle" themeColor="textSecondary">
@@ -78,7 +84,7 @@ export default function LoginScreen() {
           <AuthButton
             label="Continue with Google"
             variant="secondary"
-            onPress={() => void handleProviderSignIn('google')}
+            onPress={() => void handleProviderSignIn("google")}
             disabled={isBusy}
             loading={isBusy}
             testID="login-google"
@@ -86,7 +92,7 @@ export default function LoginScreen() {
           <AuthButton
             label="Continue with Facebook"
             variant="secondary"
-            onPress={() => void handleProviderSignIn('facebook')}
+            onPress={() => void handleProviderSignIn("facebook")}
             disabled={isBusy}
             loading={isBusy}
             testID="login-facebook"
@@ -145,8 +151,13 @@ export default function LoginScreen() {
           </Text>
         ) : null}
 
-        <ThemedText type="small" themeColor="textSecondary" style={styles.legal}>
-          By continuing you agree to the AIVO Terms of Service and Privacy Policy.
+        <ThemedText
+          type="small"
+          themeColor="textSecondary"
+          style={styles.legal}
+        >
+          By continuing you agree to the AIVO Terms of Service and Privacy
+          Policy.
         </ThemedText>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -156,7 +167,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: "#ffffff",
   },
   content: {
     flexGrow: 1,
@@ -170,41 +181,41 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   divider: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: Spacing.three,
   },
   dividerLine: {
     flex: 1,
     height: StyleSheet.hairlineWidth,
-    backgroundColor: '#C9CBD1',
+    backgroundColor: "#C9CBD1",
   },
   form: {
     gap: Spacing.two,
   },
   label: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#11181c',
+    fontWeight: "600",
+    color: "#11181c",
   },
   input: {
     minHeight: 52,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#C9CBD1',
+    borderColor: "#C9CBD1",
     paddingHorizontal: Spacing.three,
     fontSize: 16,
-    color: '#11181c',
-    backgroundColor: '#ffffff',
+    color: "#11181c",
+    backgroundColor: "#ffffff",
   },
   inputError: {
-    borderColor: '#D14343',
+    borderColor: "#D14343",
   },
   error: {
     fontSize: 14,
-    color: '#D14343',
+    color: "#D14343",
   },
   legal: {
-    textAlign: 'center',
+    textAlign: "center",
   },
 });

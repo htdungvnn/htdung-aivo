@@ -17,7 +17,10 @@ export type ReplacementReason =
   | "ATE_RECENTLY"
   | "SOMETHING_ELSE";
 
-export const REPLACEMENT_REASONS: { value: ReplacementReason; label: string }[] = [
+export const REPLACEMENT_REASONS: {
+  value: ReplacementReason;
+  label: string;
+}[] = [
   { value: "TOO_EXPENSIVE", label: "Too expensive" },
   { value: "TOO_MUCH_COOKING", label: "Too much cooking" },
   { value: "NOT_LIKED", label: "I don't like it" },
@@ -52,7 +55,9 @@ function PlannedMeal({
           <p className="text-xs font-semibold tracking-wide text-forest/70">
             {MEAL_TYPE_LABELS[meal.mealType]}
           </p>
-          <p className="mt-1 text-[1.0625rem] font-semibold text-ink">{meal.name}</p>
+          <p className="mt-1 text-[1.0625rem] font-semibold text-ink">
+            {meal.name}
+          </p>
           <p className="mt-1 text-sm text-muted">
             {meal.nutrition.calories.toLocaleString("en-US")} kcal ·{" "}
             {meal.nutrition.protein}g protein · {meal.prepMinutes} min
@@ -66,7 +71,10 @@ function PlannedMeal({
       </div>
 
       {meal.completed ? (
-        <p className="mt-3 text-sm font-semibold text-forest" data-testid="nutrition-plan-done">
+        <p
+          className="mt-3 text-sm font-semibold text-forest"
+          data-testid="nutrition-plan-done"
+        >
           Logged
         </p>
       ) : (

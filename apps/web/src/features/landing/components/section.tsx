@@ -6,9 +6,17 @@ import type { ReactNode } from "react";
  * Every section uses the same container so the eye can travel straight down
  * the page without re-learning the layout at each step.
  */
-export function Container({ children, className }: { children: ReactNode; className?: string }) {
+export function Container({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className={`mx-auto w-full max-w-[1240px] px-5 sm:px-8 ${className ?? ""}`}>
+    <div
+      className={`mx-auto w-full max-w-[1240px] px-5 sm:px-8 ${className ?? ""}`}
+    >
       {children}
     </div>
   );
@@ -21,11 +29,22 @@ export function Container({ children, className }: { children: ReactNode; classN
  * aid for a visitor scanning the page. It is marked with a dot rather than
  * tracked-out capitals, which keeps the page quiet between the headings.
  */
-export function Eyebrow({ children, tone = "light" }: { children: ReactNode; tone?: "light" | "dark" }) {
+export function Eyebrow({
+  children,
+  tone = "light",
+}: {
+  children: ReactNode;
+  tone?: "light" | "dark";
+}) {
   return (
     <p className="flex items-center gap-2.5 text-[0.9375rem] font-semibold">
-      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-lime" />
-      <span className={tone === "dark" ? "text-white/80" : "text-forest/70"}>{children}</span>
+      <span
+        aria-hidden="true"
+        className="h-2 w-2 shrink-0 rounded-full bg-lime"
+      />
+      <span className={tone === "dark" ? "text-white/80" : "text-forest/70"}>
+        {children}
+      </span>
     </p>
   );
 }

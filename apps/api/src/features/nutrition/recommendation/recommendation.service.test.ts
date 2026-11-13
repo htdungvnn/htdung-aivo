@@ -48,7 +48,12 @@ async function seedTarget(
         fatGrams: 60,
         carbohydrateGrams: 210,
       },
-      training: { daysPerWeek: 4, sessionMinutes: 45, focus: [], weeklySplit: [] },
+      training: {
+        daysPerWeek: 4,
+        sessionMinutes: 45,
+        focus: [],
+        weeklySplit: [],
+      },
       movement: { dailySteps: 8000 },
       generatedAt: "2026-11-12T09:00:00.000Z",
     },
@@ -71,7 +76,9 @@ describe("RecommendationService.recommend", () => {
     const context = createService();
     await seedTarget(context);
 
-    const response = await context.service.recommend("user-1", { mealType: "LUNCH" });
+    const response = await context.service.recommend("user-1", {
+      mealType: "LUNCH",
+    });
 
     expect(response.recommendations.length).toBeGreaterThan(0);
     expect(response.infeasible).toBe(false);
@@ -122,7 +129,9 @@ describe("RecommendationService.recommend", () => {
       now: "2026-11-12T09:00:00.000Z",
     });
 
-    const response = await context.service.recommend("user-1", { mealType: "DINNER" });
+    const response = await context.service.recommend("user-1", {
+      mealType: "DINNER",
+    });
 
     expect(response.recommendations.length).toBeGreaterThan(0);
     for (const recommendation of response.recommendations) {
@@ -142,7 +151,9 @@ describe("RecommendationService.recommend", () => {
       now: "2026-11-12T09:00:00.000Z",
     });
 
-    const response = await context.service.recommend("user-1", { mealType: "DINNER" });
+    const response = await context.service.recommend("user-1", {
+      mealType: "DINNER",
+    });
 
     for (const recommendation of response.recommendations) {
       const lowered = recommendation.name.toLowerCase();
@@ -170,7 +181,9 @@ describe("RecommendationService.recommend", () => {
     const context = createService();
     await seedTarget(context);
 
-    const response = await context.service.recommend("user-1", { mealType: "LUNCH" });
+    const response = await context.service.recommend("user-1", {
+      mealType: "LUNCH",
+    });
 
     for (const recommendation of response.recommendations) {
       expect(recommendation.reasons.length).toBeGreaterThan(0);
@@ -181,7 +194,9 @@ describe("RecommendationService.recommend", () => {
     const context = createService();
     await seedTarget(context);
 
-    const response = await context.service.recommend("user-1", { mealType: "LUNCH" });
+    const response = await context.service.recommend("user-1", {
+      mealType: "LUNCH",
+    });
 
     for (const recommendation of response.recommendations) {
       expect(recommendation.price?.source).toBe("CURATED_ESTIMATE");
@@ -193,8 +208,12 @@ describe("RecommendationService.recommend", () => {
     const context = createService();
     await seedTarget(context);
 
-    const first = await context.service.recommend("user-1", { mealType: "LUNCH" });
-    const second = await context.service.recommend("user-1", { mealType: "LUNCH" });
+    const first = await context.service.recommend("user-1", {
+      mealType: "LUNCH",
+    });
+    const second = await context.service.recommend("user-1", {
+      mealType: "LUNCH",
+    });
 
     expect(first.recommendations.map((entry) => entry.id)).toEqual(
       second.recommendations.map((entry) => entry.id),
@@ -205,7 +224,9 @@ describe("RecommendationService.recommend", () => {
     const context = createService();
     await seedTarget(context);
 
-    const first = await context.service.recommend("user-1", { mealType: "LUNCH" });
+    const first = await context.service.recommend("user-1", {
+      mealType: "LUNCH",
+    });
     const excluded = first.recommendations[0]!.id;
 
     const second = await context.service.recommend("user-1", {
@@ -213,14 +234,18 @@ describe("RecommendationService.recommend", () => {
       excludeMealIds: [excluded],
     });
 
-    expect(second.recommendations.map((entry) => entry.id)).not.toContain(excluded);
+    expect(second.recommendations.map((entry) => entry.id)).not.toContain(
+      excluded,
+    );
   });
 
   it("reports the nutrition that is left for the day", async () => {
     const context = createService();
     await seedTarget(context, 1840, 120);
 
-    const response = await context.service.recommend("user-1", { mealType: "LUNCH" });
+    const response = await context.service.recommend("user-1", {
+      mealType: "LUNCH",
+    });
 
     expect(response.remaining.calories).toBe(1840);
     expect(response.remaining.protein).toBe(120);

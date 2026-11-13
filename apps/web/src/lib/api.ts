@@ -46,7 +46,9 @@ export async function toApiError(
   fallbackCode: ApiErrorCode = "ONBOARDING_INTERNAL_ERROR",
 ): Promise<ApiError> {
   try {
-    const body = (await response.json()) as { error?: { code?: string; message?: string } };
+    const body = (await response.json()) as {
+      error?: { code?: string; message?: string };
+    };
     const code = body.error?.code;
     const message = body.error?.message;
     if (typeof code === "string" && typeof message === "string") {

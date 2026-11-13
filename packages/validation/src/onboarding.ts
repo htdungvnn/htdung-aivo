@@ -50,9 +50,19 @@ const goalSchema = z.enum([
   "BUILD_HEALTHIER_HABITS",
 ]);
 
-const activityLevelSchema = z.enum(["SEDENTARY", "LIGHTLY_ACTIVE", "ACTIVE", "VERY_ACTIVE"]);
+const activityLevelSchema = z.enum([
+  "SEDENTARY",
+  "LIGHTLY_ACTIVE",
+  "ACTIVE",
+  "VERY_ACTIVE",
+]);
 
-const trainingExperienceSchema = z.enum(["BEGINNER", "OCCASIONAL", "REGULAR", "EXPERIENCED"]);
+const trainingExperienceSchema = z.enum([
+  "BEGINNER",
+  "OCCASIONAL",
+  "REGULAR",
+  "EXPERIENCED",
+]);
 
 const workoutLocationSchema = z.enum(["GYM", "HOME", "OUTDOORS"]);
 
@@ -81,7 +91,12 @@ const nutritionStyleSchema = z.enum([
   "VEGAN",
 ]);
 
-const foodContextSchema = z.enum(["MOSTLY_VIETNAMESE", "MIXED", "COOK_MOST", "EAT_OUT"]);
+const foodContextSchema = z.enum([
+  "MOSTLY_VIETNAMESE",
+  "MIXED",
+  "COOK_MOST",
+  "EAT_OUT",
+]);
 
 const dietaryRestrictionCategorySchema = z.enum([
   "ALLERGY",
@@ -131,15 +146,22 @@ export const onboardingProfileSchema = z.object({
   workoutDaysPerWeek: z.number().int().min(1).max(7).optional(),
   workoutDurationMinutes: z
     .number()
-    .refine((value) => (WORKOUT_DURATION_OPTIONS as readonly number[]).includes(value), {
-      message: "Unsupported workout duration",
-    })
+    .refine(
+      (value) =>
+        (WORKOUT_DURATION_OPTIONS as readonly number[]).includes(value),
+      {
+        message: "Unsupported workout duration",
+      },
+    )
     .optional(),
   workoutPreferences: z.array(workoutPreferenceSchema).max(6).optional(),
   nutritionStyle: nutritionStyleSchema.optional(),
   foodContext: foodContextSchema.optional(),
   dietaryRestrictions: shortTextListSchema.optional(),
-  dietaryRestrictionCategories: z.array(dietaryRestrictionCategorySchema).max(3).optional(),
+  dietaryRestrictionCategories: z
+    .array(dietaryRestrictionCategorySchema)
+    .max(3)
+    .optional(),
   sleepRange: sleepRangeSchema.optional(),
   preferredTrainingTime: trainingTimeSchema.optional(),
 });
@@ -193,4 +215,6 @@ export const REQUIRED_PROFILE_FIELDS_WITH_NUTRITION = [
 ] as const;
 
 export type OnboardingProfileInput = z.infer<typeof onboardingProfileSchema>;
-export type OnboardingDraftRequestInput = z.infer<typeof onboardingDraftRequestSchema>;
+export type OnboardingDraftRequestInput = z.infer<
+  typeof onboardingDraftRequestSchema
+>;

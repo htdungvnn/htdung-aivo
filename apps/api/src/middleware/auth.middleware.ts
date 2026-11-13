@@ -31,7 +31,10 @@ export type AuthMiddlewareOptions = {
  * The `Authorization: Bearer` header takes precedence so that the mobile
  * client can use a token from secure storage.
  */
-export function readSessionToken(c: Context, cookieName: string): string | null {
+export function readSessionToken(
+  c: Context,
+  cookieName: string,
+): string | null {
   const header = c.req.header("authorization");
   if (header && header.toLowerCase().startsWith("bearer ")) {
     const token = header.slice("bearer ".length).trim();
@@ -89,7 +92,11 @@ export async function requireAuth(
     if (error instanceof AuthError) {
       return errorResponse(error.code, error.message, 401);
     }
-    return errorResponse("AUTH_INTERNAL_ERROR", "Something went wrong. Please try again.", 500);
+    return errorResponse(
+      "AUTH_INTERNAL_ERROR",
+      "Something went wrong. Please try again.",
+      500,
+    );
   }
 }
 
@@ -98,7 +105,9 @@ export async function requireAuth(
  *
  * @throws AuthError when the request is not authenticated.
  */
-export function getAuthContext(c: Context<{ Variables: AuthVariables }>): AuthContext {
+export function getAuthContext(
+  c: Context<{ Variables: AuthVariables }>,
+): AuthContext {
   const auth = c.get("auth");
   if (!auth) {
     throw new AuthError("SESSION_INVALID", "Authentication is required.", 401);

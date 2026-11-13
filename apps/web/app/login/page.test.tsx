@@ -38,7 +38,9 @@ describe("LoginPage", () => {
     expect(screen.getByTestId("google-login")).toBeInTheDocument();
     expect(screen.getByTestId("facebook-login")).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Continue with Email" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Continue with Email" }),
+    ).toBeInTheDocument();
   });
 
   it("does not offer password or Apple sign-in", () => {
@@ -54,9 +56,13 @@ describe("LoginPage", () => {
     render(<LoginPage />);
 
     await user.type(screen.getByLabelText("Email"), "not-an-email");
-    await user.click(screen.getByRole("button", { name: "Continue with Email" }));
+    await user.click(
+      screen.getByRole("button", { name: "Continue with Email" }),
+    );
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Please enter a valid email address.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Please enter a valid email address.",
+    );
     expect(requestCodeMock).not.toHaveBeenCalled();
   });
 
@@ -65,7 +71,9 @@ describe("LoginPage", () => {
     render(<LoginPage />);
 
     await user.type(screen.getByLabelText("Email"), "hello@example.com");
-    await user.click(screen.getByRole("button", { name: "Continue with Email" }));
+    await user.click(
+      screen.getByRole("button", { name: "Continue with Email" }),
+    );
 
     await waitFor(() => {
       expect(requestCodeMock).toHaveBeenCalledWith("hello@example.com");

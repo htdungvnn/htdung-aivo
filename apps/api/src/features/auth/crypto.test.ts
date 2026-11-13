@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { generateOtp, generateToken, hashOtp, hashToken, timingSafeEqual } from "./crypto";
+import {
+  generateOtp,
+  generateToken,
+  hashOtp,
+  hashToken,
+  timingSafeEqual,
+} from "./crypto";
 
 describe("generateOtp", () => {
   it("generates exactly 6 digits", () => {

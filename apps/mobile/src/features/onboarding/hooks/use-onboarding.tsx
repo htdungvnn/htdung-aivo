@@ -48,7 +48,10 @@ export type OnboardingContextValue = {
   /** Set the step of the flow. */
   setStep: (step: OnboardingStep) => void;
   /** Save the answers and move to the given step. */
-  saveDraft: (answers: OnboardingProfile, target: OnboardingStep) => Promise<boolean>;
+  saveDraft: (
+    answers: OnboardingProfile,
+    target: OnboardingStep,
+  ) => Promise<boolean>;
   /** Complete the onboarding and generate the initial plan. */
   complete: () => Promise<PlanSummary | null>;
   /** Let the user continue the onboarding later. */
@@ -138,7 +141,10 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
         return true;
       } catch (caught) {
         setErrorMessage(
-          toMessage(caught, "We couldn't save your answer. Your progress is still here."),
+          toMessage(
+            caught,
+            "We couldn't save your answer. Your progress is still here.",
+          ),
         );
         return false;
       } finally {
@@ -170,7 +176,10 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       return result.plan;
     } catch (caught) {
       setErrorMessage(
-        toMessage(caught, "We couldn't finish your plan yet. Your answers have been saved."),
+        toMessage(
+          caught,
+          "We couldn't finish your plan yet. Your answers have been saved.",
+        ),
       );
       return null;
     } finally {
@@ -228,7 +237,11 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>;
+  return (
+    <OnboardingContext.Provider value={value}>
+      {children}
+    </OnboardingContext.Provider>
+  );
 }
 
 /**

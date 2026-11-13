@@ -1,4 +1,8 @@
-import type { InitialPlan, OnboardingProfile, OnboardingStatus } from "@aivo/types";
+import type {
+  InitialPlan,
+  OnboardingProfile,
+  OnboardingStatus,
+} from "@aivo/types";
 
 import type {
   CreateInitialPlanInput,
@@ -78,7 +82,9 @@ function mapPlan(row: Record<string, unknown>): InitialPlanRow {
  * All statements use bound parameters; no user input is ever interpolated
  * into SQL.
  */
-export function createD1OnboardingRepository(db: D1Database): OnboardingRepository {
+export function createD1OnboardingRepository(
+  db: D1Database,
+): OnboardingRepository {
   return {
     async findProfile(userId: string): Promise<OnboardingProfileRow | null> {
       const result = await db
@@ -92,7 +98,9 @@ export function createD1OnboardingRepository(db: D1Database): OnboardingReposito
       return row ? mapProfile(row) : null;
     },
 
-    async saveProfile(input: SaveOnboardingProfileInput): Promise<OnboardingProfileRow> {
+    async saveProfile(
+      input: SaveOnboardingProfileInput,
+    ): Promise<OnboardingProfileRow> {
       const data = JSON.stringify(input.data);
       await db
         .prepare(
@@ -134,7 +142,9 @@ export function createD1OnboardingRepository(db: D1Database): OnboardingReposito
         .run();
     },
 
-    async createInitialPlan(input: CreateInitialPlanInput): Promise<InitialPlanRow> {
+    async createInitialPlan(
+      input: CreateInitialPlanInput,
+    ): Promise<InitialPlanRow> {
       const data = JSON.stringify(input.data);
       await db
         .prepare(
@@ -154,7 +164,9 @@ export function createD1OnboardingRepository(db: D1Database): OnboardingReposito
 
     async findInitialPlan(userId: string): Promise<InitialPlanRow | null> {
       const result = await db
-        .prepare(`SELECT id, user_id, data, created_at FROM initial_plan WHERE user_id = ?1`)
+        .prepare(
+          `SELECT id, user_id, data, created_at FROM initial_plan WHERE user_id = ?1`,
+        )
         .bind(userId)
         .all<Record<string, unknown>>();
       const row = firstRow(result);

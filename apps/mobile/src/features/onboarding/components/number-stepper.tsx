@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { MIN_TOUCH_TARGET, OnboardingColors, OnboardingRadius, OnboardingSpacing } from "../theme";
+import {
+  MIN_TOUCH_TARGET,
+  OnboardingColors,
+  OnboardingRadius,
+  OnboardingSpacing,
+} from "../theme";
 
 /**
  * A numeric answer with a stepper.
@@ -48,8 +53,12 @@ export function NumberStepper({
           accessibilityState={{ disabled: current <= min }}
           disabled={current <= min}
           onPress={() => apply(current - step)}
-          style={({ pressed }) => [styles.stepButton, pressed && styles.pressed]}
-          testID={testID ? `${testID}-decrease` : undefined}>
+          style={({ pressed }) => [
+            styles.stepButton,
+            pressed && styles.pressed,
+          ]}
+          testID={testID ? `${testID}-decrease` : undefined}
+        >
           <Text style={styles.stepLabel}>−</Text>
         </Pressable>
 
@@ -80,8 +89,12 @@ export function NumberStepper({
           accessibilityState={{ disabled: current >= max }}
           disabled={current >= max}
           onPress={() => apply(current + step)}
-          style={({ pressed }) => [styles.stepButton, pressed && styles.pressed]}
-          testID={testID ? `${testID}-increase` : undefined}>
+          style={({ pressed }) => [
+            styles.stepButton,
+            pressed && styles.pressed,
+          ]}
+          testID={testID ? `${testID}-increase` : undefined}
+        >
           <Text style={styles.stepLabel}>+</Text>
         </Pressable>
       </View>

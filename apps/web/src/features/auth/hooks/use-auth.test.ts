@@ -32,7 +32,9 @@ describe("useAuth", () => {
   });
 
   it("becomes unauthenticated without an error when there is no session", async () => {
-    getSessionMock.mockRejectedValue(new AuthApiError("SESSION_INVALID", "Authentication is required."));
+    getSessionMock.mockRejectedValue(
+      new AuthApiError("SESSION_INVALID", "Authentication is required."),
+    );
 
     const { result } = renderHook(() => useAuth());
 
@@ -45,7 +47,12 @@ describe("useAuth", () => {
 
   it("becomes authenticated when the session is valid", async () => {
     getSessionMock.mockResolvedValue({
-      user: { id: "user_1", email: "hello@example.com", displayName: "Hello", avatarUrl: null },
+      user: {
+        id: "user_1",
+        email: "hello@example.com",
+        displayName: "Hello",
+        avatarUrl: null,
+      },
       session: { id: "session_1", expiresAt: "2026-01-08T00:00:00.000Z" },
     });
 
@@ -58,7 +65,9 @@ describe("useAuth", () => {
   });
 
   it("surfaces a real failure as an error", async () => {
-    getSessionMock.mockRejectedValue(new AuthApiError("RATE_LIMITED", "Too many requests."));
+    getSessionMock.mockRejectedValue(
+      new AuthApiError("RATE_LIMITED", "Too many requests."),
+    );
 
     const { result } = renderHook(() => useAuth());
 

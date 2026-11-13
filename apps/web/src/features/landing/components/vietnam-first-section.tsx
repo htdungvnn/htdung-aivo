@@ -3,9 +3,18 @@ import { SectionHeader } from "./section-header";
 import { Container } from "./section";
 
 const MEALS = [
-  { dish: "Phở bò", detail: "Broth, herbs and a portion size that changes every time" },
-  { dish: "Cơm tấm", detail: "Broken rice, grilled pork and a plate of vegetables" },
-  { dish: "Bánh mì", detail: "A sandwich that could be a third of your day's calories" },
+  {
+    dish: "Phở bò",
+    detail: "Broth, herbs and a portion size that changes every time",
+  },
+  {
+    dish: "Cơm tấm",
+    detail: "Broken rice, grilled pork and a plate of vegetables",
+  },
+  {
+    dish: "Bánh mì",
+    detail: "A sandwich that could be a third of your day's calories",
+  },
   { dish: "Bún bò", detail: "Noodles, meatballs and a bowl of broth" },
   { dish: "Cơm nhà", detail: "Home-cooked rice with whatever the family ate" },
 ] as const;
@@ -32,9 +41,9 @@ export function VietnamFirstSection() {
 
             <Reveal className="mt-6">
               <p className="max-w-[44ch] text-[0.9375rem] leading-[1.7] text-muted">
-                Most apps stop at a generic food database. AIVO is being built around the meals
-                people in Vietnam actually eat, and the schedules, budgets and goals they actually
-                have.
+                Most apps stop at a generic food database. AIVO is being built
+                around the meals people in Vietnam actually eat, and the
+                schedules, budgets and goals they actually have.
               </p>
             </Reveal>
           </div>
@@ -50,7 +59,9 @@ export function VietnamFirstSection() {
                   }`}
                   key={meal.dish}
                 >
-                  <p className="shrink-0 text-lg font-bold tracking-[-0.02em] sm:w-32">{meal.dish}</p>
+                  <p className="shrink-0 text-lg font-bold tracking-[-0.02em] sm:w-32">
+                    {meal.dish}
+                  </p>
                   <p
                     className={`text-[0.9375rem] leading-[1.6] ${
                       index === 0 ? "text-white/80" : "text-muted"

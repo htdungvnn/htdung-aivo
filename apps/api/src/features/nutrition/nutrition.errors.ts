@@ -23,8 +23,9 @@ export const nutritionErrors = {
     new NutritionError("INVALID_REQUEST", message, 400),
   scanFailed: (message = "We couldn't confidently identify this meal.") =>
     new NutritionError("NUTRITION_SCAN_FAILED", message, 502),
-  imageTooLarge: (message = "That photo is too large. Please try a smaller one.") =>
-    new NutritionError("NUTRITION_IMAGE_TOO_LARGE", message, 413),
+  imageTooLarge: (
+    message = "That photo is too large. Please try a smaller one.",
+  ) => new NutritionError("NUTRITION_IMAGE_TOO_LARGE", message, 413),
   imageUnsupported: (message = "That photo format isn't supported.") =>
     new NutritionError("NUTRITION_IMAGE_UNSUPPORTED", message, 415),
   scanNotFound: (message = "That scan no longer exists.") =>

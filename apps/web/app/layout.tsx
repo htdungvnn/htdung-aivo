@@ -7,7 +7,9 @@ export const metadata: Metadata = {
     "Build a personalized plan for nutrition, workouts and progress with an AI coach that adapts with you.",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="vi">
       <head>
@@ -17,7 +19,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           hide content; without JavaScript the content stays visible.
         */}
         <script
-          dangerouslySetInnerHTML={{ __html: 'document.documentElement.classList.add("js");' }}
+          dangerouslySetInnerHTML={{
+            __html: 'document.documentElement.classList.add("js");',
+          }}
         />
         <link
           as="font"

@@ -40,31 +40,33 @@ export function HowItWorks() {
           {STEPS.map((step, index) => (
             <Reveal as="li" delay={index * 90} key={step.title}>
               <div className="relative flex h-full flex-col rounded-[var(--radius-card)] border border-line bg-surface p-7 shadow-[var(--shadow-lift)]">
-              <span className="text-[0.9375rem] font-bold text-forest/70 tabular-nums">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <h3 className="mt-3 text-xl leading-[1.25] font-bold tracking-[-0.02em] text-ink">
-                {step.title}
-              </h3>
-              <p className="mt-3 text-[0.9375rem] leading-[1.65] text-muted">{step.body}</p>
+                <span className="text-[0.9375rem] font-bold text-forest/70 tabular-nums">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <h3 className="mt-3 text-xl leading-[1.25] font-bold tracking-[-0.02em] text-ink">
+                  {step.title}
+                </h3>
+                <p className="mt-3 text-[0.9375rem] leading-[1.65] text-muted">
+                  {step.body}
+                </p>
 
-              <ul className="mt-6 flex flex-wrap gap-2">
-                {step.items.map((item) => (
-                  <li
-                    className="rounded-full bg-mist px-3 py-1.5 text-[0.8125rem] font-medium text-forest"
-                    key={item}
-                  >
-                    {item}
-                  </li>
-                ))}
-              </ul>
+                <ul className="mt-6 flex flex-wrap gap-2">
+                  {step.items.map((item) => (
+                    <li
+                      className="rounded-full bg-mist px-3 py-1.5 text-[0.8125rem] font-medium text-forest"
+                      key={item}
+                    >
+                      {item}
+                    </li>
+                  ))}
+                </ul>
 
-              {index < STEPS.length - 1 ? (
-                <span
-                  aria-hidden="true"
-                  className="absolute -right-2.5 top-1/2 hidden h-5 w-5 -translate-y-1/2 rotate-45 border-r border-t border-line bg-surface lg:block"
-                />
-              ) : null}
+                {index < STEPS.length - 1 ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-2.5 top-1/2 hidden h-5 w-5 -translate-y-1/2 rotate-45 border-r border-t border-line bg-surface lg:block"
+                  />
+                ) : null}
               </div>
             </Reveal>
           ))}

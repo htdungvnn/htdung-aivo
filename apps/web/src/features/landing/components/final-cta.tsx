@@ -19,7 +19,8 @@ export function FinalCta() {
               Your plan starts with you.
             </h2>
             <p className="aivo-copy mx-auto mt-5 max-w-[42ch] text-[1.0625rem] leading-[1.7] text-forest/75">
-              Tell AIVO where you are today. We&rsquo;ll help you figure out what comes next.
+              Tell AIVO where you are today. We&rsquo;ll help you figure out
+              what comes next.
             </p>
 
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">

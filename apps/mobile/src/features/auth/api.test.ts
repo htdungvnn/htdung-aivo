@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AuthApiError, buildOAuthStartUrl, exchangeCode, getSession, logout, requestOtp, verifyOtp } from "./api";
+import {
+  AuthApiError,
+  buildOAuthStartUrl,
+  exchangeCode,
+  getSession,
+  logout,
+  requestOtp,
+  verifyOtp,
+} from "./api";
 
 const originalFetch = globalThis.fetch;
 
@@ -22,11 +30,14 @@ describe("auth api client", () => {
   });
 
   it("requests an OTP without revealing whether the account exists", async () => {
-    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(jsonResponse({ success: true }));
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
+      jsonResponse({ success: true }),
+    );
 
     await expect(requestOtp("user@example.com")).resolves.toBeUndefined();
 
-    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0];
     expect(url).toContain("/auth/email/otp/request");
     expect(init.method).toBe("POST");
     expect(JSON.parse(init.body)).toEqual({ email: "user@example.com" });
@@ -44,7 +55,8 @@ describe("auth api client", () => {
 
     const result = await verifyOtp("user@example.com", "123456");
 
-    const [, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0];
     expect(JSON.parse(init.body)).toEqual({
       email: "user@example.com",
       code: "123456",
@@ -56,7 +68,12 @@ describe("auth api client", () => {
 
   it("maps a public error code from the API", async () => {
     (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
-      jsonResponse({ error: { code: "RATE_LIMITED", message: "Too many codes requested." } }, 429),
+      jsonResponse(
+        {
+          error: { code: "RATE_LIMITED", message: "Too many codes requested." },
+        },
+        429,
+      ),
     );
 
     await expect(requestOtp("user@example.com")).rejects.toMatchObject({
@@ -74,7 +91,9 @@ describe("auth api client", () => {
       }),
     );
 
-    const error = await requestOtp("user@example.com").catch((caught: unknown) => caught);
+    const error = await requestOtp("user@example.com").catch(
+      (caught: unknown) => caught,
+    );
 
     expect(error).toBeInstanceOf(AuthApiError);
     expect((error as AuthApiError).code).toBe("AUTH_INTERNAL_ERROR");
@@ -99,7 +118,8 @@ describe("auth api client", () => {
 
     const session = await getSession("session-token");
 
-    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0];
     expect(url).toContain("/auth/session");
     expect(init.headers.authorization).toBe("Bearer session-token");
     expect(session.user.email).toBe("user@example.com");
@@ -107,7 +127,15 @@ describe("auth api client", () => {
 
   it("rejects an invalid session so the app can sign the user out", async () => {
     (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
-      jsonResponse({ error: { code: "SESSION_INVALID", message: "Your session is no longer valid." } }, 401),
+      jsonResponse(
+        {
+          error: {
+            code: "SESSION_INVALID",
+            message: "Your session is no longer valid.",
+          },
+        },
+        401,
+      ),
     );
 
     await expect(getSession("expired-token")).rejects.toMatchObject({
@@ -116,11 +144,14 @@ describe("auth api client", () => {
   });
 
   it("revokes the session on logout", async () => {
-    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(new Response(null, { status: 204 }));
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
+      new Response(null, { status: 204 }),
+    );
 
     await expect(logout("session-token")).resolves.toBeUndefined();
 
-    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0];
     expect(url).toContain("/auth/logout");
     expect(init.method).toBe("POST");
     expect(init.headers.authorization).toBe("Bearer session-token");
@@ -128,12 +159,16 @@ describe("auth api client", () => {
 
   it("exchanges a one-time code for a session token", async () => {
     (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
-      jsonResponse({ token: "session-token", expiresAt: "2026-11-18T00:00:00.000Z" }),
+      jsonResponse({
+        token: "session-token",
+        expiresAt: "2026-11-18T00:00:00.000Z",
+      }),
     );
 
     const result = await exchangeCode("one-time-code");
 
-    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0];
     expect(url).toContain("/auth/session/exchange");
     expect(JSON.parse(init.body)).toEqual({ code: "one-time-code" });
     expect(result.token).toBe("session-token");
@@ -142,7 +177,12 @@ describe("auth api client", () => {
   it("rejects a code that was already redeemed", async () => {
     (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
       jsonResponse(
-        { error: { code: "SESSION_INVALID", message: "The sign-in link is no longer valid." } },
+        {
+          error: {
+            code: "SESSION_INVALID",
+            message: "The sign-in link is no longer valid.",
+          },
+        },
         401,
       ),
     );

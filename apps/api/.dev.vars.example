@@ -5,12 +5,25 @@
 #
 # Generate a session secret with:
 #   openssl rand -base64 48
+#
+# There are two ways to run the Auth Service locally:
+#
+# 1. Local Worker (`pnpm --filter api dev`). The Worker runs on your machine
+#    and reads the values of this file.
+# 2. Deployed Worker. The mobile app can talk to the Auth Service that is
+#    already deployed on Cloudflare, without running anything locally. The
+#    values of this file are then only needed by `wrangler secret put`, and
+#    the deployed service reads its configuration from the Worker bindings.
 
 # Required. Used to hash OTPs, session tokens, OAuth state and exchange codes.
 AUTH_SESSION_SECRET=
 
 # Required. The public base URL of the API. It is used to build the OAuth
 # callback URLs and to decide whether the session cookie is secure.
+#
+# Use the address of the deployment the clients reach. When the mobile app
+# runs in the development mode against the deployed Worker, this is the
+# address of the deployed Worker.
 AUTH_API_BASE_URL=http://localhost:8787
 
 # Optional. Required to enable Google OAuth.
@@ -22,6 +35,9 @@ FACEBOOK_CLIENT_ID=
 FACEBOOK_CLIENT_SECRET=
 
 # Optional. Required to deliver OTP emails through the Cloudflare Email Service.
+#
+# The sender address must use a domain that is verified in the Cloudflare
+# Email Service, otherwise the delivery fails.
 EMAIL_FROM=
 
 # Optional. The vision models of the food scan.

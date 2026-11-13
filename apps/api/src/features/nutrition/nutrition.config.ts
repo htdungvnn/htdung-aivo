@@ -33,15 +33,25 @@ function readOptional(value: string | undefined): string | null {
 /**
  * Build the nutrition AI configuration from the Worker environment.
  */
-export function resolveNutritionConfig(env: Record<string, unknown>): NutritionAIConfig {
+export function resolveNutritionConfig(
+  env: Record<string, unknown>,
+): NutritionAIConfig {
   const vars = env as Record<string, string | undefined>;
 
   return {
-    visionFastModel: vars["NUTRITION_VISION_MODEL_FAST"] ?? "@cf/meta/llama-3.2-11b-vision-instruct",
+    visionFastModel:
+      vars["NUTRITION_VISION_MODEL_FAST"] ??
+      "@cf/meta/llama-3.2-11b-vision-instruct",
     visionStandardModel:
       vars["NUTRITION_VISION_MODEL_STANDARD"] ?? "@cf/zai-org/glm-5.3-flash",
     visionFallbackModel: readOptional(vars["NUTRITION_VISION_MODEL_FALLBACK"]),
-    visionConfidenceThreshold: readNumber(vars["NUTRITION_VISION_CONFIDENCE_THRESHOLD"], 0.75),
-    maxImageBytes: readNumber(vars["NUTRITION_MAX_IMAGE_BYTES"], 5 * 1024 * 1024),
+    visionConfidenceThreshold: readNumber(
+      vars["NUTRITION_VISION_CONFIDENCE_THRESHOLD"],
+      0.75,
+    ),
+    maxImageBytes: readNumber(
+      vars["NUTRITION_MAX_IMAGE_BYTES"],
+      5 * 1024 * 1024,
+    ),
   };
 }

@@ -13,7 +13,10 @@ import {
   listMealPlans,
   replacePlannedMeal,
 } from "./api";
-import { MealPlanView, type ReplacementReason } from "./components/meal-plan-view";
+import {
+  MealPlanView,
+  type ReplacementReason,
+} from "./components/meal-plan-view";
 
 /**
  * The meal plan screen.
@@ -25,7 +28,11 @@ export function MealPlanScreen() {
   const router = useRouter();
 
   const [period, setPeriod] = useState<"DAY" | "WEEK">("WEEK");
-  const [meals, setMeals] = useState<MealType[]>(["BREAKFAST", "LUNCH", "DINNER"]);
+  const [meals, setMeals] = useState<MealType[]>([
+    "BREAKFAST",
+    "LUNCH",
+    "DINNER",
+  ]);
   const [budgetAmount, setBudgetAmount] = useState("");
   const [plan, setPlan] = useState<MealPlan | null>(null);
   const [isBuilding, setIsBuilding] = useState(false);
@@ -66,7 +73,9 @@ export function MealPlanScreen() {
       const created = await createMealPlan({
         period,
         meals,
-        ...(budgetAmount ? { budgetAmount: Number.parseInt(budgetAmount, 10) } : {}),
+        ...(budgetAmount
+          ? { budgetAmount: Number.parseInt(budgetAmount, 10) }
+          : {}),
       });
       setPlan(created);
     } catch (caught) {
@@ -75,7 +84,9 @@ export function MealPlanScreen() {
         return;
       }
       setErrorMessage(
-        caught instanceof Error ? caught.message : "We couldn't build your plan.",
+        caught instanceof Error
+          ? caught.message
+          : "We couldn't build your plan.",
       );
     } finally {
       setIsBuilding(false);
@@ -96,7 +107,9 @@ export function MealPlanScreen() {
         setPlan(updated);
       } catch (caught) {
         setErrorMessage(
-          caught instanceof Error ? caught.message : "We couldn't swap that meal.",
+          caught instanceof Error
+            ? caught.message
+            : "We couldn't swap that meal.",
         );
       } finally {
         setIsBusy(false);
@@ -119,7 +132,9 @@ export function MealPlanScreen() {
         setPlan(updated);
       } catch (caught) {
         setErrorMessage(
-          caught instanceof Error ? caught.message : "We couldn't mark that meal.",
+          caught instanceof Error
+            ? caught.message
+            : "We couldn't mark that meal.",
         );
       } finally {
         setIsBusy(false);
@@ -137,7 +152,9 @@ export function MealPlanScreen() {
 
         <section className="rounded-[1.75rem] border border-line bg-surface p-6">
           <fieldset>
-            <legend className="text-sm font-semibold text-muted">How long?</legend>
+            <legend className="text-sm font-semibold text-muted">
+              How long?
+            </legend>
             <div className="mt-3 flex gap-2">
               {(["DAY", "WEEK"] as const).map((option) => (
                 <button
@@ -159,34 +176,42 @@ export function MealPlanScreen() {
           </fieldset>
 
           <fieldset className="mt-6">
-            <legend className="text-sm font-semibold text-muted">Which meals?</legend>
+            <legend className="text-sm font-semibold text-muted">
+              Which meals?
+            </legend>
             <div className="mt-3 flex flex-wrap gap-2">
-              {(["BREAKFAST", "LUNCH", "DINNER", "SNACK"] as MealType[]).map((mealType) => (
-                <button
-                  aria-pressed={meals.includes(mealType)}
-                  className={`min-h-12 rounded-xl border px-5 text-[0.9375rem] font-semibold transition-colors ${
-                    meals.includes(mealType)
-                      ? "border-forest bg-mist text-forest"
-                      : "border-line bg-surface text-muted hover:border-forest/40"
-                  }`}
-                  data-testid={`nutrition-plan-meal-slot-${mealType.toLowerCase()}`}
-                  key={mealType}
-                  onClick={() => toggleMeal(mealType)}
-                  type="button"
-                >
-                  {MEAL_TYPE_LABELS[mealType]}
-                </button>
-              ))}
+              {(["BREAKFAST", "LUNCH", "DINNER", "SNACK"] as MealType[]).map(
+                (mealType) => (
+                  <button
+                    aria-pressed={meals.includes(mealType)}
+                    className={`min-h-12 rounded-xl border px-5 text-[0.9375rem] font-semibold transition-colors ${
+                      meals.includes(mealType)
+                        ? "border-forest bg-mist text-forest"
+                        : "border-line bg-surface text-muted hover:border-forest/40"
+                    }`}
+                    data-testid={`nutrition-plan-meal-slot-${mealType.toLowerCase()}`}
+                    key={mealType}
+                    onClick={() => toggleMeal(mealType)}
+                    type="button"
+                  >
+                    {MEAL_TYPE_LABELS[mealType]}
+                  </button>
+                ),
+              )}
             </div>
           </fieldset>
 
           <label className="mt-6 block">
-            <span className="text-sm font-semibold text-muted">Budget for the period (₫)</span>
+            <span className="text-sm font-semibold text-muted">
+              Budget for the period (₫)
+            </span>
             <input
               className="mt-2 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-forest"
               data-testid="nutrition-plan-budget"
               inputMode="numeric"
-              onChange={(event) => setBudgetAmount(event.target.value.replace(/\D/g, ""))}
+              onChange={(event) =>
+                setBudgetAmount(event.target.value.replace(/\D/g, ""))
+              }
               placeholder="700000"
               type="text"
               value={budgetAmount}
@@ -213,13 +238,17 @@ export function MealPlanScreen() {
           />
         ) : (
           <p className="text-[1.0625rem] leading-relaxed text-muted">
-            Build a plan and AIVO will fill your week with dishes that fit your targets, your
-            budget and the time you have.
+            Build a plan and AIVO will fill your week with dishes that fit your
+            targets, your budget and the time you have.
           </p>
         )}
 
         {errorMessage ? (
-          <p className="text-sm text-danger" data-testid="nutrition-plan-error" role="alert">
+          <p
+            className="text-sm text-danger"
+            data-testid="nutrition-plan-error"
+            role="alert"
+          >
             {errorMessage}
           </p>
         ) : null}

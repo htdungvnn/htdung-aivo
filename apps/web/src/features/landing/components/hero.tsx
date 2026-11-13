@@ -25,8 +25,8 @@ export function Hero() {
             </h1>
 
             <p className="aivo-copy mt-6 max-w-[34rem] text-[1.0625rem] leading-[1.7] text-muted sm:text-[1.125rem]">
-              AIVO brings nutrition, workouts, progress tracking and AI coaching into one plan
-              that adapts with you.
+              AIVO brings nutrition, workouts, progress tracking and AI coaching
+              into one plan that adapts with you.
             </p>
 
             <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">

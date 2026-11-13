@@ -25,7 +25,10 @@ const state = {
  * Only the API requests are intercepted. The page itself lives on the same
  * path, so the host is part of the matcher.
  */
-async function mockOnboarding(page: Page, overrides: Partial<typeof state> = {}) {
+async function mockOnboarding(
+  page: Page,
+  overrides: Partial<typeof state> = {},
+) {
   // Every test gets its own model, so the tests stay independent of each
   // other when they run in parallel.
   const model: typeof state = {
@@ -162,11 +165,15 @@ async function completeRequiredSteps(page: Page) {
   await page.getByTestId("onboarding-weight").fill("78");
   await page.getByTestId("onboarding-continue").click();
 
-  await expect(page.getByText("What does a normal day look like?")).toBeVisible();
+  await expect(
+    page.getByText("What does a normal day look like?"),
+  ).toBeVisible();
   await page.getByTestId("onboarding-activityLevel-lightly_active").click();
   await page.getByTestId("onboarding-continue").click();
 
-  await expect(page.getByText("How experienced are you with training?")).toBeVisible();
+  await expect(
+    page.getByText("How experienced are you with training?"),
+  ).toBeVisible();
   await page.getByTestId("onboarding-trainingExperience-regular").click();
   await page.getByTestId("onboarding-continue").click();
 
@@ -186,11 +193,15 @@ test.describe("onboarding flow", () => {
     await mockSession(page);
   });
 
-  test("walks a new user from the welcome screen to the plan", async ({ page }) => {
+  test("walks a new user from the welcome screen to the plan", async ({
+    page,
+  }) => {
     await page.goto("/onboarding");
 
     await expect(
-      page.getByRole("heading", { name: /Let’s build a plan around your life/ }),
+      page.getByRole("heading", {
+        name: /Let’s build a plan around your life/,
+      }),
     ).toBeVisible();
 
     await completeRequiredSteps(page);
@@ -200,7 +211,9 @@ test.describe("onboarding flow", () => {
     await page.getByTestId("onboarding-continue").click();
     await page.getByTestId("onboarding-continue").click();
 
-    await expect(page.getByRole("heading", { name: "Here’s what we’ve learned" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Here’s what we’ve learned" }),
+    ).toBeVisible();
 
     await page.getByTestId("onboarding-build-plan").click();
 
@@ -225,7 +238,9 @@ test.describe("onboarding flow", () => {
 
     await page.getByTestId("onboarding-back").click();
 
-    await expect(page.getByText("How much time can you give it?")).toBeVisible();
+    await expect(
+      page.getByText("How much time can you give it?"),
+    ).toBeVisible();
   });
 
   test("shows the saved answers when the flow is resumed", async ({ page }) => {
@@ -236,7 +251,9 @@ test.describe("onboarding flow", () => {
 
     await page.goto("/onboarding");
 
-    await expect(page.getByText("What does a normal day look like?")).toBeVisible();
+    await expect(
+      page.getByText("What does a normal day look like?"),
+    ).toBeVisible();
   });
 
   test("keeps the answers when the save fails", async ({ page }) => {
@@ -253,7 +270,10 @@ test.describe("onboarding flow", () => {
               "access-control-allow-credentials": "true",
             },
             body: JSON.stringify({
-              error: { code: "ONBOARDING_INTERNAL_ERROR", message: "Something went wrong." },
+              error: {
+                code: "ONBOARDING_INTERNAL_ERROR",
+                message: "Something went wrong.",
+              },
             }),
           });
           return;
@@ -293,7 +313,9 @@ test.describe("onboarding flow", () => {
     await page.getByTestId("onboarding-start").focus();
     await page.keyboard.press("Enter");
 
-    await expect(page.getByText("What’s your main goal right now?")).toBeVisible();
+    await expect(
+      page.getByText("What’s your main goal right now?"),
+    ).toBeVisible();
 
     const firstOption = page.getByTestId("onboarding-primaryGoal-lose_fat");
     await firstOption.focus();

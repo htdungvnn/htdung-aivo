@@ -8,7 +8,10 @@ import type {
 import { MEALS, mealNutrition } from "@aivo/nutrition-content";
 import type { CuratedMeal } from "@aivo/nutrition-content";
 
-import type { NutritionRepository, OnboardingRepository } from "../../../db/types";
+import type {
+  NutritionRepository,
+  OnboardingRepository,
+} from "../../../db/types";
 import { nutritionErrors } from "../nutrition.errors";
 import { NutritionTargetService } from "../target.service";
 import { MealService } from "../diary/meal.service";
@@ -107,7 +110,9 @@ export class RecommendationService {
       }))
       .sort((a, b) => b.score - a.score || a.meal.id.localeCompare(b.meal.id))
       .slice(0, 5)
-      .map(({ meal, score }) => this.toRecommendation(meal, score, remaining, request));
+      .map(({ meal, score }) =>
+        this.toRecommendation(meal, score, remaining, request),
+      );
 
     return {
       remaining,
@@ -129,17 +134,25 @@ export class RecommendationService {
     restrictions: UserRestrictions,
   ): boolean {
     // The budget is a hard constraint when the user gave one.
-    if (request.budgetAmount !== undefined && meal.priceVnd > request.budgetAmount) {
+    if (
+      request.budgetAmount !== undefined &&
+      meal.priceVnd > request.budgetAmount
+    ) {
       return false;
     }
 
     // The preparation time is a hard constraint when the user gave one.
-    if (request.maxTimeMinutes !== undefined && meal.prepMinutes > request.maxTimeMinutes) {
+    if (
+      request.maxTimeMinutes !== undefined &&
+      meal.prepMinutes > request.maxTimeMinutes
+    ) {
       return false;
     }
 
     // The allergens of the user are a hard constraint.
-    const mealAllergens = meal.allergens.map((allergen) => allergen.toLowerCase());
+    const mealAllergens = meal.allergens.map((allergen) =>
+      allergen.toLowerCase(),
+    );
     const hitsAllergen = restrictions.allergens.some((allergen) =>
       mealAllergens.some((mealAllergen) => mealAllergen.includes(allergen)),
     );
@@ -175,7 +188,8 @@ export class RecommendationService {
 
     // How close the calories are to what is left for the day.
     if (remaining.calories > 0) {
-      const deviation = Math.abs(nutrition.calories - remaining.calories) / remaining.calories;
+      const deviation =
+        Math.abs(nutrition.calories - remaining.calories) / remaining.calories;
       score += Math.max(0, 1 - deviation) * 40;
     }
 
@@ -187,7 +201,8 @@ export class RecommendationService {
 
     // A meal that fits the time the user has.
     if (request.maxTimeMinutes !== undefined && request.maxTimeMinutes > 0) {
-      const timeRatio = 1 - Math.min(1, meal.prepMinutes / request.maxTimeMinutes);
+      const timeRatio =
+        1 - Math.min(1, meal.prepMinutes / request.maxTimeMinutes);
       score += timeRatio * 15;
     }
 
@@ -223,10 +238,16 @@ export class RecommendationService {
     if (remaining.calories > 0 && nutrition.calories <= remaining.calories) {
       reasons.push("FITS_REMAINING_CALORIES");
     }
-    if (request.budgetAmount !== undefined && meal.priceVnd <= request.budgetAmount) {
+    if (
+      request.budgetAmount !== undefined &&
+      meal.priceVnd <= request.budgetAmount
+    ) {
       reasons.push("WITHIN_BUDGET");
     }
-    if (request.maxTimeMinutes !== undefined && meal.prepMinutes <= request.maxTimeMinutes) {
+    if (
+      request.maxTimeMinutes !== undefined &&
+      meal.prepMinutes <= request.maxTimeMinutes
+    ) {
       reasons.push("READY_QUICKLY");
     }
     if (meal.diet.length > 0) {

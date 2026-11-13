@@ -41,7 +41,9 @@ function WeightChart() {
     y: padding.top + ((max - point.value) / (max - min)) * plotHeight,
   }));
 
-  const line = points.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`).join(" ");
+  const line = points
+    .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`)
+    .join(" ");
 
   return (
     <svg
@@ -124,90 +126,102 @@ export function ProgressSection() {
 
         <Reveal className="mt-12">
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-          <article className="rounded-[var(--radius-panel)] border border-line bg-canvas p-6 sm:p-8">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <p className="text-[0.9375rem] font-semibold text-forest/70">Your progress</p>
-                <p className="mt-2 text-lg font-bold tracking-[-0.02em] text-ink">
-                  Weight <span className="font-medium text-muted">in kg</span>
-                </p>
-              </div>
-              <span className="rounded-full bg-mist px-3 py-1.5 text-[0.8125rem] font-semibold text-forest">
-                Last 12 weeks
-              </span>
-            </div>
-
-            <WeightChart />
-
-            <div className="mt-2 flex items-baseline gap-3">
-              <span className="text-[2rem] leading-none font-extrabold tracking-[-0.03em] text-forest tabular-nums">
-                -5.8 kg
-              </span>
-              <span className="text-[0.9375rem] text-muted">over 12 weeks</span>
-            </div>
-
-            <dl className="mt-8 grid gap-5 border-t border-line pt-6 sm:grid-cols-3">
-              {SIGNALS.map((signal) => (
-                <div key={signal.label}>
-                  <dt className="text-[0.8125rem] text-muted">{signal.label}</dt>
-                  <dd className="mt-1 text-xl font-bold tracking-[-0.02em] text-ink tabular-nums">
-                    {signal.display}
-                  </dd>
-                  <div
-                    aria-hidden="true"
-                    className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-mist"
-                  >
-                    <div
-                      className="h-full rounded-full bg-forest"
-                      style={{ width: `${signal.value}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </dl>
-          </article>
-
-          <div className="grid gap-5">
-            <ul className="grid grid-cols-2 gap-3">
-              {DETAIL_TABS.map((tab, index) => (
-                <li
-                  className={`rounded-[var(--radius-card)] border p-5 ${
-                    index === 0
-                      ? "border-forest/25 bg-mist"
-                      : "border-line bg-canvas"
-                  }`}
-                  key={tab}
-                >
-                  <p className="text-[0.9375rem] font-bold tracking-[-0.01em] text-ink">{tab}</p>
-                  <p className="mt-1 text-[0.8125rem] text-forest/70">
-                    {index === 0 ? "Weight & measurements" : "Trends over time"}
+            <article className="rounded-[var(--radius-panel)] border border-line bg-canvas p-6 sm:p-8">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <p className="text-[0.9375rem] font-semibold text-forest/70">
+                    Your progress
                   </p>
-                </li>
-              ))}
-            </ul>
+                  <p className="mt-2 text-lg font-bold tracking-[-0.02em] text-ink">
+                    Weight <span className="font-medium text-muted">in kg</span>
+                  </p>
+                </div>
+                <span className="rounded-full bg-mist px-3 py-1.5 text-[0.8125rem] font-semibold text-forest">
+                  Last 12 weeks
+                </span>
+              </div>
 
-            <div className="rounded-[var(--radius-card)] bg-lavender p-6">
-              <p className="text-[0.9375rem] font-semibold text-forest/70">What AIVO reads</p>
-              <ul className="mt-4 space-y-3">
-                {[
-                  "Trend direction, not a single reading",
-                  "How consistently you show up",
-                  "Whether your intake matches your training",
-                ].map((item) => (
-                  <li
-                    className="flex items-start gap-2.5 text-[0.9375rem] leading-[1.6] text-ink"
-                    key={item}
-                  >
-                    <span
+              <WeightChart />
+
+              <div className="mt-2 flex items-baseline gap-3">
+                <span className="text-[2rem] leading-none font-extrabold tracking-[-0.03em] text-forest tabular-nums">
+                  -5.8 kg
+                </span>
+                <span className="text-[0.9375rem] text-muted">
+                  over 12 weeks
+                </span>
+              </div>
+
+              <dl className="mt-8 grid gap-5 border-t border-line pt-6 sm:grid-cols-3">
+                {SIGNALS.map((signal) => (
+                  <div key={signal.label}>
+                    <dt className="text-[0.8125rem] text-muted">
+                      {signal.label}
+                    </dt>
+                    <dd className="mt-1 text-xl font-bold tracking-[-0.02em] text-ink tabular-nums">
+                      {signal.display}
+                    </dd>
+                    <div
                       aria-hidden="true"
-                      className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-forest"
-                    />
-                    {item}
+                      className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-mist"
+                    >
+                      <div
+                        className="h-full rounded-full bg-forest"
+                        style={{ width: `${signal.value}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </dl>
+            </article>
+
+            <div className="grid gap-5">
+              <ul className="grid grid-cols-2 gap-3">
+                {DETAIL_TABS.map((tab, index) => (
+                  <li
+                    className={`rounded-[var(--radius-card)] border p-5 ${
+                      index === 0
+                        ? "border-forest/25 bg-mist"
+                        : "border-line bg-canvas"
+                    }`}
+                    key={tab}
+                  >
+                    <p className="text-[0.9375rem] font-bold tracking-[-0.01em] text-ink">
+                      {tab}
+                    </p>
+                    <p className="mt-1 text-[0.8125rem] text-forest/70">
+                      {index === 0
+                        ? "Weight & measurements"
+                        : "Trends over time"}
+                    </p>
                   </li>
                 ))}
               </ul>
+
+              <div className="rounded-[var(--radius-card)] bg-lavender p-6">
+                <p className="text-[0.9375rem] font-semibold text-forest/70">
+                  What AIVO reads
+                </p>
+                <ul className="mt-4 space-y-3">
+                  {[
+                    "Trend direction, not a single reading",
+                    "How consistently you show up",
+                    "Whether your intake matches your training",
+                  ].map((item) => (
+                    <li
+                      className="flex items-start gap-2.5 text-[0.9375rem] leading-[1.6] text-ink"
+                      key={item}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-forest"
+                      />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
-          </div>
           </div>
         </Reveal>
       </Container>

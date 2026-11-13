@@ -27,9 +27,13 @@ export class AuthApiError extends Error {
  * Unknown failures are reported as `AUTH_INTERNAL_ERROR` so the client never
  * depends on the server's internal error format.
  */
-export async function toAuthApiError(response: Response): Promise<AuthApiError> {
+export async function toAuthApiError(
+  response: Response,
+): Promise<AuthApiError> {
   try {
-    const body = (await response.json()) as { error?: { code?: string; message?: string } };
+    const body = (await response.json()) as {
+      error?: { code?: string; message?: string };
+    };
     const code = body.error?.code;
     const message = body.error?.message;
     if (typeof code === "string" && typeof message === "string") {
@@ -38,7 +42,10 @@ export async function toAuthApiError(response: Response): Promise<AuthApiError> 
   } catch {
     // Fall through to the generic error below.
   }
-  return new AuthApiError("AUTH_INTERNAL_ERROR", "Something went wrong. Please try again.");
+  return new AuthApiError(
+    "AUTH_INTERNAL_ERROR",
+    "Something went wrong. Please try again.",
+  );
 }
 
 /** The response of `POST /auth/email/otp/verify`. */
@@ -87,7 +94,10 @@ export async function requestOtp(email: string): Promise<void> {
  * token in the body instead of setting an HttpOnly cookie, which a React
  * Native client cannot use.
  */
-export async function verifyOtp(email: string, code: string): Promise<VerifyOtpResponse> {
+export async function verifyOtp(
+  email: string,
+  code: string,
+): Promise<VerifyOtpResponse> {
   const response = await fetch(`${API_BASE_URL}/auth/email/otp/verify`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -106,7 +116,9 @@ export async function verifyOtp(email: string, code: string): Promise<VerifyOtpR
  *
  * The code can only be redeemed once; the API rejects a second attempt.
  */
-export async function exchangeCode(code: string): Promise<ExchangeCodeResponse> {
+export async function exchangeCode(
+  code: string,
+): Promise<ExchangeCodeResponse> {
   const response = await fetch(`${API_BASE_URL}/auth/session/exchange`, {
     method: "POST",
     headers: { "content-type": "application/json" },

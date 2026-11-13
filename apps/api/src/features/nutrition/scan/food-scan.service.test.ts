@@ -3,14 +3,19 @@ import { describe, expect, it } from "vitest";
 import { createMemoryNutritionRepository } from "../../../../test/fakes/memory";
 import { FoodScanService, toConfidenceLevel } from "./food-scan.service";
 import { hashImage } from "./image-hash";
-import type { FoodVisionResult, NutritionVisionProvider } from "./food-vision.provider";
+import type {
+  FoodVisionResult,
+  NutritionVisionProvider,
+} from "./food-vision.provider";
 
 const IMAGE_BYTES = new TextEncoder().encode("aivo-test-image");
 
 /**
  * A provider that answers with a fixed result and records the calls.
  */
-function createStubProvider(result: FoodVisionResult | Error): NutritionVisionProvider & {
+function createStubProvider(
+  result: FoodVisionResult | Error,
+): NutritionVisionProvider & {
   calls: number;
 } {
   let calls = 0;
@@ -204,7 +209,9 @@ describe("FoodScanService.analyze", () => {
 
   it("does not leak the provider error to the caller", async () => {
     const provider = createStubProvider(
-      new Error("provider failed with the raw image payload: super-secret-photo"),
+      new Error(
+        "provider failed with the raw image payload: super-secret-photo",
+      ),
     );
     const { service } = createService(provider);
 
@@ -227,9 +234,13 @@ describe("FoodScanService.getScan", () => {
   it("reports a missing scan", async () => {
     const { service } = createService(createStubProvider(goodVision));
 
-    const failure = await service.getScan("user-1", "scan_missing").catch((error: unknown) => error);
+    const failure = await service
+      .getScan("user-1", "scan_missing")
+      .catch((error: unknown) => error);
 
-    expect((failure as { code?: string }).code).toBe("NUTRITION_SCAN_NOT_FOUND");
+    expect((failure as { code?: string }).code).toBe(
+      "NUTRITION_SCAN_NOT_FOUND",
+    );
   });
 
   it("does not let one user read the scan of another user", async () => {
@@ -243,8 +254,12 @@ describe("FoodScanService.getScan", () => {
       mealType: "LUNCH",
     });
 
-    const failure = await service.getScan("user-2", scan.id).catch((error: unknown) => error);
+    const failure = await service
+      .getScan("user-2", scan.id)
+      .catch((error: unknown) => error);
 
-    expect((failure as { code?: string }).code).toBe("NUTRITION_SCAN_NOT_FOUND");
+    expect((failure as { code?: string }).code).toBe(
+      "NUTRITION_SCAN_NOT_FOUND",
+    );
   });
 });

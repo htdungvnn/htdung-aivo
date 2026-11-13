@@ -28,8 +28,13 @@ export const API_BASE_URL = normalizeBaseUrl(
  *
  * This value must be present in the API's `AUTH_MOBILE_ALLOWED_REDIRECTS`
  * allowlist, otherwise the API rejects the post-authentication redirect.
+ *
+ * The value comes from the environment, so a build can point at another deep
+ * link without a code change. It is a public value: the API validates it
+ * against its own allowlist.
  */
-export const MOBILE_REDIRECT_URI = "aivo://auth/callback";
+export const MOBILE_REDIRECT_URI =
+  process.env["EXPO_PUBLIC_AIVO_REDIRECT_URI"] ?? "aivo://auth/callback";
 
 /** The number of digits in an email verification code. */
 export const OTP_LENGTH = 6;

@@ -73,7 +73,10 @@ const VISION_JSON_SCHEMA = {
             type: "object",
             properties: {
               value: { type: "number" },
-              unit: { type: "string", enum: ["GRAM", "PIECE", "BOWL", "PLATE", "CUP"] },
+              unit: {
+                type: "string",
+                enum: ["GRAM", "PIECE", "BOWL", "PLATE", "CUP"],
+              },
             },
             required: ["value", "unit"],
             additionalProperties: false,
@@ -217,7 +220,10 @@ export class CloudflareNutritionVisionProvider implements NutritionVisionProvide
   /**
    * Run a single model and parse its answer.
    */
-  private async runModel(model: string, image: FoodImage): Promise<FoodVisionResult> {
+  private async runModel(
+    model: string,
+    image: FoodImage,
+  ): Promise<FoodVisionResult> {
     const payload = await this.ai.run(model, {
       messages: [
         { role: "system", content: VISION_PROMPT },

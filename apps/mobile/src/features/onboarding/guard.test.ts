@@ -7,7 +7,9 @@ import { resolveOnboardingGuard } from "./guard";
 /**
  * A server owned onboarding state.
  */
-function state(overrides: Partial<OnboardingStateResponse> = {}): OnboardingStateResponse {
+function state(
+  overrides: Partial<OnboardingStateResponse> = {},
+): OnboardingStateResponse {
   return {
     status: "NOT_STARTED",
     currentStep: "WELCOME",
@@ -78,7 +80,10 @@ describe("resolveOnboardingGuard", () => {
   it("sends a user who completed the onboarding to the app", () => {
     const result = resolveOnboardingGuard({
       isAuthenticated: true,
-      state: state({ status: "COMPLETED", completedAt: "2026-11-12T00:00:00.000Z" }),
+      state: state({
+        status: "COMPLETED",
+        completedAt: "2026-11-12T00:00:00.000Z",
+      }),
       loadState: "ready",
     });
 

@@ -47,10 +47,14 @@ export function ChoiceCard({
           selected ? "border-forest" : "border-line"
         }`}
       >
-        {selected ? <span className="h-2.5 w-2.5 rounded-full bg-forest" /> : null}
+        {selected ? (
+          <span className="h-2.5 w-2.5 rounded-full bg-forest" />
+        ) : null}
       </span>
       <span className="min-w-0">
-        <span className="block text-[1.0625rem] font-semibold text-ink">{label}</span>
+        <span className="block text-[1.0625rem] font-semibold text-ink">
+          {label}
+        </span>
         {description ? (
           <span className="mt-1 block text-[0.9375rem] leading-relaxed text-muted">
             {description}

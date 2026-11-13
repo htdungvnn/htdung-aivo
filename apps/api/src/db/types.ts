@@ -152,8 +152,14 @@ export interface AuthRepository {
   findUserByEmail(email: string): Promise<UserRow | null>;
   createUser(input: CreateUserInput): Promise<UserRow>;
 
-  findIdentity(provider: AuthProvider, providerUserId: string): Promise<IdentityRow | null>;
-  findIdentityByUserAndProvider(userId: string, provider: AuthProvider): Promise<IdentityRow | null>;
+  findIdentity(
+    provider: AuthProvider,
+    providerUserId: string,
+  ): Promise<IdentityRow | null>;
+  findIdentityByUserAndProvider(
+    userId: string,
+    provider: AuthProvider,
+  ): Promise<IdentityRow | null>;
   createIdentity(input: CreateIdentityInput): Promise<IdentityRow>;
 
   createSession(input: CreateSessionInput): Promise<SessionRow>;
@@ -192,7 +198,7 @@ export interface RateLimitRepository {
     key: string,
     limit: number,
     windowMs: number,
-    now: number
+    now: number,
   ): Promise<{ allowed: boolean; remaining: number }>;
 }
 
@@ -424,7 +430,10 @@ export interface NutritionRepository {
   createScan(input: CreateFoodScanInput): Promise<FoodScanRow>;
   findScanById(userId: string, scanId: string): Promise<FoodScanRow | null>;
   /** Find the scan of a user for an image hash, if there is one. */
-  findScanByImageHash(userId: string, imageHash: string): Promise<FoodScanRow | null>;
+  findScanByImageHash(
+    userId: string,
+    imageHash: string,
+  ): Promise<FoodScanRow | null>;
   listScanCandidates(scanId: string): Promise<FoodScanCandidateRow[]>;
   /** Mark a scan of the user as confirmed by the user. */
   markScanConfirmed(userId: string, scanId: string, now: string): Promise<void>;
@@ -437,12 +446,17 @@ export interface NutritionRepository {
 
   createMealPlan(input: CreateMealPlanInput): Promise<MealPlanRow>;
   findMealPlanById(userId: string, planId: string): Promise<MealPlanRow | null>;
-  findMealPlanByRequestHash(userId: string, requestHash: string): Promise<MealPlanRow | null>;
+  findMealPlanByRequestHash(
+    userId: string,
+    requestHash: string,
+  ): Promise<MealPlanRow | null>;
   listMealPlans(userId: string): Promise<MealPlanRow[]>;
   listMealPlanMeals(planId: string): Promise<MealPlanMealRow[]>;
   replaceMealPlanMeal(input: ReplaceMealPlanMealInput): Promise<void>;
   completeMealPlanMeal(input: CompleteMealPlanMealInput): Promise<void>;
 
-  createFoodPreference(input: CreateFoodPreferenceInput): Promise<FoodPreferenceRow>;
+  createFoodPreference(
+    input: CreateFoodPreferenceInput,
+  ): Promise<FoodPreferenceRow>;
   listFoodPreferences(userId: string): Promise<FoodPreferenceRow[]>;
 }

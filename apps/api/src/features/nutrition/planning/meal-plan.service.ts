@@ -10,7 +10,10 @@ import type {
 import { MEALS, MEAL_BY_ID, mealNutrition } from "@aivo/nutrition-content";
 import type { CuratedMeal } from "@aivo/nutrition-content";
 
-import type { NutritionRepository, OnboardingRepository } from "../../../db/types";
+import type {
+  NutritionRepository,
+  OnboardingRepository,
+} from "../../../db/types";
 import { generateToken } from "../../auth/crypto";
 import { nutritionErrors } from "../nutrition.errors";
 import { NutritionTargetService } from "../target.service";
@@ -72,16 +75,22 @@ export class MealPlanService {
     const planRequest: PlanRequest = {
       period: request.period,
       meals: request.meals,
-      ...(request.budgetAmount === undefined ? {} : { budgetAmount: request.budgetAmount }),
+      ...(request.budgetAmount === undefined
+        ? {}
+        : { budgetAmount: request.budgetAmount }),
       ...(request.maxPreparationMinutes === undefined
         ? {}
         : { maxPreparationMinutes: request.maxPreparationMinutes }),
       ...(request.weekdayMaxPreparationMinutes === undefined
         ? {}
-        : { weekdayMaxPreparationMinutes: request.weekdayMaxPreparationMinutes }),
+        : {
+            weekdayMaxPreparationMinutes: request.weekdayMaxPreparationMinutes,
+          }),
       ...(request.weekendMaxPreparationMinutes === undefined
         ? {}
-        : { weekendMaxPreparationMinutes: request.weekendMaxPreparationMinutes }),
+        : {
+            weekendMaxPreparationMinutes: request.weekendMaxPreparationMinutes,
+          }),
     };
 
     const result = buildPlan(planRequest, {
@@ -188,7 +197,9 @@ export class MealPlanService {
     });
 
     const allowed = affordable.filter((candidate) => {
-      const allergens = candidate.allergens.map((allergen) => allergen.toLowerCase());
+      const allergens = candidate.allergens.map((allergen) =>
+        allergen.toLowerCase(),
+      );
       const hitsAllergen = restrictions.allergens.some((allergen) =>
         allergens.some((allergen_) => allergen_.includes(allergen)),
       );
@@ -196,7 +207,9 @@ export class MealPlanService {
         return false;
       }
       return restrictions.requiredDiet.every((tag) =>
-        candidate.diet.map((entry) => entry.toLowerCase()).includes(tag.toLowerCase()),
+        candidate.diet
+          .map((entry) => entry.toLowerCase())
+          .includes(tag.toLowerCase()),
       );
     });
 
@@ -243,7 +256,10 @@ export class MealPlanService {
     }
 
     if (actualMealId !== null) {
-      const actual = await this.ctx.repository.findMealById(userId, actualMealId);
+      const actual = await this.ctx.repository.findMealById(
+        userId,
+        actualMealId,
+      );
       if (!actual) {
         throw nutritionErrors.mealNotFound();
       }
@@ -295,31 +311,33 @@ export class MealPlanService {
     const stored = await this.ctx.repository.listMealPlanMeals(row.id);
 
     const days: MealPlanDay[] = [];
-    for (let dayIndex = 0; dayIndex < (row.period === "WEEK" ? 7 : 1); dayIndex += 1) {
+    for (
+      let dayIndex = 0;
+      dayIndex < (row.period === "WEEK" ? 7 : 1);
+      dayIndex += 1
+    ) {
       const dayMeals = stored
         .filter((meal) => meal.dayIndex === dayIndex)
-        .map(
-          (meal): MealPlanMeal => ({
-            id: meal.id,
-            mealType: meal.mealType,
-            dayIndex: meal.dayIndex,
-            name: meal.name,
-            nameEn: meal.nameEn,
-            nutrition: meal.nutrition,
-            price:
-              meal.priceAmount === null
-                ? null
-                : {
-                    amount: meal.priceAmount,
-                    currency: row.currency,
-                    source: meal.priceSource ?? "CURATED_ESTIMATE",
-                    observedAt: meal.priceObservedAt ?? row.createdAt,
-                  },
-            prepMinutes: meal.prepMinutes,
-            completed: meal.completed,
-            completedMealId: meal.completedMealId,
-          }),
-        );
+        .map((meal): MealPlanMeal => ({
+          id: meal.id,
+          mealType: meal.mealType,
+          dayIndex: meal.dayIndex,
+          name: meal.name,
+          nameEn: meal.nameEn,
+          nutrition: meal.nutrition,
+          price:
+            meal.priceAmount === null
+              ? null
+              : {
+                  amount: meal.priceAmount,
+                  currency: row.currency,
+                  source: meal.priceSource ?? "CURATED_ESTIMATE",
+                  observedAt: meal.priceObservedAt ?? row.createdAt,
+                },
+          prepMinutes: meal.prepMinutes,
+          completed: meal.completed,
+          completedMealId: meal.completedMealId,
+        }));
 
       days.push({
         date: "",
@@ -339,7 +357,10 @@ export class MealPlanService {
           (total, meal) => total + (meal.price?.amount ?? 0),
           0,
         ),
-        prepMinutes: dayMeals.reduce((total, meal) => total + meal.prepMinutes, 0),
+        prepMinutes: dayMeals.reduce(
+          (total, meal) => total + meal.prepMinutes,
+          0,
+        ),
       });
     }
 
@@ -373,10 +394,16 @@ export type MealPlanReplaceReason =
  */
 function pickReplacement(
   candidates: CuratedMeal[],
-  planned: { curatedMealId: string; priceAmount: number | null; prepMinutes: number },
+  planned: {
+    curatedMealId: string;
+    priceAmount: number | null;
+    prepMinutes: number;
+  },
   reason: MealPlanReplaceReason,
 ): CuratedMeal | null {
-  const others = candidates.filter((candidate) => candidate.id !== planned.curatedMealId);
+  const others = candidates.filter(
+    (candidate) => candidate.id !== planned.curatedMealId,
+  );
   if (others.length === 0) {
     return candidates[0] ?? null;
   }
@@ -406,7 +433,10 @@ function pickReplacement(
  * The hash makes a repeated request idempotent: the same request returns the
  * plan that already exists instead of building a second one.
  */
-async function hashRequest(userId: string, request: MealPlanRequest): Promise<string> {
+async function hashRequest(
+  userId: string,
+  request: MealPlanRequest,
+): Promise<string> {
   const payload = JSON.stringify({
     userId,
     period: request.period,
@@ -417,7 +447,10 @@ async function hashRequest(userId: string, request: MealPlanRequest): Promise<st
     weekendMaxPreparationMinutes: request.weekendMaxPreparationMinutes ?? null,
   });
 
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload));
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(payload),
+  );
   return Array.from(new Uint8Array(digest))
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");

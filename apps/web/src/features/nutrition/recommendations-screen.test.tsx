@@ -95,8 +95,13 @@ describe("RecommendationsScreen", () => {
     render(<RecommendationsScreen />);
 
     await screen.findByTestId("nutrition-recommendation-list");
-    await user.click(screen.getByTestId("nutrition-recommendation-slot-dinner"));
-    await user.type(screen.getByTestId("nutrition-recommendation-budget"), "50000");
+    await user.click(
+      screen.getByTestId("nutrition-recommendation-slot-dinner"),
+    );
+    await user.type(
+      screen.getByTestId("nutrition-recommendation-budget"),
+      "50000",
+    );
 
     await waitFor(() => {
       expect(getRecommendations).toHaveBeenCalledWith(
@@ -114,9 +119,9 @@ describe("RecommendationsScreen", () => {
     });
     render(<RecommendationsScreen />);
 
-    expect(await screen.findByTestId("nutrition-recommendation-empty")).toHaveTextContent(
-      "I couldn't find a strong match",
-    );
+    expect(
+      await screen.findByTestId("nutrition-recommendation-empty"),
+    ).toHaveTextContent("I couldn't find a strong match");
   });
 
   it("logs a recommendation as a meal", async () => {
@@ -124,7 +129,9 @@ describe("RecommendationsScreen", () => {
     render(<RecommendationsScreen />);
 
     await user.click(
-      await screen.findByTestId("nutrition-recommendation-choose-meal-com-ga-xe"),
+      await screen.findByTestId(
+        "nutrition-recommendation-choose-meal-com-ga-xe",
+      ),
     );
 
     await waitFor(() => {
@@ -135,7 +142,9 @@ describe("RecommendationsScreen", () => {
 
   it("sends an unauthenticated visitor to the login screen", async () => {
     const { ApiError } = await import("./api");
-    getRecommendations.mockRejectedValue(new ApiError("SESSION_INVALID", "Session invalid"));
+    getRecommendations.mockRejectedValue(
+      new ApiError("SESSION_INVALID", "Session invalid"),
+    );
 
     render(<RecommendationsScreen />);
 

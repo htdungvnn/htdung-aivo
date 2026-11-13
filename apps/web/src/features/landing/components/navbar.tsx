@@ -110,7 +110,10 @@ export function Navbar() {
         }`}
         id="mobile-menu"
       >
-        <nav aria-label="Primary mobile" className="mx-auto flex w-full max-w-[1240px] flex-col gap-1 px-5 py-5 sm:px-8">
+        <nav
+          aria-label="Primary mobile"
+          className="mx-auto flex w-full max-w-[1240px] flex-col gap-1 px-5 py-5 sm:px-8"
+        >
           {NAV_LINKS.map((link) => (
             <Link
               className="rounded-xl px-3 py-3 text-base font-medium text-ink transition-colors hover:bg-mist"

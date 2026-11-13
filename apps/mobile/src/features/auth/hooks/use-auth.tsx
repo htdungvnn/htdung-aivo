@@ -19,7 +19,11 @@ import {
 } from "../api";
 import { exchangeCodeOnce } from "../exchange";
 import { startOAuth, type OAuthProvider } from "../oauth";
-import { clearSessionToken, readSessionToken, writeSessionToken } from "../storage";
+import {
+  clearSessionToken,
+  readSessionToken,
+  writeSessionToken,
+} from "../storage";
 
 /** The value exposed by {@link useAuth}. */
 export type AuthContextValue = {
@@ -173,7 +177,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const result = await verifyOtp(email, code);
         if (!result.token) {
-          throw new AuthApiError("AUTH_INTERNAL_ERROR", "The session could not be created.");
+          throw new AuthApiError(
+            "AUTH_INTERNAL_ERROR",
+            "The session could not be created.",
+          );
         }
         await writeSessionToken(result.token);
         tokenRef.current = result.token;

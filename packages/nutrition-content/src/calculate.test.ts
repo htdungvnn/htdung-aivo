@@ -16,7 +16,13 @@ import {
 
 describe("scaleToGrams", () => {
   it("scales the nutrition of 100 grams to a portion", () => {
-    const per100g = { calories: 130, protein: 2.7, carbohydrates: 28.2, fat: 0.3, fiber: 0.4 };
+    const per100g = {
+      calories: 130,
+      protein: 2.7,
+      carbohydrates: 28.2,
+      fat: 0.3,
+      fiber: 0.4,
+    };
 
     expect(scaleToGrams(per100g, 180)).toEqual({
       calories: 234,
@@ -28,13 +34,25 @@ describe("scaleToGrams", () => {
   });
 
   it("rounds the calories to a whole number", () => {
-    const per100g = { calories: 130, protein: 0, carbohydrates: 0, fat: 0, fiber: 0 };
+    const per100g = {
+      calories: 130,
+      protein: 0,
+      carbohydrates: 0,
+      fat: 0,
+      fiber: 0,
+    };
 
     expect(scaleToGrams(per100g, 15).calories).toBe(20);
   });
 
   it("returns zero for an empty portion", () => {
-    const per100g = { calories: 130, protein: 2.7, carbohydrates: 28.2, fat: 0.3, fiber: 0.4 };
+    const per100g = {
+      calories: 130,
+      protein: 2.7,
+      carbohydrates: 28.2,
+      fat: 0.3,
+      fiber: 0.4,
+    };
 
     expect(scaleToGrams(per100g, 0)).toEqual(EMPTY_NUTRITION);
   });
@@ -43,7 +61,13 @@ describe("scaleToGrams", () => {
 describe("sumNutrition", () => {
   it("adds up the nutrition of several foods", () => {
     const total = sumNutrition([
-      { calories: 234, protein: 4.9, carbohydrates: 50.8, fat: 0.5, fiber: 0.7 },
+      {
+        calories: 234,
+        protein: 4.9,
+        carbohydrates: 50.8,
+        fat: 0.5,
+        fiber: 0.7,
+      },
       { calories: 260, protein: 26.4, carbohydrates: 0, fat: 18, fiber: 0 },
     ]);
 
@@ -105,7 +129,9 @@ describe("portionToGrams", () => {
   });
 
   it("uses the typical serving for a bowl", () => {
-    expect(portionToGrams(rice, { value: 1, unit: "BOWL" })).toBe(rice.typicalServingGrams);
+    expect(portionToGrams(rice, { value: 1, unit: "BOWL" })).toBe(
+      rice.typicalServingGrams,
+    );
   });
 });
 

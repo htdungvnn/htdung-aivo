@@ -80,16 +80,16 @@ push to `main` is never cancelled, so a release is never interrupted.
 
 **Jobs.**
 
-| Job        | Depends on | Runs when                              | What it does                                                |
-| ---------- | ---------- | -------------------------------------- | ----------------------------------------------------------- |
-| `changes`  | —          | always                                 | Classifies the changed workspaces with `dorny/paths-filter` |
-| `lint`     | `changes`  | any workspace changed                  | `turbo run lint --filter=...[$base]`                        |
-| `types`    | `changes`  | any workspace changed                  | `turbo run check-types --filter=...[$base]`                 |
-| `test`     | `changes`  | any workspace changed                  | `turbo run test --filter=...[$base]`                        |
-| `build`    | `changes`  | any workspace changed                  | `turbo run build --filter=...[$base]`                       |
-| `security` | `changes`  | always                                 | `pnpm audit`, gitleaks scan, secret-file check              |
-| `web-e2e`  | `changes`  | `apps/web/**` or `packages/**` changed | Playwright suite against `vite preview`                     |
-| `mobile-ci`| `changes`  | `apps/mobile/**` or `packages/**` changed | Mobile type check, unit tests and Expo dependency check  |
+| Job         | Depends on | Runs when                                 | What it does                                                |
+| ----------- | ---------- | ----------------------------------------- | ----------------------------------------------------------- |
+| `changes`   | —          | always                                    | Classifies the changed workspaces with `dorny/paths-filter` |
+| `lint`      | `changes`  | any workspace changed                     | `turbo run lint --filter=...[$base]`                        |
+| `types`     | `changes`  | any workspace changed                     | `turbo run check-types --filter=...[$base]`                 |
+| `test`      | `changes`  | any workspace changed                     | `turbo run test --filter=...[$base]`                        |
+| `build`     | `changes`  | any workspace changed                     | `turbo run build --filter=...[$base]`                       |
+| `security`  | `changes`  | always                                    | `pnpm audit`, gitleaks scan, secret-file check              |
+| `web-e2e`   | `changes`  | `apps/web/**` or `packages/**` changed    | Playwright suite against `vite preview`                     |
+| `mobile-ci` | `changes`  | `apps/mobile/**` or `packages/**` changed | Mobile type check, unit tests and Expo dependency check     |
 
 **Affected filtering.** `--filter=...[$base]` selects the packages that
 changed since the base reference plus everything that depends on them. This is
@@ -99,11 +99,11 @@ reference commit has to exist locally for the filter to resolve.
 **The base reference is not always `origin/main`.** The `changes` job resolves
 it in the `turbo-base` step:
 
-| Event              | Base                    | Why                                                             |
-| ------------------ | ----------------------- | --------------------------------------------------------------- |
-| `pull_request`     | `origin/main`           | Turborepo diffs HEAD against the merge base with it.            |
-| `push` to `main`   | `github.event.before`   | The push already advanced `origin/main` to HEAD, so the diff against `origin/main` would be empty and every quality job would silently run zero tasks. |
-| first push         | `origin/main`           | `github.event.before` is the all-zero SHA when a branch is created. |
+| Event            | Base                  | Why                                                                                                                                                    |
+| ---------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pull_request`   | `origin/main`         | Turborepo diffs HEAD against the merge base with it.                                                                                                   |
+| `push` to `main` | `github.event.before` | The push already advanced `origin/main` to HEAD, so the diff against `origin/main` would be empty and every quality job would silently run zero tasks. |
+| first push       | `origin/main`         | `github.event.before` is the all-zero SHA when a branch is created.                                                                                    |
 
 Using the wrong base is the difference between "the quality gate ran" and
 "the quality gate ran zero tasks and reported success". The `turbo-base`
@@ -310,14 +310,14 @@ step. The check reads the configuration and changes nothing on Cloudflare.
 
 **Failure handling.**
 
-| Failing job  | Consequence                                                                                                              | Recovery                                            |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| Failing job  | Consequence                                                                                                              | Recovery                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
 | `preflight`  | Nothing runs. The release never starts.                                                                                  | Add the missing secret or variable, then push again. |
-| `validate`   | Nothing is deployed. The schema and the code are untouched.                                                              | Fix and push.                                       |
-| `migrate`    | The Workers are not deployed. The schema is ahead of the code, which is safe because migrations are backward compatible. | Fix the migration, or deploy the old code manually. |
-| `deploy-api` | The web app is not deployed. The API may be running the new version.                                                     | Roll the Worker back, see section 10.               |
-| `deploy-web` | The API runs the new version, the web app runs the old one.                                                              | Roll the web Worker back, see section 10.           |
-| `smoke`      | The release is live but did not answer correctly.                                                                        | Roll back immediately, see section 10.              |
+| `validate`   | Nothing is deployed. The schema and the code are untouched.                                                              | Fix and push.                                        |
+| `migrate`    | The Workers are not deployed. The schema is ahead of the code, which is safe because migrations are backward compatible. | Fix the migration, or deploy the old code manually.  |
+| `deploy-api` | The web app is not deployed. The API may be running the new version.                                                     | Roll the Worker back, see section 10.                |
+| `deploy-web` | The API runs the new version, the web app runs the old one.                                                              | Roll the web Worker back, see section 10.            |
+| `smoke`      | The release is live but did not answer correctly.                                                                        | Roll back immediately, see section 10.               |
 
 ### 2.4 `mobile.yml` — Expo and EAS
 
@@ -471,15 +471,15 @@ repository.
 Stored on a GitHub Environment, not on the repository. They are only readable
 by a job that declares that environment.
 
-| Name                               | Purpose                                        | Environment  |
-| ---------------------------------- | ---------------------------------------------- | ------------ |
-| `CLOUDFLARE_API_TOKEN`             | Production deployment token, with write access | `production` |
-| `CLOUDFLARE_ACCOUNT_ID`            | The Cloudflare account id                      | `production` |
-| `EXPO_TOKEN`                       | Authenticates the EAS CLI                      | `mobile`     |
-| `APP_STORE_CONNECT_KEY_ID`         | App Store Connect API key id                   | `mobile`     |
-| `APP_STORE_CONNECT_ISSUER_ID`      | App Store Connect API issuer id                | `mobile`     |
-| `APP_STORE_CONNECT_KEY`            | App Store Connect API private key (`.p8`)      | `mobile`     |
-| `PLAY_SERVICE_ACCOUNT_KEY`         | Google Play service account key, as JSON       | `mobile`     |
+| Name                          | Purpose                                        | Environment  |
+| ----------------------------- | ---------------------------------------------- | ------------ |
+| `CLOUDFLARE_API_TOKEN`        | Production deployment token, with write access | `production` |
+| `CLOUDFLARE_ACCOUNT_ID`       | The Cloudflare account id                      | `production` |
+| `EXPO_TOKEN`                  | Authenticates the EAS CLI                      | `mobile`     |
+| `APP_STORE_CONNECT_KEY_ID`    | App Store Connect API key id                   | `mobile`     |
+| `APP_STORE_CONNECT_ISSUER_ID` | App Store Connect API issuer id                | `mobile`     |
+| `APP_STORE_CONNECT_KEY`       | App Store Connect API private key (`.p8`)      | `mobile`     |
+| `PLAY_SERVICE_ACCOUNT_KEY`    | Google Play service account key, as JSON       | `mobile`     |
 
 > The `preview` environment is declared in `preview.yml` but currently holds
 > no secret of its own, so it falls back to the repository secrets. Add a
@@ -491,11 +491,11 @@ by a job that declares that environment.
 Not secret. They hold the public addresses the smoke test checks and the
 public identifiers of the store submissions.
 
-| Name           | Purpose                                                       | Scope               |
-| -------------- | ------------------------------------------------------------- | ------------------- |
-| `AIVO_API_URL` | The public base URL of the API Worker                         | repository variable |
-| `AIVO_WEB_URL` | The public base URL of the web Worker                         | repository variable |
-| `ASC_APP_ID`   | The App Store Connect app id, used by the `submit` operation  | environment variable |
+| Name           | Purpose                                                      | Scope                |
+| -------------- | ------------------------------------------------------------ | -------------------- |
+| `AIVO_API_URL` | The public base URL of the API Worker                        | repository variable  |
+| `AIVO_WEB_URL` | The public base URL of the web Worker                        | repository variable  |
+| `ASC_APP_ID`   | The App Store Connect app id, used by the `submit` operation | environment variable |
 
 ### 4.4 GitHub secrets versus Cloudflare Worker secrets
 
@@ -612,6 +612,64 @@ AUTH_WEB_ALLOWED_REDIRECTS=http://localhost:5173,https://app.example.com
 AUTH_MOBILE_ALLOWED_REDIRECTS=aivo://auth/callback
 ```
 
+### 5.5 The local environment files
+
+Every app reads its configuration from an environment file. The tracked files
+carry the documented placeholders, the local files carry the real values and
+are git-ignored.
+
+The complete guide, including which tool reads which file and the loading
+order, lives in [environment.md](./environment.md).
+
+| File                         | Read by          | Contains                                  |
+| ---------------------------- | ---------------- | ----------------------------------------- |
+| `.env.example`               | the Turbo tasks  | the public addresses of the workspace     |
+| `.env.local`                 | the Turbo tasks  | the same addresses, with the local values |
+| `apps/api/.dev.vars.example` | the local Worker | the secrets of the Auth Service           |
+| `apps/api/.dev.vars`         | the local Worker | the secrets of the Auth Service           |
+| `apps/mobile/.env.example`   | the Expo CLI     | the public addresses of the mobile app    |
+| `apps/mobile/.env.local`     | the Expo CLI     | the public addresses of the mobile app    |
+| `apps/web/.env.example`      | Vite             | the public address of the API             |
+| `apps/web/.env.local`        | Vite             | the public address of the API             |
+
+The local files are created by copying the tracked example and adjusting the
+values:
+
+```bash
+cp .env.example .env.local
+cp apps/api/.dev.vars.example apps/api/.dev.vars
+cp apps/mobile/.env.example apps/mobile/.env.local
+cp apps/web/.env.example apps/web/.env.local
+```
+
+**The mobile app in the development mode talks to the deployed API.** The
+Auth Service already runs on the Cloudflare Worker, so the app does not need a
+local API to sign in. `EXPO_PUBLIC_AIVO_API_URL` therefore points at the
+deployed address:
+
+```text
+EXPO_PUBLIC_AIVO_API_URL=https://api.htdung-aivo.workers.dev
+```
+
+The Expo CLI inlines every `EXPO_PUBLIC_*` variable into the JavaScript
+bundle, so the dev server has to be restarted after a change. A variable that
+is already present in the shell environment wins over the value in the file.
+
+**The deep link is configurable too.** `EXPO_PUBLIC_AIVO_REDIRECT_URI` holds
+the deep link the Auth Service redirects to after a successful OAuth login.
+The value must be present in the `AUTH_MOBILE_ALLOWED_REDIRECTS` allowlist of
+the API, otherwise the API rejects the post-authentication redirect.
+
+**Every environment needs its own `AUTH_SESSION_SECRET`.** The secret hashes
+the OTPs, the session tokens, the OAuth state and the exchange codes. A
+secret that is shared between the local Worker and the deployed Worker lets a
+value that was produced in one environment be replayed in the other, so each
+environment gets a freshly generated one:
+
+```bash
+openssl rand -base64 48
+```
+
 ---
 
 ## 6. Expo and EAS configuration
@@ -680,13 +738,13 @@ repository.
 
 The CI pipeline writes the credentials to disk from the GitHub secrets:
 
-| Platform | Credential                       | Where it comes from                                                     |
-| -------- | -------------------------------- | ------------------------------------------------------------------------ |
-| iOS      | App Store Connect API key id     | Secret `APP_STORE_CONNECT_KEY_ID`                                       |
-| iOS      | App Store Connect API issuer id  | Secret `APP_STORE_CONNECT_ISSUER_ID`                                    |
-| iOS      | App Store Connect API key (`.p8`)| Secret `APP_STORE_CONNECT_KEY`, written to `$RUNNER_TEMP/credentials/asc.p8` |
-| iOS      | App Store Connect app id         | Variable `ASC_APP_ID`                                                    |
-| Android  | Google Play service account JSON | Secret `PLAY_SERVICE_ACCOUNT_KEY`, written to `$RUNNER_TEMP/credentials/play-service-account.json` |
+| Platform | Credential                        | Where it comes from                                                                                |
+| -------- | --------------------------------- | -------------------------------------------------------------------------------------------------- |
+| iOS      | App Store Connect API key id      | Secret `APP_STORE_CONNECT_KEY_ID`                                                                  |
+| iOS      | App Store Connect API issuer id   | Secret `APP_STORE_CONNECT_ISSUER_ID`                                                               |
+| iOS      | App Store Connect API key (`.p8`) | Secret `APP_STORE_CONNECT_KEY`, written to `$RUNNER_TEMP/credentials/asc.p8`                       |
+| iOS      | App Store Connect app id          | Variable `ASC_APP_ID`                                                                              |
+| Android  | Google Play service account JSON  | Secret `PLAY_SERVICE_ACCOUNT_KEY`, written to `$RUNNER_TEMP/credentials/play-service-account.json` |
 
 `ascAppId` is the one field that the EAS CLI does **not** expand from the
 environment, so the workflow injects it into `eas.json` with `jq` before the
@@ -1209,12 +1267,12 @@ with `wrangler rollback`.
 
 ### 11.12 The EAS submit fails
 
-| Message                                          | Cause                                                    | Fix                                                                 |
-| ------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------- |
-| `Set ascAppId in the submit profile`              | `ASC_APP_ID` is not set                                 | Add the `ASC_APP_ID` variable to the `mobile` environment            |
-| `Invalid key: ...` or an authentication error      | The `.p8` key was not written or the key id is wrong      | Check the `APP_STORE_CONNECT_KEY` and `APP_STORE_CONNECT_KEY_ID` secrets |
-| `Cannot read the service account key file`        | `PLAY_SERVICE_ACCOUNT_KEY` is not set                    | Add the secret to the `mobile` environment                          |
-| `The project does not support EAS Update`          | `expo-updates` is missing or `eas.json` has no `updates`  | See section 6.5                                                     |
+| Message                                       | Cause                                                    | Fix                                                                      |
+| --------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `Set ascAppId in the submit profile`          | `ASC_APP_ID` is not set                                  | Add the `ASC_APP_ID` variable to the `mobile` environment                |
+| `Invalid key: ...` or an authentication error | The `.p8` key was not written or the key id is wrong     | Check the `APP_STORE_CONNECT_KEY` and `APP_STORE_CONNECT_KEY_ID` secrets |
+| `Cannot read the service account key file`    | `PLAY_SERVICE_ACCOUNT_KEY` is not set                    | Add the secret to the `mobile` environment                               |
+| `The project does not support EAS Update`     | `expo-updates` is missing or `eas.json` has no `updates` | See section 6.5                                                          |
 
 The submit step validates the credentials before it calls the CLI, so a
 missing secret fails fast with a message that names the missing variable

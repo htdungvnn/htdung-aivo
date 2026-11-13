@@ -29,9 +29,13 @@ export class AuthApiError extends Error {
  * Unknown failures are reported as `AUTH_INTERNAL_ERROR` so that the client
  * never depends on the server's internal error format.
  */
-export async function toAuthApiError(response: Response): Promise<AuthApiError> {
+export async function toAuthApiError(
+  response: Response,
+): Promise<AuthApiError> {
   try {
-    const body = (await response.json()) as { error?: { code?: string; message?: string } };
+    const body = (await response.json()) as {
+      error?: { code?: string; message?: string };
+    };
     const code = body.error?.code;
     const message = body.error?.message;
     if (typeof code === "string" && typeof message === "string") {
@@ -40,7 +44,10 @@ export async function toAuthApiError(response: Response): Promise<AuthApiError> 
   } catch {
     // Fall through to the generic error below.
   }
-  return new AuthApiError("AUTH_INTERNAL_ERROR", "Something went wrong. Please try again.");
+  return new AuthApiError(
+    "AUTH_INTERNAL_ERROR",
+    "Something went wrong. Please try again.",
+  );
 }
 
 export type SessionResponse = {
@@ -76,7 +83,10 @@ export async function requestOtp(email: string): Promise<void> {
 /**
  * Verify an OTP code. The session is stored in an HttpOnly cookie.
  */
-export async function verifyOtp(email: string, code: string): Promise<VerifyOtpResponse> {
+export async function verifyOtp(
+  email: string,
+  code: string,
+): Promise<VerifyOtpResponse> {
   const response = await fetch(`${API_BASE_URL}/auth/email/otp/verify`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -123,7 +133,10 @@ export async function logout(): Promise<void> {
 /**
  * Build the URL that starts a provider login.
  */
-export function buildOAuthStartUrl(provider: "google" | "facebook", redirect?: string): string {
+export function buildOAuthStartUrl(
+  provider: "google" | "facebook",
+  redirect?: string,
+): string {
   const params = new URLSearchParams({ client: "web" });
   if (redirect) {
     params.set("redirect", redirect);

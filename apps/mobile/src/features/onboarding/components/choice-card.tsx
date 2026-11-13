@@ -1,6 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { MIN_TOUCH_TARGET, OnboardingColors, OnboardingRadius, OnboardingSpacing } from "../theme";
+import {
+  MIN_TOUCH_TARGET,
+  OnboardingColors,
+  OnboardingRadius,
+  OnboardingSpacing,
+} from "../theme";
 
 /** The props of a single choice card. */
 export type ChoiceCardProps = {
@@ -38,14 +43,23 @@ export function ChoiceCard({
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       onPress={onPress}
-      style={({ pressed }) => [styles.card, selected && styles.cardSelected, pressed && styles.pressed]}
-      testID={testID}>
+      style={({ pressed }) => [
+        styles.card,
+        selected && styles.cardSelected,
+        pressed && styles.pressed,
+      ]}
+      testID={testID}
+    >
       <View style={[styles.indicator, selected && styles.indicatorSelected]}>
         {selected ? <View style={styles.indicatorDot} /> : null}
       </View>
       <View style={styles.content}>
-        <Text style={[styles.label, selected && styles.labelSelected]}>{label}</Text>
-        {description ? <Text style={styles.description}>{description}</Text> : null}
+        <Text style={[styles.label, selected && styles.labelSelected]}>
+          {label}
+        </Text>
+        {description ? (
+          <Text style={styles.description}>{description}</Text>
+        ) : null}
       </View>
     </Pressable>
   );
@@ -64,15 +78,27 @@ export type ChoiceChipProps = {
 /**
  * A selectable chip used where several answers are allowed.
  */
-export function ChoiceChip({ label, selected, onPress, testID }: ChoiceChipProps) {
+export function ChoiceChip({
+  label,
+  selected,
+  onPress,
+  testID,
+}: ChoiceChipProps) {
   return (
     <Pressable
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
       onPress={onPress}
-      style={({ pressed }) => [styles.chip, selected && styles.chipSelected, pressed && styles.pressed]}
-      testID={testID}>
-      <Text style={[styles.chipLabel, selected && styles.chipLabelSelected]}>{label}</Text>
+      style={({ pressed }) => [
+        styles.chip,
+        selected && styles.chipSelected,
+        pressed && styles.pressed,
+      ]}
+      testID={testID}
+    >
+      <Text style={[styles.chipLabel, selected && styles.chipLabelSelected]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }

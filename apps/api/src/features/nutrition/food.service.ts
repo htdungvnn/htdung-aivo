@@ -1,5 +1,14 @@
-import type { NutritionSource, NutritionSummary, PortionAmount } from "@aivo/types";
-import { FOODS, foodsMatching, normalizeFoodText, scaleToGrams } from "@aivo/nutrition-content";
+import type {
+  NutritionSource,
+  NutritionSummary,
+  PortionAmount,
+} from "@aivo/types";
+import {
+  FOODS,
+  foodsMatching,
+  normalizeFoodText,
+  scaleToGrams,
+} from "@aivo/nutrition-content";
 import type { CuratedFood } from "@aivo/nutrition-content";
 
 /**
@@ -63,7 +72,9 @@ export function resolveCandidate(candidate: {
 
   for (const name of names) {
     const matches = foodsMatching(name, FOODS);
-    const exact = matches.find((food) => normalizeFoodText(food.name) === normalizeFoodText(name));
+    const exact = matches.find(
+      (food) => normalizeFoodText(food.name) === normalizeFoodText(name),
+    );
     const food = exact ?? matches[0];
     if (food) {
       return buildResolved(food, candidate.estimatedAmount);
@@ -72,7 +83,10 @@ export function resolveCandidate(candidate: {
 
   // Nothing matched. The grams are still recorded so that the user can see
   // what was estimated, but no nutrition value is invented.
-  const grams = candidate.estimatedAmount.unit === "GRAM" ? candidate.estimatedAmount.value : 0;
+  const grams =
+    candidate.estimatedAmount.unit === "GRAM"
+      ? candidate.estimatedAmount.value
+      : 0;
 
   return {
     food: null,

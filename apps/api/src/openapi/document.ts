@@ -60,9 +60,19 @@ const DOCUMENTATION = {
   },
   tags: [
     { name: "Authentication", description: "Sign in and session management." },
-    { name: "Onboarding", description: "The questionnaire that builds the initial plan." },
-    { name: "Nutrition", description: "The food diary, the scans, the recommendations and the meal plans." },
-    { name: "System", description: "The endpoints that describe the deployment itself." },
+    {
+      name: "Onboarding",
+      description: "The questionnaire that builds the initial plan.",
+    },
+    {
+      name: "Nutrition",
+      description:
+        "The food diary, the scans, the recommendations and the meal plans.",
+    },
+    {
+      name: "System",
+      description: "The endpoints that describe the deployment itself.",
+    },
   ],
   components: {
     securitySchemes: SESSION_SECURITY_SCHEMES,
@@ -116,7 +126,10 @@ function createDocumentationApp() {
       },
     }),
     (c) => {
-      const env = (c.env ?? {}) as unknown as Record<string, string | undefined>;
+      const env = (c.env ?? {}) as unknown as Record<
+        string,
+        string | undefined
+      >;
 
       return c.json({
         status: "ok",

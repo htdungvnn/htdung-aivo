@@ -82,11 +82,16 @@ export class OAuthService {
       client: options.client,
       redirectUri,
       postAuthRedirect: options.postAuthRedirect ?? "",
-      expiresAt: new Date(now.getTime() + this.ctx.config.oauthStateTtlSeconds * 1000).toISOString(),
+      expiresAt: new Date(
+        now.getTime() + this.ctx.config.oauthStateTtlSeconds * 1000,
+      ).toISOString(),
       now: now.toISOString(),
     });
 
-    return { authorizeUrl: provider.buildAuthorizeUrl(state, redirectUri), state };
+    return {
+      authorizeUrl: provider.buildAuthorizeUrl(state, redirectUri),
+      state,
+    };
   }
 
   /**
@@ -101,7 +106,10 @@ export class OAuthService {
     code: string;
   }): Promise<OAuthCallbackResult> {
     const now = this.ctx.now();
-    const stateHash = await hashToken(this.ctx.config.sessionSecret, options.state);
+    const stateHash = await hashToken(
+      this.ctx.config.sessionSecret,
+      options.state,
+    );
     const row = await this.ctx.repository.findOAuthStateByHash(stateHash);
 
     if (!row) {
@@ -118,7 +126,10 @@ export class OAuthService {
     }
 
     // The state is consumed exactly once.
-    const consumed = await this.ctx.repository.consumeOAuthState(row.id, now.toISOString());
+    const consumed = await this.ctx.repository.consumeOAuthState(
+      row.id,
+      now.toISOString(),
+    );
     if (!consumed) {
       throw authErrors.oauthStateInvalid();
     }
@@ -134,7 +145,10 @@ export class OAuthService {
       repository: this.ctx.repository,
       now: this.ctx.now,
     });
-    const { user, isNewUser } = await identities.resolveForProvider(options.provider, profile);
+    const { user, isNewUser } = await identities.resolveForProvider(
+      options.provider,
+      profile,
+    );
 
     const sessions = new SessionService({
       config: this.ctx.config,

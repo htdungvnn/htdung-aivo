@@ -43,37 +43,61 @@ describe("onboardingProfileSchema", () => {
   });
 
   it("rejects an age below the supported range", () => {
-    expect(onboardingProfileSchema.safeParse({ age: MIN_AGE - 1 }).success).toBe(false);
+    expect(
+      onboardingProfileSchema.safeParse({ age: MIN_AGE - 1 }).success,
+    ).toBe(false);
   });
 
   it("rejects an age above the supported range", () => {
-    expect(onboardingProfileSchema.safeParse({ age: MAX_AGE + 1 }).success).toBe(false);
+    expect(
+      onboardingProfileSchema.safeParse({ age: MAX_AGE + 1 }).success,
+    ).toBe(false);
   });
 
   it("rejects a height outside the supported range", () => {
-    expect(onboardingProfileSchema.safeParse({ heightCm: MAX_HEIGHT_CM + 1 }).success).toBe(false);
-    expect(onboardingProfileSchema.safeParse({ heightCm: 20 }).success).toBe(false);
+    expect(
+      onboardingProfileSchema.safeParse({ heightCm: MAX_HEIGHT_CM + 1 })
+        .success,
+    ).toBe(false);
+    expect(onboardingProfileSchema.safeParse({ heightCm: 20 }).success).toBe(
+      false,
+    );
   });
 
   it("rejects an unknown enum value", () => {
-    expect(onboardingProfileSchema.safeParse({ primaryGoal: "GET_MUSCULAR" }).success).toBe(false);
-    expect(onboardingProfileSchema.safeParse({ activityLevel: "VERY_LAZY" }).success).toBe(false);
+    expect(
+      onboardingProfileSchema.safeParse({ primaryGoal: "GET_MUSCULAR" })
+        .success,
+    ).toBe(false);
+    expect(
+      onboardingProfileSchema.safeParse({ activityLevel: "VERY_LAZY" }).success,
+    ).toBe(false);
   });
 
   it("rejects a training frequency outside one to seven days", () => {
-    expect(onboardingProfileSchema.safeParse({ workoutDaysPerWeek: 0 }).success).toBe(false);
-    expect(onboardingProfileSchema.safeParse({ workoutDaysPerWeek: 8 }).success).toBe(false);
+    expect(
+      onboardingProfileSchema.safeParse({ workoutDaysPerWeek: 0 }).success,
+    ).toBe(false);
+    expect(
+      onboardingProfileSchema.safeParse({ workoutDaysPerWeek: 8 }).success,
+    ).toBe(false);
   });
 
   it("rejects an unsupported workout duration", () => {
-    expect(onboardingProfileSchema.safeParse({ workoutDurationMinutes: 45 }).success).toBe(true);
-    expect(onboardingProfileSchema.safeParse({ workoutDurationMinutes: 37 }).success).toBe(false);
+    expect(
+      onboardingProfileSchema.safeParse({ workoutDurationMinutes: 45 }).success,
+    ).toBe(true);
+    expect(
+      onboardingProfileSchema.safeParse({ workoutDurationMinutes: 37 }).success,
+    ).toBe(false);
   });
 
   it("rejects an over long free text entry", () => {
-    expect(onboardingProfileSchema.safeParse({ dietaryRestrictions: ["x".repeat(200)] }).success).toBe(
-      false,
-    );
+    expect(
+      onboardingProfileSchema.safeParse({
+        dietaryRestrictions: ["x".repeat(200)],
+      }).success,
+    ).toBe(false);
   });
 });
 
@@ -95,7 +119,9 @@ describe("onboardingDraftRequestSchema", () => {
   });
 
   it("rejects a draft without a profile", () => {
-    expect(onboardingDraftRequestSchema.safeParse({ currentStep: "REVIEW" }).success).toBe(false);
+    expect(
+      onboardingDraftRequestSchema.safeParse({ currentStep: "REVIEW" }).success,
+    ).toBe(false);
   });
 });
 
@@ -115,8 +141,12 @@ describe("missingRequiredFields", () => {
   });
 
   it("reports the missing fields", () => {
-    expect(missingRequiredFields({ primaryGoal: "LOSE_FAT" })).toContain("heightCm");
-    expect(missingRequiredFields({ primaryGoal: "LOSE_FAT" })).toContain("workoutDaysPerWeek");
+    expect(missingRequiredFields({ primaryGoal: "LOSE_FAT" })).toContain(
+      "heightCm",
+    );
+    expect(missingRequiredFields({ primaryGoal: "LOSE_FAT" })).toContain(
+      "workoutDaysPerWeek",
+    );
   });
 });
 

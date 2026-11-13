@@ -20,14 +20,20 @@ describe("reviewRows", () => {
   it("shows a dash for an answer that is still missing", () => {
     const rows = reviewRows({});
 
-    expect(rows.find((row) => row.label === "Your goal")?.value).toBeUndefined();
-    expect(rows.find((row) => row.label === "Your start")?.value).toBeUndefined();
+    expect(
+      rows.find((row) => row.label === "Your goal")?.value,
+    ).toBeUndefined();
+    expect(
+      rows.find((row) => row.label === "Your start")?.value,
+    ).toBeUndefined();
   });
 
   it("describes the goal in the user's words", () => {
     const rows = reviewRows({ primaryGoal: "LOSE_FAT" });
 
-    expect(rows.find((row) => row.label === "Your goal")?.value).toBe("Lose fat");
+    expect(rows.find((row) => row.label === "Your goal")?.value).toBe(
+      "Lose fat",
+    );
   });
 
   it("formats the body measurements in the unit system of the user", () => {
@@ -37,8 +43,12 @@ describe("reviewRows", () => {
       weightKg: 65,
     });
 
-    expect(rows.find((row) => row.label === "Your start")?.value).toContain("170");
-    expect(rows.find((row) => row.label === "Your start")?.value).toContain("65");
+    expect(rows.find((row) => row.label === "Your start")?.value).toContain(
+      "170",
+    );
+    expect(rows.find((row) => row.label === "Your start")?.value).toContain(
+      "65",
+    );
   });
 
   it("describes the training schedule", () => {
@@ -47,6 +57,8 @@ describe("reviewRows", () => {
       workoutDurationMinutes: 45,
     });
 
-    expect(rows.find((row) => row.label === "Training")?.value).toBe("3 days · 45 min");
+    expect(rows.find((row) => row.label === "Training")?.value).toBe(
+      "3 days · 45 min",
+    );
   });
 });

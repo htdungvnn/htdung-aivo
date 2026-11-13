@@ -28,12 +28,12 @@
 
 Cloudflare Workers AI 当前目录（通过 Cloudflare API 拉取 `/ai/models/search`）中支持视觉的模型与价格：
 
-| 模型 | 任务 | 输入 $/M token | 输出 $/M token |
-| --- | --- | --- | --- |
-| `@cf/meta/llama-3.2-11b-vision-instruct` | Text Generation (vision) | 0.0485 | 0.676 |
-| `@cf/zai-org/glm-5.3-flash` | Text Generation (vision) | 0.15 | 0.5 |
-| `@cf/meta/llama-4-scout-17b-16e-instruct` | Text Generation (vision) | 0.27 | 0.85 |
-| `@cf/moondream/moondream3.1-9B-A2B` | Image-to-Text | 0.3 | 1.0 |
+| 模型                                      | 任务                     | 输入 $/M token | 输出 $/M token |
+| ----------------------------------------- | ------------------------ | -------------- | -------------- |
+| `@cf/meta/llama-3.2-11b-vision-instruct`  | Text Generation (vision) | 0.0485         | 0.676          |
+| `@cf/zai-org/glm-5.3-flash`               | Text Generation (vision) | 0.15           | 0.5            |
+| `@cf/meta/llama-4-scout-17b-16e-instruct` | Text Generation (vision) | 0.27           | 0.85           |
+| `@cf/moondream/moondream3.1-9B-A2B`       | Image-to-Text            | 0.3            | 1.0            |
 
 - Workers AI 支持 JSON Mode（`response_format` + `json_schema`），用于结构化输出。
 - 图像输入格式为 base64 data URI（`image` 字段 + `messages`），见 Llama Vision 官方教程。
@@ -57,6 +57,7 @@ Cloudflare Workers AI 当前目录（通过 Cloudflare API 拉取 `/ai/models/se
 ## Task 1: 共享契约（types / validation）
 
 **Files:**
+
 - Create: `packages/types/src/nutrition.ts`
 - Modify: `packages/types/src/index.ts`
 - Create: `packages/validation/src/nutrition.ts`
@@ -64,10 +65,12 @@ Cloudflare Workers AI 当前目录（通过 Cloudflare API 拉取 `/ai/models/se
 - Create: `packages/validation/src/nutrition.test.ts`
 
 **Interfaces:**
+
 - Produces（`@aivo/types`）：`MealType`、`MealSource`、`NutritionSource`、`FoodCategory`、`DietTag`、`PortionUnit`、`ConfidenceLevel`、`ScanStatus`、`PriceSource`、`NutritionTarget`、`NutritionSummary`、`PortionAmount`、`MealFood`、`Meal`、`DailyNutrition`、`FoodScanCandidate`、`FoodScan`、`FoodOption`、`MoneyAmount`、`RecommendationReason`、`MealRecommendation`、`RecommendationRequest`、`RecommendationResponse`、`MealPlanRequest`、`MealPlanMeal`、`MealPlanDay`、`MealPlan`、`NutritionErrorCode`。
 - Produces（`@aivo/validation`）：`nutritionScanRequestSchema`、`mealFoodInputSchema`、`createMealRequestSchema`、`updateMealRequestSchema`、`recommendationRequestSchema`、`mealPlanRequestSchema`、`mealPlanReplaceRequestSchema`、`portionAmountSchema`、`nutritionSummarySchema`。
 
 **Steps:**
+
 - [x] 在 `packages/types/src/nutrition.ts` 定义全部枚举与 DTO；`NutritionSummary` 字段固定为 `calories` / `protein` / `carbohydrates` / `fat` / `fiber`（`fiber` 允许缺省来源时为 0）。
 - [x] 在 `packages/types/src/index.ts` 把 `NutritionErrorCode` 并入 `ApiErrorCode`，并 `export * from "./nutrition"`。
 - [x] 写 `packages/validation/src/nutrition.test.ts`：合法扫描请求通过；负数份量被拒；份量为 0 被拒；未知 `mealType` 被拒；未知 `NutritionSource` 被拒；推荐预算为负被拒；`maxTimeMinutes` 超过 240 被拒；餐食食物列表为空被拒；计划 `meals` 为空被拒。
@@ -79,16 +82,19 @@ Cloudflare Workers AI 当前目录（通过 Cloudflare API 拉取 `/ai/models/se
 ## Task 2: 越南本地食物库与营养计算（packages/nutrition-content）
 
 **Files:**
+
 - Create: `packages/nutrition-content/{package.json,tsconfig.json,eslint.config.mjs,vitest.config.ts}`
 - Create: `packages/nutrition-content/src/{foods.ts,meals.ts,calculate.ts,copy.ts,index.ts}`
 - Create: `packages/nutrition-content/src/calculate.test.ts`
 
 **Interfaces:**
+
 - Produces：`CuratedFood`（id、name、nameEn、category、per100g: NutritionSummary、typicalServingGrams、pieceGrams?、tags、allergens、diet、priceVnd?、prepMinutes?、observedAt）、`CuratedMeal`（id、name、nameEn、mealTypes、ingredients: {foodId, grams}[]、prepMinutes、priceVnd、priceSource、observedAt、tags、allergens、diet、steps[]）。
 - Produces：`FOODS`、`MEALS`、`FOOD_BY_ID`、`MEAL_BY_ID`。
 - Produces：`scaleToGrams(per100g, grams): NutritionSummary`、`sumNutrition(items): NutritionSummary`、`portionToGrams(food, portion): number`、`gramsToPortion(food, grams): PortionAmount`、`mealNutrition(meal): NutritionSummary`、`mealCost(meal): number`、`mealPrepMinutes(meal): number`、`foodsMatching(text): CuratedFood[]`。
 
 **Steps:**
+
 - [x] 写 `calculate.test.ts`：`scaleToGrams` 按比例缩放并四舍五入到整数（kcal）与 1 位小数（克）；`sumNutrition` 正确求和；`portionToGrams` 对 `GRAM` 直接返回、对 `PIECE` 使用 `pieceGrams`；无 `pieceGrams` 的食物 `PIECE` 抛错；`mealNutrition` 等于各配料之和；`foodsMatching` 对越南语名与英文名都能命中且忽略大小写与重音。
 - [x] 实现 `calculate.ts`（纯函数，无业务判断）。
 - [x] 填充 `foods.ts`：≥ 45 种越南常见食材/菜品（米饭类、面类、粉类、汤类、肉类、海鲜、蛋、豆制品、蔬菜、水果、饮料、零食），每条必须有真实的 per100g 数值与 `observedAt`。
@@ -100,17 +106,20 @@ Cloudflare Workers AI 当前目录（通过 Cloudflare API 拉取 `/ai/models/se
 ## Task 3: API 数据层（迁移 + 仓储）
 
 **Files:**
+
 - Create: `apps/api/migrations/0003_aivo_nutrition.sql`
 - Modify: `apps/api/src/db/types.ts`
 - Create: `apps/api/src/db/repositories/nutrition.repository.ts`
 - Modify: `apps/api/test/fakes/memory.ts`
 
 **Interfaces:**
+
 - Produces：`NutritionRepository` 接口（`createScan`、`findScanById`、`findScanByImageHash`、`saveMeal`、`findMealById`、`listMealsByDate`、`listMealsByUser`、`deleteMeal`、`createMealPlan`、`findMealPlanById`、`listRecentFoods`、`savePreference`、`listPreferences`）。
 - Produces：行类型 `FoodScanRow`、`MealRow`、`MealFoodRow`、`MealPlanRow`、`MealPlanMealRow`、`FoodPreferenceRow`。
 - Produces：`createD1NutritionRepository(db)`。
 
 **Steps:**
+
 - [x] 写迁移：`nutrition_scan`（id、user_id、image_hash、status、meal_type、model、confidence、estimated_nutrition JSON、created_at，`(user_id, image_hash)` 唯一索引保证去重）、`nutrition_scan_candidate`、`nutrition_meal`（id、user_id、type、consumed_at、source、scan_id、nutrition JSON、created_at）、`nutrition_meal_food`、`nutrition_meal_plan`、`nutrition_meal_plan_meal`、`nutrition_food_preference`。
 - [x] 实现 D1 仓储，全部语句使用绑定参数；JSON 列在解析失败时回退为空结构而不是抛错。
 - [x] 在 `apps/api/test/fakes/memory.ts` 增加内存实现，其中 `createScan` 复现 `(user_id, image_hash)` 唯一性。
@@ -121,6 +130,7 @@ Cloudflare Workers AI 当前目录（通过 Cloudflare API 拉取 `/ai/models/se
 ## Task 4: API 领域层（营养计算 + 目标 + 解析 + 扫描服务）
 
 **Files:**
+
 - Create: `apps/api/src/features/nutrition/nutrition.errors.ts`
 - Create: `apps/api/src/features/nutrition/nutrition.config.ts`
 - Create: `apps/api/src/features/nutrition/target.service.ts`
@@ -131,6 +141,7 @@ Cloudflare Workers AI 当前目录（通过 Cloudflare API 拉取 `/ai/models/se
 - Create: `apps/api/src/features/nutrition/scan/{food-scan.service,cloudflare-vision.provider}.test.ts`
 
 **Interfaces:**
+
 - Produces：`resolveNutritionConfig(env)` → `{ visionFastModel, visionStandardModel, visionFallbackModel, visionConfidenceThreshold, maxImageBytes }`。
 - Produces：`NutritionVisionProvider` 接口：`analyzeFoodImage(input: { imageBase64: string; mediaType: string }): Promise<FoodVisionResult>`；`FoodVisionResult = { foods: { name: string; localName: string | null; estimatedAmount: { value: number; unit: PortionUnit }; confidence: number }[]; mealConfidence: number }`。
 - Produces：`NutritionTargetService.getTarget(userId, date): Promise<NutritionTarget | null>`（来自 `initial_plan.nutrition`）。
@@ -139,6 +150,7 @@ Cloudflare Workers AI 当前目录（通过 Cloudflare API 拉取 `/ai/models/se
 - Produces：`NutritionError`（`code` ∈ `NutritionErrorCode`，`status`）。
 
 **Steps:**
+
 - [x] 写 `food-scan.service.test.ts`：合法 AI 输出 → 候选被解析为结构化食物；AI 输出不符合 schema → 返回 `SCAN_FAILED` 且不写库；模型超时/报错 → 走 fallback 模型；置信度低于阈值 → 标记 `NEEDS_REVIEW`；同一图片哈希重复请求 → 复用已有扫描且不重复调用 provider；provider 抛出原始图像内容 → 不出现在错误消息里。
 - [x] 写 `cloudflare-vision.provider.test.ts`（用假 AI binding）：正确调用 `env.AI.run(model, { messages, image, response_format })`；优先使用 fast 模型；fast 输出置信度不足时改用 standard 模型；两者都失败时使用 fallback 模型；返回的 JSON 经过 zod schema 校验，非法即抛错。
 - [x] 实现 `nutrition.config.ts`、`nutrition.errors.ts`。
@@ -153,6 +165,7 @@ Cloudflare Workers AI 当前目录（通过 Cloudflare API 拉取 `/ai/models/se
 ## Task 5: API 领域层（餐食记录 + 今日汇总 + 推荐 + 餐食计划）
 
 **Files:**
+
 - Create: `apps/api/src/features/nutrition/diary/meal.service.ts`
 - Create: `apps/api/src/features/nutrition/recommendation/recommendation.service.ts`
 - Create: `apps/api/src/features/nutrition/planning/meal-plan.service.ts`
@@ -160,12 +173,14 @@ Cloudflare Workers AI 当前目录（通过 Cloudflare API 拉取 `/ai/models/se
 - Create: `apps/api/src/features/nutrition/{diary/meal.service,recommendation/recommendation.service,planning/meal-plan.service}.test.ts`
 
 **Interfaces:**
+
 - Produces：`MealService.confirmScan(userId, scanId, foods)`、`MealService.createManual(userId, input)`、`MealService.update(userId, mealId, foods)`、`MealService.delete(userId, mealId)`、`MealService.getToday(userId, date): Promise<DailyNutrition>`、`MealService.listHistory(userId, from, to)`。
 - Produces：`RecommendationService.recommend(userId, request): Promise<RecommendationResponse>`。
 - Produces：`MealPlanService.create(userId, request)`、`MealPlanService.get(userId, planId)`、`MealPlanService.replace(userId, planId, mealId, reason)`、`MealPlanService.complete(userId, planId, mealId, actualMealId | null)`、`MealPlanService.listPlans(userId)`。
 - Produces：`MealPlanOptimizer.buildPlan(request, context): MealPlanDay[]`（纯函数，可单测）。
 
 **Steps:**
+
 - [x] 写 `meal.service.test.ts`：确认扫描后生成一餐且营养为各食物之和；编辑食物后餐食营养变化；删除餐食后今日合计下降；今日合计按用户本地日期聚合；今日无餐食时返回零值但不含目标以外的猜测；跨用户读取返回 404。
 - [x] 实现 `meal.service.ts`。
 - [x] 写 `recommendation.service.test.ts`：预算过滤（超预算候选被排除）；时间过滤；过敏原硬过滤；推荐值不超过剩余热量；排序稳定且可重复；无候选时返回空数组且不违反硬约束；推荐含至少一条原因；价格标注为估算。
@@ -179,6 +194,7 @@ Cloudflare Workers AI 当前目录（通过 Cloudflare API 拉取 `/ai/models/se
 ## Task 6: API 路由层
 
 **Files:**
+
 - Create: `apps/api/src/features/nutrition/nutrition.routes.ts`
 - Create: `apps/api/src/features/nutrition/nutrition.routes.test.ts`
 - Modify: `apps/api/src/index.ts`
@@ -187,6 +203,7 @@ Cloudflare Workers AI 当前目录（通过 Cloudflare API 拉取 `/ai/models/se
 - Modify: `apps/api/.dev.vars.example`
 
 **Interfaces:**
+
 - Produces（均需认证）：
   - `POST /nutrition/scans`（multipart，字段 `image` + `mealType`）
   - `GET /nutrition/scans/:id`
@@ -205,6 +222,7 @@ Cloudflare Workers AI 当前目录（通过 Cloudflare API 拉取 `/ai/models/se
 - Consumes：`requireAuth`、`getAuthContext`、各 service。
 
 **Steps:**
+
 - [x] 写路由测试：未认证 401；扫描无图片 400；扫描成功返回 `NEEDS_CONFIRMATION` 与估算营养；确认前不写入餐食；确认后写入；非法份量 400；推荐请求忽略客户端伪造的目标字段；跨用户访问 `mealId` 返回 404；上传超过大小限制返回 400。
 - [x] 实现薄路由（取参 → 校验 → 调 service → 映射响应）。
 - [x] 在 `index.ts` 挂载 `/nutrition/*`，沿用 auth 的 CORS 规则。
@@ -217,6 +235,7 @@ Cloudflare Workers AI 当前目录（通过 Cloudflare API 拉取 `/ai/models/se
 ## Task 7: Web 客户端
 
 **Files:**
+
 - Create: `apps/web/src/features/nutrition/api.ts`
 - Create: `apps/web/src/features/nutrition/components/{nutrition-home,scan-result,food-editor,macro-bars,recommendation-card,meal-plan-view}.tsx`
 - Create: `apps/web/src/features/nutrition/nutrition-page.tsx`
@@ -225,6 +244,7 @@ Cloudflare Workers AI 当前目录（通过 Cloudflare API 拉取 `/ai/models/se
 - Create: `apps/web/e2e/nutrition.spec.ts`
 
 **Steps:**
+
 - [x] 写 Playwright 用例（拦截 API）：今日页面展示已消耗与目标；上传图片 → 分析 → 编辑份量 → 确认 → 今日出现该餐；推荐设置预算与时间 → 结果按预算过滤；餐食计划生成 → 替换一餐 → 保存。
 - [x] 实现 API client（cookie 凭证 + `toApiError`）。
 - [x] 实现组件与页面：目标进度条（不依赖颜色单独表达数值）、扫描上传与结果确认、推荐卡片与筛选、餐食计划视图。
@@ -235,6 +255,7 @@ Cloudflare Workers AI 当前目录（通过 Cloudflare API 拉取 `/ai/models/se
 ## Task 8: Mobile 客户端
 
 **Files:**
+
 - Modify: `apps/mobile/package.json`（新增 `expo-camera`、`expo-image-picker`、`expo-image-manipulator`）
 - Modify: `apps/mobile/app.json`（相机与相册权限说明）
 - Create: `apps/mobile/src/features/nutrition/api.ts`
@@ -247,6 +268,7 @@ Cloudflare Workers AI 当前目录（通过 Cloudflare API 拉取 `/ai/models/se
 - Create: `apps/mobile/src/features/nutrition/api.test.ts`
 
 **Steps:**
+
 - [x] 用 `npx expo install` 添加相机/图片/压缩模块。
 - [x] 写 API client 测试（Bearer 凭证、错误码解析）。
 - [x] 实现 API client 与 hook。
@@ -259,10 +281,12 @@ Cloudflare Workers AI 当前目录（通过 Cloudflare API 拉取 `/ai/models/se
 ## Task 9: 端到端校验与文档
 
 **Files:**
+
 - Modify: `docs/features/nutrion.md`（补充实现说明）
 - Modify: `docs/plans/2026-11-12-nutrition.md`（本文件）
 
 **Steps:**
+
 - [x] 运行 `pnpm lint`、`pnpm check-types`、`pnpm test`、`pnpm build`。
 - [x] 用 Playwright 跑通 Web Nutrition 流程（扫描 → 确认 → 今日 → 推荐 → 计划）。
 - [x] 复核完整 diff，删除临时代码与未使用导出。

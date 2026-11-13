@@ -32,7 +32,9 @@ export function RecommendationCard({
         {recommendation.price ? (
           <p className="shrink-0 text-right text-sm font-semibold text-ink">
             {recommendation.price.amount.toLocaleString("en-US")} ₫
-            <span className="block text-xs font-normal text-muted">estimate</span>
+            <span className="block text-xs font-normal text-muted">
+              estimate
+            </span>
           </p>
         ) : null}
       </div>

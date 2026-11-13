@@ -3,7 +3,12 @@
 import type { OnboardingProfile, OnboardingStep } from "@aivo/types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { formatHeight, formatWeight, parseHeightInput, parseWeightInput } from "@aivo/units";
+import {
+  formatHeight,
+  formatWeight,
+  parseHeightInput,
+  parseWeightInput,
+} from "@aivo/units";
 
 import {
   ACTIVITY_OPTIONS,
@@ -33,7 +38,13 @@ import {
   type ChoiceOption,
 } from "@aivo/onboarding-content";
 
-import { ApiError, completeOnboarding, dismissOnboarding, getOnboardingState, saveOnboardingDraft } from "./api";
+import {
+  ApiError,
+  completeOnboarding,
+  dismissOnboarding,
+  getOnboardingState,
+  saveOnboardingDraft,
+} from "./api";
 import { ChoiceCard } from "./components/choice-card";
 import { NumberStepper } from "./components/number-stepper";
 import { OnboardingProgress } from "./components/onboarding-progress";
@@ -86,7 +97,9 @@ export function OnboardingFlow() {
           return;
         }
         setProfile(state.profile);
-        setStep(state.currentStep === "WELCOME" ? "WELCOME" : state.currentStep);
+        setStep(
+          state.currentStep === "WELCOME" ? "WELCOME" : state.currentStep,
+        );
         setLoadState("ready");
       })
       .catch((caught) => {
@@ -97,7 +110,9 @@ export function OnboardingFlow() {
           router.replace("/login");
           return;
         }
-        setErrorMessage(caught instanceof Error ? caught.message : "Something went wrong.");
+        setErrorMessage(
+          caught instanceof Error ? caught.message : "Something went wrong.",
+        );
         setLoadState("error");
       });
 
@@ -183,8 +198,12 @@ export function OnboardingFlow() {
   if (loadState === "error") {
     return (
       <OnboardingShell>
-        <h1 className="text-2xl font-bold text-ink">We couldn't load your answers</h1>
-        <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">{errorMessage}</p>
+        <h1 className="text-2xl font-bold text-ink">
+          We couldn't load your answers
+        </h1>
+        <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
+          {errorMessage}
+        </p>
         <button
           className="mt-8 rounded-full bg-forest px-7 py-4 text-base font-semibold text-white transition-colors hover:bg-forest-deep"
           onClick={() => window.location.reload()}
@@ -234,8 +253,8 @@ function Welcome({ onStart }: { onStart: () => void }) {
         Let&rsquo;s build a plan around your life.
       </h1>
       <p className="aivo-copy mt-5 text-[1.0625rem] leading-[1.7] text-muted">
-        AIVO will ask about your goals, lifestyle, nutrition and training preferences. It takes
-        about 3&ndash;5 minutes.
+        AIVO will ask about your goals, lifestyle, nutrition and training
+        preferences. It takes about 3&ndash;5 minutes.
       </p>
       <button
         className="mt-9 w-full rounded-full bg-forest px-7 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-forest-deep sm:w-auto"
@@ -265,7 +284,9 @@ function StepContext({ step }: { step: OnboardingStep }) {
   return (
     <aside className="rounded-[1.75rem] bg-mist p-8">
       <p className="text-sm font-semibold text-forest/70">Why AIVO asks</p>
-      <p className="aivo-copy mt-3 text-[1.0625rem] leading-[1.7] text-forest">{copy}</p>
+      <p className="aivo-copy mt-3 text-[1.0625rem] leading-[1.7] text-forest">
+        {copy}
+      </p>
     </aside>
   );
 }
@@ -290,7 +311,10 @@ function StepView({
   isGenerating: boolean;
   onBack: () => void;
   onBuildPlan: () => Promise<void>;
-  onSubmit: (answers: OnboardingProfile, target: OnboardingStep) => Promise<void>;
+  onSubmit: (
+    answers: OnboardingProfile,
+    target: OnboardingStep,
+  ) => Promise<void>;
 }) {
   const [draft, setDraft] = useState<OnboardingProfile>(profile);
 
@@ -328,7 +352,11 @@ function StepView({
         ) : null}
       </div>
 
-      {lead ? <p className="aivo-copy mt-3 text-[1.0625rem] leading-[1.7] text-muted">{lead}</p> : null}
+      {lead ? (
+        <p className="aivo-copy mt-3 text-[1.0625rem] leading-[1.7] text-muted">
+          {lead}
+        </p>
+      ) : null}
 
       <div className="mt-8">
         {step === "PRIMARY_GOAL" ? (
@@ -359,7 +387,8 @@ function StepView({
             />
             <fieldset className="rounded-2xl border border-line bg-surface p-5">
               <legend className="px-1 text-sm font-semibold text-muted">
-                Which physiological profile should AIVO use for energy calculations?
+                Which physiological profile should AIVO use for energy
+                calculations?
               </legend>
               <p className="mt-1 text-sm text-muted">
                 This is used for the energy estimate only.
@@ -371,7 +400,9 @@ function StepView({
                     key={option.value}
                     label={option.label}
                     name="physiologicalProfile"
-                    onSelect={() => update({ physiologicalProfile: option.value })}
+                    onSelect={() =>
+                      update({ physiologicalProfile: option.value })
+                    }
                     selected={draft.physiologicalProfile === option.value}
                     testId={`onboarding-physiological-${option.value.toLowerCase()}`}
                   />
@@ -407,12 +438,18 @@ function StepView({
             />
             <TargetWeight draft={draft} update={update} />
             {draft.heightCm ? (
-              <p className="text-sm text-muted" data-testid="onboarding-height-preview">
+              <p
+                className="text-sm text-muted"
+                data-testid="onboarding-height-preview"
+              >
                 {formatHeight(draft.heightCm, draft.units ?? "METRIC")}
               </p>
             ) : null}
             {draft.weightKg ? (
-              <p className="text-sm text-muted" data-testid="onboarding-weight-preview">
+              <p
+                className="text-sm text-muted"
+                data-testid="onboarding-weight-preview"
+              >
                 {formatWeight(draft.weightKg, draft.units ?? "METRIC")}
               </p>
             ) : null}
@@ -443,7 +480,10 @@ function StepView({
               name="workoutLocations"
               onToggle={(value) =>
                 update({
-                  workoutLocations: toggleValue(draft.workoutLocations ?? [], value),
+                  workoutLocations: toggleValue(
+                    draft.workoutLocations ?? [],
+                    value,
+                  ),
                 })
               }
               options={LOCATION_OPTIONS}
@@ -453,7 +493,10 @@ function StepView({
               name="availableEquipment"
               onToggle={(value) =>
                 update({
-                  availableEquipment: toggleValue(draft.availableEquipment ?? [], value),
+                  availableEquipment: toggleValue(
+                    draft.availableEquipment ?? [],
+                    value,
+                  ),
                 })
               }
               options={EQUIPMENT_OPTIONS}
@@ -463,7 +506,10 @@ function StepView({
               name="workoutPreferences"
               onToggle={(value) =>
                 update({
-                  workoutPreferences: toggleValue(draft.workoutPreferences ?? [], value),
+                  workoutPreferences: toggleValue(
+                    draft.workoutPreferences ?? [],
+                    value,
+                  ),
                 })
               }
               options={PREFERENCE_OPTIONS}
@@ -574,12 +620,21 @@ function StepView({
         ) : null}
 
         {step === "REVIEW" ? (
-          <Review draft={draft} isGenerating={isGenerating} onEdit={onBack} onBuildPlan={onBuildPlan} />
+          <Review
+            draft={draft}
+            isGenerating={isGenerating}
+            onEdit={onBack}
+            onBuildPlan={onBuildPlan}
+          />
         ) : null}
       </div>
 
       {errorMessage ? (
-        <p className="mt-6 text-sm text-danger" data-testid="onboarding-error" role="alert">
+        <p
+          className="mt-6 text-sm text-danger"
+          data-testid="onboarding-error"
+          role="alert"
+        >
           {errorMessage}
         </p>
       ) : null}
@@ -621,7 +676,8 @@ function TargetWeight({
         onClick={() => setIsOpen(true)}
         type="button"
       >
-        Do you have a target weight? <span className="text-forest">Not sure yet</span>
+        Do you have a target weight?{" "}
+        <span className="text-forest">Not sure yet</span>
       </button>
     );
   }
@@ -691,7 +747,10 @@ function RestrictionInput({
           disabled={value.trim().length === 0}
           onClick={() => {
             update({
-              dietaryRestrictions: [...(draft.dietaryRestrictions ?? []), value.trim()],
+              dietaryRestrictions: [
+                ...(draft.dietaryRestrictions ?? []),
+                value.trim(),
+              ],
             });
             setValue("");
           }}
@@ -787,7 +846,9 @@ function PlanReady({
 }) {
   return (
     <div>
-      <p className="text-sm font-semibold text-forest/70">Your plan is ready.</p>
+      <p className="text-sm font-semibold text-forest/70">
+        Your plan is ready.
+      </p>
       <h1 className="aivo-headline mt-3 text-[2.25rem] leading-[1.08] font-extrabold tracking-[-0.035em] text-ink sm:text-[2.75rem]">
         Here&rsquo;s what AIVO built for you.
       </h1>
@@ -882,7 +943,9 @@ function MultiChoiceList<T extends string>({
 }) {
   return (
     <fieldset>
-      <legend className="text-sm font-semibold text-muted">{FIELDSET_LABELS[name] ?? name}</legend>
+      <legend className="text-sm font-semibold text-muted">
+        {FIELDSET_LABELS[name] ?? name}
+      </legend>
       <div className="mt-3 flex flex-wrap gap-2">
         {options.map((option) => (
           <button

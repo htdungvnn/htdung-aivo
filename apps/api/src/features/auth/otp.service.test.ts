@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { createClock, createMemoryAuthRepository, createRecordingEmailService } from "../../../test/fakes/memory";
+import {
+  createClock,
+  createMemoryAuthRepository,
+  createRecordingEmailService,
+} from "../../../test/fakes/memory";
 import { createTestConfig } from "../../../test/fakes/config";
 import { OtpService } from "./otp.service";
 
@@ -36,7 +40,10 @@ describe("OtpService.requestOtp", () => {
     await service.requestOtp("hello@example.com");
     const code = emailService.sent[0]!.code;
 
-    const challenge = await service["ctx"].repository.findLatestOtpChallenge("hello@example.com");
+    const challenge =
+      await service["ctx"].repository.findLatestOtpChallenge(
+        "hello@example.com",
+      );
     expect(challenge).not.toBeNull();
     expect(challenge!.codeHash).not.toContain(code);
   });
@@ -48,9 +55,14 @@ describe("OtpService.requestOtp", () => {
     await service.requestOtp("hello@example.com");
 
     clock.advance(5 * 60_000 + 1);
-    const challenge = await service["ctx"].repository.findLatestOtpChallenge("hello@example.com");
+    const challenge =
+      await service["ctx"].repository.findLatestOtpChallenge(
+        "hello@example.com",
+      );
     expect(challenge).not.toBeNull();
-    expect(new Date(challenge!.expiresAt).getTime()).toBeLessThan(clock.now().getTime());
+    expect(new Date(challenge!.expiresAt).getTime()).toBeLessThan(
+      clock.now().getTime(),
+    );
   });
 
   it("does not keep a challenge when the email could not be delivered", async () => {
@@ -73,7 +85,9 @@ describe("OtpService.requestOtp", () => {
 
     // The failed delivery must not leave an active challenge behind, because
     // the user never received a code.
-    expect(await repository.findLatestOtpChallenge("hello@example.com")).toBeNull();
+    expect(
+      await repository.findLatestOtpChallenge("hello@example.com"),
+    ).toBeNull();
     expect(await service.resendCooldownRemaining("hello@example.com")).toBe(0);
   });
 });
@@ -104,7 +118,9 @@ describe("OtpService.verifyOtp", () => {
     const clock = createClock(new Date("2026-01-01T00:00:00.000Z"));
     const { service } = await requestAndGetCode(clock);
 
-    await expect(service.verifyOtp("hello@example.com", "000000")).rejects.toMatchObject({
+    await expect(
+      service.verifyOtp("hello@example.com", "000000"),
+    ).rejects.toMatchObject({
       code: "OTP_INVALID",
     });
   });
@@ -115,7 +131,9 @@ describe("OtpService.verifyOtp", () => {
 
     clock.advance(5 * 60_000 + 1);
 
-    await expect(service.verifyOtp("hello@example.com", code)).rejects.toMatchObject({
+    await expect(
+      service.verifyOtp("hello@example.com", code),
+    ).rejects.toMatchObject({
       code: "OTP_EXPIRED",
     });
   });
@@ -126,7 +144,9 @@ describe("OtpService.verifyOtp", () => {
 
     await service.verifyOtp("hello@example.com", code);
 
-    await expect(service.verifyOtp("hello@example.com", code)).rejects.toMatchObject({
+    await expect(
+      service.verifyOtp("hello@example.com", code),
+    ).rejects.toMatchObject({
       code: "OTP_INVALID",
     });
   });
@@ -135,12 +155,16 @@ describe("OtpService.verifyOtp", () => {
     const clock = createClock(new Date("2026-01-01T00:00:00.000Z"));
     const { service, code } = await requestAndGetCode(clock);
 
-    await expect(service.verifyOtp("hello@example.com", "000000")).rejects.toMatchObject({
+    await expect(
+      service.verifyOtp("hello@example.com", "000000"),
+    ).rejects.toMatchObject({
       code: "OTP_INVALID",
     });
 
     // The correct code still works because the limit was not reached yet.
-    await expect(service.verifyOtp("hello@example.com", code)).resolves.toBeTruthy();
+    await expect(
+      service.verifyOtp("hello@example.com", code),
+    ).resolves.toBeTruthy();
   });
 
   it("rejects the correct code once the attempt limit is exceeded", async () => {
@@ -148,12 +172,16 @@ describe("OtpService.verifyOtp", () => {
     const { service, code } = await requestAndGetCode(clock);
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
-      await expect(service.verifyOtp("hello@example.com", "000000")).rejects.toMatchObject({
+      await expect(
+        service.verifyOtp("hello@example.com", "000000"),
+      ).rejects.toMatchObject({
         code: "OTP_INVALID",
       });
     }
 
-    await expect(service.verifyOtp("hello@example.com", code)).rejects.toMatchObject({
+    await expect(
+      service.verifyOtp("hello@example.com", code),
+    ).rejects.toMatchObject({
       code: "OTP_ATTEMPTS_EXCEEDED",
     });
   });
@@ -162,7 +190,9 @@ describe("OtpService.verifyOtp", () => {
     const clock = createClock(new Date("2026-01-01T00:00:00.000Z"));
     const { service } = createService(clock);
 
-    await expect(service.verifyOtp("nobody@example.com", "123456")).rejects.toMatchObject({
+    await expect(
+      service.verifyOtp("nobody@example.com", "123456"),
+    ).rejects.toMatchObject({
       code: "OTP_INVALID",
     });
   });

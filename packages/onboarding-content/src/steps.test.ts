@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import type { OnboardingStep } from "@aivo/types";
 
-import { nextStep, previousStep, QUESTION_STEPS, stepIndex, stepNumber, TOTAL_STEPS } from "./steps";
+import {
+  nextStep,
+  previousStep,
+  QUESTION_STEPS,
+  stepIndex,
+  stepNumber,
+  TOTAL_STEPS,
+} from "./steps";
 
 /**
  * The first and the last question step of the flow.

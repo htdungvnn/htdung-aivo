@@ -29,14 +29,21 @@ async function hmac(secret: string, message: string): Promise<ArrayBuffer> {
  * The email is part of the message so that the same code cannot be reused for
  * a different address.
  */
-export async function hashOtp(secret: string, email: string, code: string): Promise<string> {
+export async function hashOtp(
+  secret: string,
+  email: string,
+  code: string,
+): Promise<string> {
   return toHex(await hmac(secret, `otp:${email}:${code}`));
 }
 
 /**
  * Hash a session token, an OAuth state or an exchange code.
  */
-export async function hashToken(secret: string, token: string): Promise<string> {
+export async function hashToken(
+  secret: string,
+  token: string,
+): Promise<string> {
   return toHex(await hmac(secret, `token:${token}`));
 }
 
@@ -71,7 +78,9 @@ function base64UrlEncode(bytes: Uint8Array): string {
     binary += String.fromCharCode(byte);
   }
   const base64 =
-    typeof btoa === "function" ? btoa(binary) : Buffer.from(binary, "binary").toString("base64");
+    typeof btoa === "function"
+      ? btoa(binary)
+      : Buffer.from(binary, "binary").toString("base64");
   return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
