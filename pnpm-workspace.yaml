@@ -7,6 +7,11 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - expo-secure-store@58.0.3
+  - '@scalar/client-side-rendering@0.4.19'
+  - '@scalar/helpers@0.18.0'
+  - '@scalar/hono-api-reference@0.12.20'
+  - '@scalar/schemas@0.17.1'
+  - '@scalar/types@0.28.1'
 
 # Keep a single vitest version in the workspace so that the `@testing-library/jest-dom`
 # type augmentation targets the same `vitest` module instance the apps use.
@@ -16,6 +21,12 @@ minimumReleaseAgeExclude:
 # runs in production, so forcing the patched version is safe.
 overrides:
   vitest: ^4.1.12
+  # A single Zod instance for the whole workspace.
+  #
+  # `hono-openapi` and `@aivo/validation` both speak to Zod, and the Zod v4
+  # types are nominal in places: two installed copies make the schemas of one
+  # package unassignable to the helpers of the other.
+  zod: ^4.6.7
   # GHSA-2vqw-h2vv-4c53 / GHSA-hj48-42vr-x3v9: `flatted` <= 3.4.1
   flatted: ^3.4.4
   # GHSA-mwqq-44jv-h5vq: `picomatch` < 2.3.2

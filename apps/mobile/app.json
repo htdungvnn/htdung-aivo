@@ -8,7 +8,11 @@
     "scheme": "aivo",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "htdung-aivo.mobile",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Allow $(PRODUCT_NAME) to connect to the local development server (Metro) on your network."
+      }
     },
     "android": {
       "adaptiveIcon": {

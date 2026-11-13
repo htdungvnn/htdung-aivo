@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { MiddlewareHandler } from "hono";
+import { Scalar } from "@scalar/hono-api-reference";
 
 import { createD1AuthRepository } from "./db/repositories/auth.repository";
 import { createD1NutritionRepository } from "./db/repositories/nutrition.repository";
@@ -14,6 +15,7 @@ import { resolveNutritionConfig } from "./features/nutrition/nutrition.config";
 import { CloudflareNutritionVisionProvider } from "./features/nutrition/scan/cloudflare-vision.provider";
 import { createOnboardingRoutes } from "./features/onboarding/onboarding.routes";
 import { toErrorResponse } from "./middleware/error.middleware";
+import { buildOpenApiDocument, withServer } from "./openapi/document";
 
 const app = new Hono<{ Bindings: CloudflareBindings }>();
 
@@ -43,6 +45,32 @@ app.get("/health", (c) => {
     environment: env["DEPLOY_ENVIRONMENT"] ?? "unknown",
   });
 });
+
+/**
+ * The OpenAPI document of the API.
+ *
+ * The document is built from the route specifications of the features, so it
+ * always describes the routes the Worker actually serves. The server of the
+ * document is the URL of the request, so the "Try it" button of the reference
+ * always calls the deployment the reader opened.
+ */
+let openApiDocument: Promise<Record<string, unknown>> | undefined;
+
+app.get("/openapi.json", async (c) => {
+  openApiDocument ??= buildOpenApiDocument();
+
+  const origin = new URL(c.req.url).origin;
+
+  return c.json(withServer(await openApiDocument, origin));
+});
+
+/**
+ * The interactive API reference.
+ *
+ * The reference reads the document from `/openapi.json`, so there is only one
+ * source of truth for the description of the API.
+ */
+app.get("/docs", Scalar({ url: "/openapi.json" }));
 
 /**
  * Build the authentication routes for the current environment.

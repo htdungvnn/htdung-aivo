@@ -56,3 +56,4 @@ export type ExchangeCodeRequest = z.infer<typeof exchangeCodeSchema>;
 
 export * from "./onboarding";
 export * from "./nutrition";
+export * from "./responses";

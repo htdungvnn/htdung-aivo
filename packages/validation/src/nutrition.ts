@@ -138,6 +138,41 @@ export const mealPlanReplaceRequestSchema = z.object({
   ]),
 });
 
+/**
+ * The body of `POST /nutrition/meal-plans/:id/meals/:mealId/complete`.
+ *
+ * The body is optional: a planned meal is usually eaten exactly as it was
+ * planned.
+ */
+export const completePlannedMealRequestSchema = z.object({
+  actualMealId: z.string().min(1).optional(),
+});
+
+/** The query of `GET /nutrition/today`. */
+export const dailyNutritionQuerySchema = z.object({
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "The date must be in the YYYY-MM-DD format.")
+    .optional(),
+});
+
+/** The query of `GET /nutrition/history`. */
+export const mealHistoryQuerySchema = z.object({
+  from: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "The date must be in the YYYY-MM-DD format.")
+    .optional(),
+  to: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "The date must be in the YYYY-MM-DD format.")
+    .optional(),
+});
+
+/** The query of `GET /nutrition/foods`. */
+export const foodSearchQuerySchema = z.object({
+  query: z.string().max(120).optional(),
+});
+
 export type NutritionScanRequestInput = z.infer<typeof nutritionScanRequestSchema>;
 export type MealFoodInput = z.infer<typeof mealFoodInputSchema>;
 export type CreateMealRequestInput = z.infer<typeof createMealRequestSchema>;

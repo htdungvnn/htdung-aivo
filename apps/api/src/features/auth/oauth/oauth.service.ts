@@ -49,6 +49,16 @@ export class OAuthService {
   constructor(private readonly ctx: OAuthServiceContext) {}
 
   /**
+   * Whether a provider is configured.
+   *
+   * A provider is only present when its client credentials are configured, so
+   * an unknown provider is a client error rather than a server error.
+   */
+  hasProvider(provider: AuthProvider): boolean {
+    return this.ctx.providers[provider] !== undefined;
+  }
+
+  /**
    * Begin an OAuth login transaction.
    */
   async start(options: {
