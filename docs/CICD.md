@@ -793,6 +793,11 @@ Expo dashboard under **Account settings → Access tokens**.
 Treat it as a full account credential: it can start builds for every project
 the account owns.
 
+The `mobile.yml` workflow checks the token before it installs anything. Without
+it the EAS CLI refuses to run, and it refuses halfway through the job, so a
+missing token would otherwise be reported as a failed build instead of a
+missing configuration.
+
 ### 6.5 EAS Update compatibility
 
 EAS Update is only enabled in the `update` operation, and the job checks
