@@ -1,0 +1,56 @@
+"use client";
+
+import Link from "next/link";
+
+import { useLandingAuth } from "./landing-auth-provider";
+
+/**
+ * The primary call to action.
+ *
+ * An unauthenticated visitor is sent to the login screen to create an
+ * account. An authenticated visitor is sent straight into the app. The label
+ * always matches the destination so the button never lies about what happens
+ * next.
+ */
+export function PrimaryCta({
+  label,
+  className,
+  testId,
+}: {
+  label?: string;
+  className?: string;
+  testId?: string;
+}) {
+  const { state } = useLandingAuth();
+  const authenticated = state === "authenticated";
+
+  return (
+    <Link
+      className={className}
+      data-testid={testId}
+      href={authenticated ? "/app" : "/login"}
+    >
+      {label ?? (authenticated ? "Open app" : "Start free")}
+    </Link>
+  );
+}
+
+/**
+ * The secondary call to action.
+ *
+ * It always points at the login screen, even for a signed-in visitor, because
+ * signing in again is never the right action.
+ */
+export function SignInCta({
+  className,
+  testId,
+}: {
+  className?: string;
+  testId?: string;
+}) {
+  return (
+    <Link className={className} data-testid={testId} href="/login">
+      Sign in
+    </Link>
+  );
+}

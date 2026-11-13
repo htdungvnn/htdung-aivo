@@ -1,0 +1,306 @@
+import type {
+  DailyNutrition,
+  FoodOption,
+  FoodScan,
+  Meal,
+  MealPlan,
+  MealPlanReplaceRequest,
+  MealType,
+  RecommendationRequest,
+  RecommendationResponse,
+} from "@aivo/types";
+
+import { API_BASE_URL } from "../auth/constants";
+
+/**
+ * The nutrition client for the AIVO API.
+ *
+ * The mobile app is a UI only: it never calculates a nutrition value and never
+ * decides whether a meal fits a target. It asks the server and renders what
+ * the server answers.
+ */
+
+/** The error thrown when the API returns a non-2xx response. */
+export class NutritionApiError extends Error {
+  readonly code: string;
+
+  constructor(code: string, message: string) {
+    super(message);
+    this.name = "NutritionApiError";
+    this.code = code;
+  }
+}
+
+/**
+ * Parse an API error response into a typed error.
+ */
+async function toNutritionApiError(response: Response): Promise<NutritionApiError> {
+  try {
+    const body = (await response.json()) as { error?: { code?: string; message?: string } };
+    const code = body.error?.code;
+    const message = body.error?.message;
+    if (typeof code === "string" && typeof message === "string") {
+      return new NutritionApiError(code, message);
+    }
+  } catch {
+    // Fall through to the generic error below.
+  }
+  return new NutritionApiError("NUTRITION_INTERNAL_ERROR", "Something went wrong. Please try again.");
+}
+
+/**
+ * The nutrition of a day.
+ */
+export async function getToday(token: string, date?: string): Promise<DailyNutrition> {
+  const query = date ? `?date=${encodeURIComponent(date)}` : "";
+  const response = await fetch(`${API_BASE_URL}/nutrition/today${query}`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    throw await toNutritionApiError(response);
+  }
+
+  return (await response.json()) as DailyNutrition;
+}
+
+/**
+ * The meals of a date range.
+ */
+export async function getHistory(
+  token: string,
+  from: string,
+  to: string,
+): Promise<{ meals: Meal[] }> {
+  const query = new URLSearchParams({ from, to });
+  const response = await fetch(`${API_BASE_URL}/nutrition/history?${query.toString()}`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    throw await toNutritionApiError(response);
+  }
+
+  return (await response.json()) as { meals: Meal[] };
+}
+
+/**
+ * The foods of a meal, as the diary accepts them.
+ */
+export type MealFoodInput = {
+  foodId?: string;
+  name: string;
+  amount: { value: number; unit: "GRAM" | "PIECE" | "BOWL" | "PLATE" | "CUP" };
+  grams: number;
+};
+
+/**
+ * Analyse a photo of a meal.
+ *
+ * The photo is sent as a multipart body. It is processed in memory by the
+ * server and never stored.
+ */
+export async function scanFood(
+  token: string,
+  image: Blob,
+  mealType: MealType,
+): Promise<FoodScan> {
+  const form = new FormData();
+  form.append("mealType", mealType);
+  form.append("image", image, "meal.jpg");
+
+  const response = await fetch(`${API_BASE_URL}/nutrition/scans`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}` },
+    body: form,
+  });
+
+  if (!response.ok) {
+    throw await toNutritionApiError(response);
+  }
+
+  return (await response.json()) as FoodScan;
+}
+
+/**
+ * Log a meal, either from a confirmed scan or by hand.
+ */
+export async function createMeal(
+  token: string,
+  input: {
+    type: MealType;
+    foods: MealFoodInput[];
+    scanId?: string;
+    consumedAt?: string;
+  },
+): Promise<Meal> {
+  const response = await fetch(`${API_BASE_URL}/nutrition/meals`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    throw await toNutritionApiError(response);
+  }
+
+  return (await response.json()) as Meal;
+}
+
+/**
+ * Delete a meal.
+ */
+export async function deleteMeal(token: string, mealId: string): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/nutrition/meals/${mealId}`, {
+    method: "DELETE",
+    headers: { authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok && response.status !== 204) {
+    throw await toNutritionApiError(response);
+  }
+}
+
+/**
+ * The recommendations for the next meal.
+ */
+export async function getRecommendations(
+  token: string,
+  request: RecommendationRequest,
+): Promise<RecommendationResponse> {
+  const response = await fetch(`${API_BASE_URL}/nutrition/recommendations`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(request),
+  });
+
+  if (!response.ok) {
+    throw await toNutritionApiError(response);
+  }
+
+  return (await response.json()) as RecommendationResponse;
+}
+
+/**
+ * Search the curated food library.
+ */
+export async function searchFoods(token: string, query: string): Promise<FoodOption[]> {
+  const search = new URLSearchParams({ query });
+  const response = await fetch(`${API_BASE_URL}/nutrition/foods?${search.toString()}`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    throw await toNutritionApiError(response);
+  }
+
+  const body = (await response.json()) as { foods: FoodOption[] };
+  return body.foods;
+}
+
+/**
+ * Create a meal plan.
+ */
+export async function createMealPlan(
+  token: string,
+  input: {
+    period: "DAY" | "WEEK";
+    meals: MealType[];
+    budgetAmount?: number;
+    weekdayMaxPreparationMinutes?: number;
+    weekendMaxPreparationMinutes?: number;
+  },
+): Promise<MealPlan> {
+  const response = await fetch(`${API_BASE_URL}/nutrition/meal-plans`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    throw await toNutritionApiError(response);
+  }
+
+  return (await response.json()) as MealPlan;
+}
+
+/**
+ * The meal plans of the user.
+ */
+export async function listMealPlans(token: string): Promise<MealPlan[]> {
+  const response = await fetch(`${API_BASE_URL}/nutrition/meal-plans`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    throw await toNutritionApiError(response);
+  }
+
+  const body = (await response.json()) as { plans: MealPlan[] };
+  return body.plans;
+}
+
+/**
+ * Replace a planned meal.
+ */
+export async function replacePlannedMeal(
+  token: string,
+  planId: string,
+  mealId: string,
+  reason: MealPlanReplaceRequest["reason"],
+): Promise<MealPlan> {
+  const response = await fetch(
+    `${API_BASE_URL}/nutrition/meal-plans/${planId}/meals/${mealId}/replace`,
+    {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ reason }),
+    },
+  );
+
+  if (!response.ok) {
+    throw await toNutritionApiError(response);
+  }
+
+  return (await response.json()) as MealPlan;
+}
+
+/**
+ * Mark a planned meal as eaten.
+ */
+export async function completePlannedMeal(
+  token: string,
+  planId: string,
+  mealId: string,
+  actualMealId?: string | null,
+): Promise<MealPlan> {
+  const response = await fetch(
+    `${API_BASE_URL}/nutrition/meal-plans/${planId}/meals/${mealId}/complete`,
+    {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ actualMealId: actualMealId ?? null }),
+    },
+  );
+
+  if (!response.ok) {
+    throw await toNutritionApiError(response);
+  }
+
+  return (await response.json()) as MealPlan;
+}

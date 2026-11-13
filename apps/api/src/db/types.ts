@@ -1,4 +1,18 @@
-import type { AuthProvider } from "@aivo/types";
+import type {
+  AuthProvider,
+  ConfidenceLevel,
+  Currency,
+  InitialPlan,
+  MealSource,
+  MealType,
+  NutritionSource,
+  NutritionSummary,
+  OnboardingProfile,
+  OnboardingStatus,
+  PortionUnit,
+  PriceSource,
+  ScanStatus,
+} from "@aivo/types";
 
 /** A user record as stored in D1. */
 export type UserRow = {
@@ -180,4 +194,255 @@ export interface RateLimitRepository {
     windowMs: number,
     now: number
   ): Promise<{ allowed: boolean; remaining: number }>;
+}
+
+/** The onboarding profile of a user as stored in D1. */
+export type OnboardingProfileRow = {
+  userId: string;
+  status: OnboardingStatus;
+  currentStep: string;
+  data: OnboardingProfile;
+  dismissed: boolean;
+  createdAt: string;
+  updatedAt: string;
+  completedAt: string | null;
+};
+
+/** The initial plan of a user as stored in D1. */
+export type InitialPlanRow = {
+  id: string;
+  userId: string;
+  data: InitialPlan;
+  createdAt: string;
+};
+
+/** The data required to save an onboarding draft. */
+export type SaveOnboardingProfileInput = {
+  userId: string;
+  status: OnboardingStatus;
+  currentStep: string;
+  data: OnboardingProfile;
+  dismissed: boolean;
+  now: string;
+};
+
+/** The data required to store the initial plan. */
+export type CreateInitialPlanInput = {
+  id: string;
+  userId: string;
+  data: InitialPlan;
+  now: string;
+};
+
+/**
+ * The persistence contract for the onboarding domain.
+ *
+ * The API never talks to D1 directly; it always goes through this interface so
+ * that the domain can be tested without a database.
+ */
+export interface OnboardingRepository {
+  findProfile(userId: string): Promise<OnboardingProfileRow | null>;
+  saveProfile(input: SaveOnboardingProfileInput): Promise<OnboardingProfileRow>;
+  completeProfile(userId: string, now: string): Promise<void>;
+  createInitialPlan(input: CreateInitialPlanInput): Promise<InitialPlanRow>;
+  findInitialPlan(userId: string): Promise<InitialPlanRow | null>;
+}
+
+/** A food scan as stored in D1. */
+export type FoodScanRow = {
+  id: string;
+  userId: string;
+  imageHash: string;
+  status: ScanStatus;
+  mealType: MealType;
+  model: string;
+  confidence: ConfidenceLevel;
+  estimatedNutrition: NutritionSummary;
+  createdAt: string;
+};
+
+/** A food the AI identified in a scan, as stored in D1. */
+export type FoodScanCandidateRow = {
+  id: string;
+  scanId: string;
+  /** The id of the curated food the candidate resolved to. */
+  foodId: string | null;
+  name: string;
+  localName: string | null;
+  amountValue: number;
+  amountUnit: PortionUnit;
+  grams: number;
+  rawConfidence: number;
+  confidence: ConfidenceLevel;
+  nutrition: NutritionSummary;
+  nutritionSource: NutritionSource;
+  position: number;
+};
+
+/** A logged meal as stored in D1. */
+export type MealRow = {
+  id: string;
+  userId: string;
+  type: MealType;
+  consumedAt: string;
+  source: MealSource;
+  scanId: string | null;
+  nutrition: NutritionSummary;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** A food of a logged meal, as stored in D1. */
+export type MealFoodRow = {
+  id: string;
+  mealId: string;
+  name: string;
+  nameEn: string | null;
+  amountValue: number;
+  amountUnit: PortionUnit;
+  grams: number;
+  nutrition: NutritionSummary;
+  nutritionSource: NutritionSource;
+  confidence: ConfidenceLevel | null;
+  position: number;
+};
+
+/** A meal plan as stored in D1. */
+export type MealPlanRow = {
+  id: string;
+  userId: string;
+  period: "DAY" | "WEEK";
+  budgetAmount: number | null;
+  currency: Currency;
+  requestHash: string;
+  createdAt: string;
+};
+
+/** A planned meal as stored in D1. */
+export type MealPlanMealRow = {
+  id: string;
+  planId: string;
+  dayIndex: number;
+  mealType: MealType;
+  curatedMealId: string;
+  name: string;
+  nameEn: string | null;
+  nutrition: NutritionSummary;
+  priceAmount: number | null;
+  priceSource: PriceSource | null;
+  priceObservedAt: string | null;
+  prepMinutes: number;
+  completed: boolean;
+  completedMealId: string | null;
+  position: number;
+};
+
+/** An explicit food preference as stored in D1. */
+export type FoodPreferenceRow = {
+  id: string;
+  userId: string;
+  kind: "LIKE" | "DISLIKE" | "AVOID" | "NOTE";
+  value: string;
+  createdAt: string;
+};
+
+/** The data required to store a scan. */
+export type CreateFoodScanInput = {
+  id: string;
+  userId: string;
+  imageHash: string;
+  status: ScanStatus;
+  mealType: MealType;
+  model: string;
+  confidence: ConfidenceLevel;
+  estimatedNutrition: NutritionSummary;
+  candidates: Omit<FoodScanCandidateRow, "id" | "scanId">[];
+  now: string;
+};
+
+/** The data required to store a meal. */
+export type SaveMealInput = {
+  id: string;
+  userId: string;
+  type: MealType;
+  consumedAt: string;
+  source: MealSource;
+  scanId: string | null;
+  nutrition: NutritionSummary;
+  foods: Omit<MealFoodRow, "id" | "mealId">[];
+  now: string;
+};
+
+/** The data required to store a meal plan. */
+export type CreateMealPlanInput = {
+  id: string;
+  userId: string;
+  period: "DAY" | "WEEK";
+  budgetAmount: number | null;
+  currency: Currency;
+  requestHash: string;
+  meals: Omit<MealPlanMealRow, "id" | "planId">[];
+  now: string;
+};
+
+/** The data required to replace a planned meal. */
+export type ReplaceMealPlanMealInput = {
+  id: string;
+  curatedMealId: string;
+  name: string;
+  nameEn: string | null;
+  nutrition: NutritionSummary;
+  priceAmount: number | null;
+  priceSource: PriceSource | null;
+  priceObservedAt: string | null;
+  prepMinutes: number;
+};
+
+/** The data required to complete a planned meal. */
+export type CompleteMealPlanMealInput = {
+  id: string;
+  completed: boolean;
+  completedMealId: string | null;
+};
+
+/** The data required to store a food preference. */
+export type CreateFoodPreferenceInput = {
+  id: string;
+  userId: string;
+  kind: "LIKE" | "DISLIKE" | "AVOID" | "NOTE";
+  value: string;
+  now: string;
+};
+
+/**
+ * The persistence contract for the nutrition domain.
+ *
+ * The API never talks to D1 directly; it always goes through this interface so
+ * that the domain can be tested without a database.
+ */
+export interface NutritionRepository {
+  createScan(input: CreateFoodScanInput): Promise<FoodScanRow>;
+  findScanById(userId: string, scanId: string): Promise<FoodScanRow | null>;
+  /** Find the scan of a user for an image hash, if there is one. */
+  findScanByImageHash(userId: string, imageHash: string): Promise<FoodScanRow | null>;
+  listScanCandidates(scanId: string): Promise<FoodScanCandidateRow[]>;
+  /** Mark a scan of the user as confirmed by the user. */
+  markScanConfirmed(userId: string, scanId: string, now: string): Promise<void>;
+
+  saveMeal(input: SaveMealInput): Promise<MealRow>;
+  findMealById(userId: string, mealId: string): Promise<MealRow | null>;
+  listMealFoods(mealId: string): Promise<MealFoodRow[]>;
+  listMealsByUser(userId: string): Promise<MealRow[]>;
+  deleteMeal(userId: string, mealId: string): Promise<boolean>;
+
+  createMealPlan(input: CreateMealPlanInput): Promise<MealPlanRow>;
+  findMealPlanById(userId: string, planId: string): Promise<MealPlanRow | null>;
+  findMealPlanByRequestHash(userId: string, requestHash: string): Promise<MealPlanRow | null>;
+  listMealPlans(userId: string): Promise<MealPlanRow[]>;
+  listMealPlanMeals(planId: string): Promise<MealPlanMealRow[]>;
+  replaceMealPlanMeal(input: ReplaceMealPlanMealInput): Promise<void>;
+  completeMealPlanMeal(input: CompleteMealPlanMealInput): Promise<void>;
+
+  createFoodPreference(input: CreateFoodPreferenceInput): Promise<FoodPreferenceRow>;
+  listFoodPreferences(userId: string): Promise<FoodPreferenceRow[]>;
 }

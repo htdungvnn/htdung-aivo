@@ -3,73 +3,112 @@
  * https://developers.cloudflare.com/workers/wrangler/configuration/
  */
 {
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "api",
-	"main": "src/index.ts",
-	"compatibility_date": "2026-11-10",
-	"assets": {
-		"binding": "ASSETS",
-		"directory": "./public"
-	},
-	"observability": {
-		"enabled": true
-	},
-	"upload_source_maps": true,
-	/**
-	 * Smart Placement
-	 * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement
-	 */
-	// "placement": {  "mode": "smart" }
-	/**
-	 * Bindings
-	 * Bindings allow your Worker to interact with resources on the Cloudflare Developer Platform, including
-	 * databases, object storage, AI inference, real-time communication and more.
-	 * https://developers.cloudflare.com/workers/runtime-apis/bindings/
-	 */
-	/**
-	 * Environment Variables
-	 * https://developers.cloudflare.com/workers/wrangler/configuration/#environment-variables
-	 * Note: Use secrets to store sensitive data.
-	 * https://developers.cloudflare.com/workers/configuration/secrets/
-	 */
-	// "vars": {  "MY_VARIABLE": "production_value" }
-	/**
-	 * Service Bindings (communicate between multiple Workers)
-	 * https://developers.cloudflare.com/workers/wrangler/configuration/#service-bindings
-	 */
-	// "services": [  {   "binding": "MY_SERVICE",   "service": "my-service"  } ]
-	/**
-	 * D1 database bindings
-	 */
-	"d1_databases": [
-		{
-			"binding": "DB",
-			"database_name": "aivo",
-			"database_id": "6da2a146-c4fe-4c6d-8fdf-37529659252e",
-			"migrations_dir": "migrations"
-		}
-	],
-	/**
-	 * Cloudflare Email Service binding used to deliver OTP codes.
-	 */
-	"send_email": [
-		{
-			"name": "EMAIL",
-			"remote": true
-		}
-	],
-	/**
-	 * Auth configuration. Secrets are set with `wrangler secret put <NAME>`.
-	 */
-	"vars": {
-		"AUTH_SESSION_TTL_MINUTES": "10080",
-		"AUTH_OTP_TTL_MINUTES": "5",
-		"AUTH_OTP_MAX_ATTEMPTS": "5",
-		"AUTH_OTP_RESEND_COOLDOWN_SECONDS": "60",
-		"AUTH_OAUTH_STATE_TTL_SECONDS": "600",
-		"AUTH_EXCHANGE_CODE_TTL_SECONDS": "120",
-		"AUTH_SESSION_COOKIE_NAME": "aivo_session",
-		"AUTH_WEB_ALLOWED_REDIRECTS": "http://localhost:5173,http://localhost:3000",
-		"AUTH_MOBILE_ALLOWED_REDIRECTS": "aivo://auth/callback"
-	}
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-10",
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./public",
+  },
+  "observability": {
+    "enabled": true,
+  },
+  "upload_source_maps": true,
+  /**
+   * Smart Placement
+   * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement
+   */
+  // "placement": {  "mode": "smart" }
+  /**
+   * Bindings
+   * Bindings allow your Worker to interact with resources on the Cloudflare Developer Platform, including
+   * databases, object storage, AI inference, real-time communication and more.
+   * https://developers.cloudflare.com/workers/runtime-apis/bindings/
+   */
+  /**
+   * Environment Variables
+   * https://developers.cloudflare.com/workers/wrangler/configuration/#environment-variables
+   * Note: Use secrets to store sensitive data.
+   * https://developers.cloudflare.com/workers/configuration/secrets/
+   */
+  // "vars": {  "MY_VARIABLE": "production_value" }
+  /**
+   * Service Bindings (communicate between multiple Workers)
+   * https://developers.cloudflare.com/workers/wrangler/configuration/#service-bindings
+   */
+  // "services": [  {   "binding": "MY_SERVICE",   "service": "my-service"  } ]
+  /**
+   * D1 database bindings
+   */
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aivo",
+      "database_id": "6da2a146-c4fe-4c6d-8fdf-37529659252e",
+      "migrations_dir": "migrations",
+    },
+  ],
+  /**
+   * Workers AI binding used to identify the food in a photo.
+   */
+  "ai": {
+    "binding": "AI",
+  },
+  /**
+   * Cloudflare Email Service binding used to deliver OTP codes.
+   */
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "remote": true,
+    },
+  ],
+  /**
+   * Auth configuration. Secrets are set with `wrangler secret put <NAME>`.
+   */
+  "vars": {
+    "AUTH_SESSION_TTL_MINUTES": "10080",
+    "AUTH_OTP_TTL_MINUTES": "5",
+    "AUTH_OTP_MAX_ATTEMPTS": "5",
+    "AUTH_OTP_RESEND_COOLDOWN_SECONDS": "60",
+    "AUTH_OAUTH_STATE_TTL_SECONDS": "600",
+    "AUTH_EXCHANGE_CODE_TTL_SECONDS": "120",
+    "AUTH_SESSION_COOKIE_NAME": "aivo_session",
+    "AUTH_WEB_ALLOWED_REDIRECTS": "http://localhost:5173,http://localhost:3000",
+    "AUTH_MOBILE_ALLOWED_REDIRECTS": "aivo://auth/callback",
+    /**
+     * The vision models of the food scan.
+     *
+     * The identifiers live here rather than in the source code, so a model can
+     * be replaced without touching the domain logic.
+     */
+    "NUTRITION_VISION_MODEL_FAST": "@cf/meta/llama-3.2-11b-vision-instruct",
+    "NUTRITION_VISION_MODEL_STANDARD": "@cf/zai-org/glm-5.3-flash",
+    "NUTRITION_VISION_MODEL_FALLBACK": "@cf/meta/llama-4-scout-17b-16e-instruct",
+    "NUTRITION_VISION_CONFIDENCE_THRESHOLD": "0.75",
+    "NUTRITION_MAX_IMAGE_BYTES": "5242880",
+    /**
+     * Overridden at deploy time with `--var DEPLOY_VERSION:<git sha>` so the
+     * `/health` endpoint can report which commit is live.
+     */
+    "DEPLOY_VERSION": "local",
+    "DEPLOY_ENVIRONMENT": "production",
+  },
+  /**
+   * Preview settings for pull request deployments.
+   *
+   * Previews do not inherit production settings, so this block deliberately
+   * declares no D1 database and no email binding: a preview Worker must never
+   * be able to reach the production database. Only `/health`, which reads no
+   * bindings at all, is usable in a preview.
+   */
+  "previews": {
+    "vars": {
+      "DEPLOY_ENVIRONMENT": "preview",
+      "AUTH_SESSION_COOKIE_NAME": "aivo_session_preview",
+      "AUTH_WEB_ALLOWED_REDIRECTS": "http://localhost:5173,http://localhost:3000",
+      "AUTH_MOBILE_ALLOWED_REDIRECTS": "aivo://auth/callback",
+    },
+  },
 }

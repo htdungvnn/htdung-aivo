@@ -1,0 +1,147 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import { useRouter } from "next/navigation";
+
+import type { FoodScan, MealType } from "@aivo/types";
+import { SCAN_FAILED_NOTICE } from "@aivo/nutrition-content";
+
+import { ApiError, createMeal, scanFood } from "./api";
+import { CaptureStep, ConfirmStep, type EditableCandidate } from "./components/scan-flow";
+
+/**
+ * The scan flow.
+ *
+ * The flow has two steps: capture the photo, then confirm what AIVO found.
+ * Nothing is written to the diary before the confirmation.
+ */
+export function ScanFlow() {
+  const router = useRouter();
+
+  const [step, setStep] = useState<"capture" | "confirm">("capture");
+  const [mealType, setMealType] = useState<MealType>("LUNCH");
+  const [scan, setScan] = useState<FoodScan | null>(null);
+  const [candidates, setCandidates] = useState<EditableCandidate[]>([]);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const analyze = useCallback(
+    async (file: File) => {
+      setIsAnalyzing(true);
+      setErrorMessage(null);
+
+      try {
+        const result = await scanFood(file, mealType);
+        setScan(result);
+        setCandidates(
+          result.candidates.map((candidate) => ({
+            id: candidate.id,
+            foodId: candidate.foodId,
+            name: candidate.localName ?? candidate.name,
+            grams: candidate.grams,
+            amount: candidate.amount,
+            confidence: candidate.confidence,
+          })),
+        );
+        setStep("confirm");
+      } catch (caught) {
+        if (caught instanceof ApiError && caught.code === "SESSION_INVALID") {
+          router.replace("/login");
+          return;
+        }
+        setErrorMessage(
+          caught instanceof ApiError && caught.code === "NUTRITION_SCAN_FAILED"
+            ? SCAN_FAILED_NOTICE
+            : caught instanceof Error
+              ? caught.message
+              : SCAN_FAILED_NOTICE,
+        );
+      } finally {
+        setIsAnalyzing(false);
+      }
+    },
+    [mealType, router],
+  );
+
+  const changeGrams = useCallback((id: string, grams: number) => {
+    setCandidates((current) =>
+      current.map((candidate) =>
+        candidate.id === id
+          ? { ...candidate, grams, amount: { ...candidate.amount, value: grams } }
+          : candidate,
+      ),
+    );
+  }, []);
+
+  const remove = useCallback((id: string) => {
+    setCandidates((current) => current.filter((candidate) => candidate.id !== id));
+  }, []);
+
+  const confirm = useCallback(async () => {
+    if (!scan) {
+      return;
+    }
+
+    setIsSaving(true);
+    setErrorMessage(null);
+
+    try {
+      await createMeal({
+        type: scan.mealType,
+        scanId: scan.id,
+        foods: candidates.map((candidate) => ({
+          foodId: candidate.foodId ?? undefined,
+          name: candidate.name,
+          amount: candidate.amount,
+          grams: candidate.grams,
+        })),
+      });
+      router.push("/nutrition");
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.code === "SESSION_INVALID") {
+        router.replace("/login");
+        return;
+      }
+      setErrorMessage(
+        caught instanceof Error ? caught.message : "We couldn't log that meal.",
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  }, [candidates, router, scan]);
+
+  return (
+    <main className="min-h-screen bg-canvas px-6 py-10 text-ink">
+      <div className="mx-auto flex max-w-2xl flex-col gap-8">
+        <h1 className="text-[2.25rem] leading-[1.1] font-extrabold tracking-[-0.035em] text-ink">
+          Scan my food
+        </h1>
+
+        {step === "capture" ? (
+          <CaptureStep
+            isAnalyzing={isAnalyzing}
+            mealType={mealType}
+            onMealTypeChange={setMealType}
+            onSubmit={(file) => void analyze(file)}
+          />
+        ) : scan ? (
+          <ConfirmStep
+            candidates={candidates}
+            isSaving={isSaving}
+            onConfirm={() => void confirm()}
+            onGramsChange={changeGrams}
+            onRemove={remove}
+            scan={scan}
+          />
+        ) : null}
+
+        {errorMessage ? (
+          <p className="text-sm text-danger" data-testid="nutrition-scan-error" role="alert">
+            {errorMessage}
+          </p>
+        ) : null}
+      </div>
+    </main>
+  );
+}

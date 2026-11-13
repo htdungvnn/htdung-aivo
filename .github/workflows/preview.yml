@@ -1,0 +1,316 @@
+name: Preview
+
+# Deploys a preview of the pull request to Cloudflare Worker Previews.
+#
+# Safety rules that this workflow must never break:
+#
+#   1. A preview never touches the production D1 database. The `previews`
+#      block in apps/api/wrangler.jsonc deliberately declares no D1 binding
+#      and no email binding.
+#   2. A preview never writes to the production deployment of the Worker.
+#      `wrangler preview` and `cf previews deploy` create a Preview that has
+#      its own URL, settings and observability.
+#   3. A preview failure never blocks a merge on its own. The quality gate
+#      lives in ci.yml; this workflow only adds a reviewable URL.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    branches: [main]
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+  DO_NOT_TRACK: "1"
+  PREVIEW_NAME: pr-${{ github.event.pull_request.number }}
+
+jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+      web: ${{ steps.filter.outputs.web }}
+      packages: ${{ steps.filter.outputs.packages }}
+      any: ${{ steps.filter.outputs.any }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+
+      - name: Resolve the comparison base
+        id: base
+        run: |
+          set -euo pipefail
+          before="${{ github.event.before }}"
+          if [ -z "$before" ] || printf '%s' "$before" | grep -qE '^0+$'; then
+            echo "value=main" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=$before" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Filter the changed workspaces
+        id: filter
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
+        with:
+          base: ${{ steps.base.outputs.value }}
+          filters: |
+            api:
+              - 'apps/api/**'
+            web:
+              - 'apps/web/**'
+            packages:
+              - 'packages/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+            any:
+              - 'apps/api/**'
+              - 'apps/web/**'
+              - 'packages/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+
+  # A pull request from a fork cannot read the repository secrets, so the
+  # preview is skipped rather than failing with a confusing authentication
+  # error. The quality gate in ci.yml still runs for forks.
+  api-preview:
+    name: Deploy the API preview
+    needs: changes
+    if: >
+      github.event.action != 'closed' &&
+      (needs.changes.outputs.api == 'true' || needs.changes.outputs.packages == 'true') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: preview
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # `wrangler preview` creates a Preview under the `api` Worker. The
+      # preview settings come from the `previews` block, which has no D1
+      # binding, so the preview cannot reach the production database.
+      #
+      # With `--json` wrangler writes one JSON object per line to the file
+      # named by `WRANGLER_OUTPUT_FILE_PATH`. The Preview URL is in
+      # `preview_urls[0]` of the entry whose `type` is `preview`. Reading the
+      # file is more reliable than parsing stdout, which also contains the
+      # human readable summary.
+      - name: Create or update the preview
+        id: preview
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.jsonl
+        run: |
+          set -euo pipefail
+          pnpm exec wrangler preview \
+            --name "$PREVIEW_NAME" \
+            --message "Pull request #${{ github.event.pull_request.number }} at ${{ github.sha }}" \
+            --var "DEPLOY_VERSION:${{ github.sha }}" \
+            --json
+          printf '%s\n' "--- wrangler output file ---"
+          cat "$WRANGLER_OUTPUT_FILE_PATH"
+
+          url="$(jq -er 'select(.type == "preview") | .preview_urls[0]' \
+            "$WRANGLER_OUTPUT_FILE_PATH" | head -n 1 || true)"
+          if [ -z "$url" ]; then
+            echo "::error::The wrangler output file does not contain a preview URL."
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Probe the preview
+        env:
+          PREVIEW_URL: ${{ steps.preview.outputs.url }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5; do
+            status="$(curl --silent --show-error --output /tmp/health.json --write-out '%{http_code}' "$PREVIEW_URL/health" || true)"
+            if [ "$status" = "200" ]; then
+              cat /tmp/health.json
+              echo
+              exit 0
+            fi
+            echo "Attempt $attempt: /health returned $status. Retrying..."
+            sleep 5
+          done
+          echo "::error::The API preview did not answer /health with 200."
+          exit 1
+
+      - name: Comment the preview URL
+        env:
+          PREVIEW_URL: ${{ steps.preview.outputs.url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh pr comment "${{ github.event.pull_request.number }}" \
+            --edit-last --create-if-none \
+            --body "### API preview for #${{ github.event.pull_request.number }}
+
+          - URL: $PREVIEW_URL
+          - Commit: ${{ github.sha }}
+          - The preview has no database binding, so only \`/health\` and \`/message\` answer."
+
+  web-preview:
+    name: Deploy the web preview
+    needs: changes
+    if: >
+      github.event.action != 'closed' &&
+      (needs.changes.outputs.web == 'true' || needs.changes.outputs.packages == 'true') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: preview
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # `vinext-cloudflare previews deploy` builds with `isPreview=true` and
+      # hands the Preview Build Output to `cf previews deploy`, which creates
+      # a Preview under the `web` Worker.
+      #
+      # The Preview name is passed with `--preview-name`. A positional
+      # argument is rejected by the CLI with
+      # `Unexpected argument: pr-42. Pass the Preview name with --preview-name <name>.`
+      #
+      # The CLI prints the URL as `  Preview URL: <url>`, so that line is
+      # matched instead of the first `workers.dev` URL in the output, which
+      # could belong to an unrelated build step.
+      - name: Create or update the preview
+        id: preview
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          output="$(pnpm exec vinext-cloudflare previews deploy --preview-name "$PREVIEW_NAME" 2>&1)" || {
+            printf '%s\n' "$output"
+            exit 1
+          }
+          printf '%s\n' "$output"
+
+          url="$(printf '%s' "$output" \
+            | grep -Eo 'Preview URL: https://[a-zA-Z0-9.-]+' \
+            | head -n 1 \
+            | sed -E 's|^Preview URL: ||' || true)"
+          if [ -z "$url" ]; then
+            echo "::error::Could not find the preview URL in the deployment output."
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Probe the preview
+        env:
+          PREVIEW_URL: ${{ steps.preview.outputs.url }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5; do
+            status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$PREVIEW_URL/" || true)"
+            if [ "$status" = "200" ]; then
+              echo "The web preview answered with $status."
+              exit 0
+            fi
+            echo "Attempt $attempt: / returned $status. Retrying..."
+            sleep 5
+          done
+          echo "::error::The web preview did not answer / with 200."
+          exit 1
+
+      - name: Comment the preview URL
+        env:
+          PREVIEW_URL: ${{ steps.preview.outputs.url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh pr comment "${{ github.event.pull_request.number }}" \
+            --edit-last --create-if-none \
+            --body "### Web preview for #${{ github.event.pull_request.number }}
+
+          - URL: $PREVIEW_URL
+          - Commit: ${{ github.sha }}
+          - The preview uses the production API by default. Point \`NEXT_PUBLIC_AIVO_API_URL\` at another API to change that."
+
+  # Previews are limited to 100 per Worker on the free plan, so the preview of
+  # a closed pull request is deleted.
+  cleanup:
+    name: Delete the closed pull request previews
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Delete the API preview
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -uo pipefail
+          pnpm exec wrangler preview delete --name "$PREVIEW_NAME" --skip-confirmation || \
+            echo "The API preview was already removed or does not exist."
+
+      - name: Delete the web preview
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -uo pipefail
+          # `--worker` names the Worker that owns the Preview and is required.
+          # `--force` skips the confirmation prompt, which would otherwise
+          # block a non-interactive runner.
+          pnpm exec cf previews delete "$PREVIEW_NAME" --worker web --force || \
+            echo "The web preview was already removed or does not exist."

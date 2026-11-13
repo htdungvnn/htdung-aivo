@@ -1,0 +1,156 @@
+import { Pressable, StyleSheet, Text, View } from "react-native";
+
+import { MIN_TOUCH_TARGET, OnboardingColors, OnboardingRadius, OnboardingSpacing } from "../theme";
+
+/** The props of a single choice card. */
+export type ChoiceCardProps = {
+  /** The visible label of the option. */
+  label: string;
+  /** The explanation of the option. */
+  description?: string;
+  /** Whether the option is the current answer. */
+  selected: boolean;
+  /** Called when the user selects the option. */
+  onPress: () => void;
+  /** The accessibility label of the option. */
+  accessibilityLabel?: string;
+  testID?: string;
+};
+
+/**
+ * A single selectable option.
+ *
+ * The card is the touch target, the radio indicator is the state. The whole
+ * card is one accessibility element so a screen reader announces the option
+ * and its state as a single choice.
+ */
+export function ChoiceCard({
+  label,
+  description,
+  selected,
+  onPress,
+  accessibilityLabel,
+  testID,
+}: ChoiceCardProps) {
+  return (
+    <Pressable
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.card, selected && styles.cardSelected, pressed && styles.pressed]}
+      testID={testID}>
+      <View style={[styles.indicator, selected && styles.indicatorSelected]}>
+        {selected ? <View style={styles.indicatorDot} /> : null}
+      </View>
+      <View style={styles.content}>
+        <Text style={[styles.label, selected && styles.labelSelected]}>{label}</Text>
+        {description ? <Text style={styles.description}>{description}</Text> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/**
+ * The props of a multi choice chip.
+ */
+export type ChoiceChipProps = {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  testID?: string;
+};
+
+/**
+ * A selectable chip used where several answers are allowed.
+ */
+export function ChoiceChip({ label, selected, onPress, testID }: ChoiceChipProps) {
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.chip, selected && styles.chipSelected, pressed && styles.pressed]}
+      testID={testID}>
+      <Text style={[styles.chipLabel, selected && styles.chipLabelSelected]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: OnboardingSpacing.md,
+    minHeight: MIN_TOUCH_TARGET + 8,
+    paddingVertical: OnboardingSpacing.md,
+    paddingHorizontal: OnboardingSpacing.lg,
+    borderRadius: OnboardingRadius.md,
+    borderWidth: 1.5,
+    borderColor: OnboardingColors.line,
+    backgroundColor: OnboardingColors.surface,
+  },
+  cardSelected: {
+    borderColor: OnboardingColors.forest,
+    backgroundColor: OnboardingColors.mist,
+  },
+  pressed: {
+    opacity: 0.75,
+  },
+  indicator: {
+    width: 22,
+    height: 22,
+    borderRadius: 999,
+    borderWidth: 2,
+    borderColor: OnboardingColors.line,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  indicatorSelected: {
+    borderColor: OnboardingColors.forest,
+  },
+  indicatorDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 999,
+    backgroundColor: OnboardingColors.forest,
+  },
+  content: {
+    flex: 1,
+  },
+  label: {
+    color: OnboardingColors.ink,
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  labelSelected: {
+    color: OnboardingColors.forest,
+  },
+  description: {
+    color: OnboardingColors.muted,
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 2,
+  },
+  chip: {
+    minHeight: MIN_TOUCH_TARGET,
+    justifyContent: "center",
+    paddingHorizontal: OnboardingSpacing.lg,
+    borderRadius: OnboardingRadius.md,
+    borderWidth: 1.5,
+    borderColor: OnboardingColors.line,
+    backgroundColor: OnboardingColors.surface,
+  },
+  chipSelected: {
+    borderColor: OnboardingColors.forest,
+    backgroundColor: OnboardingColors.mist,
+  },
+  chipLabel: {
+    color: OnboardingColors.muted,
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  chipLabelSelected: {
+    color: OnboardingColors.forest,
+  },
+});

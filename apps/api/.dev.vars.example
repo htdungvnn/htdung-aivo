@@ -9,6 +9,10 @@
 # Required. Used to hash OTPs, session tokens, OAuth state and exchange codes.
 AUTH_SESSION_SECRET=
 
+# Required. The public base URL of the API. It is used to build the OAuth
+# callback URLs and to decide whether the session cookie is secure.
+AUTH_API_BASE_URL=http://localhost:8787
+
 # Optional. Required to enable Google OAuth.
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
@@ -19,3 +23,20 @@ FACEBOOK_CLIENT_SECRET=
 
 # Optional. Required to deliver OTP emails through the Cloudflare Email Service.
 EMAIL_FROM=
+
+# Optional. The vision models of the food scan.
+#
+# The model identifiers live in the environment rather than in the source code,
+# so a model can be replaced without touching the domain logic.
+#
+# The fast model handles the common case, the standard model handles the
+# harder photos and the fallback model is used when both others fail.
+NUTRITION_VISION_MODEL_FAST=@cf/meta/llama-3.2-11b-vision-instruct
+NUTRITION_VISION_MODEL_STANDARD=@cf/zai-org/glm-5.3-flash
+NUTRITION_VISION_MODEL_FALLBACK=@cf/meta/llama-4-scout-17b-16e-instruct
+
+# Optional. The confidence below which the analysis needs a review by the user.
+NUTRITION_VISION_CONFIDENCE_THRESHOLD=0.75
+
+# Optional. The largest accepted photo, in bytes.
+NUTRITION_MAX_IMAGE_BYTES=5242880

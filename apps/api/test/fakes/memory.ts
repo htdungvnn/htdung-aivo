@@ -1,16 +1,33 @@
 import type {
   AuthRepository,
+  CompleteMealPlanMealInput,
   CreateExchangeCodeInput,
+  CreateFoodPreferenceInput,
+  CreateFoodScanInput,
   CreateIdentityInput,
+  CreateMealPlanInput,
   CreateOAuthStateInput,
   CreateOtpChallengeInput,
   CreateSessionInput,
   CreateUserInput,
   ExchangeCodeRow,
+  FoodPreferenceRow,
+  FoodScanCandidateRow,
+  FoodScanRow,
   IdentityRow,
+  InitialPlanRow,
+  MealFoodRow,
+  MealPlanMealRow,
+  MealPlanRow,
+  MealRow,
+  NutritionRepository,
   OAuthStateRow,
+  OnboardingProfileRow,
+  OnboardingRepository,
   OtpChallengeRow,
   RateLimitRepository,
+  ReplaceMealPlanMealInput,
+  SaveMealInput,
   SessionRow,
   UserRow,
 } from "../../src/db/types";
@@ -251,6 +268,305 @@ export function createClock(start: Date) {
     },
     set(date: Date) {
       current = date;
+    },
+  };
+}
+
+/**
+ * An in-memory onboarding repository.
+ *
+ * The unique plan index of the database is reproduced here so that the
+ * idempotency of the completion flow is tested against the same behaviour.
+ */
+export function createMemoryOnboardingRepository(): OnboardingRepository & {
+  /** The number of times a plan was actually inserted. */
+  planCreations: number;
+} {
+  const profiles = new Map<string, OnboardingProfileRow>();
+  const plans = new Map<string, InitialPlanRow>();
+  const state = { planCreations: 0 };
+
+  return {
+    async findProfile(userId) {
+      return profiles.get(userId) ?? null;
+    },
+    async saveProfile(input) {
+      const existing = profiles.get(input.userId);
+      const row: OnboardingProfileRow = {
+        userId: input.userId,
+        status: input.status,
+        currentStep: input.currentStep,
+        data: input.data,
+        dismissed: input.dismissed,
+        createdAt: existing?.createdAt ?? input.now,
+        updatedAt: input.now,
+        completedAt: existing?.completedAt ?? null,
+      };
+      profiles.set(input.userId, row);
+      return row;
+    },
+    async completeProfile(userId, now) {
+      const existing = profiles.get(userId);
+      if (!existing) {
+        return;
+      }
+      profiles.set(userId, {
+        ...existing,
+        status: "COMPLETED",
+        completedAt: now,
+        updatedAt: now,
+      });
+    },
+    async createInitialPlan(input) {
+      const existing = plans.get(input.userId);
+      if (existing) {
+        // The database refuses a second plan for the same user.
+        return existing;
+      }
+      state.planCreations += 1;
+      const row: InitialPlanRow = {
+        id: input.id,
+        userId: input.userId,
+        data: input.data,
+        createdAt: input.now,
+      };
+      plans.set(input.userId, row);
+      return row;
+    },
+    async findInitialPlan(userId) {
+      return plans.get(userId) ?? null;
+    },
+    get planCreations() {
+      return state.planCreations;
+    },
+  };
+}
+
+/**
+ * An in-memory nutrition repository.
+ *
+ * The unique indexes of the database are reproduced here so that the
+ * idempotency of the scan and the meal plan flows is tested against the same
+ * behaviour.
+ */
+export function createMemoryNutritionRepository(): NutritionRepository {
+  const scans = new Map<string, FoodScanRow>();
+  const candidates = new Map<string, FoodScanCandidateRow[]>();
+  const meals = new Map<string, MealRow>();
+  const mealFoods = new Map<string, MealFoodRow[]>();
+  const plans = new Map<string, MealPlanRow>();
+  const planMeals = new Map<string, MealPlanMealRow[]>();
+  const preferences = new Map<string, FoodPreferenceRow>();
+
+  const scanKey = (userId: string, imageHash: string) => `${userId}:${imageHash}`;
+  const planKey = (userId: string, requestHash: string) => `${userId}:${requestHash}`;
+  const preferenceKey = (userId: string, kind: string, value: string) =>
+    `${userId}:${kind}:${value}`;
+
+  return {
+    async createScan(input: CreateFoodScanInput) {
+      const key = scanKey(input.userId, input.imageHash);
+      const existing = scans.get(key);
+      if (existing) {
+        // The database refuses a second scan for the same image.
+        return existing;
+      }
+      const row: FoodScanRow = {
+        id: input.id,
+        userId: input.userId,
+        imageHash: input.imageHash,
+        status: input.status,
+        mealType: input.mealType,
+        model: input.model,
+        confidence: input.confidence,
+        estimatedNutrition: input.estimatedNutrition,
+        createdAt: input.now,
+      };
+      scans.set(key, row);
+      candidates.set(
+        row.id,
+        input.candidates.map((candidate, position) => ({
+          ...candidate,
+          id: `${input.id}-${position}`,
+          scanId: input.id,
+        })),
+      );
+      return row;
+    },
+    async findScanById(userId, scanId) {
+      for (const row of scans.values()) {
+        if (row.userId === userId && row.id === scanId) {
+          return row;
+        }
+      }
+      return null;
+    },
+    async findScanByImageHash(userId, imageHash) {
+      return scans.get(scanKey(userId, imageHash)) ?? null;
+    },
+    async listScanCandidates(scanId) {
+      return candidates.get(scanId) ?? [];
+    },
+    async markScanConfirmed(userId, scanId) {
+      for (const [key, row] of scans.entries()) {
+        if (row.id === scanId && row.userId === userId) {
+          scans.set(key, { ...row, status: "CONFIRMED" });
+        }
+      }
+    },
+
+    async saveMeal(input: SaveMealInput) {
+      const existing = meals.get(input.id);
+      const row: MealRow = {
+        id: input.id,
+        userId: input.userId,
+        type: input.type,
+        consumedAt: input.consumedAt,
+        source: input.source,
+        scanId: input.scanId,
+        nutrition: input.nutrition,
+        createdAt: existing?.createdAt ?? input.now,
+        updatedAt: input.now,
+      };
+      meals.set(input.id, row);
+      mealFoods.set(
+        input.id,
+        input.foods.map((food, position) => ({
+          ...food,
+          id: `${input.id}-${position}`,
+          mealId: input.id,
+        })),
+      );
+      return row;
+    },
+    async findMealById(userId, mealId) {
+      const row = meals.get(mealId);
+      if (!row || row.userId !== userId) {
+        return null;
+      }
+      return row;
+    },
+    async listMealFoods(mealId) {
+      return mealFoods.get(mealId) ?? [];
+    },
+    async listMealsByUser(userId) {
+      return [...meals.values()]
+        .filter((meal) => meal.userId === userId)
+        .sort((a, b) => b.consumedAt.localeCompare(a.consumedAt));
+    },
+    async deleteMeal(userId, mealId) {
+      const row = meals.get(mealId);
+      if (!row || row.userId !== userId) {
+        return false;
+      }
+      meals.delete(mealId);
+      mealFoods.delete(mealId);
+      return true;
+    },
+
+    async createMealPlan(input: CreateMealPlanInput) {
+      const key = planKey(input.userId, input.requestHash);
+      const existing = plans.get(key);
+      if (existing) {
+        // The database refuses a second plan for the same request.
+        return existing;
+      }
+      const row: MealPlanRow = {
+        id: input.id,
+        userId: input.userId,
+        period: input.period,
+        budgetAmount: input.budgetAmount,
+        currency: input.currency,
+        requestHash: input.requestHash,
+        createdAt: input.now,
+      };
+      plans.set(key, row);
+      planMeals.set(
+        row.id,
+        input.meals.map((meal, position) => ({
+          ...meal,
+          id: `${input.id}-${position}`,
+          planId: input.id,
+        })),
+      );
+      return row;
+    },
+    async findMealPlanById(userId, planId) {
+      for (const row of plans.values()) {
+        if (row.userId === userId && row.id === planId) {
+          return row;
+        }
+      }
+      return null;
+    },
+    async findMealPlanByRequestHash(userId, requestHash) {
+      return plans.get(planKey(userId, requestHash)) ?? null;
+    },
+    async listMealPlans(userId) {
+      return [...plans.values()]
+        .filter((plan) => plan.userId === userId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+    async listMealPlanMeals(planId) {
+      return planMeals.get(planId) ?? [];
+    },
+    async replaceMealPlanMeal(input: ReplaceMealPlanMealInput) {
+      for (const [planId, meals] of planMeals.entries()) {
+        const index = meals.findIndex((meal) => meal.id === input.id);
+        if (index === -1) {
+          continue;
+        }
+        const current = meals[index]!;
+        meals[index] = {
+          ...current,
+          curatedMealId: input.curatedMealId,
+          name: input.name,
+          nameEn: input.nameEn,
+          nutrition: input.nutrition,
+          priceAmount: input.priceAmount,
+          priceSource: input.priceSource,
+          priceObservedAt: input.priceObservedAt,
+          prepMinutes: input.prepMinutes,
+        };
+        planMeals.set(planId, meals);
+        return;
+      }
+    },
+    async completeMealPlanMeal(input: CompleteMealPlanMealInput) {
+      for (const [planId, meals] of planMeals.entries()) {
+        const index = meals.findIndex((meal) => meal.id === input.id);
+        if (index === -1) {
+          continue;
+        }
+        const current = meals[index]!;
+        meals[index] = {
+          ...current,
+          completed: input.completed,
+          completedMealId: input.completedMealId,
+        };
+        planMeals.set(planId, meals);
+        return;
+      }
+    },
+
+    async createFoodPreference(input: CreateFoodPreferenceInput) {
+      const key = preferenceKey(input.userId, input.kind, input.value);
+      const existing = preferences.get(key);
+      if (existing) {
+        return existing;
+      }
+      const row: FoodPreferenceRow = {
+        id: input.id,
+        userId: input.userId,
+        kind: input.kind,
+        value: input.value,
+        createdAt: input.now,
+      };
+      preferences.set(key, row);
+      return row;
+    },
+    async listFoodPreferences(userId) {
+      return [...preferences.values()].filter((entry) => entry.userId === userId);
     },
   };
 }

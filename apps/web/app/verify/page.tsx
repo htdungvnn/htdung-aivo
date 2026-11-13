@@ -45,7 +45,7 @@ function VerifyOtpContent() {
       // The onboarding screen is a separate feature and is not implemented yet,
       // so a first-time user lands on the home screen as well. The API still
       // reports `isNewUser` for the onboarding flow to pick up.
-      router.push("/");
+      router.push("/app");
     } catch {
       // The API error is surfaced through the `error` state.
     } finally {

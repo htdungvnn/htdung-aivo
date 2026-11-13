@@ -1,0 +1,48 @@
+import { AiCoachSection } from "./components/ai-coach-section";
+import { FinalCta } from "./components/final-cta";
+import { Footer } from "./components/footer";
+import { Hero } from "./components/hero";
+import { HowItWorks } from "./components/how-it-works";
+import { LandingAuthProvider } from "./components/landing-auth-provider";
+import { Navbar } from "./components/navbar";
+import { NutritionTrainingSection } from "./components/nutrition-training-section";
+import { PersonalizationSection } from "./components/personalization-section";
+import { ProgressSection } from "./components/progress-section";
+import { ValueStrip } from "./components/value-strip";
+import { VietnamFirstSection } from "./components/vietnam-first-section";
+
+/**
+ * The AIVO landing page.
+ *
+ * The page tells one story in order: what AIVO is, how it works, what the AI
+ * coach does, how nutrition and training stay connected, what progress looks
+ * like, why the plan is personal, and finally the single action to take.
+ */
+export function LandingPage() {
+  return (
+    <LandingAuthProvider>
+      <a
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[60] focus:rounded-lg focus:bg-forest focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white"
+        href="#main"
+      >
+        Skip to content
+      </a>
+
+      <Navbar />
+
+      <main id="main">
+        <Hero />
+        <ValueStrip />
+        <HowItWorks />
+        <AiCoachSection />
+        <NutritionTrainingSection />
+        <ProgressSection />
+        <PersonalizationSection />
+        <VietnamFirstSection />
+        <FinalCta />
+      </main>
+
+      <Footer />
+    </LandingAuthProvider>
+  );
+}

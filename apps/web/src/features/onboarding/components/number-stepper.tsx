@@ -1,0 +1,83 @@
+"use client";
+
+/**
+ * A numeric answer with a stepper.
+ *
+ * The number input stays keyboard accessible and the stepper is a
+ * convenience for the touchscreen case, not the only way to answer.
+ */
+export function NumberStepper({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  step = 1,
+  unit,
+  testId,
+}: {
+  label: string;
+  value: number | null;
+  onChange: (value: number) => void;
+  min: number;
+  max: number;
+  step?: number;
+  unit: string;
+  testId?: string;
+}) {
+  const current = value ?? min;
+
+  const apply = (next: number) => {
+    onChange(Math.min(max, Math.max(min, next)));
+  };
+
+  return (
+    <div className="rounded-2xl border border-line bg-surface p-5">
+      <label className="block text-sm font-semibold text-muted" htmlFor={testId ?? label}>
+        {label}
+      </label>
+      <div className="mt-4 flex items-center justify-between gap-4">
+        <button
+          aria-label={`Decrease ${label.toLowerCase()}`}
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-line text-xl font-semibold text-forest transition-colors hover:border-forest/40 hover:bg-mist disabled:opacity-40"
+          disabled={current <= min}
+          onClick={() => apply(current - step)}
+          type="button"
+        >
+          &minus;
+        </button>
+
+        <div className="flex items-baseline gap-2">
+          <input
+            aria-label={label}
+            className="w-20 bg-transparent text-center text-3xl font-bold text-ink outline-none"
+            data-testid={testId}
+            id={testId ?? label}
+            inputMode="numeric"
+            max={max}
+            min={min}
+            onChange={(event) => {
+              const parsed = Number(event.target.value);
+              if (Number.isFinite(parsed)) {
+                apply(parsed);
+              }
+            }}
+            type="number"
+            value={current}
+          />
+          <span className="text-base font-medium text-muted">{unit}</span>
+        </div>
+
+        <button
+          aria-label={`Increase ${label.toLowerCase()}`}
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-line text-xl font-semibold text-forest transition-colors hover:border-forest/40 hover:bg-mist disabled:opacity-40"
+          disabled={current >= max}
+          onClick={() => apply(current + step)}
+          type="button"
+        >
+          +
+        </button>
+      </div>
+    </div>
+  );
+}

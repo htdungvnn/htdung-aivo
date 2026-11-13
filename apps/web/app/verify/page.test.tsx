@@ -76,7 +76,7 @@ describe("VerifyOtpPage", () => {
       expect(verifyCodeMock).toHaveBeenCalledWith("hello@example.com", "482921");
     });
     await waitFor(() => {
-      expect(push).toHaveBeenCalledWith("/");
+      expect(push).toHaveBeenCalledWith("/app");
     });
   });
 
@@ -91,7 +91,7 @@ describe("VerifyOtpPage", () => {
     // Onboarding is a separate feature that is not implemented yet, so the
     // user lands on the home screen either way.
     await waitFor(() => {
-      expect(push).toHaveBeenCalledWith("/");
+      expect(push).toHaveBeenCalledWith("/app");
     });
   });
 

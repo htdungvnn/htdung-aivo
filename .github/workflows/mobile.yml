@@ -1,0 +1,274 @@
+name: Mobile
+
+# Builds and publishes the Expo application with EAS.
+#
+# This workflow is only ever triggered manually. A merge into main never
+# publishes a mobile build, because the App Store and Google Play releases are
+# reviewed by the store teams and cannot be rolled back.
+#
+# Before the first run, the project must be linked to an Expo project:
+#
+#   cd apps/mobile && npx eas-cli init
+#
+# That command writes `extra.eas.projectId` into app.json and `projectId` into
+# eas.json. Both files must then be committed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: The EAS operation to run
+        type: choice
+        required: true
+        default: build-preview
+        options:
+          - build-preview
+          - build-production
+          - submit
+          - update
+      platform:
+        description: The platform to build for
+        type: choice
+        required: true
+        default: all
+        options:
+          - ios
+          - android
+          - all
+      profile:
+        description: The build profile from eas.json
+        type: choice
+        required: true
+        default: preview
+        options:
+          - preview
+          - production
+      message:
+        description: The message attached to the build
+        type: string
+        required: false
+        default: ""
+      channel:
+        description: >-
+          The EAS Update channel to publish to. Only used by the `update`
+          operation. Leave empty to publish to the default branch instead.
+        type: string
+        required: false
+        default: ""
+
+concurrency:
+  group: mobile-${{ inputs.operation }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+  DO_NOT_TRACK: "1"
+
+jobs:
+  eas:
+    name: EAS ${{ inputs.operation }}
+    runs-on: ubuntu-latest
+    environment: mobile
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install the dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Set up EAS
+        uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015
+        with:
+          token: ${{ secrets.EXPO_TOKEN }}
+          eas-version: latest
+          packager: pnpm
+
+      # The EAS CLI accepts `all` as a platform and builds for both iOS and
+      # Android. The value is passed through unchanged.
+      - name: Resolve the platform
+        id: platform
+        run: |
+          set -euo pipefail
+          echo "value=${{ inputs.platform }}" >> "$GITHUB_OUTPUT"
+
+      - name: Check the EAS CLI
+        run: eas --version
+
+      # `eas build` rejects an empty `--message`, so the message is only
+      # passed when it was filled in. The default message identifies the
+      # commit that was built.
+      - name: Build the preview
+        if: inputs.operation == 'build-preview'
+        working-directory: apps/mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          BUILD_MESSAGE: ${{ inputs.message }}
+        run: |
+          set -euo pipefail
+          message="${BUILD_MESSAGE:-Preview build of $(git rev-parse --short HEAD)}"
+          eas build \
+            --platform "${{ steps.platform.outputs.value }}" \
+            --profile "${{ inputs.profile }}" \
+            --message "$message" \
+            --non-interactive \
+            --no-wait
+
+      - name: Build for the stores
+        if: inputs.operation == 'build-production'
+        working-directory: apps/mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          BUILD_MESSAGE: ${{ inputs.message }}
+        run: |
+          set -euo pipefail
+          message="${BUILD_MESSAGE:-Store build of $(git rev-parse --short HEAD)}"
+          eas build \
+            --platform "${{ steps.platform.outputs.value }}" \
+            --profile production \
+            --message "$message" \
+            --non-interactive \
+            --no-wait
+
+      # The submit profile needs the App Store Connect API key and the Google
+      # Play service account key. Both are written to disk from the GitHub
+      # secrets, because EAS reads the key files from the file system.
+      #
+      # `eas.json` refers to the files through the `$ASC_API_KEY_PATH` and
+      # `$SERVICE_ACCOUNT_KEY_PATH` placeholders. The EAS CLI expands those
+      # from the environment.
+      - name: Write the store credentials
+        if: inputs.operation == 'submit'
+        working-directory: apps/mobile
+        env:
+          APP_STORE_CONNECT_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+          PLAY_SERVICE_ACCOUNT_KEY: ${{ secrets.PLAY_SERVICE_ACCOUNT_KEY }}
+          ASC_APP_ID: ${{ vars.ASC_APP_ID }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/credentials"
+
+          if [ -n "${APP_STORE_CONNECT_KEY:-}" ]; then
+            printf '%s' "$APP_STORE_CONNECT_KEY" > "$RUNNER_TEMP/credentials/asc.p8"
+            chmod 600 "$RUNNER_TEMP/credentials/asc.p8"
+            echo "ASC_API_KEY_PATH=$RUNNER_TEMP/credentials/asc.p8" >> "$GITHUB_ENV"
+          fi
+
+          if [ -n "${PLAY_SERVICE_ACCOUNT_KEY:-}" ]; then
+            printf '%s' "$PLAY_SERVICE_ACCOUNT_KEY" > "$RUNNER_TEMP/credentials/play-service-account.json"
+            chmod 600 "$RUNNER_TEMP/credentials/play-service-account.json"
+            echo "SERVICE_ACCOUNT_KEY_PATH=$RUNNER_TEMP/credentials/play-service-account.json" >> "$GITHUB_ENV"
+          fi
+
+          # `ascAppId` is not interpolated from the environment, so it is
+          # injected into the submit profile before the submission runs.
+          if [ -n "${ASC_APP_ID:-}" ]; then
+            jq --arg ascAppId "$ASC_APP_ID" \
+              '.submit.production.ios.ascAppId = $ascAppId' eas.json > eas.json.tmp
+            mv eas.json.tmp eas.json
+          fi
+
+      - name: Submit to the stores
+        if: inputs.operation == 'submit'
+        working-directory: apps/mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          ASC_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_API_KEY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_APP_ID: ${{ vars.ASC_APP_ID }}
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.platform.outputs.value }}" = "ios" ] || [ "${{ steps.platform.outputs.value }}" = "all" ]; then
+            for name in ASC_API_KEY_PATH ASC_API_KEY_ID ASC_API_KEY_ISSUER_ID ASC_APP_ID; do
+              if [ -z "${!name:-}" ]; then
+                echo "::error::$name is not configured. See docs/CICD.md for the store credential setup."
+                exit 1
+              fi
+            done
+          fi
+          if [ "${{ steps.platform.outputs.value }}" = "android" ] || [ "${{ steps.platform.outputs.value }}" = "all" ]; then
+            if [ -z "${SERVICE_ACCOUNT_KEY_PATH:-}" ]; then
+              echo "::error::The Google Play service account key is not configured. See docs/CICD.md for the store credential setup."
+              exit 1
+            fi
+          fi
+
+          eas submit \
+            --platform "${{ steps.platform.outputs.value }}" \
+            --profile production \
+            --latest \
+            --non-interactive \
+            --wait
+
+      # EAS Update is only enabled once the project has been initialised with
+      # `eas update:configure`, which adds the `updates` section to `eas.json`
+      # and creates the branches and channels. It also requires the
+      # `expo-updates` package, which is what actually delivers the update at
+      # runtime. Until both are present the job reports that the update was
+      # not published.
+      #
+      # `eas update` has no `--profile` flag. In non-interactive mode it
+      # requires `--message` together with either `--channel` or `--branch`,
+      # and it refuses to run without a message.
+      #
+      # `--environment` is required from Expo SDK 55 onwards. It selects the
+      # Expo Services environment whose server-side variables are used. It is
+      # derived from the EAS channel, so a `preview` channel uses the
+      # `preview` environment and the `production` channel uses the
+      # `production` environment.
+      - name: Publish an over-the-air update
+        if: inputs.operation == 'update'
+        working-directory: apps/mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          # The message and the channel are free-form inputs. They are passed
+          # through the environment instead of being interpolated into the
+          # script, so that a value can never become shell code.
+          UPDATE_MESSAGE: ${{ inputs.message }}
+          UPDATE_CHANNEL: ${{ inputs.channel }}
+        run: |
+          set -euo pipefail
+          if ! grep -q '"expo-updates"' package.json; then
+            echo "::notice::The project does not depend on expo-updates, so EAS Update is not available. Run 'npx expo install expo-updates' and 'npx eas-cli update:configure' first."
+            exit 0
+          fi
+          if ! jq -e '.updates' eas.json > /dev/null 2>&1; then
+            echo "::notice::The project is not initialised for EAS Update. Run 'npx eas-cli update:configure' first."
+            exit 0
+          fi
+          message="$UPDATE_MESSAGE"
+          if [ -z "$message" ]; then
+            message="Over-the-air update from $(git rev-parse --short HEAD)"
+          fi
+          channel="$UPDATE_CHANNEL"
+          if [ -n "$channel" ]; then
+            environment="$channel"
+          else
+            environment="production"
+          fi
+          if [ -n "$channel" ]; then
+            eas update \
+              --channel "$channel" \
+              --message "$message" \
+              --environment "$environment" \
+              --platform "${{ steps.platform.outputs.value }}" \
+              --non-interactive
+          else
+            eas update \
+              --branch main \
+              --message "$message" \
+              --environment "$environment" \
+              --platform "${{ steps.platform.outputs.value }}" \
+              --non-interactive
+          fi

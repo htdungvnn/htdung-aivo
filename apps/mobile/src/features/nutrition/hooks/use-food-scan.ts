@@ -1,0 +1,213 @@
+import type { FoodScan, MealType } from "@aivo/types";
+import * as ImagePicker from "expo-image-picker";
+import { useCallback, useState } from "react";
+
+import { useAuth } from "../../auth/hooks/use-auth";
+import { createMeal, scanFood, type MealFoodInput } from "../api";
+import { prepareFoodPhoto } from "../scan/prepare-photo";
+
+/**
+ * A candidate the user can adjust before confirming the meal.
+ */
+export type EditableCandidate = {
+  id: string;
+  /**
+   * The id of the curated food the candidate resolved to, when there is one.
+   *
+   * The id is sent back with the confirmation, so the diary takes the
+   * nutrition of the meal from the curated library instead of from the
+   * client.
+   */
+  foodId: string | null;
+  name: string;
+  grams: number;
+  amount: { value: number; unit: "GRAM" | "PIECE" | "BOWL" | "PLATE" | "CUP" };
+  confidence: FoodScan["confidence"];
+};
+
+/**
+ * The state of the food scan.
+ */
+export type FoodScanState = {
+  step: "capture" | "confirm";
+  scan: FoodScan | null;
+  candidates: EditableCandidate[];
+  photoUri: string | null;
+  isAnalyzing: boolean;
+  isSaving: boolean;
+  errorMessage: string | null;
+  pickPhoto: (source: "camera" | "library") => Promise<void>;
+  analyze: (mealType: MealType) => Promise<void>;
+  changeGrams: (id: string, grams: number) => void;
+  removeCandidate: (id: string) => void;
+  confirm: () => Promise<boolean>;
+  reset: () => void;
+};
+
+/**
+ * The food scan flow of the mobile app.
+ *
+ * The hook owns the camera, the photo preparation and the analysis. Nothing
+ * is written to the diary before the user confirms the scan.
+ */
+export function useFoodScan(): FoodScanState {
+  const { getToken } = useAuth();
+
+  const [step, setStep] = useState<"capture" | "confirm">("capture");
+  const [scan, setScan] = useState<FoodScan | null>(null);
+  const [candidates, setCandidates] = useState<EditableCandidate[]>([]);
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const pickPhoto = useCallback(async (source: "camera" | "library") => {
+    setErrorMessage(null);
+
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      setErrorMessage("AIVO needs access to your photos to scan a meal.");
+      return;
+    }
+
+    const result =
+      source === "camera"
+        ? await ImagePicker.launchCameraAsync({
+            mediaTypes: ["images"],
+            quality: 1,
+            exif: false,
+          })
+        : await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ["images"],
+            quality: 1,
+            exif: false,
+          });
+
+    if (result.canceled) {
+      return;
+    }
+
+    const asset = result.assets[0];
+    if (!asset) {
+      return;
+    }
+
+    try {
+      const prepared = await prepareFoodPhoto(asset.uri);
+      setPhotoUri(prepared.uri);
+    } catch {
+      setErrorMessage("We couldn't read that photo. Please try another one.");
+    }
+  }, []);
+
+  const analyze = useCallback(
+    async (mealType: MealType) => {
+      const token = await getToken();
+      if (!token || !photoUri) {
+        return;
+      }
+
+      setIsAnalyzing(true);
+      setErrorMessage(null);
+
+      try {
+        const prepared = await prepareFoodPhoto(photoUri);
+        const result = await scanFood(token, prepared.blob, mealType);
+
+        setScan(result);
+        setCandidates(
+          result.candidates.map((candidate) => ({
+            id: candidate.id,
+            foodId: candidate.foodId,
+            name: candidate.localName ?? candidate.name,
+            grams: candidate.grams,
+            amount: candidate.amount,
+            confidence: candidate.confidence,
+          })),
+        );
+        setStep("confirm");
+      } catch (caught) {
+        setErrorMessage(
+          caught instanceof Error
+            ? caught.message
+            : "We couldn't confidently identify this meal.",
+        );
+      } finally {
+        setIsAnalyzing(false);
+      }
+    },
+    [getToken, photoUri],
+  );
+
+  const changeGrams = useCallback((id: string, grams: number) => {
+    setCandidates((current) =>
+      current.map((candidate) =>
+        candidate.id === id
+          ? { ...candidate, grams, amount: { ...candidate.amount, value: grams } }
+          : candidate,
+      ),
+    );
+  }, []);
+
+  const removeCandidate = useCallback((id: string) => {
+    setCandidates((current) => current.filter((candidate) => candidate.id !== id));
+  }, []);
+
+  const confirm = useCallback(async (): Promise<boolean> => {
+    const token = await getToken();
+    if (!token || !scan) {
+      return false;
+    }
+
+    setIsSaving(true);
+    setErrorMessage(null);
+
+    try {
+      const foods: MealFoodInput[] = candidates.map((candidate) => ({
+        foodId: candidate.foodId ?? undefined,
+        name: candidate.name,
+        amount: candidate.amount,
+        grams: candidate.grams,
+      }));
+
+      await createMeal(token, {
+        type: scan.mealType,
+        scanId: scan.id,
+        foods,
+      });
+
+      return true;
+    } catch (caught) {
+      setErrorMessage(
+        caught instanceof Error ? caught.message : "We couldn't log that meal.",
+      );
+      return false;
+    } finally {
+      setIsSaving(false);
+    }
+  }, [candidates, getToken, scan]);
+
+  const reset = useCallback(() => {
+    setStep("capture");
+    setScan(null);
+    setCandidates([]);
+    setPhotoUri(null);
+    setErrorMessage(null);
+  }, []);
+
+  return {
+    step,
+    scan,
+    candidates,
+    photoUri,
+    isAnalyzing,
+    isSaving,
+    errorMessage,
+    pickPhoto,
+    analyze,
+    changeGrams,
+    removeCandidate,
+    confirm,
+    reset,
+  };
+}

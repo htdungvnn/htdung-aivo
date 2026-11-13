@@ -1,0 +1,61 @@
+# Gitleaks configuration for AIVO.
+#
+# The default gitleaks ruleset is used unchanged. This file only adds the
+# repository specific allow list so that the documented placeholder shapes and
+# the lock file do not produce false positives.
+#
+# Important: do not redefine a default rule here. Overriding a rule id
+# replaces the default regex, which silently disables the detection of real
+# credentials. Extend the allow list instead.
+#
+# Reference: https://github.com/gitleaks/gitleaks
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = """
+Allow the documentation and example files that legitimately contain secret
+*shapes* but never real credentials.
+"""
+
+paths = [
+  # pnpm-lock.yaml records resolved integrity hashes. They are not secrets and
+  # the file is enormous, which makes the default scan noisy and slow.
+  '''(^|/)pnpm-lock\.yaml$''',
+  '''^package-lock\.json$''',
+  '''(^|/)yarn\.lock$''',
+  '''(^|/)bun\.lockb?$''',
+  # The Playwright MCP scratch directory holds captured console output and page
+  # snapshots from local debugging sessions.
+  '''^\.playwright-mcp/''',
+  # Local agent configuration. `.cursor/` is git-ignored, so it is never part of
+  # the committed history, but the scanner also walks the working tree and
+  # would otherwise pick up the locally stored MCP credentials.
+  '''^\.cursor/''',
+  # The EAS credential files are never committed; when they are present locally
+  # they are covered by .gitignore.
+  '''^apps/mobile/credentials/''',
+  # The Playwright report artifacts.
+  '''^apps/web/playwright-report/''',
+  '''(^|/)test-results/''',
+  # Build output. These directories are git-ignored and contain auto-generated
+  # build secrets (for example the Next.js prerender secret) that are not
+  # credentials. The scanner walks the working tree as well as the history, so
+  # they have to be excluded explicitly.
+  '''(^|/)dist/''',
+  '''(^|/)\.cloudflare/''',
+  '''(^|/)\.vinext/''',
+  '''(^|/)\.next/''',
+  '''(^|/)\.turbo/''',
+]
+
+# The following patterns match the *empty* assignments only, so a real
+# credential never matches. They cover the placeholder lines in
+# `apps/api/.dev.vars.example` and in `docs/CICD.md`.
+regexes = [
+  '''(?i)AUTH_SESSION_SECRET\s*=\s*["']{0,2}\s*$''',
+  '''(?i)GOOGLE_CLIENT_SECRET\s*=\s*["']{0,2}\s*$''',
+  '''(?i)FACEBOOK_CLIENT_SECRET\s*=\s*["']{0,2}\s*$''',
+  '''(?i)EMAIL_FROM\s*=\s*["']{0,2}\s*$''',
+]

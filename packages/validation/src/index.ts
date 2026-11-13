@@ -53,3 +53,6 @@ export const exchangeCodeSchema = z.object({
 export type RequestOtpRequest = z.infer<typeof requestOtpSchema>;
 export type VerifyOtpRequest = z.infer<typeof verifyOtpSchema>;
 export type ExchangeCodeRequest = z.infer<typeof exchangeCodeSchema>;
+
+export * from "./onboarding";
+export * from "./nutrition";

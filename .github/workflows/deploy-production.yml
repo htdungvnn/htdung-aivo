@@ -1,0 +1,303 @@
+name: Deploy production
+
+# Releases the API and the web app to production after a merge into main.
+#
+# The order of the jobs is deliberate:
+#
+#   validate -> migrate -> deploy-api -> deploy-web -> smoke
+#
+# The database migration runs before the new Worker is deployed so that the
+# schema is always compatible with both the old and the new code. Rolling the
+# Worker back then keeps working, because the migration was additive.
+#
+# Concurrency: all releases share the `deploy-production` group and are never
+# cancelled. GitHub keeps at most one running and one pending run per group, so
+# a new push replaces the pending run and the releases are applied one after
+# the other, oldest first. Without this, two overlapping releases could let an
+# older build overwrite a newer one.
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+  DO_NOT_TRACK: "1"
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Cache the Turborepo cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: node_modules/.cache/turbo
+          key: turbo-${{ github.sha }}-${{ hashFiles('turbo.json', 'pnpm-lock.yaml') }}
+          restore-keys: |
+            turbo-${{ github.sha }}-
+            turbo-
+
+      - name: Lint
+        run: pnpm turbo run lint
+
+      - name: Type check
+        run: pnpm turbo run check-types
+
+      - name: Test
+        run: pnpm turbo run test
+
+      - name: Build
+        run: pnpm turbo run build
+
+  migrate:
+    name: Apply the database migrations
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The migration only runs when a migration file changed in this commit.
+      # `wrangler d1 migrations apply` is idempotent, so a re-run is safe.
+      - name: Detect the migration changes
+        id: changes
+        run: |
+          set -euo pipefail
+          changed="$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" -- apps/api/migrations || true)"
+          echo "Changed migrations:"
+          echo "$changed"
+          if [ -n "$changed" ]; then
+            echo "apply=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "apply=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Apply the pending migrations
+        if: steps.changes.outputs.apply == 'true'
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          echo "Pending migrations:"
+          pnpm exec wrangler d1 migrations list aivo --remote
+          pnpm exec wrangler d1 migrations apply aivo --remote
+
+  deploy-api:
+    name: Deploy the API
+    needs: [validate, migrate]
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Authenticate with Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm --filter api exec wrangler whoami
+
+      # `DEPLOY_VERSION` lets the smoke test confirm that the live Worker is
+      # the commit that was just released.
+      - name: Deploy the Worker
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          pnpm exec wrangler deploy --minify \
+            --var "DEPLOY_VERSION:${{ github.sha }}" \
+            --var "DEPLOY_ENVIRONMENT:production"
+
+      - name: Record the deployed version
+        id: version
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          # Worker version IDs are UUIDs, for example
+          # 12345678-1234-1234-1234-123456789abc. The list is sorted by
+          # creation date and truncated to the ten most recent versions, so
+          # the last entry is the version that was just deployed.
+          version="$(pnpm exec wrangler versions list --json \
+            | jq -er '.[-1].id' || true)"
+          if [ -z "$version" ] || [ "$version" = "null" ]; then
+            echo "::error::Could not read the deployed version id from wrangler."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Deployed version: $version"
+
+  deploy-web:
+    name: Deploy the web app
+    needs: [validate, deploy-api]
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Authenticate with Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm --filter web exec cf auth whoami
+
+      - name: Deploy the web app
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # `NEXT_PUBLIC_*` variables are inlined into the client bundle at
+          # build time. Without this the shipped web app would call
+          # `http://localhost:8787`.
+          NEXT_PUBLIC_AIVO_API_URL: ${{ vars.AIVO_API_URL }}
+        run: pnpm exec vinext-cloudflare deploy
+
+  smoke:
+    name: Smoke test
+    needs: [deploy-api, deploy-web]
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The API answers `/health` with the version of the deployed commit. If
+      # the version does not match, an older release won the race and the
+      # deployment must be reported as failed.
+      - name: Check the API
+        env:
+          API_URL: ${{ vars.AIVO_API_URL }}
+          EXPECTED_VERSION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "${API_URL:-}" ]; then
+            echo "::error::The repository variable AIVO_API_URL is not configured."
+            exit 1
+          fi
+          status="$(curl --silent --show-error --output /tmp/health.json --write-out '%{http_code}' "$API_URL/health" || true)"
+          cat /tmp/health.json || true
+          echo
+          if [ "$status" != "200" ]; then
+            echo "::error::The API answered /health with $status instead of 200."
+            echo "Rollback guide: cd apps/api && wrangler versions list && wrangler rollback <version-id>"
+            exit 1
+          fi
+          version="$(jq -r '.version // empty' /tmp/health.json || true)"
+          if [ "$version" != "$EXPECTED_VERSION" ]; then
+            echo "::error::The live API reports version ${version:-<missing>} but $EXPECTED_VERSION was released."
+            echo "Rollback guide: cd apps/api && wrangler versions list && wrangler rollback <version-id>"
+            exit 1
+          fi
+          echo "The API is live at version $version."
+
+      - name: Check the web app
+        env:
+          WEB_URL: ${{ vars.AIVO_WEB_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${WEB_URL:-}" ]; then
+            echo "::error::The repository variable AIVO_WEB_URL is not configured."
+            exit 1
+          fi
+          status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' "$WEB_URL/" || true)"
+          if [ "$status" != "200" ]; then
+            echo "::error::The web app answered / with $status instead of 200."
+            echo "Rollback guide: cd apps/web && wrangler versions list --name web && wrangler rollback <version-id> --name web"
+            exit 1
+          fi
+          echo "The web app is live."
+
+      - name: Summarise the release
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+        with:
+          script: |
+            const body = [
+              `### Production release ${context.sha}`,
+              "",
+              `- API version: ${context.sha}`,
+              `- Concurrency group: \`deploy-production\` (releases are never cancelled and run one after the other).`,
+            ].join("\n");
+            await core.summary.addRaw(body).write();

@@ -1,13 +1,15 @@
-import type { AuthErrorCode } from "@aivo/types";
+import type { ApiErrorCode } from "@aivo/types";
 
 import { AuthError } from "../features/auth/auth.errors";
+import { OnboardingError } from "../features/onboarding/onboarding.errors";
+import { NutritionError } from "../features/nutrition/nutrition.errors";
 
 /**
- * The public shape of an authentication error response.
+ * The public shape of an error response.
  */
-export type AuthErrorBody = {
+export type ApiErrorBody = {
   error: {
-    code: AuthErrorCode;
+    code: ApiErrorCode;
     message: string;
   };
 };
@@ -15,8 +17,8 @@ export type AuthErrorBody = {
 /**
  * Build a JSON error response with the stable public error shape.
  */
-export function errorResponse(code: AuthErrorCode, message: string, status: number): Response {
-  const body: AuthErrorBody = { error: { code, message } };
+export function errorResponse(code: ApiErrorCode, message: string, status: number): Response {
+  const body: ApiErrorBody = { error: { code, message } };
   return new Response(JSON.stringify(body), {
     status,
     headers: { "content-type": "application/json; charset=utf-8" },
@@ -26,11 +28,17 @@ export function errorResponse(code: AuthErrorCode, message: string, status: numb
 /**
  * Map any thrown value onto a safe public error response.
  *
- * Internal failures never leak their message; they are reported as
- * `AUTH_INTERNAL_ERROR`.
+ * Internal failures never leak their message; they are reported as a generic
+ * internal error.
  */
 export function toErrorResponse(error: unknown): Response {
   if (error instanceof AuthError) {
+    return errorResponse(error.code, error.message, error.status);
+  }
+  if (error instanceof OnboardingError) {
+    return errorResponse(error.code, error.message, error.status);
+  }
+  if (error instanceof NutritionError) {
     return errorResponse(error.code, error.message, error.status);
   }
   return errorResponse("AUTH_INTERNAL_ERROR", "Something went wrong. Please try again.", 500);

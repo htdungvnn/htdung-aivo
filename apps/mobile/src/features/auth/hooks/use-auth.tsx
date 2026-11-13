@@ -43,6 +43,8 @@ export type AuthContextValue = {
   logout: () => Promise<void>;
   /** Re-validate the stored session against the API. */
   refresh: () => Promise<void>;
+  /** Read the session token for API calls made by other features. */
+  getToken: () => Promise<string | null>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -269,6 +271,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     applyRestore(outcome);
   }, [applyRestore, restore]);
 
+  /**
+   * Read the session token.
+   *
+   * Other features need the bearer credential to call the API. The token is
+   * read from the keychain on demand instead of being kept in the context, so
+   * it is never part of a rendered value or a React state.
+   */
+  const getToken = useCallback(async (): Promise<string | null> => {
+    if (tokenRef.current) {
+      return tokenRef.current;
+    }
+    return readSessionToken();
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       state,
@@ -281,6 +297,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       completeExchange,
       logout,
       refresh,
+      getToken,
     }),
     [
       state,
@@ -293,6 +310,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       completeExchange,
       logout,
       refresh,
+      getToken,
     ],
   );
 

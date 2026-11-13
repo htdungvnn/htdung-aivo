@@ -12,6 +12,7 @@
     "db:migrate": "wrangler d1 migrations apply aivo --remote"
   },
   "dependencies": {
+    "@aivo/nutrition-content": "workspace:*",
     "@aivo/types": "workspace:*",
     "@aivo/validation": "workspace:*",
     "hono": "^4.13.16",

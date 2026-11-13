@@ -10,5 +10,22 @@ minimumReleaseAgeExclude:
 
 # Keep a single vitest version in the workspace so that the `@testing-library/jest-dom`
 # type augmentation targets the same `vitest` module instance the apps use.
+#
+# The remaining overrides pin the transitive development dependencies that
+# `pnpm audit --audit-level=high` reports. They only affect tooling that never
+# runs in production, so forcing the patched version is safe.
 overrides:
   vitest: ^4.1.12
+  # GHSA-2vqw-h2vv-4c53 / GHSA-hj48-42vr-x3v9: `flatted` <= 3.4.1
+  flatted: ^3.4.4
+  # GHSA-mwqq-44jv-h5vq: `picomatch` < 2.3.2
+  picomatch: ^2.3.2
+  # GHSA-9x4h-8wgj-8xfg: `source-map-js` < 1.2.2
+  source-map-js: ^1.2.2
+  # GHSA-g4jq-h2w9-997c: `vite` <= 8.3.2
+  #
+  # Pinned to an exact version rather than a range so that the build does not
+  # silently change when a new `vite` release pulls in a different bundler.
+  # 8.3.3 is the lowest release that fixes the advisory. Raise it
+  # deliberately, and re-run `pnpm build` afterwards.
+  vite: 8.3.3

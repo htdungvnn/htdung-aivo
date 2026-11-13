@@ -1,0 +1,445 @@
+name: CI
+
+# The quality gate for pull requests and for pushes to main.
+#
+# Every job in this workflow is required: the branch protection rules should
+# require `Lint`, `Type check`, `Test`, `Build`, `Security` and
+# `Web end-to-end tests` to pass before a pull request can be merged.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+  DO_NOT_TRACK: "1"
+
+jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+      web: ${{ steps.filter.outputs.web }}
+      mobile: ${{ steps.filter.outputs.mobile }}
+      packages: ${{ steps.filter.outputs.packages }}
+      any: ${{ steps.filter.outputs.any }}
+      turbo-base: ${{ steps.turbo-base.outputs.value }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+
+      # `base` is ignored for pull request events, where the action always
+      # compares against the merge base with the pull request target branch.
+      # For a push to main the comparison is against the previous commit of
+      # the branch, which is exactly the set of files this release changes.
+      #
+      # `github.event.before` is the all-zero SHA when a branch is created, so
+      # the base falls back to the merge base with the default branch in that
+      # case.
+      - name: Resolve the comparison base
+        id: base
+        run: |
+          set -euo pipefail
+          before="${{ github.event.before }}"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "value=${{ github.event.pull_request.base.ref }}" >> "$GITHUB_OUTPUT"
+          elif [ -z "$before" ] || printf '%s' "$before" | grep -qE '^0+$'; then
+            echo "value=main" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=$before" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The Turborepo filter needs a reference that is an ancestor of HEAD.
+      #
+      # On a pull request `origin/main` is correct: Turborepo diffs HEAD
+      # against the merge base with it, which is exactly the change set of
+      # the pull request.
+      #
+      # On a push to main `origin/main` is *not* correct. The push already
+      # advanced `origin/main` to HEAD, so the diff would be empty and every
+      # quality job would silently run zero tasks. The previous commit of the
+      # push is used instead, so the release is validated against what it
+      # actually changed.
+      - name: Resolve the Turborepo filter base
+        id: turbo-base
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "value=origin/main" >> "$GITHUB_OUTPUT"
+          else
+            before="${{ github.event.before }}"
+            if [ -z "$before" ] || printf '%s' "$before" | grep -qE '^0+$'; then
+              echo "value=origin/main" >> "$GITHUB_OUTPUT"
+            else
+              echo "value=$before" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Filter the changed workspaces
+        id: filter
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
+        with:
+          base: ${{ steps.base.outputs.value }}
+          filters: |
+            api:
+              - 'apps/api/**'
+            web:
+              - 'apps/web/**'
+            mobile:
+              - 'apps/mobile/**'
+            packages:
+              - 'packages/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+            any:
+              - 'apps/**'
+              - 'packages/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'turbo.json'
+              - '.github/workflows/**'
+
+  lint:
+    name: Lint
+    needs: changes
+    if: needs.changes.outputs.any == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          # The full history is required so that the reference commit of the
+          # Turborepo filter exists locally.
+          fetch-depth: 0
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Cache the Turborepo cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: node_modules/.cache/turbo
+          key: turbo-${{ github.sha }}-${{ hashFiles('turbo.json', 'pnpm-lock.yaml') }}
+          restore-keys: |
+            turbo-${{ github.sha }}-
+            turbo-
+
+      - name: Lint the affected workspaces
+        run: pnpm turbo run lint "--filter=...[${{ needs.changes.outputs.turbo-base }}]"
+
+  types:
+    name: Type check
+    needs: changes
+    if: needs.changes.outputs.any == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          # The full history is required so that the reference commit of the
+          # Turborepo filter exists locally.
+          fetch-depth: 0
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Cache the Turborepo cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: node_modules/.cache/turbo
+          key: turbo-${{ github.sha }}-${{ hashFiles('turbo.json', 'pnpm-lock.yaml') }}
+          restore-keys: |
+            turbo-${{ github.sha }}-
+            turbo-
+
+      - name: Type check the affected workspaces
+        run: pnpm turbo run check-types "--filter=...[${{ needs.changes.outputs.turbo-base }}]"
+
+  test:
+    name: Test
+    needs: changes
+    if: needs.changes.outputs.any == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          # The full history is required so that the reference commit of the
+          # Turborepo filter exists locally.
+          fetch-depth: 0
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Cache the Turborepo cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: node_modules/.cache/turbo
+          key: turbo-${{ github.sha }}-${{ hashFiles('turbo.json', 'pnpm-lock.yaml') }}
+          restore-keys: |
+            turbo-${{ github.sha }}-
+            turbo-
+
+      - name: Test the affected workspaces
+        run: pnpm turbo run test "--filter=...[${{ needs.changes.outputs.turbo-base }}]"
+
+  build:
+    name: Build
+    needs: changes
+    if: needs.changes.outputs.any == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          # The full history is required so that the reference commit of the
+          # Turborepo filter exists locally.
+          fetch-depth: 0
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Cache the Turborepo cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: node_modules/.cache/turbo
+          key: turbo-${{ github.sha }}-${{ hashFiles('turbo.json', 'pnpm-lock.yaml') }}
+          restore-keys: |
+            turbo-${{ github.sha }}-
+            turbo-
+
+      - name: Build the affected workspaces
+        run: pnpm turbo run build "--filter=...[${{ needs.changes.outputs.turbo-base }}]"
+
+  security:
+    name: Security
+    needs: changes
+    # The security job always runs. It does not depend on the changed paths,
+    # because a dependency or a secret can be introduced by any file, and a
+    # skipped job would silently weaken the gate.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Audit the dependencies
+        run: pnpm audit --audit-level=high
+
+      - name: Scan the repository for secrets
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          # The action reads its configuration from the environment, not from
+          # `inputs`. The repository allow list lives in `.gitleaks.toml` at the
+          # repository root, which gitleaks discovers automatically.
+          GITLEAKS_ENABLE_SUMMARY: "true"
+
+      - name: Verify that local secret files are not tracked
+        run: |
+          set -euo pipefail
+          for file in apps/api/.dev.vars apps/api/.dev.vars.local .dev.vars .env .env.local; do
+            if git ls-files --error-unmatch "$file" > /dev/null 2>&1; then
+              echo "::error file=$file::Local secret file is tracked by git"
+              exit 1
+            fi
+          done
+          # The example file must be tracked, but it must not carry secrets.
+          if ! git ls-files --error-unmatch apps/api/.dev.vars.example > /dev/null 2>&1; then
+            echo "::error file=apps/api/.dev.vars.example::The example file must be tracked"
+            exit 1
+          fi
+          # Every secret variable must be present but empty. The base URL is not
+          # a secret, so it may carry a local placeholder value.
+          for secret in AUTH_SESSION_SECRET GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET \
+            FACEBOOK_CLIENT_ID FACEBOOK_CLIENT_SECRET EMAIL_FROM; do
+            if ! grep -qE "^${secret}=\$" apps/api/.dev.vars.example; then
+              echo "::error file=apps/api/.dev.vars.example::$secret must be present and empty"
+              exit 1
+            fi
+          done
+          echo "No local secret file is tracked."
+
+      - name: Scan the working tree for secrets
+        # The action above scans the committed history. This step additionally
+        # walks the checked-out files, which catches a credential that was
+        # added in the pull request but has not been committed yet.
+        #
+        # The binary is downloaded from the official release and verified
+        # against the published checksum.
+        env:
+          GITLEAKS_VERSION: 8.30.1
+        run: |
+          set -euo pipefail
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+
+          curl -sSfL -o "$RUNNER_TEMP/$archive" "$base/$archive"
+          curl -sSfL -o "$RUNNER_TEMP/checksums.txt" "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+
+          # Verify the checksum before the binary is executed.
+          expected="$(grep " $archive\$" "$RUNNER_TEMP/checksums.txt" | awk '{print $1}')"
+          actual="$(sha256sum "$RUNNER_TEMP/$archive" | awk '{print $1}')"
+          if [ "$expected" != "$actual" ]; then
+            echo "::error::Checksum mismatch for $archive"
+            exit 1
+          fi
+
+          tar -xz -C "$RUNNER_TEMP" -f "$RUNNER_TEMP/$archive" gitleaks
+          "$RUNNER_TEMP/gitleaks" detect \
+            --config .gitleaks.toml \
+            --no-git \
+            --redact \
+            --source .
+
+  web-e2e:
+    name: Web end-to-end tests
+    needs: changes
+    if: needs.changes.outputs.web == 'true' || needs.changes.outputs.packages == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the Playwright browsers
+        run: pnpm --filter web exec playwright install --with-deps chromium
+
+      - name: Build the web app
+        run: pnpm --filter web build
+
+      - name: Run the end-to-end tests
+        run: pnpm --filter web test:e2e
+        env:
+          CI: "true"
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  mobile-ci:
+    name: Mobile CI
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true' || needs.changes.outputs.packages == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # `expo-env.d.ts` is generated by the Expo CLI and is git-ignored. It
+      # carries the reference to `expo/types`, which declares the ambient
+      # `declare module '*.css'`. Without it the type check fails on every
+      # CSS import. The tracked `apps/mobile/types/expo.d.ts` provides the
+      # same reference, so the check works on a clean checkout.
+      - name: Type check the mobile app
+        run: pnpm --filter mobile check-types
+
+      - name: Test the mobile app
+        run: pnpm --filter mobile test
+
+      # `expo install --check` reports a dependency version that does not
+      # match the Expo SDK. It is a warning, not a gate, because a patch
+      # level drift does not break the native build, but it usually means
+      # `npx expo install --fix` should be run.
+      - name: Check the Expo dependencies
+        continue-on-error: true
+        working-directory: apps/mobile
+        run: pnpm exec expo install --check
