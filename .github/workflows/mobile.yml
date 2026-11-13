@@ -90,6 +90,19 @@ jobs:
 
       - name: Set up EAS
         uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015
+        # The action installs the EAS CLI with `pnpm add` in a temporary
+        # directory outside the repository. The temporary directory has no
+        # workspace file, so pnpm applies its default build script policy.
+        #
+        # Since pnpm 12 that policy is strict: an unapproved build script is
+        # an error, and the install of `eas-cli` pulls in `dtrace-provider`
+        # and `protobufjs`, which both have one. The install therefore fails
+        # with `ERR_PNPM_IGNORED_BUILDS` before the build even starts.
+        #
+        # The variable only applies to this step, so the build script policy
+        # of the repository stays strict for the dependency install above.
+        env:
+          pnpm_config_strict_dep_builds: "false"
         with:
           token: ${{ secrets.EXPO_TOKEN }}
           eas-version: latest

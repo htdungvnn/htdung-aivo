@@ -381,6 +381,34 @@ run: |
 
 The same applies to the build message, which is passed as `BUILD_MESSAGE`.
 
+**The EAS CLI install needs a relaxed build script policy.** The
+`expo-github-action` installs the EAS CLI with `pnpm add` in a temporary
+directory outside the repository. That directory has no workspace file, so pnpm
+applies its default build script policy.
+
+Since pnpm 12 that policy is strict: a dependency with a build script that is
+not explicitly approved is an error, and the install of `eas-cli` pulls in
+`dtrace-provider` and `protobufjs`, which both have one. The install therefore
+fails with `ERR_PNPM_IGNORED_BUILDS` before the build even starts.
+
+The `Set up EAS` step therefore sets the variable below:
+
+```yaml
+env:
+  pnpm_config_strict_dep_builds: "false"
+```
+
+The variable applies to that step only, so the build script policy of the
+repository stays strict for `pnpm install --frozen-lockfile`. The policy is not
+relaxed for the whole workflow on purpose: the `allowBuilds` list of
+`pnpm-workspace.yaml` is the reviewed list of the dependencies that may run a
+build script, and a dependency that is missing from it must fail the install.
+
+Do not "fix" this by adding `dtrace-provider` and `protobufjs` to
+`allowBuilds`. They are not dependencies of the repository; they only exist in
+the temporary installation of the CLI, and approving them in the workspace file
+would widen the reviewed list for every install in the repository.
+
 The `operation`, `platform` and `profile` inputs are `type: choice`, so their
 value is always one of the declared options.
 
