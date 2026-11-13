@@ -309,7 +309,11 @@ jobs:
             echo "::error::The repository variable AIVO_API_URL is not configured."
             exit 1
           fi
-          status="$(curl --silent --show-error --output /tmp/health.json --write-out '%{http_code}' "$API_URL/health" || true)"
+          # The variable is written by a human and may end with a slash. The
+          # trailing slash is removed, so the path below is always `/health`
+          # and never `//health`, which the Worker answers with a 404.
+          api_url="${API_URL%/}"
+          status="$(curl --silent --show-error --output /tmp/health.json --write-out '%{http_code}' "$api_url/health" || true)"
           cat /tmp/health.json || true
           echo
           if [ "$status" != "200" ]; then
@@ -334,7 +338,8 @@ jobs:
             echo "::error::The repository variable AIVO_WEB_URL is not configured."
             exit 1
           fi
-          status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' "$WEB_URL/" || true)"
+          web_url="${WEB_URL%/}"
+          status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' "$web_url/" || true)"
           if [ "$status" != "200" ]; then
             echo "::error::The web app answered / with $status instead of 200."
             echo "Rollback guide: cd apps/web && wrangler versions list --name web && wrangler rollback <version-id> --name web"

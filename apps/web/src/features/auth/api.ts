@@ -1,13 +1,16 @@
 import type { AuthErrorCode, AuthUser } from "@aivo/types";
 
+import { normalizeBaseUrl } from "@/src/lib/api";
+
 /**
  * The public API base URL.
  *
  * The web app never talks to the authentication database directly; it only
  * calls the Auth Service.
  */
-export const API_BASE_URL =
-  process.env["NEXT_PUBLIC_AIVO_API_URL"] ?? "http://localhost:8787";
+export const API_BASE_URL = normalizeBaseUrl(
+  process.env["NEXT_PUBLIC_AIVO_API_URL"] ?? "http://localhost:8787",
+);
 
 /** The error thrown when the API returns a non-2xx response. */
 export class AuthApiError extends Error {
