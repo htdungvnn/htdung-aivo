@@ -1,3 +1,9 @@
+"use client";
+
+import { formatNumber } from "@aivo/i18n";
+
+import { useLocale } from "@/src/features/settings/locale-provider";
+
 /**
  * The product preview.
  *
@@ -30,46 +36,56 @@ function TrendLine({ className }: { className?: string }) {
  * The daily plan card: what AIVO asks the visitor to do today.
  */
 function TodayPlanCard() {
+  const { locale, t } = useLocale();
+
   return (
     <div className="w-full rounded-[var(--radius-panel)] border border-line/70 bg-surface p-6 shadow-[var(--shadow-panel)]">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[0.8125rem] font-semibold text-forest/70">Today</p>
+          <p className="text-[0.8125rem] font-semibold text-brand/70">
+            {t("landing.today")}
+          </p>
           <p className="mt-1 text-xl font-bold tracking-[-0.02em] text-ink">
-            Good morning
+            {t("landing.goodMorning")}
           </p>
         </div>
-        <span className="rounded-full bg-mist px-2.5 py-1 text-[0.6875rem] font-semibold text-forest">
-          Day 12
+        <span className="rounded-full bg-mist px-2.5 py-1 text-[0.6875rem] font-semibold text-brand">
+          {t("landing.day12")}
         </span>
       </div>
 
-      <p className="mt-6 text-[0.8125rem] font-semibold text-forest/70">
-        Today&apos;s plan
+      <p className="mt-6 text-[0.8125rem] font-semibold text-brand/70">
+        {t("landing.todaysPlan")}
       </p>
 
       <dl className="mt-3.5 space-y-3 text-[0.9375rem]">
         <div className="flex items-baseline justify-between gap-4">
-          <dt className="text-muted">Nutrition</dt>
-          <dd className="font-semibold text-ink tabular-nums">1,840 kcal</dd>
+          <dt className="text-muted">{t("landing.nutrition")}</dt>
+          <dd className="font-semibold text-ink tabular-nums">
+            {formatNumber(locale, 1840)} kcal
+          </dd>
         </div>
         <div className="flex items-baseline justify-between gap-4">
-          <dt className="text-muted">Movement</dt>
-          <dd className="font-semibold text-ink tabular-nums">8,240 steps</dd>
+          <dt className="text-muted">{t("landing.movement")}</dt>
+          <dd className="font-semibold text-ink tabular-nums">
+            {formatNumber(locale, 8240)} steps
+          </dd>
         </div>
         <div className="flex items-baseline justify-between gap-4">
-          <dt className="text-muted">Training</dt>
-          <dd className="font-semibold text-ink">Upper body</dd>
+          <dt className="text-muted">{t("landing.training")}</dt>
+          <dd className="font-semibold text-ink">{t("landing.upperBody")}</dd>
         </div>
       </dl>
 
       <div className="mt-6">
         <div className="flex items-center justify-between text-[0.8125rem]">
-          <span className="font-medium text-ink">3 of 5 completed</span>
+          <span className="font-medium text-ink">
+            {t("landing.completedOf", { completed: 3, total: 5 })}
+          </span>
           <span className="text-muted tabular-nums">60%</span>
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-mist">
-          <div className="h-full w-3/5 rounded-full bg-forest" />
+          <div className="h-full w-3/5 rounded-full bg-brand" />
         </div>
       </div>
     </div>
@@ -80,10 +96,12 @@ function TodayPlanCard() {
  * The coach card: AIVO explaining what it changed and why.
  */
 function CoachCard() {
+  const { t } = useLocale();
+
   return (
     <div className="w-full rounded-[var(--radius-card)] border border-line/70 bg-surface p-5 shadow-[var(--shadow-lift)]">
       <div className="flex items-center gap-2">
-        <span className="grid h-6 w-6 place-items-center rounded-lg bg-forest">
+        <span className="grid h-6 w-6 place-items-center rounded-lg bg-brand">
           <svg
             aria-hidden="true"
             fill="none"
@@ -93,25 +111,24 @@ function CoachCard() {
           >
             <path
               d="M3.5 12.5c2.6 0 3.4-3.4 5.2-4.9 1.5-1.2 3.4-1.3 5.3-1.4"
-              stroke="var(--color-lime)"
+              stroke="var(--color-lime-ink)"
               strokeLinecap="round"
               strokeWidth="2"
             />
-            <circle cx="3.5" cy="12.5" fill="var(--color-lime)" r="1.6" />
-            <circle cx="14" cy="6.2" fill="var(--color-lime)" r="1.6" />
+            <circle cx="3.5" cy="12.5" fill="var(--color-lime-ink)" r="1.6" />
+            <circle cx="14" cy="6.2" fill="var(--color-lime-ink)" r="1.6" />
           </svg>
         </span>
-        <p className="text-[0.8125rem] font-semibold text-forest/70">
-          AI Coach
+        <p className="text-[0.8125rem] font-semibold text-brand/70">
+          {t("landing.aiCoachCard")}
         </p>
       </div>
       <p className="mt-3 text-[0.9375rem] leading-[1.6] font-medium text-ink">
-        Your sleep was shorter last night. I adjusted today&apos;s workout
-        volume.
+        {t("landing.aiCoachCardBody")}
       </p>
-      <div className="mt-4 flex items-center gap-2 text-[0.8125rem] font-semibold text-forest">
+      <div className="mt-4 flex items-center gap-2 text-[0.8125rem] font-semibold text-brand">
         <span className="h-1.5 w-1.5 rounded-full bg-lime" />
-        Plan adjusted for today
+        {t("landing.planAdjusted")}
       </div>
     </div>
   );
@@ -121,14 +138,18 @@ function CoachCard() {
  * The progress card: the trend AIVO reads back to the visitor.
  */
 function ProgressCard() {
+  const { t } = useLocale();
+
   return (
-    <div className="w-full rounded-[var(--radius-card)] border border-forest-deep/40 bg-forest p-5 text-white shadow-[var(--shadow-panel)]">
+    <div className="w-full rounded-[var(--radius-card)] border border-white/12 bg-brand-surface p-5 text-white shadow-[var(--shadow-panel)]">
       <p className="text-[0.8125rem] font-semibold text-white/60">
-        Weekly progress
+        {t("landing.weeklyProgress")}
       </p>
       <TrendLine className="mt-3 h-16 w-full text-lime" />
       <div className="mt-2 flex items-baseline justify-between">
-        <span className="text-[0.9375rem] font-semibold">Consistency</span>
+        <span className="text-[0.9375rem] font-semibold">
+          {t("landing.consistency")}
+        </span>
         <span className="text-sm font-bold text-lime tabular-nums">+12%</span>
       </div>
     </div>

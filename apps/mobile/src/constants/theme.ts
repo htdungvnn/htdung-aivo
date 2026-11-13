@@ -6,21 +6,61 @@
 import "@/global.css";
 
 import { Platform } from "react-native";
+import { darkPalette, lightPalette } from "@aivo/theme";
 
+/**
+ * The AIVO design tokens.
+ *
+ * The values come from the shared `@aivo/theme` package, so the Mobile app
+ * and the Web app speak the same visual language. Dark is the default theme
+ * of AIVO.
+ */
 export const Colors = {
   light: {
-    text: "#000000",
-    background: "#ffffff",
-    backgroundElement: "#F0F0F3",
-    backgroundSelected: "#E0E1E6",
-    textSecondary: "#60646C",
+    text: lightPalette.ink,
+    background: lightPalette.canvas,
+    backgroundElement: lightPalette.surface,
+    backgroundSelected: lightPalette.mist,
+    textSecondary: lightPalette.muted,
+    canvas: lightPalette.canvas,
+    surface: lightPalette.surface,
+    surfaceAlt: lightPalette.surfaceAlt,
+    brand: lightPalette.brand,
+    brandSurface: lightPalette.brandSurface,
+    brandHover: lightPalette.brandHover,
+    onBrandSurface: lightPalette.onBrandSurface,
+    lime: lightPalette.lime,
+    limeSoft: lightPalette.limeSoft,
+    limeInk: lightPalette.limeInk,
+    ink: lightPalette.ink,
+    muted: lightPalette.muted,
+    line: lightPalette.line,
+    mist: lightPalette.mist,
+    lavender: lightPalette.lavender,
+    danger: lightPalette.danger,
   },
   dark: {
-    text: "#ffffff",
-    background: "#000000",
-    backgroundElement: "#212225",
-    backgroundSelected: "#2E3135",
-    textSecondary: "#B0B4BA",
+    text: darkPalette.ink,
+    background: darkPalette.canvas,
+    backgroundElement: darkPalette.surface,
+    backgroundSelected: darkPalette.mist,
+    textSecondary: darkPalette.muted,
+    canvas: darkPalette.canvas,
+    surface: darkPalette.surface,
+    surfaceAlt: darkPalette.surfaceAlt,
+    brand: darkPalette.brand,
+    brandSurface: darkPalette.brandSurface,
+    brandHover: darkPalette.brandHover,
+    onBrandSurface: darkPalette.onBrandSurface,
+    lime: darkPalette.lime,
+    limeSoft: darkPalette.limeSoft,
+    limeInk: darkPalette.limeInk,
+    ink: darkPalette.ink,
+    muted: darkPalette.muted,
+    line: darkPalette.line,
+    mist: darkPalette.mist,
+    lavender: darkPalette.lavender,
+    danger: darkPalette.danger,
   },
 } as const;
 

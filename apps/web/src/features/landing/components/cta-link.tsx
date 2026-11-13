@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { useLandingAuth } from "./landing-auth-provider";
+import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
  * The primary call to action.
@@ -22,6 +23,7 @@ export function PrimaryCta({
   testId?: string;
 }) {
   const { state } = useLandingAuth();
+  const { t } = useLocale();
   const authenticated = state === "authenticated";
 
   return (
@@ -30,7 +32,7 @@ export function PrimaryCta({
       data-testid={testId}
       href={authenticated ? "/app" : "/login"}
     >
-      {label ?? (authenticated ? "Open app" : "Start free")}
+      {label ?? (authenticated ? t("nav.openApp") : t("nav.startFree"))}
     </Link>
   );
 }
@@ -48,9 +50,11 @@ export function SignInCta({
   className?: string;
   testId?: string;
 }) {
+  const { t } = useLocale();
+
   return (
     <Link className={className} data-testid={testId} href="/login">
-      Sign in
+      {t("nav.signIn")}
     </Link>
   );
 }

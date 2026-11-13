@@ -18,7 +18,7 @@ describe("toggleValue", () => {
 
 describe("reviewRows", () => {
   it("shows a dash for an answer that is still missing", () => {
-    const rows = reviewRows({});
+    const rows = reviewRows({}, "en");
 
     expect(
       rows.find((row) => row.label === "Your goal")?.value,
@@ -29,7 +29,7 @@ describe("reviewRows", () => {
   });
 
   it("describes the goal in the user's words", () => {
-    const rows = reviewRows({ primaryGoal: "LOSE_FAT" });
+    const rows = reviewRows({ primaryGoal: "LOSE_FAT" }, "en");
 
     expect(rows.find((row) => row.label === "Your goal")?.value).toBe(
       "Lose fat",
@@ -37,11 +37,14 @@ describe("reviewRows", () => {
   });
 
   it("formats the body measurements in the unit system of the user", () => {
-    const rows = reviewRows({
-      units: "METRIC",
-      heightCm: 170,
-      weightKg: 65,
-    });
+    const rows = reviewRows(
+      {
+        units: "METRIC",
+        heightCm: 170,
+        weightKg: 65,
+      },
+      "en",
+    );
 
     expect(rows.find((row) => row.label === "Your start")?.value).toContain(
       "170",
@@ -52,10 +55,13 @@ describe("reviewRows", () => {
   });
 
   it("describes the training schedule", () => {
-    const rows = reviewRows({
-      workoutDaysPerWeek: 3,
-      workoutDurationMinutes: 45,
-    });
+    const rows = reviewRows(
+      {
+        workoutDaysPerWeek: 3,
+        workoutDurationMinutes: 45,
+      },
+      "en",
+    );
 
     expect(rows.find((row) => row.label === "Training")?.value).toBe(
       "3 days · 45 min",

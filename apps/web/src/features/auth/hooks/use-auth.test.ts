@@ -42,7 +42,6 @@ describe("useAuth", () => {
       expect(result.current.state).toBe("unauthenticated");
     });
     expect(result.current.error).toBeNull();
-    expect(result.current.errorMessage).toBeNull();
   });
 
   it("becomes authenticated when the session is valid", async () => {
@@ -74,6 +73,5 @@ describe("useAuth", () => {
     await waitFor(() => {
       expect(result.current.error).toBe("RATE_LIMITED");
     });
-    expect(result.current.errorMessage).toBe("Too many requests.");
   });
 });

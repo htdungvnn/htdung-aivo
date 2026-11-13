@@ -33,8 +33,6 @@ export type AuthContextValue = {
   user: AuthUser | null;
   /** The last error code, or `null`. */
   error: AuthErrorCode | null;
-  /** The last error message, or `null`. */
-  errorMessage: string | null;
   /** Request an OTP code for the given email address. */
   requestCode: (email: string) => Promise<void>;
   /** Verify an OTP code and start a session. */
@@ -63,7 +61,7 @@ type RestoreOutcome =
   | { status: "anonymous" }
   | { status: "authenticated"; token: string; user: AuthUser }
   | { status: "expired" }
-  | { status: "failed"; code: AuthErrorCode; message: string };
+  | { status: "failed"; code: AuthErrorCode };
 
 /**
  * Provide the authentication state to the app.
@@ -76,7 +74,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>("unknown");
   const [user, setUser] = useState<AuthUser | null>(null);
   const [error, setError] = useState<AuthErrorCode | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // The token is kept in a ref so the restore effect does not depend on it and
   // so the token is never rendered.
@@ -85,13 +82,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const exchangeRef = useRef(new Map<string, Promise<AuthUser>>());
 
   const applyError = useCallback((caught: unknown) => {
-    if (caught instanceof AuthApiError) {
-      setError(caught.code);
-      setErrorMessage(caught.message);
-      return;
-    }
-    setError("AUTH_INTERNAL_ERROR");
-    setErrorMessage("Something went wrong. Please try again.");
+    // The hook exposes the error *code*, never the message of the server. The
+    // message is written in the language of the visitor by the client, so the
+    // interface never mixes two languages.
+    setError(
+      caught instanceof AuthApiError ? caught.code : "AUTH_INTERNAL_ERROR",
+    );
   }, []);
 
   const restore = useCallback(async (): Promise<RestoreOutcome> => {
@@ -107,11 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // The token is invalid, expired or revoked. Drop it and start over.
       await clearSessionToken();
       if (caught instanceof AuthApiError && caught.code !== "SESSION_INVALID") {
-        return {
-          status: "failed",
-          code: caught.code,
-          message: caught.message,
-        };
+        return { status: "failed", code: caught.code };
       }
       return { status: "expired" };
     }
@@ -129,7 +121,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(outcome.user);
         setState("authenticated");
         setError(null);
-        setErrorMessage(null);
         return;
       case "expired":
         tokenRef.current = null;
@@ -141,7 +132,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
         setState("unauthenticated");
         setError(outcome.code);
-        setErrorMessage(outcome.message);
         return;
     }
   }, []);
@@ -156,7 +146,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (email: string) => {
       setState("authenticating");
       setError(null);
-      setErrorMessage(null);
       try {
         await requestOtp(email);
         setState("unauthenticated");
@@ -173,7 +162,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (email: string, code: string) => {
       setState("authenticating");
       setError(null);
-      setErrorMessage(null);
       try {
         const result = await verifyOtp(email, code);
         if (!result.token) {
@@ -199,7 +187,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (code: string) => {
       setState("authenticating");
       setError(null);
-      setErrorMessage(null);
       try {
         // The same deep link is observed twice on Android: once by the browser
         // session and once by the Expo Router deep-link listener. The exchange
@@ -235,7 +222,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (provider: OAuthProvider) => {
       setState("authenticating");
       setError(null);
-      setErrorMessage(null);
       try {
         const outcome = await startOAuth(provider);
         if (outcome.type === "cancelled") {
@@ -245,7 +231,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (outcome.type === "failed") {
           setState("unauthenticated");
           setError("OAUTH_FAILED");
-          setErrorMessage(outcome.message);
           return;
         }
         await completeExchange(outcome.code);
@@ -297,7 +282,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       state,
       user,
       error,
-      errorMessage,
       requestCode,
       verifyCode,
       signInWithProvider,
@@ -310,7 +294,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       state,
       user,
       error,
-      errorMessage,
       requestCode,
       verifyCode,
       signInWithProvider,

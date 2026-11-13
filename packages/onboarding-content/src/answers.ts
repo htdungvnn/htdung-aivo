@@ -1,7 +1,10 @@
 import type { OnboardingProfile } from "@aivo/types";
 import { formatHeight, formatWeight } from "@aivo/units";
 
-import { EXPERIENCE_OPTIONS, GOAL_OPTIONS, NUTRITION_OPTIONS } from "./options";
+import { DEFAULT_LOCALE, type Locale } from "@aivo/i18n";
+
+import { reviewLabels, trainingSummary } from "./copy";
+import { experienceOptions, goalOptions, nutritionOptions } from "./options";
 
 /**
  * The pure answer helpers of the onboarding flow.
@@ -31,39 +34,52 @@ export type ReviewRow = {
  *
  * A missing answer stays undefined, so the client can render it as a dash and
  * the user can see what is still missing.
+ *
+ * The locale decides the language of both the row labels and the option
+ * labels, so the whole summary speaks one language.
  */
-export function reviewRows(profile: OnboardingProfile): ReviewRow[] {
+export function reviewRows(
+  profile: OnboardingProfile,
+  locale: Locale = DEFAULT_LOCALE,
+): ReviewRow[] {
   const units = profile.units ?? "METRIC";
+  const labels = reviewLabels(locale);
 
   return [
     {
-      label: "Your goal",
-      value: GOAL_OPTIONS.find((o) => o.value === profile.primaryGoal)?.label,
+      label: labels.goal,
+      value: goalOptions(locale).find((o) => o.value === profile.primaryGoal)
+        ?.label,
     },
     {
-      label: "Your start",
+      label: labels.start,
       value:
         profile.heightCm && profile.weightKg
           ? `${formatHeight(profile.heightCm, units)} · ${formatWeight(profile.weightKg, units)}`
           : undefined,
     },
     {
-      label: "Training",
+      label: labels.training,
       value:
         profile.workoutDaysPerWeek && profile.workoutDurationMinutes
-          ? `${profile.workoutDaysPerWeek} days · ${profile.workoutDurationMinutes} min`
+          ? trainingSummary(
+              locale,
+              profile.workoutDaysPerWeek,
+              profile.workoutDurationMinutes,
+            )
           : undefined,
     },
     {
-      label: "Experience",
-      value: EXPERIENCE_OPTIONS.find(
+      label: labels.experience,
+      value: experienceOptions(locale).find(
         (o) => o.value === profile.trainingExperience,
       )?.label,
     },
     {
-      label: "Nutrition",
-      value: NUTRITION_OPTIONS.find((o) => o.value === profile.nutritionStyle)
-        ?.label,
+      label: labels.nutrition,
+      value: nutritionOptions(locale).find(
+        (o) => o.value === profile.nutritionStyle,
+      )?.label,
     },
   ];
 }

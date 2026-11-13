@@ -1,3 +1,5 @@
+"use client";
+
 import { AiCoachSection } from "./components/ai-coach-section";
 import { FinalCta } from "./components/final-cta";
 import { Footer } from "./components/footer";
@@ -10,6 +12,7 @@ import { PersonalizationSection } from "./components/personalization-section";
 import { ProgressSection } from "./components/progress-section";
 import { ValueStrip } from "./components/value-strip";
 import { VietnamFirstSection } from "./components/vietnam-first-section";
+import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
  * The AIVO landing page.
@@ -19,13 +22,15 @@ import { VietnamFirstSection } from "./components/vietnam-first-section";
  * like, why the plan is personal, and finally the single action to take.
  */
 export function LandingPage() {
+  const { t } = useLocale();
+
   return (
     <LandingAuthProvider>
       <a
-        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[60] focus:rounded-lg focus:bg-forest focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[60] focus:rounded-lg focus:bg-brand-surface focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white"
         href="#main"
       >
-        Skip to content
+        {t("a11y.skipToContent")}
       </a>
 
       <Navbar />

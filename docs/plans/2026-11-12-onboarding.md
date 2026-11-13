@@ -1,8 +1,8 @@
 # Onboarding Feature Implementation Plan
 
-**Goal:** 实现 `docs/features/onboarding.md` 规定的 onboarding 流程：认证后收集目标/身体/活动/训练/营养/作息信息，服务端持久化草稿并生成初始计划，Web 与 Mobile 客户端分别提供移动优先的交互界面。
+**Goal:** Implement the onboarding flow specified in `docs/features/onboarding.md`: after authentication, collect goal/body/activity/training/nutrition/sleep information, persist the draft server-side and generate an initial plan, with Web and Mobile clients each providing a mobile-first interactive UI.
 
-**Architecture:** `apps/api` 是唯一权威（route → auth middleware → validation → OnboardingService → ProfileRepository / PlanRepository）。共享契约放在 `packages/types`（枚举与 DTO）、`packages/validation`（zod schema）、新增 `packages/units`（公制/英制换算，Web 与 Mobile 共用，避免两端重复实现）、新增 `packages/onboarding-content`（步骤顺序、选项文案、Review 摘要，Web 与 Mobile 共用同一份问题与文案）。计划生成是确定性的领域计算（`PlanService`，Mifflin-St Jeor + 活动系数 + 目标修正），不引入任何外部 AI 调用；缺少必要生理输入时**不产出**热量目标，只产出训练与活动目标。
+**Architecture:** `apps/api` is the only authority (route → auth middleware → validation → OnboardingService → ProfileRepository / PlanRepository). Shared contracts live in `packages/types` (enums and DTOs) and `packages/validation` (zod schemas), plus a new `packages/units` (metric/imperial conversion, shared by Web and Mobile to avoid duplicate implementations on both sides) and a new `packages/onboarding-content` (step order, option copy, review summary, shared by Web and Mobile so both use the same questions and copy). Plan generation is a deterministic domain calculation (`PlanService`, Mifflin-St Jeor + activity factor + goal adjustment) and introduces no external AI calls; when required physiological inputs are missing it produces **no** calorie target and only produces training and activity targets.
 
 **Tech Stack:** Hono 4 + Cloudflare Workers + D1 + Zod 4 + Vitest + Next.js (vinext) + Expo Router + Playwright
 
@@ -12,29 +12,29 @@
 
 ## Global Constraints
 
-- 服务端是 onboarding 状态与完成状态的唯一权威；客户端不得用本地存储推断是否已完成 onboarding。
-- 支持的认证方式不变（Google / Facebook / Email OTP）。
-- 错误响应统一 `{ "error": { "code": "...", "message": "..." } }`，不得泄露内部错误。
-- onboarding 数据属于敏感健康信息：不得写入日志、不得进入分析事件、不得明文返回给无关调用方。
-- 客户端与服务端都做校验；服务端校验是数据完整性保障，客户端校验只是 UX。
-- 不得杜撰临床阈值；范围来自产品规格（age 13–100、height 100–250 cm、weight 30–300 kg）。
-- 完成流程必须可重入：重复提交不得生成重复计划；只有全部服务端操作成功后才标记 completed。
-- 不得引入新依赖（单位换算用自建 `packages/units`）。
-- Web 与 Mobile 共用同一份问题与文案（`packages/onboarding-content`），两端不得各写一份。
-- TypeScript strict；Web 使用既有 Tailwind token 与 Plus Jakarta Sans；Mobile 使用既有 `ThemedText`/`Spacing` 约定。
+- The server is the only authority for the onboarding state and completion state; clients must not infer onboarding completion from local storage.
+- The supported authentication methods are unchanged (Google / Facebook / Email OTP).
+- Error responses always use `{ "error": { "code": "...", "message": "..." } }` and never leak internal errors.
+- Onboarding data is sensitive health information: it must not be written to logs, must not enter analytics events, and must not be returned in plaintext to unrelated callers.
+- Both the client and the server validate; the server validation guarantees data integrity while the client validation is only a UX concern.
+- Clinical thresholds must not be invented; the ranges come from the product spec (age 13–100, height 100–250 cm, weight 30–300 kg).
+- The completion flow must be re-entrant: repeated submissions must not generate duplicate plans, and the status is only marked completed after every server-side operation succeeds.
+- No new dependencies (unit conversion uses the in-house `packages/units`).
+- Web and Mobile share the same questions and copy (`packages/onboarding-content`); neither side may keep its own copy.
+- TypeScript strict; Web uses the existing Tailwind tokens and Plus Jakarta Sans; Mobile uses the existing `ThemedText`/`Spacing` conventions.
 
 ## Review Focus
 
-1. 未认证调用 onboarding 接口 → 必须 401，且不泄露任何用户数据。
-2. 重复调用 `POST /onboarding/complete` → 幂等，返回同一份计划，不得产生第二条计划记录。
-3. 缺少必需字段时完成 → 必须 400 `ONBOARDING_INCOMPLETE`，且不得把状态置为 COMPLETED。
-4. 计划生成失败 → 状态保持可重试，用户已填答案不得丢失。
-5. 客户端传入越界数值（年龄 5、身高 900） → 服务端拒绝，即使客户端已放行。
-6. 单位切换后回填/保存：提交值必须按用户选择的单位解释，服务端统一归一化为公制存储。
+1. Unauthenticated calls to the onboarding endpoints → must return 401 and leak no user data.
+2. Repeated calls to `POST /onboarding/complete` → idempotent, returning the same plan without creating a second plan record.
+3. Completing with required fields missing → must return 400 `ONBOARDING_INCOMPLETE` and must not set the status to COMPLETED.
+4. Plan generation fails → the status stays retryable and the answers the user already filled in must not be lost.
+5. The client sends out-of-range values (age 5, height 900) → the server rejects them even when the client let them through.
+6. Switching units and then backfilling/saving: the submitted values must be interpreted in the unit the user selected, and the server normalizes them to metric for storage.
 
 ---
 
-## Task 1: 共享契约（types / validation / units / onboarding-content）
+## Task 1: Shared Contracts (types / validation / units / onboarding-content)
 
 **Files:**
 
@@ -45,20 +45,20 @@
 
 **Interfaces:**
 
-- Produces: `packages/types` 导出 onboarding 枚举（`Goal`、`ActivityLevel`、`TrainingExperience`、`WorkoutLocation`、`Equipment`、`WorkoutPreference`、`NutritionStyle`、`FoodContext`、`SleepRange`、`TrainingTime`、`UnitSystem`、`PhysiologicalProfile`、`DietaryRestrictionCategory`）、`OnboardingStep`、`OnboardingStatus`、`OnboardingProfile`、`OnboardingStateResponse`、`OnboardingDraftRequest`、`InitialPlan`、`PlanSummary`、`OnboardingErrorCode`。
-- Produces: `packages/validation` 导出 `onboardingDraftSchema`（单步/整体草稿校验）、`onboardingProfileSchema`（归一化后的服务端档案校验）、`ONBOARDING_STEPS`、`REQUIRED_FIELDS_BY_STEP`。
-- Produces: `packages/units` 导出 `toCentimeters`、`toKilograms`、`fromCentimeters`、`fromKilograms`、`formatHeight`、`formatWeight`、`parseHeightInput`、`parseWeightInput`。
-- Produces: `packages/onboarding-content` 导出 `QUESTION_STEPS`、`nextStep`、`previousStep`、`stepNumber`、`TOTAL_STEPS`、各步骤文案与选项文案（`GOAL_OPTIONS` 等）、`STEP_TITLES`、`STEP_LEADS`、`STEP_CONTEXT`、`FIELDSET_LABELS`、`reviewRows`、`toggleValue`，Web 与 Mobile 共用同一份问题与文案。
+- Produces: `packages/types` exports the onboarding enums (`Goal`, `ActivityLevel`, `TrainingExperience`, `WorkoutLocation`, `Equipment`, `WorkoutPreference`, `NutritionStyle`, `FoodContext`, `SleepRange`, `TrainingTime`, `UnitSystem`, `PhysiologicalProfile`, `DietaryRestrictionCategory`), `OnboardingStep`, `OnboardingStatus`, `OnboardingProfile`, `OnboardingStateResponse`, `OnboardingDraftRequest`, `InitialPlan`, `PlanSummary`, `OnboardingErrorCode`.
+- Produces: `packages/validation` exports `onboardingDraftSchema` (single step/whole draft validation), `onboardingProfileSchema` (validation of the normalized server-side profile), `ONBOARDING_STEPS`, `REQUIRED_FIELDS_BY_STEP`.
+- Produces: `packages/units` exports `toCentimeters`, `toKilograms`, `fromCentimeters`, `fromKilograms`, `formatHeight`, `formatWeight`, `parseHeightInput`, `parseWeightInput`.
+- Produces: `packages/onboarding-content` exports `QUESTION_STEPS`, `nextStep`, `previousStep`, `stepNumber`, `TOTAL_STEPS`, the per-step copy and option copy (such as `GOAL_OPTIONS`), `STEP_TITLES`, `STEP_LEADS`, `STEP_CONTEXT`, `FIELDSET_LABELS`, `reviewRows`, `toggleValue`, so Web and Mobile share the same questions and copy.
 
 **Steps:**
 
-- [x] 写 `packages/units` 单测（cm↔in、kg↔lb 往返、输入解析拒绝空串与非法值），运行 `pnpm --filter @aivo/units test` 观察失败。
-- [x] 实现 `packages/units`，运行测试通过。
-- [x] 写 `packages/validation` 单测：合法草稿通过、越界年龄/身高/体重被拒、未知枚举被拒、`workoutDaysPerWeek` 只允许 1–7、`workoutDurationMinutes` 只允许 20/30/45/60/75。
-- [x] 在 `packages/types` 增加 onboarding 类型与 `ApiErrorCode` 联合类型；在 `packages/validation` 增加 zod schema 并导出。
-- [x] 运行 `pnpm --filter @aivo/types check-types`、`pnpm --filter @aivo/validation test`、`pnpm --filter @aivo/validation check-types`。
+- [x] Write the `packages/units` unit tests (cm↔in, kg↔lb round trips, input parsing rejects empty strings and invalid values) and run `pnpm --filter @aivo/units test` to observe the failure.
+- [x] Implement `packages/units` and make the tests pass.
+- [x] Write the `packages/validation` unit tests: a valid draft passes, out-of-range age/height/weight are rejected, unknown enums are rejected, `workoutDaysPerWeek` only allows 1–7 and `workoutDurationMinutes` only allows 20/30/45/60/75.
+- [x] Add the onboarding types to `packages/types` and merge them into the `ApiErrorCode` union; add the zod schemas to `packages/validation` and export them.
+- [x] Run `pnpm --filter @aivo/types check-types`, `pnpm --filter @aivo/validation test` and `pnpm --filter @aivo/validation check-types`.
 
-## Task 2: API 数据层（迁移 + 仓储）
+## Task 2: API Data Layer (Migrations + Repositories)
 
 **Files:**
 
@@ -69,17 +69,17 @@
 
 **Interfaces:**
 
-- Produces: `OnboardingRepository` 接口（`findProfile`、`saveProfile`、`createInitialPlan`、`findInitialPlan`）与 `ProfileRow`、`InitialPlanRow`。
-- Produces: `createD1OnboardingRepository(db)`。
+- Produces: the `OnboardingRepository` interface (`findProfile`, `saveProfile`, `createInitialPlan`, `findInitialPlan`) and the `ProfileRow`, `InitialPlanRow` types.
+- Produces: `createD1OnboardingRepository(db)`.
 
 **Steps:**
 
-- [x] 写迁移：`onboarding_profile`（`user_id` 主键、`status`、`data` JSON、`updated_at`、`completed_at`）与 `initial_plan`（`id`、`user_id`、`data` JSON、`created_at`，`user_id` 唯一索引保证一人一份初始计划）。
-- [x] 实现 D1 仓储，全部语句使用绑定参数。
-- [x] 在 `test/fakes/memory.ts` 增加内存版仓储。
-- [x] 运行 `pnpm --filter api test` 保持全绿。
+- [x] Write the migrations: `onboarding_profile` (`user_id` primary key, `status`, `data` JSON, `updated_at`, `completed_at`) and `initial_plan` (`id`, `user_id`, `data` JSON, `created_at`, with a unique index on `user_id` guaranteeing one initial plan per user).
+- [x] Implement the D1 repository, using bound parameters for every statement.
+- [x] Add the in-memory repository to `test/fakes/memory.ts`.
+- [x] Run `pnpm --filter api test` and keep it green.
 
-## Task 3: API 领域层（OnboardingService / PlanService）
+## Task 3: API Domain Layer (OnboardingService / PlanService)
 
 **Files:**
 
@@ -91,18 +91,18 @@
 
 **Interfaces:**
 
-- Produces: `PlanService.generate(profile): InitialPlan`（确定性；缺 `age`/`heightCm`/`weightKg`/`physiologicalProfile` 时 `nutrition` 为 `null`）。
-- Produces: `OnboardingService.getState(userId)`、`saveDraft(userId, draft)`、`complete(userId)`。
-- Produces: `OnboardingError`（`code` ∈ `OnboardingErrorCode`，`status`）。
+- Produces: `PlanService.generate(profile): InitialPlan` (deterministic; `nutrition` is `null` when `age`/`heightCm`/`weightKg`/`physiologicalProfile` is missing).
+- Produces: `OnboardingService.getState(userId)`, `saveDraft(userId, draft)`, `complete(userId)`.
+- Produces: `OnboardingError` (`code` ∈ `OnboardingErrorCode`, `status`).
 
 **Steps:**
 
-- [x] 写 `PlanService` 测试：目标修正（减脂 −15%、增肌 +10%）、活动系数、蛋白质 g/kg、步数目标、缺生理输入时 `nutrition === null`。
-- [x] 实现 `PlanService`，测试通过。
-- [x] 写 `OnboardingService` 测试：草稿合并保存、完成校验缺失字段报错、重复完成幂等（`createInitialPlan` 只调用一次）。
-- [x] 实现 `OnboardingService`，测试通过。
+- [x] Write the `PlanService` tests: goal adjustment (fat loss −15%, muscle gain +10%), the activity factor, grams of protein per kg, the step goal, and `nutrition === null` when physiological inputs are missing.
+- [x] Implement `PlanService` and make the tests pass.
+- [x] Write the `OnboardingService` tests: draft merge on save, completing with missing fields raises an error, repeated completion is idempotent (`createInitialPlan` is only called once).
+- [x] Implement `OnboardingService` and make the tests pass.
 
-## Task 4: API 路由层
+## Task 4: API Route Layer
 
 **Files:**
 
@@ -113,17 +113,17 @@
 
 **Interfaces:**
 
-- Produces: `GET /onboarding`、`PUT /onboarding`、`POST /onboarding/dismiss`、`POST /onboarding/complete`（均需认证）。
-- Consumes: `requireAuth`、`OnboardingService`。
+- Produces: `GET /onboarding`, `PUT /onboarding`, `POST /onboarding/dismiss`, `POST /onboarding/complete` (all require authentication).
+- Consumes: `requireAuth`, `OnboardingService`.
 
 **Steps:**
 
-- [x] 写路由测试：未认证 401、GET 返回状态与 `currentStep`、PUT 保存草稿、非法草稿 400、complete 成功返回计划、重复 complete 幂等、缺字段 complete 400。
-- [x] 实现路由（薄层：取参 → 校验 → 调 service → 映射响应）。
-- [x] 在 `index.ts` 挂载 `/onboarding/*`，沿用 auth 的 CORS 规则。
-- [x] 运行 `pnpm --filter api test` 与 `check-types`。
+- [x] Write the route tests: unauthenticated returns 401, GET returns the status and `currentStep`, PUT saves the draft, an invalid draft returns 400, complete returns the plan successfully, repeated complete is idempotent, and complete with missing fields returns 400.
+- [x] Implement the routes (thin layer: param extraction → validation → service call → response mapping).
+- [x] Mount `/onboarding/*` in `index.ts`, reusing the auth CORS rules.
+- [x] Run `pnpm --filter api test` and `check-types`.
 
-## Task 5: Web 客户端
+## Task 5: Web Client
 
 **Files:**
 
@@ -131,18 +131,18 @@
 - Create: `apps/web/src/features/onboarding/components/{onboarding-progress,choice-card,number-stepper,onboarding-shell}.tsx`
 - Create: `apps/web/src/features/onboarding/onboarding-flow.tsx`
 - Create: `apps/web/app/onboarding/page.tsx`
-- Modify: `apps/web/app/app/page.tsx`（未完成 onboarding 时跳转到 `/onboarding`）
+- Modify: `apps/web/app/app/page.tsx` (redirect to `/onboarding` when onboarding is not complete)
 - Create: `apps/web/e2e/onboarding.spec.ts`
-- Create: `packages/onboarding-content/*`（步骤、选项文案、Review 摘要，Web 与 Mobile 共用）
+- Create: `packages/onboarding-content/*` (steps, option copy, review summary, shared by Web and Mobile)
 
 **Steps:**
 
-- [x] 写 Playwright 用例（拦截 API）：新用户完成必需步骤 → Review → 生成计划 → Plan Ready；已完成用户不进入 onboarding。
-- [x] 实现 API client 与步骤定义（步骤顺序、条件显示目标体重、必需字段标记）。
-- [x] 实现组件与页面：进度条、可选卡片、年龄/身高/体重输入、Review 可编辑、生成中状态、Plan Ready。
-- [x] 运行 `pnpm --filter web test`、`check-types`、`lint`、`test:e2e`。
+- [x] Write the Playwright cases (intercepting the API): a new user completes the required steps → Review → plan generated → Plan Ready; an already onboarded user does not enter onboarding.
+- [x] Implement the API client and the step definitions (step order, conditional target weight display, required field markers).
+- [x] Implement the components and page: the progress bar, the choice cards, the age/height/weight inputs, the editable Review, the generating state and Plan Ready.
+- [x] Run `pnpm --filter web test`, `check-types`, `lint` and `test:e2e`.
 
-## Task 6: Mobile 客户端
+## Task 6: Mobile Client
 
 **Files:**
 
@@ -153,36 +153,36 @@
 - Create: `apps/mobile/src/features/onboarding/components/{typography,choice-card,number-stepper,onboarding-progress}.tsx`
 - Create: `apps/mobile/src/features/onboarding/screens/onboarding-screen.tsx`
 - Create: `apps/mobile/src/app/(onboarding)/{_layout.tsx,onboarding.tsx}`
-- Modify: `apps/mobile/src/app/_layout.tsx`（认证后未完成 onboarding → 进入 onboarding 分组）
-- Modify: `apps/mobile/src/features/auth/hooks/use-auth.tsx`（暴露 `getToken`，供其他 feature 取 bearer 凭证）
+- Modify: `apps/mobile/src/app/_layout.tsx` (after authentication, enter the onboarding group when onboarding is not complete)
+- Modify: `apps/mobile/src/features/auth/hooks/use-auth.tsx` (expose `getToken` so other features can obtain the bearer credentials)
 
 **Steps:**
 
-- [x] 实现 API client（Bearer 凭证）与 onboarding context（draft 与服务端 profile 分离）。
-- [x] 实现步骤渲染组件与屏幕（安全区、键盘避让、大触控目标、进度条、返回与“稍后继续”）。
-- [x] 修改根布局的 onboarding 守卫（`resolveOnboardingGuard`，纯函数且可单测）。
-- [x] 运行 `pnpm --filter mobile test`、`check-types`、`lint`。
+- [x] Implement the API client (bearer credentials) and the onboarding context (the draft is kept separate from the server profile).
+- [x] Implement the step rendering components and the screen (safe area, keyboard avoidance, large touch targets, progress bar, back and "continue later").
+- [x] Modify the onboarding guard in the root layout (`resolveOnboardingGuard`, a pure function that can be unit tested).
+- [x] Run `pnpm --filter mobile test`, `check-types` and `lint`.
 
-## Task 7: 端到端校验与文档
+## Task 7: End To End Verification And Documentation
 
 **Files:**
 
-- Modify: `docs/features/onboarding.md`（如实现与规格存在偏差则补充说明）
-- Modify: `docs/plans/2026-11-12-onboarding.md`（本文件）
+- Modify: `docs/features/onboarding.md` (add notes if the implementation deviates from the spec)
+- Modify: `docs/plans/2026-11-12-onboarding.md` (this file)
 
 **Steps:**
 
-- [x] 运行 `pnpm lint`、`pnpm check-types`、`pnpm test`。
-- [x] 用 Playwright 实际跑通 Web onboarding 流程。
-- [x] 用 Expo Web 目标实际跑通 Mobile onboarding 流程（布局、触控目标、无 console 错误）。
-- [x] 复核 diff，删除临时代码。
+- [x] Run `pnpm lint`, `pnpm check-types` and `pnpm test`.
+- [x] Run the Web onboarding flow end to end with Playwright.
+- [x] Run the Mobile onboarding flow end to end with the Expo web target (layout, touch targets, no console errors).
+- [x] Review the diff and remove temporary code.
 
 ---
 
-## 实现结果与规格的偏差
+## Implementation Result And Deviations From The Spec
 
-1. **新增共享包 `packages/onboarding-content`。** 规格建议 Web 与 Mobile 各自维护选项文案与步骤定义。为了避免两端漂移，步骤顺序、选项文案、Review 摘要与 `toggleValue` 统一放在 `packages/onboarding-content`，两端只保留各自的渲染层。
-2. **退出流程使用 `dismissed` 标记。** 规格要求用户可以中途退出且能继续。服务端在 `onboarding_profile` 上保存 `dismissed`，`GET /onboarding` 一并返回，客户端据此决定是进入 onboarding 还是进入主应用，避免“退出后立刻被弹回”的循环。
-3. **恢复步骤由服务端计算。** `GET /onboarding` 返回的 `currentStep` 是“存储步骤”与“第一个仍缺必填答案的步骤”中更早的一个，因此部分完成的 onboarding 不会被静默跳过。
-4. **缺少生理输入时不产出热量目标。** 当 `age` / `heightCm` / `weightKg` / `physiologicalProfile` 不完整时，`PlanService` 返回 `nutrition: null`，只产出训练与活动目标，不杜撰数值。
-5. **Mobile 的路由文件名为 `onboarding.tsx` 而非 `index.tsx`。** Expo Router 下 `(onboarding)/index.tsx` 会与 `(tabs)/index.tsx` 争抢 `/` 路径。
+1. **New shared package `packages/onboarding-content`.** The spec suggests that Web and Mobile each maintain their own option copy and step definitions. To avoid drift between the two sides, the step order, option copy, review summary and `toggleValue` are unified in `packages/onboarding-content` and each side only keeps its own rendering layer.
+2. **The exit flow uses a `dismissed` marker.** The spec requires that the user can exit midway and continue later. The server stores `dismissed` on `onboarding_profile` and returns it together with `GET /onboarding`, and the client uses it to decide between entering onboarding and entering the main app, which avoids the "bounced straight back after exiting" loop.
+3. **The resume step is computed by the server.** The `currentStep` returned by `GET /onboarding` is the earlier of the stored step and the first step that still misses a required answer, so a partially completed onboarding is never silently skipped.
+4. **No calorie target is produced when physiological inputs are missing.** When `age` / `heightCm` / `weightKg` / `physiologicalProfile` are incomplete, `PlanService` returns `nutrition: null` and only produces training and activity targets instead of inventing values.
+5. **The Mobile route file is named `onboarding.tsx` instead of `index.tsx`.** Under Expo Router, `(onboarding)/index.tsx` would compete with `(tabs)/index.tsx` for the `/` path.

@@ -71,6 +71,7 @@ htdung-aivo/
 │   ├── features/       Feature specifications (source of truth)
 │   ├── plans/          Implementation plans
 │   ├── environment.md  Environment setup guide
+│   ├── oauth-setup.md  Google and Facebook OAuth setup guide
 │   └── CICD.md         CI/CD runbook
 └── turbo.json          Task graph
 ```
@@ -179,9 +180,9 @@ pnpm --filter web deploy   # deploy to Cloudflare Workers
 | `@aivo/units`              | Metric and imperial unit conversion and formatting           |
 | `@aivo/nutrition-content`  | Nutrition calculation, Vietnamese food data, meal copy       |
 | `@aivo/onboarding-content` | Onboarding steps, option sets and copy                       |
-| `@repo/ui`                 | Shared React components                                      |
-| `@repo/eslint-config`      | Shared ESLint configuration                                  |
-| `@repo/typescript-config`  | Shared `tsconfig.json` bases                                 |
+| `@aivo/ui`                 | Shared React components                                      |
+| `@aivo/eslint-config`      | Shared ESLint configuration                                  |
+| `@aivo/typescript-config`  | Shared `tsconfig.json` bases                                 |
 
 Shared packages never import from an application.
 
@@ -447,6 +448,10 @@ app in the development mode reaches the deployed Worker, lives in
 | `EXPO_PUBLIC_AIVO_API_URL`      | Mobile | The base URL of the API                     |
 | `EXPO_PUBLIC_AIVO_REDIRECT_URI` | Mobile | The OAuth deep link, `aivo://auth/callback` |
 | `EXPO_PUBLIC_APP_VARIANT`       | Mobile | The variant of the build                    |
+
+The Google and Facebook OAuth providers still have to be configured in their
+own consoles. The walkthrough is in
+[docs/oauth-setup.md](./docs/oauth-setup.md).
 
 ---
 

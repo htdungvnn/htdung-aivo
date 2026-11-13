@@ -1,0 +1,60 @@
+import { a11y } from "./a11y";
+import { app } from "./app";
+import { auth } from "./auth";
+import { common } from "./common";
+import { landing } from "./landing";
+import { mobile } from "./mobile";
+import { nav } from "./nav";
+import { nutrition } from "./nutrition";
+import { onboarding } from "./onboarding";
+import { settings } from "./settings";
+
+/**
+ * The Vietnamese dictionary.
+ *
+ * Vietnamese is the default locale of AIVO, so its dictionary is the source
+ * of truth for the keys.
+ */
+export const vi = {
+  ...common.vi,
+  ...auth.vi,
+  ...app.vi,
+  ...nav.vi,
+  ...settings.vi,
+  ...a11y.vi,
+  ...landing.vi,
+  ...nutrition.vi,
+  ...onboarding.vi,
+  ...mobile.vi,
+};
+
+/** Every translation key of AIVO. */
+export type TranslationKey = keyof typeof vi;
+
+/**
+ * The English dictionary.
+ *
+ * The type annotation is the enforcement: the object has to carry every key
+ * of the Vietnamese dictionary and may not carry any other, so the two
+ * languages cannot drift apart.
+ */
+export const en: Record<TranslationKey, string> = {
+  ...common.en,
+  ...auth.en,
+  ...app.en,
+  ...nav.en,
+  ...settings.en,
+  ...a11y.en,
+  ...landing.en,
+  ...nutrition.en,
+  ...onboarding.en,
+  ...mobile.en,
+};
+
+/**
+ * The dictionaries, keyed by locale.
+ */
+export const dictionaries: Record<"vi" | "en", Record<TranslationKey, string>> = {
+  vi,
+  en,
+};

@@ -82,9 +82,15 @@ export class IdentityService {
       return { user: toUser(linkedUser), isNewUser: false };
     }
 
+    // The identity is not linked to an existing account, so a new one is
+    // created. The email of the provider is only stored when it is still
+    // free: the email column is unique, and an unverified provider email that
+    // already belongs to another account must not collide with it.
+    const email = await this.findFreeEmail(profile.email);
+
     const user = await this.ctx.repository.createUser({
       id: generateToken(16),
-      email: profile.email,
+      email,
       displayName: profile.displayName,
       avatarUrl: profile.avatarUrl,
       now,
@@ -175,5 +181,24 @@ export class IdentityService {
       return null;
     }
     return this.ctx.repository.findUserByEmail(profile.email);
+  }
+
+  /**
+   * Resolve the email a new account may store.
+   *
+   * The email column of a user is unique. A provider that reports an
+   * unverified email that already belongs to another account must not create
+   * a second account with the same address, because the insert would fail.
+   * The account is therefore created without the email, and the identity
+   * still keeps the address for the audit trail.
+   *
+   * @returns The email to store, or `null` when the address is already taken.
+   */
+  private async findFreeEmail(email: string | null): Promise<string | null> {
+    if (!email) {
+      return null;
+    }
+    const existing = await this.ctx.repository.findUserByEmail(email);
+    return existing ? null : email;
   }
 }

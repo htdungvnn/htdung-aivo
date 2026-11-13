@@ -215,14 +215,32 @@ export type RecommendationRequest = {
   excludeMealIds?: string[];
 };
 
+/**
+ * The reason why no recommendation could be made.
+ *
+ * The API answers with a stable code rather than a sentence, so the client can
+ * render the explanation in the language of the user.
+ */
+export type RecommendationNoticeCode =
+  /** The budget is the constraint that could not be satisfied. */
+  | "NO_MATCH_WITH_BUDGET"
+  /** The preparation time is the constraint that could not be satisfied. */
+  | "NO_MATCH_WITH_TIME"
+  /** None of the candidate meals satisfied the filters. */
+  | "NO_MATCH";
+
 /** The response of `POST /nutrition/recommendations`. */
 export type RecommendationResponse = {
   remaining: NutritionSummary;
   recommendations: MealRecommendation[];
   /** Set when no candidate satisfied every hard constraint. */
   infeasible: boolean;
-  /** The reason the recommendation list is empty, in user facing language. */
-  notice: string | null;
+  /**
+   * The reason the recommendation list is empty, as a stable code.
+   *
+   * The client localizes it; the API never returns a user facing sentence.
+   */
+  notice: RecommendationNoticeCode | null;
 };
 
 /** The request body of `POST /nutrition/meal-plans`. */

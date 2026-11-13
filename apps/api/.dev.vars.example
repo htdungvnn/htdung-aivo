@@ -24,6 +24,14 @@ AUTH_SESSION_SECRET=
 # Use the address of the deployment the clients reach. When the mobile app
 # runs in the development mode against the deployed Worker, this is the
 # address of the deployed Worker.
+#
+# The value of a deployed Worker is a secret of that Worker:
+#
+#   pnpm exec wrangler secret put AUTH_API_BASE_URL
+#
+# A local Worker uses `http://localhost:8787`. The OAuth redirect URIs that
+# the provider consoles hold must match the base URL of the deployment that
+# receives the callback.
 AUTH_API_BASE_URL=http://localhost:8787
 
 # Optional. Required to enable Google OAuth.

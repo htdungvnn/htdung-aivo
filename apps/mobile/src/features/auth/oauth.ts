@@ -15,7 +15,7 @@ export type OAuthProvider = "google" | "facebook";
 export type OAuthOutcome =
   | { type: "success"; code: string }
   | { type: "cancelled" }
-  | { type: "failed"; message: string };
+  | { type: "failed" };
 
 /**
  * Run the OAuth login flow for a provider.
@@ -38,14 +38,10 @@ export async function startOAuth(
         preferEphemeralSession: true,
       },
     );
-  } catch (error) {
-    return {
-      type: "failed",
-      message:
-        error instanceof Error
-          ? error.message
-          : "The sign-in browser could not be opened. Please try again.",
-    };
+  } catch {
+    // The message of the failure is written by the client in the language of
+    // the visitor, so the raw error is not surfaced here.
+    return { type: "failed" };
   }
 
   if (result.type !== "success") {
@@ -54,10 +50,7 @@ export async function startOAuth(
 
   const code = parseExchangeCode(result.url);
   if (!code) {
-    return {
-      type: "failed",
-      message: "The sign-in link is no longer valid. Please try again.",
-    };
+    return { type: "failed" };
   }
 
   return { type: "success", code };

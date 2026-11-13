@@ -2,6 +2,8 @@ import type { FoodScan, MealType } from "@aivo/types";
 import * as ImagePicker from "expo-image-picker";
 import { useCallback, useState } from "react";
 
+import { useLocale } from "@/features/settings/locale-provider";
+
 import { useAuth } from "../../auth/hooks/use-auth";
 import { createMeal, scanFood, type MealFoodInput } from "../api";
 import { prepareFoodPhoto } from "../scan/prepare-photo";
@@ -52,6 +54,7 @@ export type FoodScanState = {
  */
 export function useFoodScan(): FoodScanState {
   const { getToken } = useAuth();
+  const { t } = useLocale();
 
   const [step, setStep] = useState<"capture" | "confirm">("capture");
   const [scan, setScan] = useState<FoodScan | null>(null);
@@ -66,7 +69,7 @@ export function useFoodScan(): FoodScanState {
 
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      setErrorMessage("AIVO needs access to your photos to scan a meal.");
+      setErrorMessage(t("nutrition.photoPermissionNeeded"));
       return;
     }
 
@@ -96,9 +99,9 @@ export function useFoodScan(): FoodScanState {
       const prepared = await prepareFoodPhoto(asset.uri);
       setPhotoUri(prepared.uri);
     } catch {
-      setErrorMessage("We couldn't read that photo. Please try another one.");
+      setErrorMessage(t("nutrition.photoUnreadable"));
     }
-  }, []);
+  }, [t]);
 
   const analyze = useCallback(
     async (mealType: MealType) => {
@@ -130,13 +133,13 @@ export function useFoodScan(): FoodScanState {
         setErrorMessage(
           caught instanceof Error
             ? caught.message
-            : "We couldn't confidently identify this meal.",
+            : t("nutrition.unableToIdentify"),
         );
       } finally {
         setIsAnalyzing(false);
       }
     },
-    [getToken, photoUri],
+    [getToken, photoUri, t],
   );
 
   const changeGrams = useCallback((id: string, grams: number) => {
@@ -185,13 +188,13 @@ export function useFoodScan(): FoodScanState {
       return true;
     } catch (caught) {
       setErrorMessage(
-        caught instanceof Error ? caught.message : "We couldn't log that meal.",
+        caught instanceof Error ? caught.message : t("nutrition.unableToLog"),
       );
       return false;
     } finally {
       setIsSaving(false);
     }
-  }, [candidates, getToken, scan]);
+  }, [candidates, getToken, scan, t]);
 
   const reset = useCallback(() => {
     setStep("capture");

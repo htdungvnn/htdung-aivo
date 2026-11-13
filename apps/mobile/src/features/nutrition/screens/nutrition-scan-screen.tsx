@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -10,12 +10,15 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { formatNumber } from "@aivo/i18n";
 import type { MealType } from "@aivo/types";
 import {
-  CONFIDENCE_LABELS,
-  MEAL_TYPE_LABELS,
+  confidenceLabels,
+  mealTypeLabels,
   portionUnitLabel,
 } from "@aivo/nutrition-content";
+
+import { useLocale } from "@/features/settings/locale-provider";
 
 import { useFoodScan } from "../hooks/use-food-scan";
 import {
@@ -25,9 +28,9 @@ import {
 } from "../components/typography";
 import {
   MIN_TOUCH_TARGET,
-  NutritionColors,
   NutritionRadius,
   NutritionSpacing,
+  useNutritionColors,
 } from "../theme";
 
 const MEAL_SLOTS: MealType[] = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"];
@@ -41,6 +44,8 @@ const MEAL_SLOTS: MealType[] = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"];
 export function NutritionScanScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const styles = useStyles();
+  const { locale, t } = useLocale();
   const {
     step,
     scan,
@@ -58,6 +63,9 @@ export function NutritionScanScreen() {
 
   const [mealType, setMealType] = useState<MealType>("LUNCH");
 
+  const mealTypes = mealTypeLabels(locale);
+  const confidence = confidenceLabels(locale);
+
   return (
     <ScrollView
       contentContainerStyle={[
@@ -70,12 +78,14 @@ export function NutritionScanScreen() {
       keyboardShouldPersistTaps="handled"
       style={styles.screen}
     >
-      <NutritionTitle>Scan my food</NutritionTitle>
+      <NutritionTitle>{t("nutrition.scanMyFood")}</NutritionTitle>
 
       {step === "capture" ? (
         <>
           <View style={styles.card}>
-            <NutritionLabel>WHICH MEAL IS THIS?</NutritionLabel>
+            <NutritionLabel>
+              {t("nutrition.whichMealIsThis").toUpperCase()}
+            </NutritionLabel>
             <View style={styles.chipRow}>
               {MEAL_SLOTS.map((slot) => {
                 const selected = mealType === slot;
@@ -94,7 +104,7 @@ export function NutritionScanScreen() {
                         selected && styles.chipTextSelected,
                       ]}
                     >
-                      {MEAL_TYPE_LABELS[slot]}
+                      {mealTypes[slot]}
                     </Text>
                   </Pressable>
                 );
@@ -104,7 +114,7 @@ export function NutritionScanScreen() {
 
           {photoUri ? (
             <Image
-              accessibilityLabel="The meal you are about to scan"
+              accessibilityLabel={t("a11y.photoPreview")}
               contentFit="cover"
               source={{ uri: photoUri }}
               style={styles.preview}
@@ -117,10 +127,10 @@ export function NutritionScanScreen() {
             >
               <Text style={styles.placeholderText}>📷</Text>
               <Text style={styles.placeholderTitle}>
-                Take a photo of your meal
+                {t("nutrition.takeAPhoto")}
               </Text>
               <Text style={styles.placeholderLead}>
-                One clear photo of the whole plate works best.
+                {t("nutrition.takeAPhotoHint")}
               </Text>
             </View>
           )}
@@ -135,7 +145,9 @@ export function NutritionScanScreen() {
               ]}
               testID="nutrition-take-photo"
             >
-              <Text style={styles.secondaryButtonText}>Camera</Text>
+              <Text style={styles.secondaryButtonText}>
+                {t("nutrition.camera")}
+              </Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -146,7 +158,9 @@ export function NutritionScanScreen() {
               ]}
               testID="nutrition-pick-photo"
             >
-              <Text style={styles.secondaryButtonText}>Photos</Text>
+              <Text style={styles.secondaryButtonText}>
+                {t("nutrition.photos")}
+              </Text>
             </Pressable>
           </View>
 
@@ -162,25 +176,23 @@ export function NutritionScanScreen() {
             testID="nutrition-analyze"
           >
             <Text style={styles.primaryButtonText}>
-              {isAnalyzing ? "Looking at your meal..." : "Analyze my meal"}
+              {isAnalyzing
+                ? t("nutrition.lookingAtYourMeal")
+                : t("nutrition.analyzeMyMeal")}
             </Text>
           </Pressable>
 
-          <Text style={styles.privacyNote}>
-            The photo is analysed and then discarded. AIVO never keeps your food
-            photos.
-          </Text>
+          <Text style={styles.privacyNote}>{t("nutrition.photoDiscarded")}</Text>
         </>
       ) : (
         <>
           {scan && scan.confidence !== "HIGH" ? (
             <View style={styles.notice} testID="nutrition-review-notice">
               <Text style={styles.noticeTitle}>
-                {CONFIDENCE_LABELS[scan.confidence]}
+                {confidence[scan.confidence]}
               </Text>
               <Text style={styles.noticeText}>
-                Please check the portions below. AIVO estimates the amount from
-                the photo, so it is rarely exact.
+                {t("nutrition.checkPortions")}
               </Text>
             </View>
           ) : null}
@@ -191,23 +203,29 @@ export function NutritionScanScreen() {
                 <View style={styles.candidateText}>
                   <Text style={styles.candidateName}>{candidate.name}</Text>
                   <Text style={styles.candidateConfidence}>
-                    {CONFIDENCE_LABELS[candidate.confidence]}
+                    {confidence[candidate.confidence]}
                   </Text>
                 </View>
                 <Pressable
-                  accessibilityLabel={`Remove ${candidate.name}`}
+                  accessibilityLabel={t("a11y.removeFood", {
+                    name: candidate.name,
+                  })}
                   accessibilityRole="button"
                   onPress={() => removeCandidate(candidate.id)}
                   style={styles.removeButton}
                 >
-                  <Text style={styles.removeButtonText}>Remove</Text>
+                  <Text style={styles.removeButtonText}>
+                    {t("common.remove")}
+                  </Text>
                 </Pressable>
               </View>
 
               <View style={styles.portionRow}>
-                <Text style={styles.portionLabel}>Portion</Text>
+                <Text style={styles.portionLabel}>{t("nutrition.portion")}</Text>
                 <TextInput
-                  accessibilityLabel={`Portion of ${candidate.name} in grams`}
+                  accessibilityLabel={t("a11y.portionOf", {
+                    name: candidate.name,
+                  })}
                   keyboardType="number-pad"
                   onChangeText={(text) => {
                     const parsed = Number.parseInt(
@@ -224,7 +242,7 @@ export function NutritionScanScreen() {
                   value={String(candidate.grams)}
                 />
                 <Text style={styles.portionUnit}>
-                  {portionUnitLabel(candidate.amount.unit)}
+                  {portionUnitLabel(candidate.amount.unit, locale)}
                 </Text>
               </View>
             </View>
@@ -232,14 +250,18 @@ export function NutritionScanScreen() {
 
           {scan ? (
             <View style={styles.card}>
-              <NutritionLabel>ESTIMATED FOR THIS MEAL</NutritionLabel>
+              <NutritionLabel>
+                {t("nutrition.estimatedForThisMeal").toUpperCase()}
+              </NutritionLabel>
               <Text style={styles.estimate} testID="nutrition-scan-estimate">
-                {scan.estimatedNutrition.calories.toLocaleString("en-US")} kcal
+                {formatNumber(locale, scan.estimatedNutrition.calories)} kcal
               </Text>
               <Text style={styles.estimateMeta}>
-                {scan.estimatedNutrition.protein}g protein ·{" "}
-                {scan.estimatedNutrition.carbohydrates}g carbs ·{" "}
-                {scan.estimatedNutrition.fat}g fat
+                {formatNumber(locale, scan.estimatedNutrition.protein)}g protein ·{" "}
+                {formatNumber(locale, scan.estimatedNutrition.carbohydrates)}g{" "}
+                {t("nutrition.macroCarbs").toLowerCase()} ·{" "}
+                {formatNumber(locale, scan.estimatedNutrition.fat)}g{" "}
+                {t("nutrition.macroFat").toLowerCase()}
               </Text>
             </View>
           ) : null}
@@ -262,7 +284,7 @@ export function NutritionScanScreen() {
             testID="nutrition-confirm"
           >
             <Text style={styles.primaryButtonText}>
-              {isSaving ? "Saving..." : "Log this meal"}
+              {isSaving ? t("common.saving") : t("nutrition.logThisMeal")}
             </Text>
           </Pressable>
         </>
@@ -273,198 +295,212 @@ export function NutritionScanScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: NutritionColors.canvas,
-  },
-  content: {
-    paddingHorizontal: NutritionSpacing.lg,
-    gap: NutritionSpacing.lg,
-  },
-  card: {
-    backgroundColor: NutritionColors.surface,
-    borderRadius: NutritionRadius.lg,
-    padding: NutritionSpacing.lg,
-    gap: NutritionSpacing.md,
-  },
-  chipRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: NutritionSpacing.sm,
-  },
-  chip: {
-    minHeight: MIN_TOUCH_TARGET,
-    justifyContent: "center",
-    paddingHorizontal: NutritionSpacing.lg,
-    borderRadius: NutritionRadius.md,
-    borderWidth: 1,
-    borderColor: NutritionColors.line,
-    backgroundColor: NutritionColors.surface,
-  },
-  chipSelected: {
-    borderColor: NutritionColors.forest,
-    backgroundColor: NutritionColors.mist,
-  },
-  chipText: {
-    color: NutritionColors.muted,
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  chipTextSelected: {
-    color: NutritionColors.forest,
-  },
-  placeholder: {
-    backgroundColor: NutritionColors.surface,
-    borderRadius: NutritionRadius.lg,
-    borderWidth: 2,
-    borderStyle: "dashed",
-    borderColor: NutritionColors.line,
-    paddingVertical: NutritionSpacing.xxl,
-    alignItems: "center",
-    gap: NutritionSpacing.sm,
-  },
-  placeholderText: {
-    fontSize: 40,
-  },
-  placeholderTitle: {
-    color: NutritionColors.ink,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  placeholderLead: {
-    color: NutritionColors.muted,
-    fontSize: 14,
-    textAlign: "center",
-  },
-  preview: {
-    width: "100%",
-    height: 240,
-    borderRadius: NutritionRadius.lg,
-    backgroundColor: NutritionColors.mist,
-  },
-  actionRow: {
-    flexDirection: "row",
-    gap: NutritionSpacing.md,
-  },
-  primaryButton: {
-    backgroundColor: NutritionColors.forest,
-    borderRadius: NutritionRadius.pill,
-    minHeight: MIN_TOUCH_TARGET + 8,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: NutritionSpacing.xl,
-  },
-  primaryButtonText: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  secondaryButton: {
-    flex: 1,
-    backgroundColor: NutritionColors.surface,
-    borderRadius: NutritionRadius.pill,
-    borderWidth: 1,
-    borderColor: NutritionColors.line,
-    minHeight: MIN_TOUCH_TARGET,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  secondaryButtonText: {
-    color: NutritionColors.forest,
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  privacyNote: {
-    color: NutritionColors.muted,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  notice: {
-    backgroundColor: NutritionColors.mist,
-    borderRadius: NutritionRadius.lg,
-    padding: NutritionSpacing.lg,
-    gap: NutritionSpacing.xs,
-  },
-  noticeTitle: {
-    color: NutritionColors.forest,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  noticeText: {
-    color: NutritionColors.forest,
-    fontSize: 14,
-    lineHeight: 21,
-    opacity: 0.85,
-  },
-  candidateHeader: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: NutritionSpacing.md,
-  },
-  candidateText: {
-    flex: 1,
-    gap: 2,
-  },
-  candidateName: {
-    color: NutritionColors.ink,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  candidateConfidence: {
-    color: NutritionColors.muted,
-    fontSize: 13,
-  },
-  removeButton: {
-    minHeight: MIN_TOUCH_TARGET,
-    justifyContent: "center",
-    paddingHorizontal: NutritionSpacing.sm,
-  },
-  removeButtonText: {
-    color: NutritionColors.muted,
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  portionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: NutritionSpacing.md,
-  },
-  portionLabel: {
-    color: NutritionColors.muted,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  portionInput: {
-    minHeight: MIN_TOUCH_TARGET,
-    width: 96,
-    borderRadius: NutritionRadius.md,
-    borderWidth: 1,
-    borderColor: NutritionColors.line,
-    backgroundColor: NutritionColors.canvas,
-    paddingHorizontal: NutritionSpacing.md,
-    color: NutritionColors.ink,
-    fontSize: 16,
-  },
-  portionUnit: {
-    color: NutritionColors.muted,
-    fontSize: 14,
-  },
-  estimate: {
-    color: NutritionColors.ink,
-    fontSize: 30,
-    fontWeight: "800",
-    letterSpacing: -1,
-  },
-  estimateMeta: {
-    color: NutritionColors.muted,
-    fontSize: 14,
-  },
-});
+/**
+ * The styles of the scan screen.
+ *
+ * The colors follow the theme of the app, so the stylesheet is rebuilt when
+ * the visitor switches between the dark and the light theme.
+ */
+function useStyles() {
+  const colors = useNutritionColors();
+
+  return useMemo(
+    () =>
+      StyleSheet.create({
+        screen: {
+          flex: 1,
+          backgroundColor: colors.canvas,
+        },
+        content: {
+          paddingHorizontal: NutritionSpacing.lg,
+          gap: NutritionSpacing.lg,
+        },
+        card: {
+          backgroundColor: colors.surface,
+          borderRadius: NutritionRadius.lg,
+          padding: NutritionSpacing.lg,
+          gap: NutritionSpacing.md,
+        },
+        chipRow: {
+          flexDirection: "row",
+          flexWrap: "wrap",
+          gap: NutritionSpacing.sm,
+        },
+        chip: {
+          minHeight: MIN_TOUCH_TARGET,
+          justifyContent: "center",
+          paddingHorizontal: NutritionSpacing.lg,
+          borderRadius: NutritionRadius.md,
+          borderWidth: 1,
+          borderColor: colors.line,
+          backgroundColor: colors.surface,
+        },
+        chipSelected: {
+          borderColor: colors.forest,
+          backgroundColor: colors.mist,
+        },
+        chipText: {
+          color: colors.muted,
+          fontSize: 15,
+          fontWeight: "700",
+        },
+        chipTextSelected: {
+          color: colors.forest,
+        },
+        placeholder: {
+          backgroundColor: colors.surface,
+          borderRadius: NutritionRadius.lg,
+          borderWidth: 2,
+          borderStyle: "dashed",
+          borderColor: colors.line,
+          paddingVertical: NutritionSpacing.xxl,
+          alignItems: "center",
+          gap: NutritionSpacing.sm,
+        },
+        placeholderText: {
+          fontSize: 40,
+        },
+        placeholderTitle: {
+          color: colors.ink,
+          fontSize: 16,
+          fontWeight: "700",
+        },
+        placeholderLead: {
+          color: colors.muted,
+          fontSize: 14,
+          textAlign: "center",
+        },
+        preview: {
+          width: "100%",
+          height: 240,
+          borderRadius: NutritionRadius.lg,
+          backgroundColor: colors.mist,
+        },
+        actionRow: {
+          flexDirection: "row",
+          gap: NutritionSpacing.md,
+        },
+        primaryButton: {
+          backgroundColor: colors.forestDeep,
+          borderRadius: NutritionRadius.pill,
+          minHeight: MIN_TOUCH_TARGET + 8,
+          alignItems: "center",
+          justifyContent: "center",
+          paddingHorizontal: NutritionSpacing.xl,
+        },
+        primaryButtonText: {
+          color: colors.surface,
+          fontSize: 16,
+          fontWeight: "700",
+        },
+        secondaryButton: {
+          flex: 1,
+          backgroundColor: colors.surface,
+          borderRadius: NutritionRadius.pill,
+          borderWidth: 1,
+          borderColor: colors.line,
+          minHeight: MIN_TOUCH_TARGET,
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        secondaryButtonText: {
+          color: colors.forest,
+          fontSize: 15,
+          fontWeight: "700",
+        },
+        disabled: {
+          opacity: 0.5,
+        },
+        pressed: {
+          opacity: 0.7,
+        },
+        privacyNote: {
+          color: colors.muted,
+          fontSize: 13,
+          lineHeight: 19,
+        },
+        notice: {
+          backgroundColor: colors.mist,
+          borderRadius: NutritionRadius.lg,
+          padding: NutritionSpacing.lg,
+          gap: NutritionSpacing.xs,
+        },
+        noticeTitle: {
+          color: colors.forest,
+          fontSize: 14,
+          fontWeight: "700",
+        },
+        noticeText: {
+          color: colors.forest,
+          fontSize: 14,
+          lineHeight: 21,
+          opacity: 0.85,
+        },
+        candidateHeader: {
+          flexDirection: "row",
+          alignItems: "flex-start",
+          justifyContent: "space-between",
+          gap: NutritionSpacing.md,
+        },
+        candidateText: {
+          flex: 1,
+          gap: 2,
+        },
+        candidateName: {
+          color: colors.ink,
+          fontSize: 16,
+          fontWeight: "700",
+        },
+        candidateConfidence: {
+          color: colors.muted,
+          fontSize: 13,
+        },
+        removeButton: {
+          minHeight: MIN_TOUCH_TARGET,
+          justifyContent: "center",
+          paddingHorizontal: NutritionSpacing.sm,
+        },
+        removeButtonText: {
+          color: colors.muted,
+          fontSize: 13,
+          fontWeight: "600",
+        },
+        portionRow: {
+          flexDirection: "row",
+          alignItems: "center",
+          gap: NutritionSpacing.md,
+        },
+        portionLabel: {
+          color: colors.muted,
+          fontSize: 14,
+          fontWeight: "600",
+        },
+        portionInput: {
+          minHeight: MIN_TOUCH_TARGET,
+          width: 96,
+          borderRadius: NutritionRadius.md,
+          borderWidth: 1,
+          borderColor: colors.line,
+          backgroundColor: colors.canvas,
+          paddingHorizontal: NutritionSpacing.md,
+          color: colors.ink,
+          fontSize: 16,
+        },
+        portionUnit: {
+          color: colors.muted,
+          fontSize: 14,
+        },
+        estimate: {
+          color: colors.ink,
+          fontSize: 30,
+          fontWeight: "800",
+          letterSpacing: -1,
+        },
+        estimateMeta: {
+          color: colors.muted,
+          fontSize: 14,
+        },
+      }),
+    [colors],
+  );
+}

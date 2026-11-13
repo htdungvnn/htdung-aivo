@@ -75,7 +75,15 @@
     "AUTH_OAUTH_STATE_TTL_SECONDS": "600",
     "AUTH_EXCHANGE_CODE_TTL_SECONDS": "120",
     "AUTH_SESSION_COOKIE_NAME": "aivo_session",
-    "AUTH_WEB_ALLOWED_REDIRECTS": "http://localhost:5173,http://localhost:3000",
+    /**
+     * The origins the web client may be sent back to after a sign-in.
+     *
+     * The production web Worker is listed next to the local development
+     * origins, because the deployed API serves both the local web app and the
+     * deployed one. Without the deployed origin, a sign-in from the production
+     * web app falls back to the first entry and lands on localhost.
+     */
+    "AUTH_WEB_ALLOWED_REDIRECTS": "http://localhost:5173,http://localhost:3000,https://web.htdung-aivo.workers.dev",
     "AUTH_MOBILE_ALLOWED_REDIRECTS": "aivo://auth/callback",
     /**
      * The vision models of the food scan.

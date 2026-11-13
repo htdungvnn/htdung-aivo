@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -5,6 +6,8 @@ import {
   Text,
   View,
 } from "react-native";
+
+import { useTheme } from "@/hooks/use-theme";
 
 export type AuthButtonVariant = "primary" | "secondary";
 
@@ -34,6 +37,48 @@ export function AuthButton({
   icon,
   testID,
 }: AuthButtonProps) {
+  const colors = useTheme();
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        base: {
+          minHeight: 52,
+          borderRadius: 12,
+          alignItems: "center",
+          justifyContent: "center",
+          paddingHorizontal: 20,
+        },
+        primary: {
+          backgroundColor: colors.brandSurface,
+        },
+        secondary: {
+          backgroundColor: colors.surfaceAlt,
+        },
+        disabled: {
+          opacity: 0.6,
+        },
+        pressed: {
+          opacity: 0.8,
+        },
+        content: {
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 10,
+        },
+        label: {
+          fontSize: 16,
+          fontWeight: "600",
+        },
+        primaryLabel: {
+          color: colors.onBrandSurface,
+        },
+        secondaryLabel: {
+          color: colors.ink,
+        },
+      }),
+    [colors],
+  );
+
   const isDisabled = disabled || loading;
 
   return (
@@ -54,7 +99,7 @@ export function AuthButton({
         {loading ? (
           <ActivityIndicator
             size="small"
-            color={variant === "primary" ? "#ffffff" : "#11181c"}
+            color={variant === "primary" ? colors.onBrandSurface : colors.ink}
           />
         ) : (
           icon
@@ -71,40 +116,3 @@ export function AuthButton({
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  base: {
-    minHeight: 52,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 20,
-  },
-  primary: {
-    backgroundColor: "#208AEF",
-  },
-  secondary: {
-    backgroundColor: "#F0F0F3",
-  },
-  disabled: {
-    opacity: 0.6,
-  },
-  pressed: {
-    opacity: 0.8,
-  },
-  content: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  label: {
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  primaryLabel: {
-    color: "#ffffff",
-  },
-  secondaryLabel: {
-    color: "#11181c",
-  },
-});

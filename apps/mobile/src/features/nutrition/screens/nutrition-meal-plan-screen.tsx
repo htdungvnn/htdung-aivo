@@ -1,9 +1,12 @@
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { formatNumber } from "@aivo/i18n";
 import type { MealPlan, MealType } from "@aivo/types";
-import { MEAL_TYPE_LABELS } from "@aivo/nutrition-content";
+import { mealTypeLabels } from "@aivo/nutrition-content";
+
+import { useLocale } from "@/features/settings/locale-provider";
 
 import { useAuth } from "../../auth/hooks/use-auth";
 import {
@@ -19,9 +22,9 @@ import {
 } from "../components/typography";
 import {
   MIN_TOUCH_TARGET,
-  NutritionColors,
   NutritionRadius,
   NutritionSpacing,
+  useNutritionColors,
 } from "../theme";
 
 const MEAL_SLOTS: MealType[] = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"];
@@ -35,6 +38,8 @@ const MEAL_SLOTS: MealType[] = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"];
 export function NutritionMealPlanScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const styles = useStyles();
+  const { locale, t } = useLocale();
   const { getToken } = useAuth();
 
   const [period, setPeriod] = useState<"DAY" | "WEEK">("WEEK");
@@ -99,12 +104,12 @@ export function NutritionMealPlanScreen() {
       setErrorMessage(
         caught instanceof Error
           ? caught.message
-          : "We couldn't build your plan.",
+          : t("nutrition.unableToBuild"),
       );
     } finally {
       setIsBuilding(false);
     }
-  }, [meals, period, getToken]);
+  }, [meals, period, getToken, t]);
 
   const replace = useCallback(
     async (mealId: string) => {
@@ -128,13 +133,13 @@ export function NutritionMealPlanScreen() {
         setErrorMessage(
           caught instanceof Error
             ? caught.message
-            : "We couldn't swap that meal.",
+            : t("nutrition.unableToSwap"),
         );
       } finally {
         setIsBusy(false);
       }
     },
-    [getToken, plan],
+    [getToken, plan, t],
   );
 
   const complete = useCallback(
@@ -154,14 +159,16 @@ export function NutritionMealPlanScreen() {
         setErrorMessage(
           caught instanceof Error
             ? caught.message
-            : "We couldn't mark that meal.",
+            : t("nutrition.unableToMark"),
         );
       } finally {
         setIsBusy(false);
       }
     },
-    [getToken, plan],
+    [getToken, plan, t],
   );
+
+  const mealTypes = mealTypeLabels(locale);
 
   return (
     <ScrollView
@@ -174,10 +181,10 @@ export function NutritionMealPlanScreen() {
       ]}
       style={styles.screen}
     >
-      <NutritionTitle>Meal Plan</NutritionTitle>
+      <NutritionTitle>{t("nutrition.mealPlan")}</NutritionTitle>
 
       <View style={styles.card}>
-        <NutritionLabel>HOW LONG?</NutritionLabel>
+        <NutritionLabel>{t("nutrition.howLong").toUpperCase()}</NutritionLabel>
         <View style={styles.chipRow}>
           {(["DAY", "WEEK"] as const).map((option) => {
             const selected = period === option;
@@ -193,14 +200,16 @@ export function NutritionMealPlanScreen() {
                 <Text
                   style={[styles.chipText, selected && styles.chipTextSelected]}
                 >
-                  {option === "DAY" ? "One day" : "One week"}
+                  {option === "DAY"
+                    ? t("nutrition.oneDay")
+                    : t("nutrition.oneWeek")}
                 </Text>
               </Pressable>
             );
           })}
         </View>
 
-        <NutritionLabel>WHICH MEALS?</NutritionLabel>
+        <NutritionLabel>{t("nutrition.whichMeals").toUpperCase()}</NutritionLabel>
         <View style={styles.chipRow}>
           {MEAL_SLOTS.map((mealType) => {
             const selected = meals.includes(mealType);
@@ -216,7 +225,7 @@ export function NutritionMealPlanScreen() {
                 <Text
                   style={[styles.chipText, selected && styles.chipTextSelected]}
                 >
-                  {MEAL_TYPE_LABELS[mealType]}
+                  {mealTypes[mealType]}
                 </Text>
               </Pressable>
             );
@@ -235,7 +244,9 @@ export function NutritionMealPlanScreen() {
           testID="nutrition-plan-build"
         >
           <Text style={styles.primaryButtonText}>
-            {isBuilding ? "Building your plan..." : "Build my plan"}
+            {isBuilding
+              ? t("nutrition.buildingYourPlan")
+              : t("nutrition.buildYourPlan")}
           </Text>
         </Pressable>
       </View>
@@ -245,27 +256,32 @@ export function NutritionMealPlanScreen() {
           <View key={day.dayIndex} style={styles.dayCard}>
             <View style={styles.dayHeader}>
               <Text style={styles.dayTitle}>
-                {day.dayIndex === 0 ? "Today" : `Day ${day.dayIndex + 1}`}
+                {day.dayIndex === 0
+                  ? t("common.today")
+                  : t("nutrition.dayNumber", {
+                      number: formatNumber(locale, day.dayIndex + 1),
+                    })}
               </Text>
               <Text style={styles.dayMeta}>
-                {day.nutrition.calories.toLocaleString("en-US")} kcal ·{" "}
-                {day.estimatedCost.toLocaleString("en-US")} ₫
+                {formatNumber(locale, day.nutrition.calories)} kcal ·{" "}
+                {formatNumber(locale, day.estimatedCost)} ₫
               </Text>
             </View>
 
             {day.meals.map((meal) => (
               <View key={meal.id} style={styles.mealRow}>
-                <Text style={styles.mealSlot}>
-                  {MEAL_TYPE_LABELS[meal.mealType]}
-                </Text>
+                <Text style={styles.mealSlot}>{mealTypes[meal.mealType]}</Text>
                 <Text style={styles.mealName}>{meal.name}</Text>
                 <Text style={styles.mealMeta}>
-                  {meal.nutrition.calories.toLocaleString("en-US")} kcal ·{" "}
-                  {meal.nutrition.protein}g protein · {meal.prepMinutes} min
+                  {formatNumber(locale, meal.nutrition.calories)} kcal ·{" "}
+                  {formatNumber(locale, meal.nutrition.protein)}g protein ·{" "}
+                  {t("common.minutesShort", {
+                    minutes: formatNumber(locale, meal.prepMinutes),
+                  })}
                 </Text>
 
                 {meal.completed ? (
-                  <Text style={styles.completed}>Logged</Text>
+                  <Text style={styles.completed}>{t("nutrition.logged")}</Text>
                 ) : (
                   <View style={styles.mealActions}>
                     <Pressable
@@ -274,7 +290,9 @@ export function NutritionMealPlanScreen() {
                       onPress={() => void replace(meal.id)}
                       style={styles.swapButton}
                     >
-                      <Text style={styles.swapButtonText}>Swap</Text>
+                      <Text style={styles.swapButtonText}>
+                        {t("nutrition.swap")}
+                      </Text>
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
@@ -282,7 +300,9 @@ export function NutritionMealPlanScreen() {
                       onPress={() => void complete(meal.id)}
                       style={styles.completeButton}
                     >
-                      <Text style={styles.completeButtonText}>I ate this</Text>
+                      <Text style={styles.completeButtonText}>
+                        {t("nutrition.iAteThis")}
+                      </Text>
                     </Pressable>
                   </View>
                 )}
@@ -291,10 +311,7 @@ export function NutritionMealPlanScreen() {
           </View>
         ))
       ) : (
-        <Text style={styles.muted}>
-          Build a plan and AIVO will fill your week with dishes that fit your
-          targets, your budget and the time you have.
-        </Text>
+        <Text style={styles.muted}>{t("nutrition.buildPlanHint")}</Text>
       )}
 
       {errorMessage ? <NutritionError>{errorMessage}</NutritionError> : null}
@@ -307,166 +324,180 @@ export function NutritionMealPlanScreen() {
           pressed && styles.pressed,
         ]}
       >
-        <Text style={styles.outlineButtonText}>Back to today</Text>
+        <Text style={styles.outlineButtonText}>{t("common.today")}</Text>
       </Pressable>
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: NutritionColors.canvas,
-  },
-  content: {
-    paddingHorizontal: NutritionSpacing.lg,
-    gap: NutritionSpacing.lg,
-  },
-  card: {
-    backgroundColor: NutritionColors.surface,
-    borderRadius: NutritionRadius.lg,
-    padding: NutritionSpacing.lg,
-    gap: NutritionSpacing.md,
-  },
-  chipRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: NutritionSpacing.sm,
-  },
-  chip: {
-    minHeight: MIN_TOUCH_TARGET,
-    justifyContent: "center",
-    paddingHorizontal: NutritionSpacing.lg,
-    borderRadius: NutritionRadius.md,
-    borderWidth: 1,
-    borderColor: NutritionColors.line,
-    backgroundColor: NutritionColors.surface,
-  },
-  chipSelected: {
-    borderColor: NutritionColors.forest,
-    backgroundColor: NutritionColors.mist,
-  },
-  chipText: {
-    color: NutritionColors.muted,
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  chipTextSelected: {
-    color: NutritionColors.forest,
-  },
-  primaryButton: {
-    backgroundColor: NutritionColors.forest,
-    borderRadius: NutritionRadius.pill,
-    minHeight: MIN_TOUCH_TARGET + 8,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  primaryButtonText: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  outlineButton: {
-    borderRadius: NutritionRadius.pill,
-    borderWidth: 1,
-    borderColor: NutritionColors.forest,
-    minHeight: MIN_TOUCH_TARGET,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  outlineButtonText: {
-    color: NutritionColors.forest,
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  dayCard: {
-    backgroundColor: NutritionColors.surface,
-    borderRadius: NutritionRadius.lg,
-    padding: NutritionSpacing.lg,
-    gap: NutritionSpacing.md,
-  },
-  dayHeader: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    gap: NutritionSpacing.md,
-  },
-  dayTitle: {
-    color: NutritionColors.ink,
-    fontSize: 17,
-    fontWeight: "800",
-  },
-  dayMeta: {
-    color: NutritionColors.muted,
-    fontSize: 13,
-  },
-  mealRow: {
-    backgroundColor: NutritionColors.canvas,
-    borderRadius: NutritionRadius.md,
-    padding: NutritionSpacing.md,
-    gap: NutritionSpacing.xs,
-  },
-  mealSlot: {
-    color: NutritionColors.forest,
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 0.6,
-    opacity: 0.7,
-  },
-  mealName: {
-    color: NutritionColors.ink,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  mealMeta: {
-    color: NutritionColors.muted,
-    fontSize: 13,
-  },
-  mealActions: {
-    flexDirection: "row",
-    gap: NutritionSpacing.sm,
-    marginTop: NutritionSpacing.sm,
-  },
-  swapButton: {
-    minHeight: MIN_TOUCH_TARGET,
-    justifyContent: "center",
-    paddingHorizontal: NutritionSpacing.lg,
-    borderRadius: NutritionRadius.pill,
-    borderWidth: 1,
-    borderColor: NutritionColors.line,
-  },
-  swapButtonText: {
-    color: NutritionColors.muted,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  completeButton: {
-    minHeight: MIN_TOUCH_TARGET,
-    justifyContent: "center",
-    paddingHorizontal: NutritionSpacing.lg,
-    borderRadius: NutritionRadius.pill,
-    backgroundColor: NutritionColors.forest,
-  },
-  completeButtonText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  completed: {
-    color: NutritionColors.forest,
-    fontSize: 14,
-    fontWeight: "700",
-    marginTop: NutritionSpacing.sm,
-  },
-  muted: {
-    color: NutritionColors.muted,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-});
+/**
+ * The styles of the meal plan screen.
+ *
+ * The colors follow the theme of the app, so the stylesheet is rebuilt when
+ * the visitor switches between the dark and the light theme.
+ */
+function useStyles() {
+  const colors = useNutritionColors();
+
+  return useMemo(
+    () =>
+      StyleSheet.create({
+        screen: {
+          flex: 1,
+          backgroundColor: colors.canvas,
+        },
+        content: {
+          paddingHorizontal: NutritionSpacing.lg,
+          gap: NutritionSpacing.lg,
+        },
+        card: {
+          backgroundColor: colors.surface,
+          borderRadius: NutritionRadius.lg,
+          padding: NutritionSpacing.lg,
+          gap: NutritionSpacing.md,
+        },
+        chipRow: {
+          flexDirection: "row",
+          flexWrap: "wrap",
+          gap: NutritionSpacing.sm,
+        },
+        chip: {
+          minHeight: MIN_TOUCH_TARGET,
+          justifyContent: "center",
+          paddingHorizontal: NutritionSpacing.lg,
+          borderRadius: NutritionRadius.md,
+          borderWidth: 1,
+          borderColor: colors.line,
+          backgroundColor: colors.surface,
+        },
+        chipSelected: {
+          borderColor: colors.forest,
+          backgroundColor: colors.mist,
+        },
+        chipText: {
+          color: colors.muted,
+          fontSize: 15,
+          fontWeight: "700",
+        },
+        chipTextSelected: {
+          color: colors.forest,
+        },
+        primaryButton: {
+          backgroundColor: colors.forestDeep,
+          borderRadius: NutritionRadius.pill,
+          minHeight: MIN_TOUCH_TARGET + 8,
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        primaryButtonText: {
+          color: colors.surface,
+          fontSize: 16,
+          fontWeight: "700",
+        },
+        outlineButton: {
+          borderRadius: NutritionRadius.pill,
+          borderWidth: 1,
+          borderColor: colors.forest,
+          minHeight: MIN_TOUCH_TARGET,
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        outlineButtonText: {
+          color: colors.forest,
+          fontSize: 15,
+          fontWeight: "700",
+        },
+        dayCard: {
+          backgroundColor: colors.surface,
+          borderRadius: NutritionRadius.lg,
+          padding: NutritionSpacing.lg,
+          gap: NutritionSpacing.md,
+        },
+        dayHeader: {
+          flexDirection: "row",
+          alignItems: "baseline",
+          justifyContent: "space-between",
+          gap: NutritionSpacing.md,
+        },
+        dayTitle: {
+          color: colors.ink,
+          fontSize: 17,
+          fontWeight: "800",
+        },
+        dayMeta: {
+          color: colors.muted,
+          fontSize: 13,
+        },
+        mealRow: {
+          backgroundColor: colors.canvas,
+          borderRadius: NutritionRadius.md,
+          padding: NutritionSpacing.md,
+          gap: NutritionSpacing.xs,
+        },
+        mealSlot: {
+          color: colors.forest,
+          fontSize: 11,
+          fontWeight: "700",
+          letterSpacing: 0.6,
+          opacity: 0.7,
+        },
+        mealName: {
+          color: colors.ink,
+          fontSize: 16,
+          fontWeight: "700",
+        },
+        mealMeta: {
+          color: colors.muted,
+          fontSize: 13,
+        },
+        mealActions: {
+          flexDirection: "row",
+          gap: NutritionSpacing.sm,
+          marginTop: NutritionSpacing.sm,
+        },
+        swapButton: {
+          minHeight: MIN_TOUCH_TARGET,
+          justifyContent: "center",
+          paddingHorizontal: NutritionSpacing.lg,
+          borderRadius: NutritionRadius.pill,
+          borderWidth: 1,
+          borderColor: colors.line,
+        },
+        swapButtonText: {
+          color: colors.muted,
+          fontSize: 14,
+          fontWeight: "600",
+        },
+        completeButton: {
+          minHeight: MIN_TOUCH_TARGET,
+          justifyContent: "center",
+          paddingHorizontal: NutritionSpacing.lg,
+          borderRadius: NutritionRadius.pill,
+          backgroundColor: colors.forestDeep,
+        },
+        completeButtonText: {
+          color: colors.surface,
+          fontSize: 14,
+          fontWeight: "700",
+        },
+        completed: {
+          color: colors.forest,
+          fontSize: 14,
+          fontWeight: "700",
+          marginTop: NutritionSpacing.sm,
+        },
+        muted: {
+          color: colors.muted,
+          fontSize: 15,
+          lineHeight: 22,
+        },
+        disabled: {
+          opacity: 0.5,
+        },
+        pressed: {
+          opacity: 0.7,
+        },
+      }),
+    [colors],
+  );
+}

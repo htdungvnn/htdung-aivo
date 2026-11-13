@@ -1,6 +1,7 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { useColorScheme, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { View } from "react-native";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { AuthProvider, useAuth } from "@/features/auth/hooks/use-auth";
@@ -9,7 +10,16 @@ import {
   OnboardingProvider,
   useOnboarding,
 } from "@/features/onboarding/hooks/use-onboarding";
+import {
+  LocaleProvider,
+} from "@/features/settings/locale-provider";
+import {
+  ThemeModeProvider,
+  useThemeMode,
+} from "@/features/settings/theme-provider";
 
+// The native splash screen stays up until the app knows its theme, so the
+// first painted frame already uses the right background color.
 SplashScreen.preventAutoHideAsync();
 
 /**
@@ -23,6 +33,7 @@ SplashScreen.preventAutoHideAsync();
 function RootNavigator() {
   const { state } = useAuth();
   const { loadState, state: onboardingState } = useOnboarding();
+  const { isReady: isThemeReady } = useThemeMode();
 
   const isResolved = state !== "unknown";
   const isAuthenticated = state === "authenticated";
@@ -63,22 +74,35 @@ function RootNavigator() {
         </Stack>
       ) : null}
 
-      <AnimatedSplashOverlay />
+      {/* The overlay stays mounted until the theme is known, so the app never
+          paints a frame with the wrong background color. */}
+      <AnimatedSplashOverlay ready={isThemeReady} />
     </View>
   );
 }
 
-export default function RootLayout() {
-  const colorScheme = useColorScheme();
+function ThemedApp() {
+  const { mode } = useThemeMode();
 
   return (
-    <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={mode === "dark" ? DarkTheme : DefaultTheme}>
+      <StatusBar style={mode === "dark" ? "light" : "dark"} />
       <AuthProvider>
         <OnboardingProvider>
           <RootNavigator />
         </OnboardingProvider>
       </AuthProvider>
     </ThemeProvider>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <LocaleProvider>
+      <ThemeModeProvider>
+        <ThemedApp />
+      </ThemeModeProvider>
+    </LocaleProvider>
   );
 }
 

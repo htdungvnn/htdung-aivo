@@ -1,11 +1,14 @@
 import { NativeTabs } from "expo-router/native-tabs";
-import { useColorScheme } from "react-native";
+
+import { useLocale } from "@/features/settings/locale-provider";
+import { useThemeMode } from "@/features/settings/theme-provider";
 
 import { Colors } from "@/constants/theme";
 
 export default function AppTabs() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === "dark" ? "dark" : "light"];
+  const { mode } = useThemeMode();
+  const { t } = useLocale();
+  const colors = Colors[mode];
 
   return (
     <NativeTabs
@@ -14,7 +17,7 @@ export default function AppTabs() {
       labelStyle={{ selected: { color: colors.text } }}
     >
       <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t("mobile.tabHome")}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           src={require("@/assets/images/tabIcons/home.png")}
           renderingMode="template"
@@ -22,7 +25,9 @@ export default function AppTabs() {
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="explore">
-        <NativeTabs.Trigger.Label>Explore</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>
+          {t("mobile.tabExplore")}
+        </NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           src={require("@/assets/images/tabIcons/explore.png")}
           renderingMode="template"

@@ -91,6 +91,56 @@ describe("IdentityService.resolveForProvider", () => {
     expect(facebook.isNewUser).toBe(true);
   });
 
+  it("creates a separate account for an unverified provider email without an email", async () => {
+    const clock = createClock(new Date("2026-01-01T00:00:00.000Z"));
+    const { service } = createService(clock);
+
+    // A Facebook account without the email permission reports no email at
+    // all. The user is created without one, and a second such account must
+    // not collide with the first one.
+    const first = await service.resolveForProvider("facebook", {
+      providerUserId: "facebook-1",
+      email: null,
+      emailVerified: false,
+      displayName: "No Email",
+      avatarUrl: null,
+    });
+    const second = await service.resolveForProvider("facebook", {
+      providerUserId: "facebook-2",
+      email: null,
+      emailVerified: false,
+      displayName: "No Email",
+      avatarUrl: null,
+    });
+
+    expect(first.user.email).toBeNull();
+    expect(second.user.id).not.toBe(first.user.id);
+  });
+
+  it("does not fail when an unverified provider email already belongs to a user", async () => {
+    const clock = createClock(new Date("2026-01-01T00:00:00.000Z"));
+    const { service } = createService(clock);
+
+    // The account exists, but the provider email is unverified, so the
+    // identity must not be linked to it. A second account is created instead.
+    // The email column is unique, so the second account must not carry the
+    // address, otherwise the insert fails.
+    const email = "shared@example.com";
+    await service.resolveForEmail(email, true);
+
+    const facebook = await service.resolveForProvider("facebook", {
+      providerUserId: "facebook-1",
+      email,
+      emailVerified: false,
+      displayName: null,
+      avatarUrl: null,
+    });
+
+    expect(facebook.isNewUser).toBe(true);
+    expect(facebook.user.id).not.toBe(email);
+    expect(facebook.user.email).not.toBe(email);
+  });
+
   it("links a provider identity to an existing user when the email is verified", async () => {
     const clock = createClock(new Date("2026-01-01T00:00:00.000Z"));
     const { service } = createService(clock);

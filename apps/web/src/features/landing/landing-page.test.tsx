@@ -29,13 +29,29 @@ describe("LandingPage", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
+  it("speaks Vietnamese by default", () => {
+    render(<LandingPage />);
+
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: /sức khoẻ của bạn\.\s*một kế hoạch\.\s*xây quanh bạn\./i,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: /ít đoán bừa\. thích ứng nhiều hơn\./i,
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("states the product promise in the hero", () => {
     render(<LandingPage />);
 
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: /your health\.\s*one plan\.\s*built around you\./i,
+        name: /sức khoẻ của bạn\.\s*một kế hoạch\.\s*xây quanh bạn\./i,
       }),
     ).toBeInTheDocument();
   });
@@ -57,29 +73,29 @@ describe("LandingPage", () => {
     render(<LandingPage />);
 
     expect(
-      screen.getByRole("heading", { name: /less guessing\. more adapting\./i }),
+      screen.getByRole("heading", { name: /ít đoán bừa\. thích ứng nhiều hơn\./i }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", {
-        name: /an ai coach that knows your plan\./i,
+        name: /một trợ lý ai hiểu kế hoạch của bạn\./i,
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: /built to work together\./i }),
+      screen.getByRole("heading", { name: /cùng nhau hoạt động\./i }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", {
-        name: /see more than the number on the scale\./i,
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", {
-        name: /not a plan for .* a plan for you\./i,
+        name: /thấy nhiều hơn con số trên cân\./i,
       }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", {
-        name: /built for your real life\. and your real food\./i,
+        name: /không phải kế hoạch cho .* là kế hoạch cho bạn\./i,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: /xây cho cuộc sống thật\. và đồ ăn thật của bạn\./i,
       }),
     ).toBeInTheDocument();
   });
@@ -91,6 +107,8 @@ describe("LandingPage", () => {
     expect(body).not.toMatch(/users? joined/i);
     expect(body).not.toMatch(/rated/i);
     expect(body).not.toMatch(/\b\d[\d.,]*\+?\s*(users|members|downloads)\b/i);
+    expect(body).not.toMatch(/người dùng đã/i);
+    expect(body).not.toMatch(/\d[\d.,]*\+?\s*(người dùng|thành viên)\b/i);
   });
 
   it("does not promise a nutrition database that is not built yet", () => {
@@ -107,13 +125,14 @@ describe("LandingPage", () => {
     const body = document.body.textContent ?? "";
     expect(body).not.toMatch(/diagnos/i);
     expect(body).not.toMatch(/cure|treats? (your )?disease/i);
+    expect(body).not.toMatch(/chẩn đoán|chữa bệnh/i);
   });
 
   it("offers a skip link to the main content", () => {
     render(<LandingPage />);
 
     expect(
-      screen.getByRole("link", { name: /skip to content/i }),
+      screen.getByRole("link", { name: /bỏ qua để tới nội dung/i }),
     ).toHaveAttribute("href", "#main");
   });
 });

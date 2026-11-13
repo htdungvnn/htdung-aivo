@@ -9,32 +9,33 @@ import {
   parseHeightInput,
   parseWeightInput,
 } from "@aivo/units";
+import { formatNumber } from "@aivo/i18n";
 
 import {
-  ACTIVITY_OPTIONS,
+  activityOptions,
   DAYS_OPTIONS,
   DURATION_OPTIONS,
-  EQUIPMENT_OPTIONS,
-  EXPERIENCE_OPTIONS,
-  FIELDSET_LABELS,
-  FOOD_CONTEXT_OPTIONS,
-  GOAL_OPTIONS,
-  LOCATION_OPTIONS,
-  NUTRITION_OPTIONS,
-  PHYSIOLOGICAL_OPTIONS,
-  PREFERENCE_OPTIONS,
-  SLEEP_OPTIONS,
-  STEP_CONTEXT,
-  STEP_LEADS,
-  STEP_TITLES,
-  TRAINING_TIME_OPTIONS,
-  UNIT_OPTIONS,
+  equipmentOptions,
+  experienceOptions,
+  fieldsetLabels,
+  foodContextOptions,
+  goalOptions,
+  locationOptions,
   nextStep,
+  nutritionOptions,
+  physiologicalOptions,
+  preferenceOptions,
   previousStep,
   reviewRows,
+  sleepOptions,
+  stepContext,
+  stepLeads,
   stepNumber,
+  stepTitles,
   toggleValue,
+  trainingTimeOptions,
   TOTAL_STEPS,
+  unitOptions,
   type ChoiceOption,
 } from "@aivo/onboarding-content";
 
@@ -49,6 +50,7 @@ import { ChoiceCard } from "./components/choice-card";
 import { NumberStepper } from "./components/number-stepper";
 import { OnboardingProgress } from "./components/onboarding-progress";
 import { OnboardingShell } from "./components/onboarding-shell";
+import { useLocale } from "@/src/features/settings/locale-provider";
 
 /** The state of the onboarding screen. */
 type LoadState = "loading" | "ready" | "error";
@@ -62,6 +64,7 @@ type LoadState = "loading" | "ready" | "error";
  */
 export function OnboardingFlow() {
   const router = useRouter();
+  const { locale, t } = useLocale();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [profile, setProfile] = useState<OnboardingProfile>({});
@@ -111,7 +114,7 @@ export function OnboardingFlow() {
           return;
         }
         setErrorMessage(
-          caught instanceof Error ? caught.message : "Something went wrong.",
+          caught instanceof Error ? caught.message : t("common.somethingWentWrong"),
         );
         setLoadState("error");
       });
@@ -119,7 +122,7 @@ export function OnboardingFlow() {
     return () => {
       active = false;
     };
-  }, [router]);
+  }, [router, t]);
 
   /**
    * Persist the answers and move to the next step.
@@ -135,15 +138,13 @@ export function OnboardingFlow() {
         setStep(target);
       } catch (caught) {
         setErrorMessage(
-          caught instanceof Error
-            ? caught.message
-            : "We couldn't save your answer. Your progress is still here.",
+          caught instanceof Error ? caught.message : t("onboarding.couldNotSave"),
         );
       } finally {
         setIsSaving(false);
       }
     },
-    [profile],
+    [profile, t],
   );
 
   const goBack = useCallback(() => {
@@ -172,14 +173,12 @@ export function OnboardingFlow() {
       setIsPlanReady(true);
     } catch (caught) {
       setErrorMessage(
-        caught instanceof Error
-          ? caught.message
-          : "We couldn't finish your plan yet. Your answers have been saved.",
+        caught instanceof Error ? caught.message : t("onboarding.couldNotFinish"),
       );
     } finally {
       setIsGenerating(false);
     }
-  }, []);
+  }, [t]);
 
   const skip = useCallback(() => {
     void dismissOnboarding()
@@ -190,7 +189,7 @@ export function OnboardingFlow() {
   if (loadState === "loading") {
     return (
       <OnboardingShell>
-        <p className="text-sm text-muted">Loading your plan...</p>
+        <p className="text-sm text-muted">{t("onboarding.loadingYourPlan")}</p>
       </OnboardingShell>
     );
   }
@@ -199,17 +198,17 @@ export function OnboardingFlow() {
     return (
       <OnboardingShell>
         <h1 className="text-2xl font-bold text-ink">
-          We couldn't load your answers
+          {t("onboarding.loadFailed")}
         </h1>
         <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
           {errorMessage}
         </p>
         <button
-          className="mt-8 rounded-full bg-forest px-7 py-4 text-base font-semibold text-white transition-colors hover:bg-forest-deep"
+          className="mt-8 rounded-full bg-brand-surface px-7 py-4 text-base font-semibold text-white transition-colors hover:bg-brand-hover"
           onClick={() => window.location.reload()}
           type="button"
         >
-          Try again
+          {t("common.tryAgain")}
         </button>
       </OnboardingShell>
     );
@@ -247,22 +246,23 @@ export function OnboardingFlow() {
  * The welcome screen.
  */
 function Welcome({ onStart }: { onStart: () => void }) {
+  const { t } = useLocale();
+
   return (
     <div>
       <h1 className="aivo-headline text-[2.25rem] leading-[1.08] font-extrabold tracking-[-0.035em] text-ink sm:text-[2.75rem]">
-        Let&rsquo;s build a plan around your life.
+        {t("onboarding.welcomeTitle")}
       </h1>
       <p className="aivo-copy mt-5 text-[1.0625rem] leading-[1.7] text-muted">
-        AIVO will ask about your goals, lifestyle, nutrition and training
-        preferences. It takes about 3&ndash;5 minutes.
+        {t("onboarding.welcomeLead")}
       </p>
       <button
-        className="mt-9 w-full rounded-full bg-forest px-7 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-forest-deep sm:w-auto"
+        className="mt-9 w-full rounded-full bg-brand-surface px-7 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-brand-hover sm:w-auto"
         data-testid="onboarding-start"
         onClick={onStart}
         type="button"
       >
-        Let&rsquo;s get started
+        {t("onboarding.letsGetStarted")}
       </button>
     </div>
   );
@@ -275,7 +275,8 @@ function Welcome({ onStart }: { onStart: () => void }) {
  * this?
  */
 function StepContext({ step }: { step: OnboardingStep }) {
-  const copy = STEP_CONTEXT[step];
+  const { locale, t } = useLocale();
+  const copy = stepContext(locale)[step];
 
   if (!copy) {
     return null;
@@ -283,8 +284,10 @@ function StepContext({ step }: { step: OnboardingStep }) {
 
   return (
     <aside className="rounded-[1.75rem] bg-mist p-8">
-      <p className="text-sm font-semibold text-forest/70">Why AIVO asks</p>
-      <p className="aivo-copy mt-3 text-[1.0625rem] leading-[1.7] text-forest">
+      <p className="text-sm font-semibold text-brand/70">
+        {t("onboarding.whyAivoAsks")}
+      </p>
+      <p className="aivo-copy mt-3 text-[1.0625rem] leading-[1.7] text-brand">
         {copy}
       </p>
     </aside>
@@ -316,6 +319,7 @@ function StepView({
     target: OnboardingStep,
   ) => Promise<void>;
 }) {
+  const { locale, t } = useLocale();
   const [draft, setDraft] = useState<OnboardingProfile>(profile);
 
   useEffect(() => {
@@ -326,8 +330,8 @@ function StepView({
     setDraft((current) => ({ ...current, ...answers }));
   }, []);
 
-  const title = STEP_TITLES[step] ?? "";
-  const lead = STEP_LEADS[step];
+  const title = stepTitles(locale)[step] ?? "";
+  const lead = stepLeads(locale)[step];
 
   const submit = useCallback(() => {
     void onSubmit(draft, nextStep(step));
@@ -341,13 +345,13 @@ function StepView({
         </h1>
         {previousStep(step) ? (
           <button
-            aria-label="Go back"
-            className="mt-1 shrink-0 rounded-full border border-line px-4 py-2 text-sm font-medium text-muted transition-colors hover:border-forest/40 hover:text-forest"
+            aria-label={t("a11y.goBack")}
+            className="mt-1 shrink-0 rounded-full border border-line px-4 py-2 text-sm font-medium text-muted transition-colors hover:border-brand/40 hover:text-brand"
             data-testid="onboarding-back"
             onClick={onBack}
             type="button"
           >
-            Back
+            {t("common.back")}
           </button>
         ) : null}
       </div>
@@ -363,7 +367,7 @@ function StepView({
           <ChoiceList
             name="primaryGoal"
             onSelect={(value) => update({ primaryGoal: value })}
-            options={GOAL_OPTIONS}
+            options={goalOptions(locale)}
             selected={draft.primaryGoal}
           />
         ) : null}
@@ -373,28 +377,27 @@ function StepView({
             <ChoiceList
               name="units"
               onSelect={(value) => update({ units: value })}
-              options={UNIT_OPTIONS}
+              options={unitOptions(locale)}
               selected={draft.units ?? "METRIC"}
             />
             <NumberStepper
-              label="Age"
+              label={t("onboarding.age")}
               max={100}
               min={13}
               onChange={(value) => update({ age: value })}
               testId="onboarding-age"
-              unit="years"
+              unit={t("onboarding.years")}
               value={draft.age ?? null}
             />
             <fieldset className="rounded-2xl border border-line bg-surface p-5">
               <legend className="px-1 text-sm font-semibold text-muted">
-                Which physiological profile should AIVO use for energy
-                calculations?
+                {t("onboarding.physiologicalQuestion")}
               </legend>
               <p className="mt-1 text-sm text-muted">
-                This is used for the energy estimate only.
+                {t("onboarding.physiologicalHint")}
               </p>
               <div className="mt-4 flex flex-col gap-2">
-                {PHYSIOLOGICAL_OPTIONS.map((option) => (
+                {physiologicalOptions(locale).map((option) => (
                   <ChoiceCard
                     description={option.description}
                     key={option.value}
@@ -415,7 +418,7 @@ function StepView({
         {step === "BODY_PROFILE" ? (
           <div className="flex flex-col gap-4">
             <NumberStepper
-              label="Height"
+              label={t("onboarding.height")}
               max={250}
               min={100}
               onChange={(value) =>
@@ -428,7 +431,7 @@ function StepView({
               value={draft.heightCm ?? null}
             />
             <NumberStepper
-              label="Current weight"
+              label={t("onboarding.currentWeight")}
               max={300}
               min={30}
               onChange={(value) => update({ weightKg: value })}
@@ -460,7 +463,7 @@ function StepView({
           <ChoiceList
             name="activityLevel"
             onSelect={(value) => update({ activityLevel: value })}
-            options={ACTIVITY_OPTIONS}
+            options={activityOptions(locale)}
             selected={draft.activityLevel}
           />
         ) : null}
@@ -469,7 +472,7 @@ function StepView({
           <ChoiceList
             name="trainingExperience"
             onSelect={(value) => update({ trainingExperience: value })}
-            options={EXPERIENCE_OPTIONS}
+            options={experienceOptions(locale)}
             selected={draft.trainingExperience}
           />
         ) : null}
@@ -486,7 +489,7 @@ function StepView({
                   ),
                 })
               }
-              options={LOCATION_OPTIONS}
+              options={locationOptions(locale)}
               selected={draft.workoutLocations ?? []}
             />
             <MultiChoiceList
@@ -499,7 +502,7 @@ function StepView({
                   ),
                 })
               }
-              options={EQUIPMENT_OPTIONS}
+              options={equipmentOptions(locale)}
               selected={draft.availableEquipment ?? []}
             />
             <MultiChoiceList
@@ -512,7 +515,7 @@ function StepView({
                   ),
                 })
               }
-              options={PREFERENCE_OPTIONS}
+              options={preferenceOptions(locale)}
               selected={draft.workoutPreferences ?? []}
             />
           </div>
@@ -522,10 +525,10 @@ function StepView({
           <div className="flex flex-col gap-6">
             <fieldset>
               <legend className="text-sm font-semibold text-muted">
-                How many days can you realistically train each week?
+                {t("onboarding.trainingDaysQuestion")}
               </legend>
               <p className="mt-1 text-sm text-muted">
-                Choose what fits your real schedule, not your perfect week.
+                {t("onboarding.trainingDaysHint")}
               </p>
               <div className="mt-4 grid grid-cols-7 gap-2">
                 {DAYS_OPTIONS.map((days) => (
@@ -533,8 +536,8 @@ function StepView({
                     aria-pressed={draft.workoutDaysPerWeek === days}
                     className={`h-12 rounded-xl border text-base font-semibold transition-colors ${
                       draft.workoutDaysPerWeek === days
-                        ? "border-forest bg-mist text-forest"
-                        : "border-line bg-surface text-muted hover:border-forest/40"
+                        ? "border-brand bg-mist text-brand"
+                        : "border-line bg-surface text-muted hover:border-brand/40"
                     }`}
                     data-testid={`onboarding-days-${days}`}
                     key={days}
@@ -549,7 +552,7 @@ function StepView({
 
             <fieldset>
               <legend className="text-sm font-semibold text-muted">
-                How much time do you have for most workouts?
+                {t("onboarding.sessionTimeQuestion")}
               </legend>
               <div className="mt-4 flex flex-wrap gap-2">
                 {DURATION_OPTIONS.map((minutes) => (
@@ -557,15 +560,15 @@ function StepView({
                     aria-pressed={draft.workoutDurationMinutes === minutes}
                     className={`h-12 rounded-xl border px-5 text-base font-semibold transition-colors ${
                       draft.workoutDurationMinutes === minutes
-                        ? "border-forest bg-mist text-forest"
-                        : "border-line bg-surface text-muted hover:border-forest/40"
+                        ? "border-brand bg-mist text-brand"
+                        : "border-line bg-surface text-muted hover:border-brand/40"
                     }`}
                     data-testid={`onboarding-duration-${minutes}`}
                     key={minutes}
                     onClick={() => update({ workoutDurationMinutes: minutes })}
                     type="button"
                   >
-                    {minutes} min
+                    {t("onboarding.minutesShortLabel", { minutes })}
                   </button>
                 ))}
               </div>
@@ -576,10 +579,10 @@ function StepView({
         {step === "NUTRITION_INTRO" ? (
           <div>
             <p className="aivo-copy text-[1.125rem] leading-[1.7] text-ink">
-              Training is only part of your plan.
+              {t("onboarding.nutritionIntroFirst")}
             </p>
             <p className="aivo-copy mt-3 text-[1.125rem] leading-[1.7] text-ink">
-              Let&rsquo;s make nutrition work with your real life.
+              {t("onboarding.nutritionIntroSecond")}
             </p>
           </div>
         ) : null}
@@ -589,13 +592,13 @@ function StepView({
             <ChoiceList
               name="nutritionStyle"
               onSelect={(value) => update({ nutritionStyle: value })}
-              options={NUTRITION_OPTIONS}
+              options={nutritionOptions(locale)}
               selected={draft.nutritionStyle}
             />
             <ChoiceList
               name="foodContext"
               onSelect={(value) => update({ foodContext: value })}
-              options={FOOD_CONTEXT_OPTIONS}
+              options={foodContextOptions(locale)}
               selected={draft.foodContext}
             />
             <RestrictionInput draft={draft} update={update} />
@@ -607,13 +610,13 @@ function StepView({
             <ChoiceList
               name="sleepRange"
               onSelect={(value) => update({ sleepRange: value })}
-              options={SLEEP_OPTIONS}
+              options={sleepOptions(locale)}
               selected={draft.sleepRange}
             />
             <ChoiceList
               name="preferredTrainingTime"
               onSelect={(value) => update({ preferredTrainingTime: value })}
-              options={TRAINING_TIME_OPTIONS}
+              options={trainingTimeOptions(locale)}
               selected={draft.preferredTrainingTime}
             />
           </div>
@@ -641,13 +644,13 @@ function StepView({
 
       {step !== "REVIEW" ? (
         <button
-          className="mt-8 w-full rounded-full bg-forest px-7 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-forest-deep disabled:opacity-60"
+          className="mt-8 w-full rounded-full bg-brand-surface px-7 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
           data-testid="onboarding-continue"
           disabled={isSaving}
           onClick={submit}
           type="button"
         >
-          {isSaving ? "Saving..." : "Continue"}
+          {isSaving ? t("common.saving") : t("common.continue")}
         </button>
       ) : null}
     </div>
@@ -666,18 +669,19 @@ function TargetWeight({
   draft: OnboardingProfile;
   update: (answers: Partial<OnboardingProfile>) => void;
 }) {
+  const { t } = useLocale();
   const [isOpen, setIsOpen] = useState(draft.targetWeightKg !== undefined);
 
   if (!isOpen) {
     return (
       <button
-        className="rounded-2xl border border-dashed border-line bg-surface px-5 py-4 text-left text-[0.9375rem] font-medium text-muted transition-colors hover:border-forest/40 hover:text-forest"
+        className="rounded-2xl border border-dashed border-line bg-surface px-5 py-4 text-left text-[0.9375rem] font-medium text-muted transition-colors hover:border-brand/40 hover:text-brand"
         data-testid="onboarding-target-weight-toggle"
         onClick={() => setIsOpen(true)}
         type="button"
       >
-        Do you have a target weight?{" "}
-        <span className="text-forest">Not sure yet</span>
+        {t("onboarding.targetWeightQuestion")}{" "}
+        <span className="text-brand">{t("onboarding.notSureYet")}</span>
       </button>
     );
   }
@@ -685,21 +689,23 @@ function TargetWeight({
   return (
     <div className="rounded-2xl border border-line bg-surface p-5">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold text-muted">Target weight</p>
+        <p className="text-sm font-semibold text-muted">
+          {t("onboarding.targetWeight")}
+        </p>
         <button
-          className="text-sm font-medium text-muted hover:text-forest"
+          className="text-sm font-medium text-muted hover:text-brand"
           onClick={() => {
             setIsOpen(false);
             update({ targetWeightKg: undefined });
           }}
           type="button"
         >
-          Not sure yet
+          {t("onboarding.notSureYet")}
         </button>
       </div>
       <div className="mt-3">
         <NumberStepper
-          label="Target weight"
+          label={t("onboarding.targetWeight")}
           max={300}
           min={30}
           onChange={(value) => update({ targetWeightKg: value })}
@@ -722,28 +728,29 @@ function RestrictionInput({
   draft: OnboardingProfile;
   update: (answers: Partial<OnboardingProfile>) => void;
 }) {
+  const { t } = useLocale();
   const [value, setValue] = useState("");
 
   return (
     <fieldset className="rounded-2xl border border-line bg-surface p-5">
       <legend className="px-1 text-sm font-semibold text-muted">
-        Anything AIVO should avoid?
+        {t("onboarding.restrictionsLegend")}
       </legend>
       <p className="mt-1 text-sm text-muted">
-        Always verify ingredients yourself when managing a serious food allergy.
+        {t("onboarding.restrictionsHint")}
       </p>
       <div className="mt-4 flex gap-2">
         <input
-          aria-label="Food to avoid"
-          className="min-h-12 flex-1 rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-forest"
+          aria-label={t("onboarding.foodToAvoid")}
+          className="min-h-12 flex-1 rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-brand"
           data-testid="onboarding-restriction-input"
           onChange={(event) => setValue(event.target.value)}
-          placeholder="Peanuts, shellfish..."
+          placeholder={t("onboarding.foodToAvoidPlaceholder")}
           type="text"
           value={value}
         />
         <button
-          className="min-h-12 rounded-xl border border-forest/30 px-5 text-sm font-semibold text-forest transition-colors hover:bg-mist disabled:opacity-50"
+          className="min-h-12 rounded-xl border border-brand/30 px-5 text-sm font-semibold text-brand transition-colors hover:bg-mist disabled:opacity-50"
           disabled={value.trim().length === 0}
           onClick={() => {
             update({
@@ -756,14 +763,14 @@ function RestrictionInput({
           }}
           type="button"
         >
-          Add
+          {t("common.add")}
         </button>
       </div>
       {draft.dietaryRestrictions?.length ? (
         <ul className="mt-4 flex flex-wrap gap-2">
           {draft.dietaryRestrictions.map((restriction) => (
             <li
-              className="rounded-full bg-mist px-3 py-1.5 text-sm font-medium text-forest"
+              className="rounded-full bg-mist px-3 py-1.5 text-sm font-medium text-brand"
               key={restriction}
             >
               {restriction}
@@ -789,7 +796,8 @@ function Review({
   onEdit: () => void;
   onBuildPlan: () => Promise<void>;
 }) {
-  const rows = useMemo(() => reviewRows(draft), [draft]);
+  const { locale, t } = useLocale();
+  const rows = useMemo(() => reviewRows(draft, locale), [draft, locale]);
 
   return (
     <div>
@@ -806,24 +814,26 @@ function Review({
               </p>
             </div>
             <button
-              className="shrink-0 text-sm font-semibold text-forest underline-offset-4 hover:underline"
+              className="shrink-0 text-sm font-semibold text-brand underline-offset-4 hover:underline"
               onClick={onEdit}
               type="button"
             >
-              Edit
+              {t("onboarding.edit")}
             </button>
           </div>
         ))}
       </div>
 
       <button
-        className="mt-8 w-full rounded-full bg-forest px-7 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-forest-deep disabled:opacity-60"
+        className="mt-8 w-full rounded-full bg-brand-surface px-7 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
         data-testid="onboarding-build-plan"
         disabled={isGenerating}
         onClick={() => void onBuildPlan()}
         type="button"
       >
-        {isGenerating ? "Building your plan..." : "Build my plan"}
+        {isGenerating
+          ? t("onboarding.buildingYourPlan")
+          : t("onboarding.buildMyPlan")}
       </button>
     </div>
   );
@@ -844,53 +854,69 @@ function PlanReady({
   };
   onContinue: () => void;
 }) {
+  const { locale, t } = useLocale();
+
   return (
     <div>
-      <p className="text-sm font-semibold text-forest/70">
-        Your plan is ready.
+      <p className="text-sm font-semibold text-brand/70">
+        {t("onboarding.planIsReady")}
       </p>
       <h1 className="aivo-headline mt-3 text-[2.25rem] leading-[1.08] font-extrabold tracking-[-0.035em] text-ink sm:text-[2.75rem]">
-        Here&rsquo;s what AIVO built for you.
+        {t("onboarding.hereIsWhatAivoBuilt")}
       </h1>
 
       <div className="mt-8 grid gap-3 sm:grid-cols-2">
         <div className="rounded-2xl bg-mist p-6">
-          <p className="text-sm font-semibold text-forest/70">This week</p>
-          <p className="mt-2 text-3xl font-extrabold tracking-[-0.03em] text-forest">
-            {plan.workoutsPerWeek} workouts
+          <p className="text-sm font-semibold text-brand/70">
+            {t("onboarding.thisWeek")}
           </p>
-          <p className="mt-1 text-[0.9375rem] text-forest/70">
-            {plan.averageSessionMinutes} min average
+          <p className="mt-2 text-3xl font-extrabold tracking-[-0.03em] text-brand">
+            {formatNumber(locale, plan.workoutsPerWeek)}{" "}
+            {t("onboarding.workouts")}
+          </p>
+          <p className="mt-1 text-[0.9375rem] text-brand/70">
+            {t("onboarding.minAverage", {
+              minutes: formatNumber(locale, plan.averageSessionMinutes),
+            })}
           </p>
         </div>
         <div className="rounded-2xl bg-lavender p-6">
-          <p className="text-sm font-semibold text-forest/70">Movement goal</p>
-          <p className="mt-2 text-3xl font-extrabold tracking-[-0.03em] text-forest">
-            {plan.dailySteps.toLocaleString("en-US")} steps
+          <p className="text-sm font-semibold text-brand/70">
+            {t("onboarding.movementGoal")}
           </p>
-          <p className="mt-1 text-[0.9375rem] text-forest/70">a day</p>
+          <p className="mt-2 text-3xl font-extrabold tracking-[-0.03em] text-brand">
+            {formatNumber(locale, plan.dailySteps)}{" "}
+            {t("onboarding.steps")}
+          </p>
+          <p className="mt-1 text-[0.9375rem] text-brand/70">
+            {t("onboarding.aDay")}
+          </p>
         </div>
       </div>
 
       {plan.nutrition ? (
         <div className="mt-3 rounded-2xl border border-line bg-surface p-6">
-          <p className="text-sm font-semibold text-muted">Nutrition target</p>
-          <p className="mt-2 text-3xl font-extrabold tracking-[-0.03em] text-ink">
-            {plan.nutrition.dailyCalories.toLocaleString("en-US")} kcal
+          <p className="text-sm font-semibold text-muted">
+            {t("onboarding.nutritionTarget")}
           </p>
-          <p className="mt-1 text-[0.9375rem] text-muted">
-            {plan.nutrition.proteinGrams} g of protein a day
+          <p className="mt-2 text-3xl font-extrabold tracking-[-0.03em] text-ink">
+            {formatNumber(locale, plan.nutrition.dailyCalories)} kcal
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            {t("onboarding.proteinPerDay", {
+              grams: formatNumber(locale, plan.nutrition.proteinGrams),
+            })}
           </p>
         </div>
       ) : null}
 
       <button
-        className="mt-8 w-full rounded-full bg-forest px-7 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-forest-deep"
+        className="mt-8 w-full rounded-full bg-brand-surface px-7 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-brand-hover"
         data-testid="onboarding-continue-home"
         onClick={onContinue}
         type="button"
       >
-        See today&rsquo;s plan
+        {t("onboarding.seeTodaysPlan")}
       </button>
     </div>
   );
@@ -941,10 +967,13 @@ function MultiChoiceList<T extends string>({
   selected: T[];
   onToggle: (value: T) => void;
 }) {
+  const { locale, t } = useLocale();
+  const labels = fieldsetLabels(locale);
+
   return (
     <fieldset>
       <legend className="text-sm font-semibold text-muted">
-        {FIELDSET_LABELS[name] ?? name}
+        {labels[name] ?? name}
       </legend>
       <div className="mt-3 flex flex-wrap gap-2">
         {options.map((option) => (
@@ -952,8 +981,8 @@ function MultiChoiceList<T extends string>({
             aria-pressed={selected.includes(option.value)}
             className={`min-h-12 rounded-xl border px-5 text-[0.9375rem] font-semibold transition-colors ${
               selected.includes(option.value)
-                ? "border-forest bg-mist text-forest"
-                : "border-line bg-surface text-muted hover:border-forest/40"
+                ? "border-brand bg-mist text-brand"
+                : "border-line bg-surface text-muted hover:border-brand/40"
             }`}
             data-testid={`onboarding-${name}-${option.value.toLowerCase()}`}
             key={option.value}

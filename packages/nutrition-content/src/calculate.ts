@@ -1,5 +1,7 @@
 import type { NutritionSummary, PortionAmount, PortionUnit } from "@aivo/types";
 
+import { DEFAULT_LOCALE, type Locale } from "@aivo/i18n";
+
 import type { CuratedFood } from "./foods";
 import type { CuratedMeal } from "./types";
 
@@ -211,18 +213,24 @@ export function foodsMatching(
  *
  * The clients need the unit name to build the label, but they must not build
  * it from a hardcoded list of their own.
+ *
+ * The unit names are localized. A gram is "g" in both languages, but a bowl
+ * is "bát" in Vietnamese and "bowl" in English.
  */
-export function portionUnitLabel(unit: PortionUnit): string {
+export function portionUnitLabel(
+  unit: PortionUnit,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
   switch (unit) {
     case "GRAM":
       return "g";
     case "PIECE":
-      return "piece";
+      return locale === "en" ? "piece" : "miếng";
     case "BOWL":
-      return "bowl";
+      return locale === "en" ? "bowl" : "bát";
     case "PLATE":
-      return "plate";
+      return locale === "en" ? "plate" : "đĩa";
     case "CUP":
-      return "cup";
+      return locale === "en" ? "cup" : "ly";
   }
 }

@@ -63,6 +63,17 @@ export function createMemoryAuthRepository(): AuthRepository {
       return null;
     },
     async createUser(input: CreateUserInput) {
+      // The email column of a user is unique in the database, so the fake
+      // enforces the same constraint. Without it, a bug that stores a
+      // duplicate email would pass the tests and fail against the real
+      // database.
+      if (input.email) {
+        const taken = [...users.values()].some((user) => user.email === input.email);
+        if (taken) {
+          throw new Error("UNIQUE constraint failed: auth_user.email");
+        }
+      }
+
       const row: UserRow = {
         id: input.id,
         email: input.email,

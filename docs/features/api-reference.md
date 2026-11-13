@@ -180,6 +180,22 @@ the implementation cannot drift apart:
 export const mealSchema: z.ZodType<Meal> = z.object({/* ... */});
 ```
 
+### The localized fields
+
+The API never returns a user facing sentence. A field that has to be shown to
+the user carries a stable code instead, and the client renders it in the
+language of the user.
+
+`POST /nutrition/recommendations` answers with a `notice` of this kind:
+
+| Code                    | Meaning                                                  |
+| ----------------------- | -------------------------------------------------------- |
+| `NO_MATCH_WITH_BUDGET`  | No dish fits the budget the user gave                    |
+| `NO_MATCH_WITH_TIME`    | No dish fits the preparation time the user gave          |
+| `NO_MATCH`              | No dish fits the filters, and no single cause dominates  |
+
+The field is `null` when the request produced at least one recommendation.
+
 ---
 
 ## 5. The security schemes

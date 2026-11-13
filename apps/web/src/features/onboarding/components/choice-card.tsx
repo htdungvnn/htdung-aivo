@@ -26,10 +26,10 @@ export function ChoiceCard({
 }) {
   return (
     <label
-      className={`relative flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-forest ${
+      className={`relative flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${
         selected
-          ? "border-forest bg-mist"
-          : "border-line bg-surface hover:border-forest/35 hover:bg-mist/50"
+          ? "border-brand bg-mist"
+          : "border-line bg-surface hover:border-brand/35 hover:bg-mist/50"
       }`}
     >
       <input
@@ -44,11 +44,11 @@ export function ChoiceCard({
       <span
         aria-hidden="true"
         className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
-          selected ? "border-forest" : "border-line"
+          selected ? "border-brand" : "border-line"
         }`}
       >
         {selected ? (
-          <span className="h-2.5 w-2.5 rounded-full bg-forest" />
+          <span className="h-2.5 w-2.5 rounded-full bg-brand" />
         ) : null}
       </span>
       <span className="min-w-0">

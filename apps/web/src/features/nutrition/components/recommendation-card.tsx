@@ -1,5 +1,10 @@
+"use client";
+
 import type { MealRecommendation, RecommendationReason } from "@aivo/types";
-import { RECOMMENDATION_REASON_LABELS } from "@aivo/nutrition-content";
+import { recommendationReasonLabels } from "@aivo/nutrition-content";
+import { formatNumber } from "@aivo/i18n";
+
+import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
  * A recommendation card.
@@ -14,6 +19,9 @@ export function RecommendationCard({
   recommendation: MealRecommendation;
   onChoose?: (recommendation: MealRecommendation) => void;
 }) {
+  const { locale, t } = useLocale();
+  const reasonLabels = recommendationReasonLabels(locale);
+
   return (
     <li
       className="rounded-[1.5rem] border border-line bg-surface p-6"
@@ -25,15 +33,17 @@ export function RecommendationCard({
             {recommendation.name}
           </p>
           <p className="mt-1 text-sm text-muted">
-            {recommendation.nutrition.calories.toLocaleString("en-US")} kcal ·{" "}
-            {recommendation.nutrition.protein}g protein
+            {t("nutrition.kcalAndProtein", {
+              calories: formatNumber(locale, recommendation.nutrition.calories),
+              protein: formatNumber(locale, recommendation.nutrition.protein),
+            })}
           </p>
         </div>
         {recommendation.price ? (
           <p className="shrink-0 text-right text-sm font-semibold text-ink">
-            {recommendation.price.amount.toLocaleString("en-US")} ₫
+            {formatNumber(locale, recommendation.price.amount)} ₫
             <span className="block text-xs font-normal text-muted">
-              estimate
+              {t("nutrition.estimate")}
             </span>
           </p>
         ) : null}
@@ -42,27 +52,29 @@ export function RecommendationCard({
       <ul className="mt-4 flex flex-wrap gap-2">
         {recommendation.reasons.map((reason) => (
           <li
-            className="rounded-full bg-mist px-3 py-1.5 text-xs font-semibold text-forest"
+            className="rounded-full bg-mist px-3 py-1.5 text-xs font-semibold text-brand"
             data-testid="nutrition-recommendation-reason"
             key={reason}
           >
-            {RECOMMENDATION_REASON_LABELS[reason as RecommendationReason]}
+            {reasonLabels[reason as RecommendationReason]}
           </li>
         ))}
       </ul>
 
       <p className="mt-3 text-sm text-muted">
-        {recommendation.prepMinutes} min to prepare
+        {t("nutrition.minToPrepare", {
+          minutes: formatNumber(locale, recommendation.prepMinutes),
+        })}
       </p>
 
       {onChoose ? (
         <button
-          className="mt-5 w-full rounded-full border border-forest/30 px-6 py-3 text-sm font-semibold text-forest transition-colors hover:bg-mist"
+          className="mt-5 w-full rounded-full border border-brand/30 px-6 py-3 text-sm font-semibold text-brand transition-colors hover:bg-mist"
           data-testid={`nutrition-recommendation-choose-${recommendation.id}`}
           onClick={() => onChoose(recommendation)}
           type="button"
         >
-          Log this meal
+          {t("nutrition.logThisMeal")}
         </button>
       ) : null}
     </li>

@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
+import { DEFAULT_LOCALE } from "@aivo/i18n";
+
+import { LocaleProvider } from "@/src/features/settings/locale-provider";
+import { ThemeScript } from "@/src/features/settings/theme-script";
+
 export const metadata: Metadata = {
   title: "AIVO — AI Coach for Nutrition, Fitness & Progress",
   description:
@@ -11,8 +16,16 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="vi">
+    <html lang={DEFAULT_LOCALE}>
       <head>
+        {/*
+          Applies the theme before the first paint.
+
+          The visitor without a stored preference gets the dark theme, which
+          is the default of AIVO. Without this script the page would flash
+          light before React hydrates.
+        */}
+        <ThemeScript />
         {/*
           Marks the document as script-capable before the first paint. The
           landing page uses this to decide whether an entrance animation may
@@ -38,7 +51,9 @@ export default function RootLayout({
           type="font/woff2"
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <LocaleProvider>{children}</LocaleProvider>
+      </body>
     </html>
   );
 }

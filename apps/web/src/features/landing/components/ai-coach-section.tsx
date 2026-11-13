@@ -1,17 +1,9 @@
+"use client";
+
 import { Reveal } from "./reveal";
 import { SectionHeader } from "./section-header";
 import { Container } from "./section";
-
-const ADJUSTMENTS: ReadonlyArray<{
-  label: string;
-  before: string;
-  after: string;
-  kept?: boolean;
-}> = [
-  { label: "Workout", before: "45 min", after: "30 min" },
-  { label: "Intensity", before: "Medium", after: "Light" },
-  { label: "Protein", before: "120g", after: "120g", kept: true },
-];
+import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
  * The AI Coach section.
@@ -21,15 +13,36 @@ const ADJUSTMENTS: ReadonlyArray<{
  * contrast between a generic assistant and AIVO is the argument itself.
  */
 export function AiCoachSection() {
+  const { t } = useLocale();
+
+  const adjustments = [
+    {
+      label: t("landing.adjustmentWorkout"),
+      before: "45 min",
+      after: "30 min",
+    },
+    {
+      label: t("landing.adjustmentIntensity"),
+      before: t("landing.intensityMedium"),
+      after: t("landing.intensityLight"),
+    },
+    {
+      label: t("landing.adjustmentProtein"),
+      before: "120g",
+      after: "120g",
+      kept: true,
+    },
+  ];
+
   return (
-    <section className="bg-forest py-16 lg:py-24" id="ai-coach">
+    <section className="bg-brand-surface py-16 lg:py-24" id="ai-coach">
       <Container>
         <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] lg:gap-16">
           <div className="lg:sticky lg:top-28">
             <SectionHeader
-              eyebrow="AI Coach"
-              heading="An AI coach that knows your plan."
-              lead="Not another chatbot. AIVO understands your goals, nutrition, training and progress before answering."
+              eyebrow={t("landing.aiCoachEyebrow")}
+              heading={t("landing.aiCoachHeading")}
+              lead={t("landing.aiCoachLead")}
               tone="dark"
             />
 
@@ -37,10 +50,10 @@ export function AiCoachSection() {
               <dl className="space-y-3">
                 <div className="rounded-[var(--radius-card)] border border-white/12 bg-white/5 p-5">
                   <dt className="text-[0.9375rem] font-semibold text-white/70">
-                    A generic assistant
+                    {t("landing.genericAssistant")}
                   </dt>
                   <dd className="mt-2 text-[0.9375rem] leading-[1.6] text-white/80">
-                    &ldquo;Here is some health advice.&rdquo;
+                    {t("landing.genericAssistantQuote")}
                   </dd>
                 </div>
                 <div className="rounded-[var(--radius-card)] border border-lime/35 bg-lime/10 p-5">
@@ -48,8 +61,7 @@ export function AiCoachSection() {
                     AIVO
                   </dt>
                   <dd className="mt-2 text-[0.9375rem] leading-[1.6] font-medium text-white">
-                    &ldquo;Based on your plan and progress, here is what
-                    we&rsquo;re changing today.&rdquo;
+                    {t("landing.aivoAssistantAnswer")}
                   </dd>
                 </div>
               </dl>
@@ -69,34 +81,36 @@ export function AiCoachSection() {
                   >
                     <path
                       d="M3.5 12.5c2.6 0 3.4-3.4 5.2-4.9 1.5-1.2 3.4-1.3 5.3-1.4"
-                      stroke="var(--color-forest)"
+                      stroke="var(--color-lime-ink)"
                       strokeLinecap="round"
                       strokeWidth="2"
                     />
                     <circle
                       cx="3.5"
                       cy="12.5"
-                      fill="var(--color-forest)"
+                      fill="var(--color-lime-ink)"
                       r="1.6"
                     />
                     <circle
                       cx="14"
                       cy="6.2"
-                      fill="var(--color-forest)"
+                      fill="var(--color-lime-ink)"
                       r="1.6"
                     />
                   </svg>
                 </span>
-                <p className="text-sm font-semibold text-white">AIVO Coach</p>
+                <p className="text-sm font-semibold text-white">
+                  {t("landing.aivoCoach")}
+                </p>
               </div>
 
               <div className="mt-6 space-y-5">
                 <div className="max-w-[85%]">
                   <p className="text-[0.8125rem] font-semibold text-white/70">
-                    You
+                    {t("landing.you")}
                   </p>
                   <p className="mt-2 rounded-2xl rounded-tl-sm bg-white/10 px-4 py-3 text-[0.9375rem] leading-[1.6] text-white/90">
-                    I don&apos;t have much energy today.
+                    {t("landing.userMessage")}
                   </p>
                 </div>
 
@@ -104,19 +118,18 @@ export function AiCoachSection() {
                   <p className="text-right text-[0.8125rem] font-semibold text-lime">
                     AIVO
                   </p>
-                  <p className="mt-2 rounded-2xl rounded-tr-sm bg-lime px-4 py-3 text-[0.9375rem] leading-[1.6] font-medium text-forest">
-                    Let&rsquo;s make today lighter. I&rsquo;ve reduced your
-                    workout volume while keeping your nutrition target on track.
+                  <p className="mt-2 rounded-2xl rounded-tr-sm bg-lime px-4 py-3 text-[0.9375rem] leading-[1.6] font-medium text-lime-ink">
+                    {t("landing.aivoMessage")}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-7 rounded-[var(--radius-card)] border border-white/12 bg-forest-deep/60 p-5">
+              <div className="mt-7 rounded-[var(--radius-card)] border border-white/12 bg-brand-hover/60 p-5">
                 <p className="text-[0.8125rem] font-semibold text-white/75">
-                  Today&apos;s adjustments
+                  {t("landing.todaysAdjustments")}
                 </p>
                 <dl className="mt-4 space-y-3">
-                  {ADJUSTMENTS.map((adjustment) => (
+                  {adjustments.map((adjustment) => (
                     <div
                       className="flex items-baseline justify-between gap-4"
                       key={adjustment.label}

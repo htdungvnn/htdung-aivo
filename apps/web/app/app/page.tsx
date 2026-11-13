@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/src/features/auth/hooks/use-auth";
 import { getOnboardingState } from "@/src/features/onboarding/api";
+import { useLocale } from "@/src/features/settings/locale-provider";
+import { SettingsMenu } from "@/src/features/settings/settings-menu";
 
 /**
  * The signed-in home screen.
@@ -15,6 +17,7 @@ import { getOnboardingState } from "@/src/features/onboarding/api";
 export default function AppHome() {
   const router = useRouter();
   const { state, user, logout } = useAuth();
+  const { t } = useLocale();
 
   // Protected content must not be rendered before the session is validated.
   useEffect(() => {
@@ -53,7 +56,7 @@ export default function AppHome() {
   if (state === "unknown") {
     return (
       <main className="flex min-h-screen items-center justify-center bg-canvas">
-        <p className="text-sm text-muted">Loading...</p>
+        <p className="text-sm text-muted">{t("common.loading")}</p>
       </main>
     );
   }
@@ -61,7 +64,7 @@ export default function AppHome() {
   if (state === "unauthenticated") {
     return (
       <main className="flex min-h-screen items-center justify-center bg-canvas">
-        <p className="text-sm text-muted">Redirecting to sign in...</p>
+        <p className="text-sm text-muted">{t("app.redirectingToSignIn")}</p>
       </main>
     );
   }
@@ -69,23 +72,29 @@ export default function AppHome() {
   return (
     <main className="min-h-screen bg-canvas px-6 py-10 text-ink">
       <section className="mx-auto flex max-w-4xl flex-col gap-8">
-        <div className="flex flex-col gap-4">
-          <p className="text-sm font-semibold tracking-wide text-forest">
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-sm font-semibold tracking-wide text-brand">
             AIVO
           </p>
+          <SettingsMenu />
+        </div>
+
+        <div className="flex flex-col gap-4">
           <h1 className="max-w-2xl text-4xl font-semibold leading-tight sm:text-5xl">
-            Your AI Health Coach.
+            {t("app.headline")}
           </h1>
           <p className="text-lg leading-8 text-muted">
-            Signed in as {user?.email ?? user?.displayName ?? "your account"}.
+            {t("app.signedInAs", {
+              account: user?.email ?? user?.displayName ?? t("app.yourAccount"),
+            })}
           </p>
         </div>
 
         <Link
-          className="w-fit rounded-full bg-forest px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-forest-deep"
+          className="w-fit rounded-full bg-brand-surface px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-hover"
           href="/nutrition"
         >
-          Open Nutrition
+          {t("app.openNutrition")}
         </Link>
 
         <button
@@ -93,7 +102,7 @@ export default function AppHome() {
           onClick={() => void logout()}
           type="button"
         >
-          Log out
+          {t("auth.signOut")}
         </button>
       </section>
     </main>

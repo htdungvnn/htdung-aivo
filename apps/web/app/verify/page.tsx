@@ -2,8 +2,10 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { authErrorMessage } from "@aivo/i18n";
 
 import { useAuth } from "@/src/features/auth/hooks/use-auth";
+import { useLocale } from "@/src/features/settings/locale-provider";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 const OTP_LENGTH = 6;
@@ -12,7 +14,8 @@ function VerifyOtpContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const email = searchParams.get("email") ?? "";
-  const { requestCode, verifyCode, state, error, errorMessage } = useAuth();
+  const { requestCode, verifyCode, state, error } = useAuth();
+  const { locale, t } = useLocale();
 
   const [code, setCode] = useState("");
   const [pending, setPending] = useState(false);
@@ -66,25 +69,23 @@ function VerifyOtpContent() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-6 py-10">
-      <section className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-center text-xl font-semibold text-slate-950">
-          Check your email
+    <main className="flex min-h-screen items-center justify-center bg-canvas px-6 py-10">
+      <section className="w-full max-w-md rounded-xl border border-line bg-surface p-8 shadow-[var(--shadow-lift)]">
+        <h1 className="text-center text-xl font-semibold text-ink">
+          {t("auth.checkYourEmail")}
         </h1>
-        <p className="mt-2 text-center text-sm text-slate-600">
-          We sent a verification code to:
+        <p className="mt-2 text-center text-sm text-muted">
+          {t("auth.checkYourInbox")}
         </p>
-        <p className="mt-1 text-center text-sm font-medium text-slate-900">
-          {email}
-        </p>
+        <p className="mt-1 text-center text-sm font-medium text-ink">{email}</p>
 
         <form className="mt-8 flex flex-col gap-4" onSubmit={handleSubmit}>
-          <label className="text-sm font-medium text-slate-700" htmlFor="code">
-            Verification code
+          <label className="text-sm font-medium text-muted" htmlFor="code">
+            {t("auth.verificationCodeLabel")}
           </label>
           <input
             autoComplete="one-time-code"
-            className="rounded-md border border-slate-300 px-3 py-3 text-center text-2xl tracking-[0.5em] outline-none focus:border-slate-900"
+            className="rounded-md border border-line bg-canvas px-3 py-3 text-center text-2xl tracking-[0.5em] text-ink outline-none focus:border-brand"
             data-testid="otp-input"
             id="code"
             inputMode="numeric"
@@ -99,32 +100,34 @@ function VerifyOtpContent() {
             value={code}
           />
 
-          {error && errorMessage ? (
-            <p className="text-sm text-red-600" role="alert">
-              {errorMessage}
+          {error ? (
+            <p className="text-sm text-danger" role="alert">
+              {authErrorMessage(locale, error)}
             </p>
           ) : null}
 
           <button
-            className="rounded-md bg-slate-900 px-4 py-3 text-sm font-medium text-white disabled:opacity-60"
+            className="rounded-md bg-brand-surface px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
             disabled={loading || code.length !== OTP_LENGTH}
             type="submit"
           >
-            {loading ? "Verifying..." : "Verify"}
+            {loading ? t("auth.verifying") : t("auth.verify")}
           </button>
         </form>
 
         <div className="mt-6 flex items-center justify-between text-sm">
           <button
-            className="text-slate-600 underline disabled:opacity-60"
+            className="text-muted underline disabled:opacity-60"
             disabled={cooldown > 0 || loading}
             onClick={handleResend}
             type="button"
           >
-            {cooldown > 0 ? `Resend code in ${countdown}` : "Resend code"}
+            {cooldown > 0
+              ? t("auth.resendCodeIn", { seconds: countdown })
+              : t("auth.resendCode")}
           </button>
-          <a className="text-slate-600 underline" href="/login">
-            Change email
+          <a className="text-muted underline" href="/login">
+            {t("auth.changeEmail")}
           </a>
         </div>
       </section>

@@ -1,0 +1,54 @@
+/**
+ * The localization of AIVO.
+ *
+ * The Web app and the Mobile app speak the same two languages and use the
+ * same words, so the copy lives in one shared package instead of being
+ * written twice.
+ *
+ * There is no framework here on purpose. The dictionaries are plain objects,
+ * the lookup is a function, and a missing key falls back to the default
+ * locale instead of rendering `undefined` into the interface.
+ */
+
+import { authErrorMessage } from "./auth-error";
+import { dictionaries, en, vi, type TranslationKey } from "./dictionaries";
+import { formatDate, formatNumber } from "./format";
+import {
+  DEFAULT_LOCALE,
+  SUPPORTED_LOCALES,
+  isLocale,
+  localeTag,
+  resolveLocale,
+  type Locale,
+} from "./locale";
+import { translate, type TranslationVars } from "./translate";
+
+export {
+  DEFAULT_LOCALE,
+  SUPPORTED_LOCALES,
+  authErrorMessage,
+  dictionaries,
+  en,
+  formatDate,
+  formatNumber,
+  isLocale,
+  localeTag,
+  resolveLocale,
+  vi,
+};
+export type { Locale, TranslationKey, TranslationVars };
+
+/**
+ * Translate a key into the given locale.
+ *
+ * The lookup falls back to the default locale and finally to the key itself,
+ * so a missing translation degrades into a visible key rather than into an
+ * empty interface.
+ */
+export function t(
+  locale: Locale,
+  key: TranslationKey,
+  vars?: TranslationVars,
+): string {
+  return translate(dictionaries, locale, key, vars);
+}

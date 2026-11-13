@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import type { FoodScan, MealType } from "@aivo/types";
-import { SCAN_FAILED_NOTICE } from "@aivo/nutrition-content";
+import { scanFailedNotice } from "@aivo/nutrition-content";
 
 import { ApiError, createMeal, scanFood } from "./api";
 import {
@@ -12,6 +12,7 @@ import {
   ConfirmStep,
   type EditableCandidate,
 } from "./components/scan-flow";
+import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
  * The scan flow.
@@ -21,6 +22,7 @@ import {
  */
 export function ScanFlow() {
   const router = useRouter();
+  const { locale, t } = useLocale();
 
   const [step, setStep] = useState<"capture" | "confirm">("capture");
   const [mealType, setMealType] = useState<MealType>("LUNCH");
@@ -56,16 +58,16 @@ export function ScanFlow() {
         }
         setErrorMessage(
           caught instanceof ApiError && caught.code === "NUTRITION_SCAN_FAILED"
-            ? SCAN_FAILED_NOTICE
+            ? scanFailedNotice(locale)
             : caught instanceof Error
               ? caught.message
-              : SCAN_FAILED_NOTICE,
+              : scanFailedNotice(locale),
         );
       } finally {
         setIsAnalyzing(false);
       }
     },
-    [mealType, router],
+    [locale, mealType, router],
   );
 
   const changeGrams = useCallback((id: string, grams: number) => {
@@ -114,18 +116,18 @@ export function ScanFlow() {
         return;
       }
       setErrorMessage(
-        caught instanceof Error ? caught.message : "We couldn't log that meal.",
+        caught instanceof Error ? caught.message : t("nutrition.unableToLog"),
       );
     } finally {
       setIsSaving(false);
     }
-  }, [candidates, router, scan]);
+  }, [candidates, router, scan, t]);
 
   return (
     <main className="min-h-screen bg-canvas px-6 py-10 text-ink">
       <div className="mx-auto flex max-w-2xl flex-col gap-8">
         <h1 className="text-[2.25rem] leading-[1.1] font-extrabold tracking-[-0.035em] text-ink">
-          Scan my food
+          {t("nutrition.scanMyFood")}
         </h1>
 
         {step === "capture" ? (

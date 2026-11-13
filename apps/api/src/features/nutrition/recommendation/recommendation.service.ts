@@ -2,6 +2,7 @@ import type {
   MealRecommendation,
   MealType,
   NutritionSummary,
+  RecommendationNoticeCode,
   RecommendationReason,
   RecommendationResponse,
 } from "@aivo/types";
@@ -272,19 +273,23 @@ export class RecommendationService {
   }
 
   /**
-   * The message that explains why nothing could be recommended.
+   * The reason why nothing could be recommended.
    *
-   * The message names the constraint the user can relax, so the empty state is
-   * a direction instead of a dead end.
+   * The API answers with a stable code instead of a sentence, so the client
+   * can render the explanation in the language of the user. The code names
+   * the constraint the user can relax, so the empty state is a direction
+   * instead of a dead end.
    */
-  private explainInfeasibility(request: RecommendationRequest): string {
+  private explainInfeasibility(
+    request: RecommendationRequest,
+  ): RecommendationNoticeCode {
     if (request.budgetAmount !== undefined) {
-      return "I couldn't find a strong match for all of these filters. Try increasing the budget, allowing more preparation time, or changing the meal.";
+      return "NO_MATCH_WITH_BUDGET";
     }
     if (request.maxTimeMinutes !== undefined) {
-      return "I couldn't find a strong match for all of these filters. Try allowing more preparation time, or changing the meal.";
+      return "NO_MATCH_WITH_TIME";
     }
-    return "I couldn't find a strong match for all of these filters. Try changing the meal.";
+    return "NO_MATCH";
   }
 
   /**

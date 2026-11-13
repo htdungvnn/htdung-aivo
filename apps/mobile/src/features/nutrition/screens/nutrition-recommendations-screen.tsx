@@ -1,13 +1,20 @@
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { MealRecommendation, MealType } from "@aivo/types";
+import { formatNumber } from "@aivo/i18n";
+import type {
+  MealRecommendation,
+  MealType,
+  RecommendationNoticeCode,
+} from "@aivo/types";
 import {
   MEAL_BY_ID,
-  MEAL_TYPE_LABELS,
-  RECOMMENDATION_REASON_LABELS,
+  mealTypeLabels,
+  recommendationReasonLabels,
 } from "@aivo/nutrition-content";
+
+import { useLocale } from "@/features/settings/locale-provider";
 
 import { useAuth } from "../../auth/hooks/use-auth";
 import { createMeal, getRecommendations } from "../api";
@@ -18,12 +25,34 @@ import {
 } from "../components/typography";
 import {
   MIN_TOUCH_TARGET,
-  NutritionColors,
   NutritionRadius,
   NutritionSpacing,
+  useNutritionColors,
 } from "../theme";
 
 const MEAL_SLOTS: MealType[] = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"];
+
+/**
+ * The notice of a recommendation without a match.
+ *
+ * The server sends a stable code, the client renders the sentence. An unknown
+ * code falls back to the generic notice, so the screen never renders a code.
+ */
+function noticeMessage(
+  t: (key: "nutrition.noMatchWithBudget" | "nutrition.noMatchWithTime" | "nutrition.noMatch") => string,
+  notice: RecommendationNoticeCode | null,
+): string | null {
+  switch (notice) {
+    case "NO_MATCH_WITH_BUDGET":
+      return t("nutrition.noMatchWithBudget");
+    case "NO_MATCH_WITH_TIME":
+      return t("nutrition.noMatchWithTime");
+    case "NO_MATCH":
+      return t("nutrition.noMatch");
+    default:
+      return null;
+  }
+}
 
 /**
  * The recommendation screen of the mobile app.
@@ -34,6 +63,8 @@ const MEAL_SLOTS: MealType[] = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"];
 export function NutritionRecommendationsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const styles = useStyles();
+  const { locale, t } = useLocale();
   const { getToken } = useAuth();
 
   const [mealType, setMealType] = useState<MealType>("LUNCH");
@@ -45,7 +76,7 @@ export function NutritionRecommendationsScreen() {
   const [recommendations, setRecommendations] = useState<MealRecommendation[]>(
     [],
   );
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<RecommendationNoticeCode | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -85,7 +116,7 @@ export function NutritionRecommendationsScreen() {
         setErrorMessage(
           caught instanceof Error
             ? caught.message
-            : "We couldn't find a match for you.",
+            : t("nutrition.noMatch"),
         );
       } finally {
         if (active) {
@@ -99,7 +130,7 @@ export function NutritionRecommendationsScreen() {
     return () => {
       active = false;
     };
-  }, [budgetAmount, getToken, mealType]);
+  }, [budgetAmount, getToken, mealType, t]);
 
   const log = useCallback(
     async (recommendation: MealRecommendation) => {
@@ -110,7 +141,7 @@ export function NutritionRecommendationsScreen() {
 
       const curated = MEAL_BY_ID.get(recommendation.id);
       if (!curated) {
-        setErrorMessage("That suggestion is no longer available.");
+        setErrorMessage(t("nutrition.unavailableSuggestion"));
         return;
       }
 
@@ -129,11 +160,18 @@ export function NutritionRecommendationsScreen() {
         setErrorMessage(
           caught instanceof Error
             ? caught.message
-            : "We couldn't log that meal.",
+            : t("nutrition.unableToLog"),
         );
       }
     },
-    [getToken, mealType, router],
+    [getToken, mealType, router, t],
+  );
+
+  const mealTypes = mealTypeLabels(locale);
+  const reasons = recommendationReasonLabels(locale);
+  const emptyNotice = useMemo(
+    () => noticeMessage(t, notice),
+    [notice, t],
   );
 
   return (
@@ -148,10 +186,10 @@ export function NutritionRecommendationsScreen() {
       keyboardShouldPersistTaps="handled"
       style={styles.screen}
     >
-      <NutritionTitle>What should I eat?</NutritionTitle>
+      <NutritionTitle>{t("nutrition.whatShouldIEat")}</NutritionTitle>
 
       <View style={styles.card}>
-        <NutritionLabel>MEAL</NutritionLabel>
+        <NutritionLabel>{t("nutrition.meal").toUpperCase()}</NutritionLabel>
         <View style={styles.chipRow}>
           {MEAL_SLOTS.map((slot) => {
             const selected = mealType === slot;
@@ -167,14 +205,14 @@ export function NutritionRecommendationsScreen() {
                 <Text
                   style={[styles.chipText, selected && styles.chipTextSelected]}
                 >
-                  {MEAL_TYPE_LABELS[slot]}
+                  {mealTypes[slot]}
                 </Text>
               </Pressable>
             );
           })}
         </View>
 
-        <NutritionLabel>MAX BUDGET (₫)</NutritionLabel>
+        <NutritionLabel>{t("nutrition.budget").toUpperCase()}</NutritionLabel>
         <View style={styles.inputRow}>
           {["", "20", "30", "50"].map((preset) => (
             <Pressable
@@ -192,7 +230,7 @@ export function NutritionRecommendationsScreen() {
                   budgetAmount === preset && styles.chipTextSelected,
                 ]}
               >
-                {preset ? `${preset}k` : "Any"}
+                {preset ? `${preset}k` : t("common.remove")}
               </Text>
             </Pressable>
           ))}
@@ -201,21 +239,23 @@ export function NutritionRecommendationsScreen() {
 
       {remaining ? (
         <View style={styles.remainingCard}>
-          <NutritionLabel>LEFT FOR TODAY</NutritionLabel>
+          <NutritionLabel>{t("nutrition.leftForToday")}</NutritionLabel>
           <Text style={styles.remainingValue}>
-            {remaining.calories.toLocaleString("en-US")} kcal
+            {formatNumber(locale, remaining.calories)} kcal
           </Text>
           <Text style={styles.remainingMeta}>
-            {remaining.protein}g protein left
+            {t("nutrition.proteinLeft", {
+              protein: formatNumber(locale, remaining.protein),
+            })}
           </Text>
         </View>
       ) : null}
 
       {isLoading ? (
-        <Text style={styles.muted}>Finding a good match...</Text>
-      ) : notice && recommendations.length === 0 ? (
+        <Text style={styles.muted}>{t("nutrition.findingMatch")}</Text>
+      ) : emptyNotice && recommendations.length === 0 ? (
         <Text style={styles.muted} testID="nutrition-recommendation-empty">
-          {notice}
+          {emptyNotice}
         </Text>
       ) : (
         recommendations.map((recommendation) => (
@@ -230,14 +270,17 @@ export function NutritionRecommendationsScreen() {
                   {recommendation.name}
                 </Text>
                 <Text style={styles.recommendationMeta}>
-                  {recommendation.nutrition.calories.toLocaleString("en-US")}{" "}
-                  kcal · {recommendation.nutrition.protein}g protein ·{" "}
-                  {recommendation.prepMinutes} min
+                  {formatNumber(locale, recommendation.nutrition.calories)} kcal
+                  · {formatNumber(locale, recommendation.nutrition.protein)}g
+                  protein ·{" "}
+                  {t("common.minutesShort", {
+                    minutes: formatNumber(locale, recommendation.prepMinutes),
+                  })}
                 </Text>
               </View>
               {recommendation.price ? (
                 <Text style={styles.recommendationPrice}>
-                  {recommendation.price.amount.toLocaleString("en-US")} ₫
+                  {formatNumber(locale, recommendation.price.amount)} ₫
                 </Text>
               ) : null}
             </View>
@@ -245,9 +288,7 @@ export function NutritionRecommendationsScreen() {
             <View style={styles.reasonRow}>
               {recommendation.reasons.map((reason) => (
                 <View key={reason} style={styles.reason}>
-                  <Text style={styles.reasonText}>
-                    {RECOMMENDATION_REASON_LABELS[reason]}
-                  </Text>
+                  <Text style={styles.reasonText}>{reasons[reason]}</Text>
                 </View>
               ))}
             </View>
@@ -261,7 +302,9 @@ export function NutritionRecommendationsScreen() {
               ]}
               testID={`nutrition-recommendation-choose-${recommendation.id}`}
             >
-              <Text style={styles.outlineButtonText}>Log this meal</Text>
+              <Text style={styles.outlineButtonText}>
+                {t("nutrition.logThisMeal")}
+              </Text>
             </Pressable>
           </View>
         ))
@@ -272,144 +315,158 @@ export function NutritionRecommendationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: NutritionColors.canvas,
-  },
-  content: {
-    paddingHorizontal: NutritionSpacing.lg,
-    gap: NutritionSpacing.lg,
-  },
-  card: {
-    backgroundColor: NutritionColors.surface,
-    borderRadius: NutritionRadius.lg,
-    padding: NutritionSpacing.lg,
-    gap: NutritionSpacing.md,
-  },
-  chipRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: NutritionSpacing.sm,
-  },
-  chip: {
-    minHeight: MIN_TOUCH_TARGET,
-    justifyContent: "center",
-    paddingHorizontal: NutritionSpacing.lg,
-    borderRadius: NutritionRadius.md,
-    borderWidth: 1,
-    borderColor: NutritionColors.line,
-    backgroundColor: NutritionColors.surface,
-  },
-  chipSelected: {
-    borderColor: NutritionColors.forest,
-    backgroundColor: NutritionColors.mist,
-  },
-  chipText: {
-    color: NutritionColors.muted,
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  chipTextSelected: {
-    color: NutritionColors.forest,
-  },
-  inputRow: {
-    flexDirection: "row",
-    gap: NutritionSpacing.sm,
-  },
-  preset: {
-    minHeight: MIN_TOUCH_TARGET,
-    justifyContent: "center",
-    paddingHorizontal: NutritionSpacing.lg,
-    borderRadius: NutritionRadius.md,
-    borderWidth: 1,
-    borderColor: NutritionColors.line,
-  },
-  presetSelected: {
-    borderColor: NutritionColors.forest,
-    backgroundColor: NutritionColors.mist,
-  },
-  presetText: {
-    color: NutritionColors.muted,
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  remainingCard: {
-    backgroundColor: NutritionColors.mist,
-    borderRadius: NutritionRadius.lg,
-    padding: NutritionSpacing.lg,
-    gap: NutritionSpacing.xs,
-  },
-  remainingValue: {
-    color: NutritionColors.forest,
-    fontSize: 30,
-    fontWeight: "800",
-    letterSpacing: -1,
-  },
-  remainingMeta: {
-    color: NutritionColors.forest,
-    fontSize: 14,
-    opacity: 0.8,
-  },
-  muted: {
-    color: NutritionColors.muted,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  recommendationHeader: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: NutritionSpacing.md,
-  },
-  recommendationText: {
-    flex: 1,
-    gap: 2,
-  },
-  recommendationName: {
-    color: NutritionColors.ink,
-    fontSize: 17,
-    fontWeight: "800",
-  },
-  recommendationMeta: {
-    color: NutritionColors.muted,
-    fontSize: 13,
-  },
-  recommendationPrice: {
-    color: NutritionColors.ink,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  reasonRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: NutritionSpacing.sm,
-  },
-  reason: {
-    backgroundColor: NutritionColors.mist,
-    borderRadius: NutritionRadius.pill,
-    paddingHorizontal: NutritionSpacing.md,
-    paddingVertical: 6,
-  },
-  reasonText: {
-    color: NutritionColors.forest,
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  outlineButton: {
-    borderRadius: NutritionRadius.pill,
-    borderWidth: 1,
-    borderColor: NutritionColors.forest,
-    minHeight: MIN_TOUCH_TARGET,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  outlineButtonText: {
-    color: NutritionColors.forest,
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-});
+/**
+ * The styles of the recommendation screen.
+ *
+ * The colors follow the theme of the app, so the stylesheet is rebuilt when
+ * the visitor switches between the dark and the light theme.
+ */
+function useStyles() {
+  const colors = useNutritionColors();
+
+  return useMemo(
+    () =>
+      StyleSheet.create({
+        screen: {
+          flex: 1,
+          backgroundColor: colors.canvas,
+        },
+        content: {
+          paddingHorizontal: NutritionSpacing.lg,
+          gap: NutritionSpacing.lg,
+        },
+        card: {
+          backgroundColor: colors.surface,
+          borderRadius: NutritionRadius.lg,
+          padding: NutritionSpacing.lg,
+          gap: NutritionSpacing.md,
+        },
+        chipRow: {
+          flexDirection: "row",
+          flexWrap: "wrap",
+          gap: NutritionSpacing.sm,
+        },
+        chip: {
+          minHeight: MIN_TOUCH_TARGET,
+          justifyContent: "center",
+          paddingHorizontal: NutritionSpacing.lg,
+          borderRadius: NutritionRadius.md,
+          borderWidth: 1,
+          borderColor: colors.line,
+          backgroundColor: colors.surface,
+        },
+        chipSelected: {
+          borderColor: colors.forest,
+          backgroundColor: colors.mist,
+        },
+        chipText: {
+          color: colors.muted,
+          fontSize: 15,
+          fontWeight: "700",
+        },
+        chipTextSelected: {
+          color: colors.forest,
+        },
+        inputRow: {
+          flexDirection: "row",
+          gap: NutritionSpacing.sm,
+        },
+        preset: {
+          minHeight: MIN_TOUCH_TARGET,
+          justifyContent: "center",
+          paddingHorizontal: NutritionSpacing.lg,
+          borderRadius: NutritionRadius.md,
+          borderWidth: 1,
+          borderColor: colors.line,
+        },
+        presetSelected: {
+          borderColor: colors.forest,
+          backgroundColor: colors.mist,
+        },
+        presetText: {
+          color: colors.muted,
+          fontSize: 15,
+          fontWeight: "700",
+        },
+        remainingCard: {
+          backgroundColor: colors.mist,
+          borderRadius: NutritionRadius.lg,
+          padding: NutritionSpacing.lg,
+          gap: NutritionSpacing.xs,
+        },
+        remainingValue: {
+          color: colors.forest,
+          fontSize: 30,
+          fontWeight: "800",
+          letterSpacing: -1,
+        },
+        remainingMeta: {
+          color: colors.forest,
+          fontSize: 14,
+          opacity: 0.8,
+        },
+        muted: {
+          color: colors.muted,
+          fontSize: 15,
+          lineHeight: 22,
+        },
+        recommendationHeader: {
+          flexDirection: "row",
+          alignItems: "flex-start",
+          justifyContent: "space-between",
+          gap: NutritionSpacing.md,
+        },
+        recommendationText: {
+          flex: 1,
+          gap: 2,
+        },
+        recommendationName: {
+          color: colors.ink,
+          fontSize: 17,
+          fontWeight: "800",
+        },
+        recommendationMeta: {
+          color: colors.muted,
+          fontSize: 13,
+        },
+        recommendationPrice: {
+          color: colors.ink,
+          fontSize: 14,
+          fontWeight: "700",
+        },
+        reasonRow: {
+          flexDirection: "row",
+          flexWrap: "wrap",
+          gap: NutritionSpacing.sm,
+        },
+        reason: {
+          backgroundColor: colors.mist,
+          borderRadius: NutritionRadius.pill,
+          paddingHorizontal: NutritionSpacing.md,
+          paddingVertical: 6,
+        },
+        reasonText: {
+          color: colors.forest,
+          fontSize: 12,
+          fontWeight: "700",
+        },
+        outlineButton: {
+          borderRadius: NutritionRadius.pill,
+          borderWidth: 1,
+          borderColor: colors.forest,
+          minHeight: MIN_TOUCH_TARGET,
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        outlineButtonText: {
+          color: colors.forest,
+          fontSize: 15,
+          fontWeight: "700",
+        },
+        pressed: {
+          opacity: 0.7,
+        },
+      }),
+    [colors],
+  );
+}

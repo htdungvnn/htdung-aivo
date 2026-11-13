@@ -294,7 +294,7 @@ test.describe("nutrition flow", () => {
     await page.goto("/nutrition");
 
     await expect(page.getByTestId("nutrition-calorie-headline")).toContainText(
-      "1,840",
+      "1.840",
     );
     await expect(page.getByTestId("nutrition-macro-rows")).toContainText(
       "Protein",
@@ -342,7 +342,7 @@ test.describe("nutrition flow", () => {
     ).toContainText("Cơm gà xe");
     await expect(
       page.getByTestId("nutrition-recommendation-reason").first(),
-    ).toContainText("High protein");
+    ).toContainText("Giàu đạm");
   });
 
   test("builds a meal plan", async ({ page }) => {

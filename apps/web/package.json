@@ -4,8 +4,10 @@
   "private": true,
   "packageManager": "pnpm@11.25.0",
   "dependencies": {
+    "@aivo/i18n": "workspace:*",
     "@aivo/nutrition-content": "workspace:*",
     "@aivo/onboarding-content": "workspace:*",
+    "@aivo/theme": "workspace:*",
     "@aivo/types": "workspace:*",
     "@aivo/units": "workspace:*",
     "@aivo/validation": "workspace:*",
@@ -19,8 +21,8 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "beta",
     "@playwright/test": "^1.65.0",
-    "@repo/eslint-config": "workspace:*",
-    "@repo/typescript-config": "workspace:*",
+    "@aivo/eslint-config": "workspace:*",
+    "@aivo/typescript-config": "workspace:*",
     "@tailwindcss/postcss": "latest",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",

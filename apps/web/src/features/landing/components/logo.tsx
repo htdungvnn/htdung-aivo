@@ -9,7 +9,7 @@ export function Logo({ className }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`grid h-8 w-8 shrink-0 place-items-center rounded-[0.625rem] bg-forest ${className ?? ""}`}
+      className={`grid h-8 w-8 shrink-0 place-items-center rounded-[0.625rem] bg-brand-surface ${className ?? ""}`}
     >
       <svg fill="none" height="18" viewBox="0 0 18 18" width="18">
         <path

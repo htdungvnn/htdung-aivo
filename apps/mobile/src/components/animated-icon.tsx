@@ -1,18 +1,46 @@
 import { Image } from "expo-image";
 import * as SplashScreen from "expo-splash-screen";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Dimensions, StyleSheet, View } from "react-native";
 import Animated, { Easing, Keyframe } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
+import { useTheme } from "@/hooks/use-theme";
+
 const INITIAL_SCALE_FACTOR = Dimensions.get("screen").height / 90;
 const DURATION = 600;
 
-export function AnimatedSplashOverlay() {
+/**
+ * The splash overlay of the app.
+ *
+ * The overlay is only mounted once the app knows its theme. Until then the
+ * native splash screen stays up, so the app never paints a frame with the
+ * wrong background color.
+ */
+export function AnimatedSplashOverlay({ ready = true }: { ready?: boolean }) {
   const [animate, setAnimate] = useState(false);
   const [visible, setVisible] = useState(true);
+  const colors = useTheme();
 
-  if (!visible) return null;
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        image: {
+          width: 76,
+          height: 71,
+        },
+        splashOverlay: {
+          ...StyleSheet.absoluteFill,
+          backgroundColor: colors.canvas,
+          alignItems: "center",
+          justifyContent: "center",
+          zIndex: 1000,
+        },
+      }),
+    [colors],
+  );
+
+  if (!ready || !visible) return null;
 
   const splashKeyframe = new Keyframe({
     0: {
@@ -159,12 +187,5 @@ const styles = StyleSheet.create({
     width: 128,
     height: 128,
     position: "absolute",
-  },
-  splashOverlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: "#208AEF",
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 1000,
   },
 });

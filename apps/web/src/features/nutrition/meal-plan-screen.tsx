@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import type { MealPlan, MealType } from "@aivo/types";
-import { MEAL_TYPE_LABELS } from "@aivo/nutrition-content";
+import { mealTypeLabels } from "@aivo/nutrition-content";
 
 import {
   ApiError,
@@ -17,6 +17,7 @@ import {
   MealPlanView,
   type ReplacementReason,
 } from "./components/meal-plan-view";
+import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
  * The meal plan screen.
@@ -26,6 +27,7 @@ import {
  */
 export function MealPlanScreen() {
   const router = useRouter();
+  const { locale, t } = useLocale();
 
   const [period, setPeriod] = useState<"DAY" | "WEEK">("WEEK");
   const [meals, setMeals] = useState<MealType[]>([
@@ -84,14 +86,12 @@ export function MealPlanScreen() {
         return;
       }
       setErrorMessage(
-        caught instanceof Error
-          ? caught.message
-          : "We couldn't build your plan.",
+        caught instanceof Error ? caught.message : t("nutrition.unableToBuild"),
       );
     } finally {
       setIsBuilding(false);
     }
-  }, [budgetAmount, meals, period, router]);
+  }, [budgetAmount, meals, period, router, t]);
 
   const replace = useCallback(
     async (mealId: string, reason: ReplacementReason) => {
@@ -107,15 +107,13 @@ export function MealPlanScreen() {
         setPlan(updated);
       } catch (caught) {
         setErrorMessage(
-          caught instanceof Error
-            ? caught.message
-            : "We couldn't swap that meal.",
+          caught instanceof Error ? caught.message : t("nutrition.unableToSwap"),
         );
       } finally {
         setIsBusy(false);
       }
     },
-    [plan],
+    [plan, t],
   );
 
   const complete = useCallback(
@@ -132,28 +130,28 @@ export function MealPlanScreen() {
         setPlan(updated);
       } catch (caught) {
         setErrorMessage(
-          caught instanceof Error
-            ? caught.message
-            : "We couldn't mark that meal.",
+          caught instanceof Error ? caught.message : t("nutrition.unableToMark"),
         );
       } finally {
         setIsBusy(false);
       }
     },
-    [plan],
+    [plan, t],
   );
+
+  const mealLabels = mealTypeLabels(locale);
 
   return (
     <main className="min-h-screen bg-canvas px-6 py-10 text-ink">
       <div className="mx-auto flex max-w-3xl flex-col gap-8">
         <h1 className="text-[2.25rem] leading-[1.1] font-extrabold tracking-[-0.035em] text-ink">
-          Meal Plan
+          {t("nutrition.mealPlan")}
         </h1>
 
         <section className="rounded-[1.75rem] border border-line bg-surface p-6">
           <fieldset>
             <legend className="text-sm font-semibold text-muted">
-              How long?
+              {t("nutrition.howLong")}
             </legend>
             <div className="mt-3 flex gap-2">
               {(["DAY", "WEEK"] as const).map((option) => (
@@ -161,15 +159,15 @@ export function MealPlanScreen() {
                   aria-pressed={period === option}
                   className={`min-h-12 rounded-xl border px-5 text-[0.9375rem] font-semibold transition-colors ${
                     period === option
-                      ? "border-forest bg-mist text-forest"
-                      : "border-line bg-surface text-muted hover:border-forest/40"
+                      ? "border-brand bg-mist text-brand"
+                      : "border-line bg-surface text-muted hover:border-brand/40"
                   }`}
                   data-testid={`nutrition-plan-period-${option.toLowerCase()}`}
                   key={option}
                   onClick={() => setPeriod(option)}
                   type="button"
                 >
-                  {option === "DAY" ? "One day" : "One week"}
+                  {option === "DAY" ? t("nutrition.oneDay") : t("nutrition.oneWeek")}
                 </button>
               ))}
             </div>
@@ -177,7 +175,7 @@ export function MealPlanScreen() {
 
           <fieldset className="mt-6">
             <legend className="text-sm font-semibold text-muted">
-              Which meals?
+              {t("nutrition.whichMeals")}
             </legend>
             <div className="mt-3 flex flex-wrap gap-2">
               {(["BREAKFAST", "LUNCH", "DINNER", "SNACK"] as MealType[]).map(
@@ -186,15 +184,15 @@ export function MealPlanScreen() {
                     aria-pressed={meals.includes(mealType)}
                     className={`min-h-12 rounded-xl border px-5 text-[0.9375rem] font-semibold transition-colors ${
                       meals.includes(mealType)
-                        ? "border-forest bg-mist text-forest"
-                        : "border-line bg-surface text-muted hover:border-forest/40"
+                        ? "border-brand bg-mist text-brand"
+                        : "border-line bg-surface text-muted hover:border-brand/40"
                     }`}
                     data-testid={`nutrition-plan-meal-slot-${mealType.toLowerCase()}`}
                     key={mealType}
                     onClick={() => toggleMeal(mealType)}
                     type="button"
                   >
-                    {MEAL_TYPE_LABELS[mealType]}
+                    {mealLabels[mealType]}
                   </button>
                 ),
               )}
@@ -203,10 +201,10 @@ export function MealPlanScreen() {
 
           <label className="mt-6 block">
             <span className="text-sm font-semibold text-muted">
-              Budget for the period (₫)
+              {t("nutrition.budgetForPeriod")}
             </span>
             <input
-              className="mt-2 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-forest"
+              className="mt-2 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-brand"
               data-testid="nutrition-plan-budget"
               inputMode="numeric"
               onChange={(event) =>
@@ -219,13 +217,13 @@ export function MealPlanScreen() {
           </label>
 
           <button
-            className="mt-6 w-full rounded-full bg-forest px-7 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-forest-deep disabled:opacity-60"
+            className="mt-6 w-full rounded-full bg-brand-surface px-7 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
             data-testid="nutrition-plan-build"
             disabled={isBuilding || meals.length === 0}
             onClick={() => void build()}
             type="button"
           >
-            {isBuilding ? "Building your plan..." : "Build my plan"}
+            {isBuilding ? t("nutrition.buildingYourPlan") : t("nutrition.buildYourPlan")}
           </button>
         </section>
 
@@ -238,8 +236,7 @@ export function MealPlanScreen() {
           />
         ) : (
           <p className="text-[1.0625rem] leading-relaxed text-muted">
-            Build a plan and AIVO will fill your week with dishes that fit your
-            targets, your budget and the time you have.
+            {t("nutrition.buildPlanHint")}
           </p>
         )}
 

@@ -4,10 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { FoodScan, FoodScanCandidate, MealType } from "@aivo/types";
 import {
-  CONFIDENCE_LABELS,
-  MEAL_TYPE_LABELS,
+  confidenceLabels,
+  mealTypeLabels,
   portionUnitLabel,
 } from "@aivo/nutrition-content";
+import { formatNumber } from "@aivo/i18n";
+
+import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
  * The capture step of the food scan.
@@ -32,6 +35,7 @@ export function CaptureStep({
   onSubmit: (file: File) => void;
   isAnalyzing: boolean;
 }) {
+  const { locale, t } = useLocale();
   const inputRef = useRef<HTMLInputElement>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -77,11 +81,14 @@ export function CaptureStep({
       input.removeEventListener("change", sync);
     };
   }, [choose]);
+
+  const mealLabels = mealTypeLabels(locale);
+
   return (
     <div>
       <fieldset>
         <legend className="text-sm font-semibold text-muted">
-          Which meal is this?
+          {t("nutrition.whichMealIsThis")}
         </legend>
         <div className="mt-3 flex flex-wrap gap-2">
           {MEAL_SLOTS.map((slot) => (
@@ -89,15 +96,15 @@ export function CaptureStep({
               aria-pressed={mealType === slot}
               className={`min-h-12 rounded-xl border px-5 text-[0.9375rem] font-semibold transition-colors ${
                 mealType === slot
-                  ? "border-forest bg-mist text-forest"
-                  : "border-line bg-surface text-muted hover:border-forest/40"
+                  ? "border-brand bg-mist text-brand"
+                  : "border-line bg-surface text-muted hover:border-brand/40"
               }`}
               data-testid={`nutrition-meal-slot-${slot.toLowerCase()}`}
               key={slot}
               onClick={() => onMealTypeChange(slot)}
               type="button"
             >
-              {MEAL_TYPE_LABELS[slot]}
+              {mealLabels[slot]}
             </button>
           ))}
         </div>
@@ -105,14 +112,14 @@ export function CaptureStep({
 
       <div className="mt-8">
         <label
-          className="flex min-h-48 cursor-pointer flex-col items-center justify-center gap-3 rounded-[1.5rem] border-2 border-dashed border-line bg-surface p-8 text-center transition-colors hover:border-forest/40"
+          className="flex min-h-48 cursor-pointer flex-col items-center justify-center gap-3 rounded-[1.5rem] border-2 border-dashed border-line bg-surface p-8 text-center transition-colors hover:border-brand/40"
           data-testid="nutrition-photo-picker"
           htmlFor="nutrition-photo"
         >
           {previewUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              alt="The meal you are about to scan"
+              alt={t("a11y.photoPreview")}
               className="max-h-64 w-full rounded-2xl object-cover"
               src={previewUrl}
             />
@@ -122,10 +129,10 @@ export function CaptureStep({
                 📷
               </span>
               <span className="text-base font-semibold text-ink">
-                Take a photo of your meal
+                {t("nutrition.takeAPhoto")}
               </span>
               <span className="text-sm text-muted">
-                One clear photo of the whole plate works best.
+                {t("nutrition.takeAPhotoHint")}
               </span>
             </>
           )}
@@ -141,7 +148,7 @@ export function CaptureStep({
       </div>
 
       <button
-        className="mt-6 w-full rounded-full bg-lime px-7 py-4 text-center text-base font-semibold text-forest transition-colors hover:bg-lime-soft disabled:opacity-60"
+        className="mt-6 w-full rounded-full bg-lime px-7 py-4 text-center text-base font-semibold text-lime-ink transition-colors hover:bg-lime-soft disabled:opacity-60"
         data-testid="nutrition-analyze"
         disabled={!file || isAnalyzing}
         onClick={() => {
@@ -151,12 +158,13 @@ export function CaptureStep({
         }}
         type="button"
       >
-        {isAnalyzing ? "Looking at your meal..." : "Analyze my meal"}
+        {isAnalyzing
+          ? t("nutrition.lookingAtYourMeal")
+          : t("nutrition.analyzeMyMeal")}
       </button>
 
       <p className="mt-4 text-sm leading-relaxed text-muted">
-        The photo is analysed and then discarded. AIVO never keeps your food
-        photos.
+        {t("nutrition.photoDiscarded")}
       </p>
     </div>
   );
@@ -194,6 +202,7 @@ function GramsInput({
   candidate: EditableCandidate;
   onGramsChange: (id: string, grams: number) => void;
 }) {
+  const { locale, t } = useLocale();
   const [text, setText] = useState(String(candidate.grams));
   const [lastCommitted, setLastCommitted] = useState(candidate.grams);
 
@@ -208,10 +217,12 @@ function GramsInput({
 
   return (
     <label className="mt-4 flex items-center gap-3">
-      <span className="text-sm font-semibold text-muted">Portion</span>
+      <span className="text-sm font-semibold text-muted">
+        {t("nutrition.portion")}
+      </span>
       <input
-        aria-label={`Portion of ${candidate.name} in grams`}
-        className="min-h-12 w-28 rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-forest"
+        aria-label={t("a11y.portionOf", { name: candidate.name })}
+        className="min-h-12 w-28 rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-brand"
         data-testid={`nutrition-grams-${candidate.id}`}
         inputMode="numeric"
         min={1}
@@ -242,7 +253,7 @@ function GramsInput({
         value={text}
       />
       <span className="text-sm text-muted">
-        {portionUnitLabel(candidate.amount.unit)}
+        {portionUnitLabel(candidate.amount.unit, locale)}
       </span>
     </label>
   );
@@ -269,7 +280,9 @@ export function ConfirmStep({
   onConfirm: () => void;
   isSaving: boolean;
 }) {
+  const { locale, t } = useLocale();
   const needsReview = scan.confidence !== "HIGH";
+  const confidence = confidenceLabels(locale);
 
   return (
     <div>
@@ -279,12 +292,11 @@ export function ConfirmStep({
           data-testid="nutrition-review-notice"
           role="status"
         >
-          <p className="text-sm font-semibold text-forest">
-            {CONFIDENCE_LABELS[scan.confidence]}
+          <p className="text-sm font-semibold text-brand">
+            {confidence[scan.confidence]}
           </p>
-          <p className="mt-2 text-[0.9375rem] leading-relaxed text-forest/80">
-            Please check the portions below. AIVO estimates the amount from the
-            photo, so it is rarely exact.
+          <p className="mt-2 text-[0.9375rem] leading-relaxed text-brand/80">
+            {t("nutrition.checkPortions")}
           </p>
         </div>
       ) : null}
@@ -302,16 +314,16 @@ export function ConfirmStep({
                   {candidate.name}
                 </p>
                 <p className="mt-1 text-sm text-muted">
-                  {CONFIDENCE_LABELS[candidate.confidence]}
+                  {confidence[candidate.confidence]}
                 </p>
               </div>
               <button
-                aria-label={`Remove ${candidate.name}`}
+                aria-label={t("a11y.removeFood", { name: candidate.name })}
                 className="shrink-0 rounded-full border border-line px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:border-danger/40 hover:text-danger"
                 onClick={() => onRemove(candidate.id)}
                 type="button"
               >
-                Remove
+                {t("common.remove")}
               </button>
             </div>
 
@@ -322,29 +334,29 @@ export function ConfirmStep({
 
       <div className="mt-6 rounded-2xl border border-line bg-surface p-5">
         <p className="text-sm font-semibold text-muted">
-          Estimated for this meal
+          {t("nutrition.estimatedForThisMeal")}
         </p>
         <p
           className="mt-2 text-3xl font-extrabold tracking-[-0.03em] text-ink"
           data-testid="nutrition-scan-estimate"
         >
-          {scan.estimatedNutrition.calories.toLocaleString("en-US")} kcal
+          {formatNumber(locale, scan.estimatedNutrition.calories)} kcal
         </p>
         <p className="mt-1 text-[0.9375rem] text-muted">
-          {scan.estimatedNutrition.protein}g protein ·{" "}
-          {scan.estimatedNutrition.carbohydrates}g carbs ·{" "}
-          {scan.estimatedNutrition.fat}g fat
+          {formatNumber(locale, scan.estimatedNutrition.protein)}g protein ·{" "}
+          {formatNumber(locale, scan.estimatedNutrition.carbohydrates)}g carbs ·{" "}
+          {formatNumber(locale, scan.estimatedNutrition.fat)}g fat
         </p>
       </div>
 
       <button
-        className="mt-6 w-full rounded-full bg-forest px-7 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-forest-deep disabled:opacity-60"
+        className="mt-6 w-full rounded-full bg-brand-surface px-7 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
         data-testid="nutrition-confirm"
         disabled={isSaving || candidates.length === 0}
         onClick={onConfirm}
         type="button"
       >
-        {isSaving ? "Saving..." : "Log this meal"}
+        {isSaving ? t("common.saving") : t("nutrition.logThisMeal")}
       </button>
     </div>
   );

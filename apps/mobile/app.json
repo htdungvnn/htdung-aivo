@@ -6,12 +6,14 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "aivo",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "ios": {
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "htdung-aivo.mobile",
       "infoPlist": {
-        "NSLocalNetworkUsageDescription": "Allow $(PRODUCT_NAME) to connect to the local development server (Metro) on your network."
+        "NSLocalNetworkUsageDescription": "Allow $(PRODUCT_NAME) to connect to the local development server (Metro) on your network.",
+        "CFBundleLocalizations": ["vi", "en"],
+        "CFBundleAllowMixedLocalizations": true
       }
     },
     "android": {
@@ -32,7 +34,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#0B1411",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }

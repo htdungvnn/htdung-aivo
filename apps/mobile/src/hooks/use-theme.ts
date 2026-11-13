@@ -1,14 +1,19 @@
 /**
- * Learn more about light and dark modes:
- * https://docs.expo.dev/guides/color-schemes/
+ * The theme of the app.
+ *
+ * The theme follows the preference of the visitor, not the system setting:
+ * AIVO is dark by default and the visitor can switch to the light theme.
  */
 
 import { Colors } from "@/constants/theme";
-import { useColorScheme } from "@/hooks/use-color-scheme";
+
+import { useThemeMode } from "@/features/settings/theme-provider";
 
 export function useTheme() {
-  const scheme = useColorScheme();
-  const theme = scheme === "dark" ? "dark" : "light";
+  const { mode } = useThemeMode();
 
-  return Colors[theme];
+  return {
+    ...Colors[mode],
+    mode,
+  };
 }

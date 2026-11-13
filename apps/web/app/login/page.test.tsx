@@ -15,7 +15,6 @@ vi.mock("@/src/features/auth/hooks/use-auth", () => ({
     state: "unauthenticated",
     user: null,
     error: null,
-    errorMessage: null,
     requestCode: requestCodeMock,
     verifyCode: vi.fn(),
     logout: vi.fn(),
@@ -39,15 +38,17 @@ describe("LoginPage", () => {
     expect(screen.getByTestId("facebook-login")).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Continue with Email" }),
+      screen.getByRole("button", { name: "Tiếp tục bằng email" }),
     ).toBeInTheDocument();
   });
 
   it("does not offer password or Apple sign-in", () => {
     render(<LoginPage />);
 
-    expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/forgot password/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/mật khẩu|password/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/quên mật khẩu|forgot password/i),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText(/apple/i)).not.toBeInTheDocument();
   });
 
@@ -57,11 +58,11 @@ describe("LoginPage", () => {
 
     await user.type(screen.getByLabelText("Email"), "not-an-email");
     await user.click(
-      screen.getByRole("button", { name: "Continue with Email" }),
+      screen.getByRole("button", { name: "Tiếp tục bằng email" }),
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Please enter a valid email address.",
+      "Vui lòng nhập một địa chỉ email hợp lệ.",
     );
     expect(requestCodeMock).not.toHaveBeenCalled();
   });
@@ -72,7 +73,7 @@ describe("LoginPage", () => {
 
     await user.type(screen.getByLabelText("Email"), "hello@example.com");
     await user.click(
-      screen.getByRole("button", { name: "Continue with Email" }),
+      screen.getByRole("button", { name: "Tiếp tục bằng email" }),
     );
 
     await waitFor(() => {

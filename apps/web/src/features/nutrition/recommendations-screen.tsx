@@ -8,11 +8,13 @@ import type {
   MealType,
   RecommendationResponse,
 } from "@aivo/types";
-import { MEAL_BY_ID, MEAL_TYPE_LABELS } from "@aivo/nutrition-content";
+import { MEAL_BY_ID, mealTypeLabels } from "@aivo/nutrition-content";
+import { formatNumber } from "@aivo/i18n";
 
 import { ApiError, createMeal, getRecommendations } from "./api";
 import { MEAL_SLOTS } from "./components/scan-flow";
 import { RecommendationCard } from "./components/recommendation-card";
+import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
  * The recommendation screen.
@@ -22,6 +24,7 @@ import { RecommendationCard } from "./components/recommendation-card";
  */
 export function RecommendationsScreen() {
   const router = useRouter();
+  const { locale, t } = useLocale();
 
   const [mealType, setMealType] = useState<MealType>("LUNCH");
   const [budgetAmount, setBudgetAmount] = useState("");
@@ -52,14 +55,12 @@ export function RecommendationsScreen() {
         return;
       }
       setErrorMessage(
-        caught instanceof Error
-          ? caught.message
-          : "We couldn't find a match for you.",
+        caught instanceof Error ? caught.message : t("nutrition.noMatch"),
       );
     } finally {
       setIsLoading(false);
     }
-  }, [budgetAmount, maxTimeMinutes, mealType, router]);
+  }, [budgetAmount, maxTimeMinutes, mealType, router, t]);
 
   useEffect(() => {
     void load();
@@ -75,7 +76,7 @@ export function RecommendationsScreen() {
         // and the diary can be written from the same shared library.
         const curated = MEAL_BY_ID.get(recommendation.id);
         if (!curated) {
-          throw new Error("That suggestion is no longer available.");
+          throw new Error(t("nutrition.unavailableSuggestion"));
         }
 
         await createMeal({
@@ -90,42 +91,44 @@ export function RecommendationsScreen() {
         router.push("/nutrition");
       } catch (caught) {
         setErrorMessage(
-          caught instanceof Error
-            ? caught.message
-            : "We couldn't log that meal.",
+          caught instanceof Error ? caught.message : t("nutrition.unableToLog"),
         );
       } finally {
         setIsLogging(null);
       }
     },
-    [mealType, router],
+    [mealType, router, t],
   );
+
+  const mealLabels = mealTypeLabels(locale);
 
   return (
     <main className="min-h-screen bg-canvas px-6 py-10 text-ink">
       <div className="mx-auto flex max-w-3xl flex-col gap-8">
         <h1 className="text-[2.25rem] leading-[1.1] font-extrabold tracking-[-0.035em] text-ink">
-          What should I eat?
+          {t("nutrition.whatShouldIEat")}
         </h1>
 
         <section className="rounded-[1.75rem] border border-line bg-surface p-6">
           <fieldset>
-            <legend className="text-sm font-semibold text-muted">Meal</legend>
+            <legend className="text-sm font-semibold text-muted">
+              {t("nutrition.meal")}
+            </legend>
             <div className="mt-3 flex flex-wrap gap-2">
               {MEAL_SLOTS.map((slot) => (
                 <button
                   aria-pressed={mealType === slot}
                   className={`min-h-12 rounded-xl border px-5 text-[0.9375rem] font-semibold transition-colors ${
                     mealType === slot
-                      ? "border-forest bg-mist text-forest"
-                      : "border-line bg-surface text-muted hover:border-forest/40"
+                      ? "border-brand bg-mist text-brand"
+                      : "border-line bg-surface text-muted hover:border-brand/40"
                   }`}
                   data-testid={`nutrition-recommendation-slot-${slot.toLowerCase()}`}
                   key={slot}
                   onClick={() => setMealType(slot)}
                   type="button"
                 >
-                  {MEAL_TYPE_LABELS[slot]}
+                  {mealLabels[slot]}
                 </button>
               ))}
             </div>
@@ -134,10 +137,10 @@ export function RecommendationsScreen() {
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             <label className="block">
               <span className="text-sm font-semibold text-muted">
-                Budget (₫)
+                {t("nutrition.budget")}
               </span>
               <input
-                className="mt-2 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-forest"
+                className="mt-2 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-brand"
                 data-testid="nutrition-recommendation-budget"
                 inputMode="numeric"
                 onChange={(event) =>
@@ -150,10 +153,10 @@ export function RecommendationsScreen() {
             </label>
             <label className="block">
               <span className="text-sm font-semibold text-muted">
-                Max prep time (min)
+                {t("nutrition.maxPrepTime")}
               </span>
               <input
-                className="mt-2 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-forest"
+                className="mt-2 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-brand"
                 data-testid="nutrition-recommendation-time"
                 inputMode="numeric"
                 onChange={(event) =>
@@ -169,26 +172,28 @@ export function RecommendationsScreen() {
 
         {response ? (
           <section className="rounded-[1.75rem] border border-line bg-mist p-6">
-            <p className="text-sm font-semibold text-forest/70">
-              LEFT FOR TODAY
+            <p className="text-sm font-semibold text-brand/70">
+              {t("nutrition.leftForToday")}
             </p>
-            <p className="mt-2 text-3xl font-extrabold tracking-[-0.03em] text-forest">
-              {response.remaining.calories.toLocaleString("en-US")} kcal
+            <p className="mt-2 text-3xl font-extrabold tracking-[-0.03em] text-brand">
+              {formatNumber(locale, response.remaining.calories)} kcal
             </p>
-            <p className="mt-1 text-[0.9375rem] text-forest/70">
-              {response.remaining.protein}g protein left
+            <p className="mt-1 text-[0.9375rem] text-brand/70">
+              {t("nutrition.proteinLeft", {
+                protein: formatNumber(locale, response.remaining.protein),
+              })}
             </p>
           </section>
         ) : null}
 
         {isLoading ? (
-          <p className="text-sm text-muted">Finding a good match...</p>
+          <p className="text-sm text-muted">{t("nutrition.findingMatch")}</p>
         ) : response && response.infeasible ? (
           <p
             className="rounded-[1.75rem] border border-line bg-surface p-6 text-[1.0625rem] leading-relaxed text-muted"
             data-testid="nutrition-recommendation-empty"
           >
-            {response.notice}
+            {noticeMessage(t, response.notice)}
           </p>
         ) : (
           <ul
@@ -213,4 +218,25 @@ export function RecommendationsScreen() {
       </div>
     </main>
   );
+}
+
+/**
+ * The localized explanation of an infeasible recommendation.
+ *
+ * The API answers with a stable code, never with a sentence. An unknown code
+ * falls back to the generic message, so the code itself never reaches the
+ * screen.
+ */
+function noticeMessage(
+  t: (key: "nutrition.noMatchWithBudget" | "nutrition.noMatchWithTime" | "nutrition.noMatch") => string,
+  notice: RecommendationResponse["notice"],
+): string {
+  switch (notice) {
+    case "NO_MATCH_WITH_BUDGET":
+      return t("nutrition.noMatchWithBudget");
+    case "NO_MATCH_WITH_TIME":
+      return t("nutrition.noMatchWithTime");
+    default:
+      return t("nutrition.noMatch");
+  }
 }

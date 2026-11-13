@@ -1,6 +1,8 @@
 import type { DailyNutrition, Meal } from "@aivo/types";
 import { useCallback, useEffect, useState } from "react";
 
+import { useLocale } from "@/features/settings/locale-provider";
+
 import { useAuth } from "../../auth/hooks/use-auth";
 import { deleteMeal, getHistory, getToday } from "../api";
 
@@ -24,6 +26,7 @@ export type NutritionDiaryState = {
  */
 export function useNutritionDiary(): NutritionDiaryState {
   const { getToken } = useAuth();
+  const { t } = useLocale();
 
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">(
     "loading",
@@ -62,7 +65,7 @@ export function useNutritionDiary(): NutritionDiaryState {
         setErrorMessage(
           caught instanceof Error
             ? caught.message
-            : "We couldn't load your nutrition.",
+            : t("nutrition.unableToLoad"),
         );
         setLoadState("error");
       }
@@ -73,7 +76,7 @@ export function useNutritionDiary(): NutritionDiaryState {
     return () => {
       active = false;
     };
-  }, [getToken, nonce]);
+  }, [getToken, nonce, t]);
 
   const removeMeal = useCallback(
     async (mealId: string) => {
@@ -89,11 +92,11 @@ export function useNutritionDiary(): NutritionDiaryState {
         setErrorMessage(
           caught instanceof Error
             ? caught.message
-            : "We couldn't remove that meal.",
+            : t("nutrition.unableToRemove"),
         );
       }
     },
-    [getToken],
+    [getToken, t],
   );
 
   const refresh = useCallback(() => {

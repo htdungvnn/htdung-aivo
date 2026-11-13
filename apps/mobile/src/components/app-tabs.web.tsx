@@ -8,25 +8,28 @@ import {
   TabListProps,
 } from "expo-router/ui";
 import { SymbolView } from "expo-symbols";
-import { Pressable, useColorScheme, View, StyleSheet } from "react-native";
+import { Pressable, View, StyleSheet } from "react-native";
 
-import { Colors, MaxContentWidth, Spacing } from "@/constants/theme";
+import { MaxContentWidth, Spacing } from "@/constants/theme";
+import { useLocale } from "@/features/settings/locale-provider";
+import { useTheme } from "@/hooks/use-theme";
 
 import { ExternalLink } from "./external-link";
 import { ThemedText } from "./themed-text";
-import { ThemedView } from "./themed-view";
 
 export default function AppTabs() {
+  const { t } = useLocale();
+
   return (
     <Tabs>
       <TabSlot style={{ height: "100%" }} />
       <TabList asChild>
         <CustomTabList>
-          <TabTrigger name="home" href="/" asChild>
-            <TabButton>Home</TabButton>
+          <TabTrigger name="index" href="/" asChild>
+            <TabButton>{t("mobile.tabHome")}</TabButton>
           </TabTrigger>
           <TabTrigger name="explore" href="/explore" asChild>
-            <TabButton>Explore</TabButton>
+            <TabButton>{t("mobile.tabExplore")}</TabButton>
           </TabTrigger>
         </CustomTabList>
       </TabList>
@@ -40,15 +43,23 @@ export function TabButton({
   ref,
   ...props
 }: TabTriggerSlotProps) {
+  const colors = useTheme();
+
   return (
     <Pressable
       {...props}
       ref={ref as React.Ref<React.ElementRef<typeof Pressable>>}
       style={({ pressed }) => pressed && styles.pressed}
     >
-      <ThemedView
-        type={isFocused ? "backgroundSelected" : "backgroundElement"}
-        style={styles.tabButtonView}
+      <View
+        style={[
+          styles.tabButtonView,
+          {
+            backgroundColor: isFocused
+              ? colors.backgroundSelected
+              : colors.backgroundElement,
+          },
+        ]}
       >
         <ThemedText
           type="small"
@@ -56,20 +67,24 @@ export function TabButton({
         >
           {children}
         </ThemedText>
-      </ThemedView>
+      </View>
     </Pressable>
   );
 }
 
 export function CustomTabList(props: TabListProps) {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === "dark" ? "dark" : "light"];
+  const colors = useTheme();
 
   return (
     <View {...props} style={styles.tabListContainer}>
-      <ThemedView type="backgroundElement" style={styles.innerContainer}>
+      <View
+        style={[
+          styles.innerContainer,
+          { backgroundColor: colors.backgroundElement },
+        ]}
+      >
         <ThemedText type="smallBold" style={styles.brandText}>
-          Expo Starter
+          AIVO
         </ThemedText>
 
         {props.children}
@@ -84,7 +99,7 @@ export function CustomTabList(props: TabListProps) {
             />
           </Pressable>
         </ExternalLink>
-      </ThemedView>
+      </View>
     </View>
   );
 }

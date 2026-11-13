@@ -78,7 +78,7 @@ describe("OnboardingFlow", () => {
     render(<OnboardingFlow />);
 
     expect(
-      await screen.findByText(/Let’s build a plan around your life/),
+      await screen.findByText(/Hãy xây một kế hoạch quanh cuộc sống của bạn/),
     ).toBeInTheDocument();
     expect(screen.getByTestId("onboarding-start")).toBeInTheDocument();
   });
@@ -91,7 +91,7 @@ describe("OnboardingFlow", () => {
     render(<OnboardingFlow />);
 
     expect(
-      await screen.findByText("What does a normal day look like?"),
+      await screen.findByText("Một ngày bình thường của bạn trông như thế nào?"),
     ).toBeInTheDocument();
   });
 
@@ -133,7 +133,7 @@ describe("OnboardingFlow", () => {
       );
     });
     expect(
-      await screen.findByText("A few basics about you"),
+      await screen.findByText("Một vài thông tin cơ bản về bạn"),
     ).toBeInTheDocument();
   });
 
@@ -188,10 +188,10 @@ describe("OnboardingFlow", () => {
     await user.click(await screen.findByTestId("onboarding-build-plan"));
 
     expect(
-      await screen.findByText(/Here’s what AIVO built for you/),
+      await screen.findByText(/Đây là những gì AIVO đã xây cho bạn/),
     ).toBeInTheDocument();
-    expect(screen.getByText("4 workouts")).toBeInTheDocument();
-    expect(screen.getByText("2,100 kcal")).toBeInTheDocument();
+    expect(screen.getByText(/4 buổi tập/)).toBeInTheDocument();
+    expect(screen.getByText(/2.100 kcal/)).toBeInTheDocument();
   });
 
   it("keeps the answers when the plan generation fails", async () => {

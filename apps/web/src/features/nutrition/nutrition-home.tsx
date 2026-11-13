@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import type { DailyNutrition, Meal } from "@aivo/types";
-import { EMPTY_DIARY_NOTICE, MEAL_TYPE_LABELS } from "@aivo/nutrition-content";
+import { emptyDiaryNotice, mealTypeLabels } from "@aivo/nutrition-content";
+import { formatNumber } from "@aivo/i18n";
 
 import { ApiError, createMeal, deleteMeal, getHistory, getToday } from "./api";
 import { CalorieHeadline, MacroRows } from "./components/nutrition-progress";
+import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
  * The nutrition home screen.
@@ -17,11 +19,11 @@ import { CalorieHeadline, MacroRows } from "./components/nutrition-progress";
  * the diary of the day. Every number comes from the server; the screen never
  * calculates a target of its own.
  */
-
 type LoadState = "loading" | "ready" | "error";
 
 export function NutritionHome() {
   const router = useRouter();
+  const { locale, t } = useLocale();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [today, setToday] = useState<DailyNutrition | null>(null);
@@ -49,9 +51,7 @@ export function NutritionHome() {
           return;
         }
         setErrorMessage(
-          caught instanceof Error
-            ? caught.message
-            : "We couldn't load your nutrition.",
+          caught instanceof Error ? caught.message : t("nutrition.unableToLoad"),
         );
         setLoadState("error");
       });
@@ -59,7 +59,7 @@ export function NutritionHome() {
     return () => {
       active = false;
     };
-  }, [router]);
+  }, [router, t]);
 
   useEffect(() => load(), [load]);
 
@@ -70,19 +70,17 @@ export function NutritionHome() {
         load();
       } catch (caught) {
         setErrorMessage(
-          caught instanceof Error
-            ? caught.message
-            : "We couldn't remove that meal.",
+          caught instanceof Error ? caught.message : t("nutrition.unableToRemove"),
         );
       }
     },
-    [load],
+    [load, t],
   );
 
   if (loadState === "loading") {
     return (
       <main className="flex min-h-screen items-center justify-center bg-canvas">
-        <p className="text-sm text-muted">Loading your nutrition...</p>
+        <p className="text-sm text-muted">{t("nutrition.loading")}</p>
       </main>
     );
   }
@@ -92,55 +90,57 @@ export function NutritionHome() {
       <main className="flex min-h-screen items-center justify-center bg-canvas px-6">
         <div className="max-w-md text-center">
           <h1 className="text-2xl font-bold text-ink">
-            We couldn&rsquo;t load your nutrition
+            {t("nutrition.loadFailed")}
           </h1>
           <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
             {errorMessage}
           </p>
           <button
-            className="mt-8 rounded-full bg-forest px-7 py-4 text-base font-semibold text-white"
+            className="mt-8 rounded-full bg-brand-surface px-7 py-4 text-base font-semibold text-white"
             onClick={() => window.location.reload()}
             type="button"
           >
-            Try again
+            {t("common.tryAgain")}
           </button>
         </div>
       </main>
     );
   }
 
+  const mealLabels = mealTypeLabels(locale);
+
   return (
     <main className="min-h-screen bg-canvas px-6 py-10 text-ink">
       <div className="mx-auto flex max-w-4xl flex-col gap-8">
-        <nav aria-label="Nutrition sections" className="flex flex-wrap gap-2">
+        <nav aria-label={t("nutrition.sections")} className="flex flex-wrap gap-2">
           <Link
-            className="rounded-full bg-forest px-4 py-2 text-sm font-semibold text-white"
+            className="rounded-full bg-brand-surface px-4 py-2 text-sm font-semibold text-white"
             href="/nutrition"
           >
-            Today
+            {t("common.today")}
           </Link>
           <Link
-            className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted hover:text-forest"
+            className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted hover:text-brand"
             href="/nutrition/scan"
           >
-            Scan
+            {t("nav.scan")}
           </Link>
           <Link
-            className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted hover:text-forest"
+            className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted hover:text-brand"
             href="/nutrition/recommendations"
           >
-            Recommendations
+            {t("nav.recommendations")}
           </Link>
           <Link
-            className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted hover:text-forest"
+            className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted hover:text-brand"
             href="/nutrition/meal-plan"
           >
-            Meal Plan
+            {t("nav.mealPlan")}
           </Link>
         </nav>
 
         <h1 className="text-[2.25rem] leading-[1.1] font-extrabold tracking-[-0.035em] text-ink">
-          Nutrition
+          {t("nutrition.title")}
         </h1>
 
         <section className="rounded-[1.75rem] border border-line bg-surface p-8">
@@ -173,16 +173,16 @@ export function NutritionHome() {
         </section>
 
         <Link
-          className="block rounded-[1.75rem] bg-lime px-7 py-5 text-center text-[1.0625rem] font-semibold text-forest transition-colors hover:bg-lime-soft"
+          className="block rounded-[1.75rem] bg-lime px-7 py-5 text-center text-[1.0625rem] font-semibold text-lime-ink transition-colors hover:bg-lime-soft"
           data-testid="nutrition-scan-cta"
           href="/nutrition/scan"
         >
-          📷 Scan my food
+          📷 {t("nutrition.scanMyFood")}
         </Link>
 
         <section>
-          <h2 className="text-sm font-semibold tracking-wide text-forest/70">
-            TODAY&rsquo;S MEALS
+          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+            {t("nutrition.todaysMeals")}
           </h2>
 
           {meals.length === 0 ? (
@@ -190,7 +190,7 @@ export function NutritionHome() {
               className="mt-4 text-[1.0625rem] leading-relaxed text-muted"
               data-testid="nutrition-empty"
             >
-              {EMPTY_DIARY_NOTICE}
+              {emptyDiaryNotice(locale)}
             </p>
           ) : (
             <ul className="mt-4 flex flex-col gap-3">
@@ -201,25 +201,29 @@ export function NutritionHome() {
                   key={meal.id}
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold tracking-wide text-forest/70">
-                      {MEAL_TYPE_LABELS[meal.type]}
+                    <p className="text-xs font-semibold tracking-wide text-brand/70">
+                      {mealLabels[meal.type]}
                     </p>
                     <p className="mt-1 text-[1.0625rem] font-semibold text-ink">
                       {meal.foods.map((food) => food.name).join(", ") ||
-                        "Logged meal"}
+                        t("nutrition.loggedMeal")}
                     </p>
                     <p className="mt-1 text-sm text-muted">
-                      {meal.nutrition.calories.toLocaleString("en-US")} kcal ·{" "}
-                      {meal.nutrition.protein}g protein
+                      {t("nutrition.kcalAndProtein", {
+                        calories: formatNumber(locale, meal.nutrition.calories),
+                        protein: formatNumber(locale, meal.nutrition.protein),
+                      })}
                     </p>
                   </div>
                   <button
-                    aria-label={`Remove the ${MEAL_TYPE_LABELS[meal.type]} meal`}
+                    aria-label={t("nutrition.removeMeal", {
+                      meal: mealLabels[meal.type],
+                    })}
                     className="shrink-0 rounded-full border border-line px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:border-danger/40 hover:text-danger"
                     onClick={() => void remove(meal.id)}
                     type="button"
                   >
-                    Remove
+                    {t("common.remove")}
                   </button>
                 </li>
               ))}

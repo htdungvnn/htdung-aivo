@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import {
   MIN_TOUCH_TARGET,
-  OnboardingColors,
   OnboardingRadius,
   OnboardingSpacing,
+  useOnboardingColors,
 } from "../theme";
 
 /**
@@ -33,6 +33,7 @@ export function NumberStepper({
   unit: string;
   testID?: string;
 }) {
+  const styles = useStyles();
   const current = value ?? min;
   // The text the user is typing is kept separate from the value, so a
   // half-typed number never resets while the user types.
@@ -102,60 +103,74 @@ export function NumberStepper({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    borderRadius: OnboardingRadius.md,
-    borderWidth: 1.5,
-    borderColor: OnboardingColors.line,
-    backgroundColor: OnboardingColors.surface,
-    padding: OnboardingSpacing.lg,
-  },
-  label: {
-    color: OnboardingColors.muted,
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: OnboardingSpacing.md,
-    marginTop: OnboardingSpacing.md,
-  },
-  stepButton: {
-    width: MIN_TOUCH_TARGET,
-    height: MIN_TOUCH_TARGET,
-    borderRadius: 999,
-    borderWidth: 1.5,
-    borderColor: OnboardingColors.line,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pressed: {
-    opacity: 0.6,
-  },
-  stepLabel: {
-    color: OnboardingColors.forest,
-    fontSize: 24,
-    fontWeight: "700",
-    lineHeight: 28,
-  },
-  valueBox: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: OnboardingSpacing.xs,
-  },
-  input: {
-    minWidth: 72,
-    padding: 0,
-    color: OnboardingColors.ink,
-    fontSize: 30,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  unit: {
-    color: OnboardingColors.muted,
-    fontSize: 15,
-    fontWeight: "600",
-  },
-});
+/**
+ * The styles of the stepper.
+ *
+ * The colors follow the theme of the app, so the stylesheet is rebuilt when
+ * the visitor switches between the dark and the light theme.
+ */
+function useStyles() {
+  const colors = useOnboardingColors();
+
+  return useMemo(
+    () =>
+      StyleSheet.create({
+        container: {
+          borderRadius: OnboardingRadius.md,
+          borderWidth: 1.5,
+          borderColor: colors.line,
+          backgroundColor: colors.surface,
+          padding: OnboardingSpacing.lg,
+        },
+        label: {
+          color: colors.muted,
+          fontSize: 13,
+          fontWeight: "700",
+        },
+        row: {
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: OnboardingSpacing.md,
+          marginTop: OnboardingSpacing.md,
+        },
+        stepButton: {
+          width: MIN_TOUCH_TARGET,
+          height: MIN_TOUCH_TARGET,
+          borderRadius: 999,
+          borderWidth: 1.5,
+          borderColor: colors.line,
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        pressed: {
+          opacity: 0.6,
+        },
+        stepLabel: {
+          color: colors.forest,
+          fontSize: 24,
+          fontWeight: "700",
+          lineHeight: 28,
+        },
+        valueBox: {
+          flexDirection: "row",
+          alignItems: "baseline",
+          gap: OnboardingSpacing.xs,
+        },
+        input: {
+          minWidth: 72,
+          padding: 0,
+          color: colors.ink,
+          fontSize: 30,
+          fontWeight: "700",
+          textAlign: "center",
+        },
+        unit: {
+          color: colors.muted,
+          fontSize: 15,
+          fontWeight: "600",
+        },
+      }),
+    [colors],
+  );
+}

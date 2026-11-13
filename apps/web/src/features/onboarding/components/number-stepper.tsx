@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "@/src/features/settings/locale-provider";
+
 /**
  * A numeric answer with a stepper.
  *
@@ -25,6 +27,7 @@ export function NumberStepper({
   unit: string;
   testId?: string;
 }) {
+  const { t } = useLocale();
   const current = value ?? min;
 
   const apply = (next: number) => {
@@ -41,8 +44,8 @@ export function NumberStepper({
       </label>
       <div className="mt-4 flex items-center justify-between gap-4">
         <button
-          aria-label={`Decrease ${label.toLowerCase()}`}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-line text-xl font-semibold text-forest transition-colors hover:border-forest/40 hover:bg-mist disabled:opacity-40"
+          aria-label={t("a11y.decrease", { label: label.toLowerCase() })}
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-line text-xl font-semibold text-brand transition-colors hover:border-brand/40 hover:bg-mist disabled:opacity-40"
           disabled={current <= min}
           onClick={() => apply(current - step)}
           type="button"
@@ -72,8 +75,8 @@ export function NumberStepper({
         </div>
 
         <button
-          aria-label={`Increase ${label.toLowerCase()}`}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-line text-xl font-semibold text-forest transition-colors hover:border-forest/40 hover:bg-mist disabled:opacity-40"
+          aria-label={t("a11y.increase", { label: label.toLowerCase() })}
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-line text-xl font-semibold text-brand transition-colors hover:border-brand/40 hover:bg-mist disabled:opacity-40"
           disabled={current >= max}
           onClick={() => apply(current + step)}
           type="button"

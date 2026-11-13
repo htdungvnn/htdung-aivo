@@ -1,0 +1,28 @@
+/**
+ * The mobile application copy of AIVO.
+ *
+ * The words that only exist in the app: the tab bar, the signed-in home
+ * screen and the settings entry.
+ */
+export const mobile = {
+  vi: {
+    "mobile.exploreTitle": "Khám phá",
+    "mobile.exploreBody": "Khám phá những gì AIVO đã chuẩn bị cho bạn.",
+    "mobile.settings": "Cài đặt",
+    "mobile.settingsTitle": "Cài đặt",
+    "mobile.tabHome": "Trang chủ",
+    "mobile.tabExplore": "Khám phá",
+    "mobile.signedInAs": "Đã đăng nhập với {account}",
+    "mobile.yourAccount": "tài khoản của bạn",
+  },
+  en: {
+    "mobile.exploreTitle": "Explore",
+    "mobile.exploreBody": "Discover what AIVO has prepared for you.",
+    "mobile.settings": "Settings",
+    "mobile.settingsTitle": "Settings",
+    "mobile.tabHome": "Home",
+    "mobile.tabExplore": "Explore",
+    "mobile.signedInAs": "Signed in as {account}",
+    "mobile.yourAccount": "your account",
+  },
+} as const;

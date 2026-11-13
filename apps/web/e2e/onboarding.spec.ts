@@ -155,33 +155,33 @@ async function completeRequiredSteps(page: Page) {
   await page.getByTestId("onboarding-primaryGoal-lose_fat").click();
   await page.getByTestId("onboarding-continue").click();
 
-  await expect(page.getByText("A few basics about you")).toBeVisible();
+  await expect(page.getByText("Một vài thông tin cơ bản về bạn")).toBeVisible();
   await page.getByTestId("onboarding-age").fill("28");
   await page.getByTestId("onboarding-physiological-female").click();
   await page.getByTestId("onboarding-continue").click();
 
-  await expect(page.getByText("Tell us where you’re starting")).toBeVisible();
+  await expect(page.getByText("Cho chúng tôi biết bạn bắt đầu từ đâu")).toBeVisible();
   await page.getByTestId("onboarding-height").fill("172");
   await page.getByTestId("onboarding-weight").fill("78");
   await page.getByTestId("onboarding-continue").click();
 
   await expect(
-    page.getByText("What does a normal day look like?"),
+    page.getByText("Một ngày bình thường của bạn trông như thế nào?"),
   ).toBeVisible();
   await page.getByTestId("onboarding-activityLevel-lightly_active").click();
   await page.getByTestId("onboarding-continue").click();
 
   await expect(
-    page.getByText("How experienced are you with training?"),
+    page.getByText("Bạn đã tập luyện được bao lâu rồi?"),
   ).toBeVisible();
   await page.getByTestId("onboarding-trainingExperience-regular").click();
   await page.getByTestId("onboarding-continue").click();
 
-  await expect(page.getByText("Where and how you train")).toBeVisible();
+  await expect(page.getByText("Bạn tập ở đâu và tập như thế nào")).toBeVisible();
   await page.getByTestId("onboarding-workoutLocations-gym").click();
   await page.getByTestId("onboarding-continue").click();
 
-  await expect(page.getByText("How much time can you give it?")).toBeVisible();
+  await expect(page.getByText("Bạn có thể dành bao nhiêu thời gian?")).toBeVisible();
   await page.getByTestId("onboarding-days-4").click();
   await page.getByTestId("onboarding-duration-45").click();
   await page.getByTestId("onboarding-continue").click();
@@ -200,7 +200,7 @@ test.describe("onboarding flow", () => {
 
     await expect(
       page.getByRole("heading", {
-        name: /Let’s build a plan around your life/,
+        name: /Hãy xây một kế hoạch quanh cuộc sống của bạn/,
       }),
     ).toBeVisible();
 
@@ -212,15 +212,15 @@ test.describe("onboarding flow", () => {
     await page.getByTestId("onboarding-continue").click();
 
     await expect(
-      page.getByRole("heading", { name: "Here’s what we’ve learned" }),
+      page.getByRole("heading", { name: "Đây là những gì chúng tôi đã ghi nhận" }),
     ).toBeVisible();
 
     await page.getByTestId("onboarding-build-plan").click();
 
     await expect(
-      page.getByRole("heading", { name: /Here’s what AIVO built for you/ }),
+      page.getByRole("heading", { name: /Đây là những gì AIVO đã xây cho bạn/ }),
     ).toBeVisible();
-    await expect(page.getByText("4 workouts")).toBeVisible();
+    await expect(page.getByText(/4 buổi tập/)).toBeVisible();
   });
 
   test("shows the progress of the flow", async ({ page }) => {
@@ -228,7 +228,7 @@ test.describe("onboarding flow", () => {
 
     await page.getByTestId("onboarding-start").click();
 
-    await expect(page.getByText("Step 1 of 11")).toBeVisible();
+    await expect(page.getByText("Bước 1 / 11")).toBeVisible();
   });
 
   test("goes back to the previous step", async ({ page }) => {
@@ -239,7 +239,7 @@ test.describe("onboarding flow", () => {
     await page.getByTestId("onboarding-back").click();
 
     await expect(
-      page.getByText("How much time can you give it?"),
+      page.getByText("Bạn có thể dành bao nhiêu thời gian?"),
     ).toBeVisible();
   });
 
@@ -252,7 +252,7 @@ test.describe("onboarding flow", () => {
     await page.goto("/onboarding");
 
     await expect(
-      page.getByText("What does a normal day look like?"),
+      page.getByText("Một ngày bình thường của bạn trông như thế nào?"),
     ).toBeVisible();
   });
 
@@ -314,7 +314,7 @@ test.describe("onboarding flow", () => {
     await page.keyboard.press("Enter");
 
     await expect(
-      page.getByText("What’s your main goal right now?"),
+      page.getByText("Mục tiêu chính của bạn lúc này là gì?"),
     ).toBeVisible();
 
     const firstOption = page.getByTestId("onboarding-primaryGoal-lose_fat");

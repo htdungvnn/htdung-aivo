@@ -42,7 +42,7 @@ export function Eyebrow({
         aria-hidden="true"
         className="h-2 w-2 shrink-0 rounded-full bg-lime"
       />
-      <span className={tone === "dark" ? "text-white/80" : "text-forest/70"}>
+      <span className={tone === "dark" ? "text-white/80" : "text-brand/70"}>
         {children}
       </span>
     </p>

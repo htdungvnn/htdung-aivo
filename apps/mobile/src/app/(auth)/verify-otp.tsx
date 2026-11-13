@@ -8,6 +8,7 @@ import {
   Text,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { authErrorMessage } from "@aivo/i18n";
 
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -17,6 +18,8 @@ import { OtpInput } from "@/features/auth/components/otp-input";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { RESEND_COOLDOWN_SECONDS } from "@/features/auth/constants";
 import { validateOtpCode } from "@/features/auth/otp";
+import { useLocale } from "@/features/settings/locale-provider";
+import { useTheme } from "@/hooks/use-theme";
 
 /**
  * The email verification screen.
@@ -27,7 +30,9 @@ import { validateOtpCode } from "@/features/auth/otp";
 export default function VerifyOtpScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { state, error, errorMessage, requestCode, verifyCode } = useAuth();
+  const { locale, t } = useLocale();
+  const { state, error, requestCode, verifyCode } = useAuth();
+  const colors = useTheme();
 
   const params = useLocalSearchParams<{ email?: string }>();
   const email = typeof params.email === "string" ? params.email : "";
@@ -47,13 +52,36 @@ export default function VerifyOtpScreen() {
 
   const isBusy = state === "authenticating" || isSubmitting;
 
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        container: {
+          flex: 1,
+          backgroundColor: colors.canvas,
+        },
+        content: {
+          flexGrow: 1,
+          paddingHorizontal: Spacing.four,
+          gap: Spacing.three,
+        },
+        hero: {
+          gap: Spacing.one,
+        },
+        error: {
+          fontSize: 14,
+          color: colors.danger,
+        },
+      }),
+    [colors],
+  );
+
   const handleVerify = async (value: string) => {
-    const message = validateOtpCode(value);
-    setCodeError(message);
-    if (message) {
+    if (validateOtpCode(value)) {
+      setCodeError(t("auth.invalidCode"));
       return;
     }
 
+    setCodeError(null);
     setIsSubmitting(true);
     try {
       await verifyCode(email, value);
@@ -78,8 +106,11 @@ export default function VerifyOtpScreen() {
   };
 
   const resendLabel = useMemo(
-    () => (secondsLeft > 0 ? `Resend code in ${secondsLeft}s` : "Resend code"),
-    [secondsLeft],
+    () =>
+      secondsLeft > 0
+        ? t("auth.resendCodeIn", { seconds: secondsLeft })
+        : t("auth.resendCode"),
+    [secondsLeft, t],
   );
 
   return (
@@ -98,11 +129,11 @@ export default function VerifyOtpScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <ThemedView style={styles.hero}>
-          <ThemedText type="title">Check your inbox</ThemedText>
+          <ThemedText type="title">{t("auth.checkYourInbox")}</ThemedText>
           <ThemedText type="subtitle" themeColor="textSecondary">
             {email
-              ? `We sent a 6-digit code to ${email}.`
-              : "We sent you a 6-digit code."}
+              ? t("auth.weSentCodeTo", { email })
+              : t("auth.weSentYouCode")}
           </ThemedText>
         </ThemedView>
 
@@ -125,14 +156,14 @@ export default function VerifyOtpScreen() {
           </Text>
         ) : null}
 
-        {error && errorMessage ? (
+        {error ? (
           <Text style={styles.error} testID="verify-otp-error">
-            {errorMessage}
+            {authErrorMessage(locale, error)}
           </Text>
         ) : null}
 
         <AuthButton
-          label="Verify"
+          label={t("auth.verify")}
           onPress={() => void handleVerify(code)}
           disabled={isBusy}
           loading={isSubmitting}
@@ -148,7 +179,7 @@ export default function VerifyOtpScreen() {
         />
 
         <AuthButton
-          label="Use a different email"
+          label={t("auth.useDifferentEmail")}
           variant="secondary"
           onPress={() => router.replace("/login")}
           disabled={isBusy}
@@ -158,22 +189,3 @@ export default function VerifyOtpScreen() {
     </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#ffffff",
-  },
-  content: {
-    flexGrow: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.three,
-  },
-  hero: {
-    gap: Spacing.one,
-  },
-  error: {
-    fontSize: 14,
-    color: "#D14343",
-  },
-});

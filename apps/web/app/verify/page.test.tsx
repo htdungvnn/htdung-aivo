@@ -18,7 +18,6 @@ vi.mock("@/src/features/auth/hooks/use-auth", () => ({
     state: "unauthenticated",
     user: null,
     error: errorState,
-    errorMessage: errorMessageState,
     requestCode: requestCodeMock,
     verifyCode: verifyCodeMock,
     logout: vi.fn(),
@@ -27,7 +26,6 @@ vi.mock("@/src/features/auth/hooks/use-auth", () => ({
 }));
 
 let errorState: string | null = null;
-let errorMessageState: string | null = null;
 
 describe("VerifyOtpPage", () => {
   beforeEach(() => {
@@ -35,7 +33,6 @@ describe("VerifyOtpPage", () => {
     requestCodeMock.mockReset();
     verifyCodeMock.mockReset();
     errorState = null;
-    errorMessageState = null;
   });
 
   it("shows the address the code was sent to", () => {
@@ -51,7 +48,7 @@ describe("VerifyOtpPage", () => {
     const input = screen.getByTestId("otp-input");
     await user.type(input, "123");
 
-    expect(screen.getByRole("button", { name: "Verify" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Xác thực" })).toBeDisabled();
   });
 
   it("keeps only digits in the code field", async () => {
@@ -70,7 +67,7 @@ describe("VerifyOtpPage", () => {
     render(<VerifyOtpPage />);
 
     await user.type(screen.getByTestId("otp-input"), "482921");
-    await user.click(screen.getByRole("button", { name: "Verify" }));
+    await user.click(screen.getByRole("button", { name: "Xác thực" }));
 
     await waitFor(() => {
       expect(verifyCodeMock).toHaveBeenCalledWith(
@@ -89,7 +86,7 @@ describe("VerifyOtpPage", () => {
     render(<VerifyOtpPage />);
 
     await user.type(screen.getByTestId("otp-input"), "482921");
-    await user.click(screen.getByRole("button", { name: "Verify" }));
+    await user.click(screen.getByRole("button", { name: "Xác thực" }));
 
     // Onboarding is a separate feature that is not implemented yet, so the
     // user lands on the home screen either way.
@@ -98,14 +95,13 @@ describe("VerifyOtpPage", () => {
     });
   });
 
-  it("shows the API error message", () => {
+  it("shows the localized error message", () => {
     errorState = "OTP_INVALID";
-    errorMessageState = "The verification code is invalid.";
 
     render(<VerifyOtpPage />);
 
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "The verification code is invalid.",
+      "Mã xác thực không đúng.",
     );
   });
 
@@ -113,7 +109,7 @@ describe("VerifyOtpPage", () => {
     render(<VerifyOtpPage />);
 
     expect(
-      screen.getByRole("button", { name: /Resend code in/ }),
+      screen.getByRole("button", { name: /Gửi lại mã sau/ }),
     ).toBeDisabled();
   });
 });

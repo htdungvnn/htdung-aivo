@@ -239,7 +239,9 @@ export const recommendationResponseSchema: z.ZodType<RecommendationResponse> =
     remaining: nutritionSummarySchema,
     recommendations: z.array(mealRecommendationSchema),
     infeasible: z.boolean(),
-    notice: z.string().nullable(),
+    notice: z
+      .enum(["NO_MATCH_WITH_BUDGET", "NO_MATCH_WITH_TIME", "NO_MATCH"])
+      .nullable(),
   });
 
 /** A planned meal inside a plan. */

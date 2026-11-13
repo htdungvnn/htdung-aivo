@@ -15,6 +15,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { useLocale } from "@/features/settings/locale-provider";
+
 import {
   completeOnboarding,
   dismissOnboarding,
@@ -70,6 +72,7 @@ const OnboardingContext = createContext<OnboardingContextValue | null>(null);
  */
 export function OnboardingProvider({ children }: { children: ReactNode }) {
   const { getToken, state: authState } = useAuth();
+  const { t } = useLocale();
 
   const [loadState, setLoadState] = useState<OnboardingLoadState>("loading");
   const [state, setState] = useState<OnboardingStateResponse | null>(null);
@@ -98,7 +101,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       if (!token) {
         setState(null);
         setLoadState("error");
-        setErrorMessage("You need to be signed in to continue.");
+        setErrorMessage(t("onboarding.needSignIn"));
         return;
       }
       const result = await getOnboardingState(token);
@@ -109,10 +112,10 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       setErrorMessage(null);
       setLoadState("ready");
     } catch (caught) {
-      setErrorMessage(toMessage(caught, "We couldn't load your answers."));
+      setErrorMessage(toMessage(caught, t("onboarding.loadFailed")));
       setLoadState("error");
     }
-  }, [getToken, toMessage]);
+  }, [getToken, t, toMessage]);
 
   useEffect(() => {
     if (authState !== "authenticated" || loadedRef.current) {
@@ -129,7 +132,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       try {
         const token = await getToken();
         if (!token) {
-          setErrorMessage("You need to be signed in to continue.");
+          setErrorMessage(t("onboarding.needSignIn"));
           return false;
         }
         const merged = { ...profile, ...answers };
@@ -141,17 +144,14 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
         return true;
       } catch (caught) {
         setErrorMessage(
-          toMessage(
-            caught,
-            "We couldn't save your answer. Your progress is still here.",
-          ),
+          toMessage(caught, t("onboarding.couldNotSave")),
         );
         return false;
       } finally {
         setIsBusy(false);
       }
     },
-    [getToken, profile, toMessage],
+    [getToken, profile, t, toMessage],
   );
 
   const complete = useCallback(async (): Promise<PlanSummary | null> => {
@@ -160,7 +160,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     try {
       const token = await getToken();
       if (!token) {
-        setErrorMessage("You need to be signed in to continue.");
+        setErrorMessage(t("onboarding.needSignIn"));
         return null;
       }
       const result = await completeOnboarding(token);
@@ -176,16 +176,13 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       return result.plan;
     } catch (caught) {
       setErrorMessage(
-        toMessage(
-          caught,
-          "We couldn't finish your plan yet. Your answers have been saved.",
-        ),
+        toMessage(caught, t("onboarding.couldNotFinish")),
       );
       return null;
     } finally {
       setIsBusy(false);
     }
-  }, [getToken, toMessage]);
+  }, [getToken, t, toMessage]);
 
   const dismiss = useCallback(async () => {
     try {

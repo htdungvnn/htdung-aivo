@@ -6,20 +6,91 @@
  * The palette is defined once here and consumed by every landing section.
  * The accent (lime) is used deliberately and sparingly: it marks the single
  * most important action on a screen, it is never used as a large background.
+ *
+ * The palette has two layers:
+ *
+ * 1. `:root` and `.dark` define the raw values, as `--aivo-*` variables.
+ * 2. `@theme` maps those variables onto the Tailwind color tokens.
+ *
+ * Because the Tailwind tokens point at a variable, a color utility such as
+ * `text-brand` follows the theme automatically. No component ever needs a
+ * `dark:` branch, and the whole interface switches with a single class on the
+ * `<html>` element.
  */
+
+/*
+ * The dark theme is bound to the `dark` class, so the theme follows the
+ * `<html class="dark">` the layout writes before the first paint.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+
+  --aivo-canvas: #f7f8f3;
+  --aivo-surface: #ffffff;
+  --aivo-surface-alt: #fafbf7;
+  --aivo-brand: #173b32;
+  --aivo-brand-surface: #173b32;
+  --aivo-brand-hover: #102e27;
+  --aivo-lime: #b7f34a;
+  --aivo-lime-soft: #d4f794;
+  --aivo-lime-ink: #102e27;
+  --aivo-ink: #14201c;
+  --aivo-muted: #66736d;
+  --aivo-line: #dde3df;
+  --aivo-mist: #e7f3e6;
+  --aivo-lavender: #eeeafb;
+  --aivo-danger: #d84a4a;
+  --aivo-on-brand-surface: #ffffff;
+}
+
+/*
+ * Dark is the default theme of AIVO.
+ *
+ * The canvas is a deep green ink rather than a neutral black, so the brand
+ * keeps its character. The accent is lifted to a mint green: the light-theme
+ * brand is unreadable as text on a dark canvas, while the solid brand
+ * background keeps its own deep green behind white text.
+ */
+.dark {
+  color-scheme: dark;
+
+  --aivo-canvas: #0b1411;
+  --aivo-surface: #122019;
+  --aivo-surface-alt: #17281f;
+  --aivo-brand: #8fd44e;
+  --aivo-brand-surface: #163a2e;
+  --aivo-brand-hover: #10251d;
+  --aivo-lime: #b7f34a;
+  --aivo-lime-soft: #d4f794;
+  --aivo-lime-ink: #102e27;
+  --aivo-ink: #eaf3ee;
+  --aivo-muted: #9baaa3;
+  --aivo-line: #25362e;
+  --aivo-mist: #1b2b23;
+  --aivo-lavender: #221f33;
+  --aivo-danger: #f2726f;
+  --aivo-on-brand-surface: #ffffff;
+}
+
 @theme {
-  --color-canvas: #f7f8f3;
-  --color-surface: #ffffff;
-  --color-forest: #173b32;
-  --color-forest-deep: #102e27;
-  --color-lime: #b7f34a;
-  --color-lime-soft: #d4f794;
-  --color-ink: #14201c;
-  --color-muted: #66736d;
-  --color-line: #dde3df;
-  --color-mist: #e7f3e6;
-  --color-lavender: #eeeafb;
-  --color-danger: #d84a4a;
+  --color-canvas: var(--aivo-canvas);
+  --color-surface: var(--aivo-surface);
+  --color-surface-alt: var(--aivo-surface-alt);
+  --color-brand: var(--aivo-brand);
+  --color-brand-surface: var(--aivo-brand-surface);
+  --color-brand-hover: var(--aivo-brand-hover);
+  --color-lime: var(--aivo-lime);
+  --color-lime-soft: var(--aivo-lime-soft);
+  --color-lime-ink: var(--aivo-lime-ink);
+  --color-ink: var(--aivo-ink);
+  --color-muted: var(--aivo-muted);
+  --color-line: var(--aivo-line);
+  --color-mist: var(--aivo-mist);
+  --color-lavender: var(--aivo-lavender);
+  --color-danger: var(--aivo-danger);
+  --color-on-brand-surface: var(--aivo-on-brand-surface);
 
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
@@ -67,9 +138,8 @@
 }
 
 :root {
-  color-scheme: light;
-  background: var(--color-canvas);
-  color: var(--color-ink);
+  background: var(--aivo-canvas);
+  color: var(--aivo-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -77,8 +147,8 @@
 
 body {
   margin: 0;
-  background: var(--color-canvas);
-  color: var(--color-ink);
+  background: var(--aivo-canvas);
+  color: var(--aivo-ink);
   font-family: var(--font-sans);
 }
 
@@ -101,7 +171,7 @@ body {
 
 /* A single, consistent focus treatment for every interactive element. */
 :focus-visible {
-  outline: 2px solid var(--color-forest);
+  outline: 2px solid var(--aivo-brand);
   outline-offset: 3px;
   border-radius: 0.375rem;
 }

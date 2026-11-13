@@ -1,4 +1,9 @@
+"use client";
+
 import type { NutritionSummary, NutritionTarget } from "@aivo/types";
+import { formatNumber } from "@aivo/i18n";
+
+import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
  * The nutrition progress of a day.
@@ -7,43 +12,12 @@ import type { NutritionSummary, NutritionTarget } from "@aivo/types";
  * value that goes past the target is marked as such instead of being clamped
  * away, because the user needs to see that they went over.
  */
-
 type MacroRow = {
   label: string;
   current: number;
   target: number;
   unit: string;
 };
-
-function buildRows(
-  consumed: NutritionSummary,
-  target: NutritionTarget | null,
-): MacroRow[] {
-  if (!target) {
-    return [];
-  }
-
-  return [
-    {
-      label: "Protein",
-      current: consumed.protein,
-      target: target.proteinGrams,
-      unit: "g",
-    },
-    {
-      label: "Carbs",
-      current: consumed.carbohydrates,
-      target: target.carbohydrateGrams,
-      unit: "g",
-    },
-    {
-      label: "Fat",
-      current: consumed.fat,
-      target: target.fatGrams,
-      unit: "g",
-    },
-  ];
-}
 
 /**
  * The headline of the day: the calories consumed against the target.
@@ -55,15 +29,16 @@ export function CalorieHeadline({
   consumed: NutritionSummary;
   target: NutritionTarget | null;
 }) {
+  const { locale, t } = useLocale();
+
   if (!target) {
     return (
       <div data-testid="nutrition-no-target">
-        <p className="text-sm font-semibold tracking-wide text-forest/70">
-          TODAY
+        <p className="text-sm font-semibold tracking-wide text-brand/70">
+          {t("common.today").toUpperCase()}
         </p>
         <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
-          AIVO doesn&rsquo;t have a nutrition target for you yet. Finish your
-          plan and it will set one.
+          {t("nutrition.noTargetYet")}
         </p>
       </div>
     );
@@ -73,18 +48,20 @@ export function CalorieHeadline({
 
   return (
     <div data-testid="nutrition-calorie-headline">
-      <p className="text-sm font-semibold tracking-wide text-forest/70">
-        TODAY
+      <p className="text-sm font-semibold tracking-wide text-brand/70">
+        {t("common.today").toUpperCase()}
       </p>
       <p className="mt-3 text-[3rem] leading-none font-extrabold tracking-[-0.04em] text-ink">
-        {consumed.calories.toLocaleString("en-US")}
+        {formatNumber(locale, consumed.calories)}
         <span className="text-[1.25rem] font-bold text-muted">
           {" "}
-          / {target.calories.toLocaleString("en-US")} kcal
+          / {formatNumber(locale, target.calories)} kcal
         </span>
       </p>
       <div
-        aria-label={`${Math.round(ratio * 100)}% of your calorie target`}
+        aria-label={t("common.percentOfTarget", {
+          percent: Math.round(ratio * 100),
+        })}
         aria-valuemax={target.calories}
         aria-valuemin={0}
         aria-valuenow={consumed.calories}
@@ -93,7 +70,7 @@ export function CalorieHeadline({
       >
         <div
           className={`h-full rounded-full transition-[width] ${
-            ratio > 1 ? "bg-lime" : "bg-forest"
+            ratio > 1 ? "bg-lime" : "bg-brand-surface"
           }`}
           data-testid="nutrition-calorie-bar"
           style={{ width: `${Math.min(100, Math.round(ratio * 100))}%` }}
@@ -104,8 +81,7 @@ export function CalorieHeadline({
           className="mt-3 text-sm text-muted"
           data-testid="nutrition-over-target"
         >
-          You&rsquo;re over your calorie target. That happens — the rest of your
-          day still counts.
+          {t("nutrition.overTarget")}
         </p>
       ) : null}
     </div>
@@ -122,11 +98,32 @@ export function MacroRows({
   consumed: NutritionSummary;
   target: NutritionTarget | null;
 }) {
-  const rows = buildRows(consumed, target);
+  const { locale, t } = useLocale();
 
-  if (rows.length === 0) {
+  if (!target) {
     return null;
   }
+
+  const rows: MacroRow[] = [
+    {
+      label: t("nutrition.macroProtein"),
+      current: consumed.protein,
+      target: target.proteinGrams,
+      unit: "g",
+    },
+    {
+      label: t("nutrition.macroCarbs"),
+      current: consumed.carbohydrates,
+      target: target.carbohydrateGrams,
+      unit: "g",
+    },
+    {
+      label: t("nutrition.macroFat"),
+      current: consumed.fat,
+      target: target.fatGrams,
+      unit: "g",
+    },
+  ];
 
   return (
     <ul className="flex flex-col gap-4" data-testid="nutrition-macro-rows">
@@ -140,7 +137,8 @@ export function MacroRows({
                 {row.label}
               </span>
               <span className="text-[0.9375rem] font-semibold text-ink">
-                {Math.round(row.current)} / {Math.round(row.target)}
+                {formatNumber(locale, Math.round(row.current))} /{" "}
+                {formatNumber(locale, Math.round(row.target))}
                 {row.unit}
               </span>
             </div>
@@ -153,7 +151,7 @@ export function MacroRows({
               role="progressbar"
             >
               <div
-                className={`h-full rounded-full ${ratio > 1 ? "bg-lime" : "bg-forest/70"}`}
+                className={`h-full rounded-full ${ratio > 1 ? "bg-lime" : "bg-brand-surface/70"}`}
                 style={{ width: `${Math.min(100, Math.round(ratio * 100))}%` }}
               />
             </div>

@@ -6,6 +6,9 @@ import { expect, test } from "@playwright/test";
  * The suite covers the promises the page makes: the hero communicates the
  * product, the primary call to action works, the sections are present, the
  * navigation is usable on a phone and no unsupported claim is made.
+ *
+ * The default language of AIVO is Vietnamese, so the page renders in
+ * Vietnamese until the visitor chooses another language.
  */
 test.describe("landing page", () => {
   test.beforeEach(async ({ page }) => {
@@ -15,9 +18,9 @@ test.describe("landing page", () => {
   test("shows the product promise in a single headline", async ({ page }) => {
     const headline = page.getByRole("heading", { level: 1 });
     await expect(headline).toBeVisible();
-    await expect(headline).toContainText("Your health.");
-    await expect(headline).toContainText("One plan.");
-    await expect(headline).toContainText("Built around you.");
+    await expect(headline).toContainText("Sức khoẻ của bạn.");
+    await expect(headline).toContainText("Một kế hoạch.");
+    await expect(headline).toContainText("Xây quanh bạn.");
   });
 
   test("sends the primary call to action to the login screen", async ({
@@ -34,7 +37,7 @@ test.describe("landing page", () => {
   test("offers a secondary call to action that explains the product", async ({
     page,
   }) => {
-    const cta = page.getByRole("link", { name: "See how it works" });
+    const cta = page.getByRole("link", { name: "Xem cách hoạt động" });
     await expect(cta).toBeVisible();
     await expect(cta).toHaveAttribute("href", "#how-it-works");
   });
@@ -45,14 +48,16 @@ test.describe("landing page", () => {
     }
 
     await expect(
-      page.getByRole("heading", { name: /an ai coach that knows your plan/i }),
+      page.getByRole("heading", {
+        name: /một trợ lý ai hiểu kế hoạch của bạn/i,
+      }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: /built to work together/i }),
+      page.getByRole("heading", { name: /cùng nhau hoạt động/i }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", {
-        name: /see more than the number on the scale/i,
+        name: /thấy nhiều hơn con số trên cân/i,
       }),
     ).toBeVisible();
   });
@@ -60,10 +65,10 @@ test.describe("landing page", () => {
   test("shows the product surfaces as real text, not as images", async ({
     page,
   }) => {
-    await expect(page.getByText("Today's plan")).toBeVisible();
-    await expect(page.getByText("Weekly progress")).toBeVisible();
-    await expect(page.getByText("Upper body").first()).toBeVisible();
-    await expect(page.getByText("1,840 kcal").first()).toBeVisible();
+    await expect(page.getByText("Kế hoạch hôm nay")).toBeVisible();
+    await expect(page.getByText("Tiến độ trong tuần")).toBeVisible();
+    await expect(page.getByText("Phần thân trên").first()).toBeVisible();
+    await expect(page.getByText("1.840 kcal").first()).toBeVisible();
   });
 
   test("makes no unsupported claim", async ({ page }) => {
@@ -79,8 +84,8 @@ test.describe("landing page", () => {
     page,
   }) => {
     await page
-      .getByRole("navigation", { name: "Primary", exact: true })
-      .getByRole("link", { name: "AI Coach" })
+      .getByRole("navigation", { name: "Điều hướng chính", exact: true })
+      .getByRole("link", { name: "Trợ lý AI" })
       .click();
 
     await expect(page).toHaveURL(/#ai-coach$/);
@@ -92,21 +97,21 @@ test.describe("landing page", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
 
-    const toggle = page.getByRole("button", { name: "Open menu" });
+    const toggle = page.getByRole("button", { name: "Mở menu" });
     await expect(toggle).toBeVisible();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     await toggle.click();
     await expect(
-      page.getByRole("button", { name: "Close menu" }),
+      page.getByRole("button", { name: "Đóng menu" }),
     ).toHaveAttribute("aria-expanded", "true");
     await expect(
-      page.getByRole("navigation", { name: "Primary mobile" }),
+      page.getByRole("navigation", { name: "Điều hướng trên di động" }),
     ).toBeVisible();
 
-    await page.getByRole("button", { name: "Close menu" }).click();
+    await page.getByRole("button", { name: "Đóng menu" }).click();
     await expect(
-      page.getByRole("button", { name: "Open menu" }),
+      page.getByRole("button", { name: "Mở menu" }),
     ).toHaveAttribute("aria-expanded", "false");
   });
 
@@ -115,7 +120,9 @@ test.describe("landing page", () => {
   }) => {
     await page.keyboard.press("Tab");
 
-    const skipLink = page.getByRole("link", { name: /skip to content/i });
+    const skipLink = page.getByRole("link", {
+      name: /bỏ qua để tới nội dung/i,
+    });
     await expect(skipLink).toBeFocused();
   });
 
@@ -144,6 +151,11 @@ test.describe("landing page", () => {
       // end-to-end suite. That request failing is expected; a scripting
       // error is not.
       if (text.includes("Failed to load resource")) {
+        return;
+      }
+      // The browser reports the same unreachable request as a CORS violation,
+      // because the API does not answer the test origin.
+      if (text.includes("has been blocked by CORS policy")) {
         return;
       }
       errors.push(text);

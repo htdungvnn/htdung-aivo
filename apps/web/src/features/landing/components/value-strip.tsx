@@ -1,12 +1,8 @@
+"use client";
+
 import { Reveal } from "./reveal";
 import { Container } from "./section";
-
-const INPUTS = [
-  { label: "Nutrition", detail: "What you eat" },
-  { label: "Training", detail: "How you move" },
-  { label: "Progress", detail: "What changed" },
-  { label: "AI Coach", detail: "What adjusts next" },
-] as const;
+import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
  * The connected value strip.
@@ -19,17 +15,26 @@ const INPUTS = [
  * the flow into the plan is numbered.
  */
 export function ValueStrip() {
+  const { t } = useLocale();
+
+  const inputs = [
+    { label: t("landing.inputNutrition"), detail: t("landing.inputNutritionDetail") },
+    { label: t("landing.inputTraining"), detail: t("landing.inputTrainingDetail") },
+    { label: t("landing.inputProgress"), detail: t("landing.inputProgressDetail") },
+    { label: t("landing.inputAiCoach"), detail: t("landing.inputAiCoachDetail") },
+  ];
+
   return (
     <section className="border-y border-line/70 bg-surface/60" id="features">
       <Container className="py-12 lg:py-16">
         <h2 className="aivo-headline max-w-[22ch] text-[1.5rem] leading-[1.2] font-extrabold tracking-[-0.03em] text-ink sm:text-[1.875rem]">
-          Everything connected. Nothing tracked in isolation.
+          {t("landing.valueStripHeading")}
         </h2>
 
         <Reveal>
           <div className="grid items-end gap-x-6 gap-y-8 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
             <ul className="grid gap-6 sm:grid-cols-2">
-              {INPUTS.map((input) => (
+              {inputs.map((input) => (
                 <li key={input.label}>
                   <p className="text-lg font-bold tracking-[-0.02em] text-ink">
                     {input.label}
@@ -46,22 +51,21 @@ export function ValueStrip() {
               aria-hidden="true"
             >
               <span className="h-px w-10 bg-line lg:h-10 lg:w-px" />
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-forest text-xs font-bold text-lime">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-brand text-xs font-bold text-lime-ink">
                 &#8595;
               </span>
               <span className="h-px w-10 bg-line lg:h-10 lg:w-px" />
             </div>
 
-            <div className="rounded-[var(--radius-card)] bg-forest px-6 py-7 text-center lg:text-left">
+            <div className="rounded-[var(--radius-card)] bg-brand-surface px-6 py-7 text-center lg:text-left">
               <p className="text-[0.9375rem] font-semibold text-lime-soft">
-                The result
+                {t("landing.theResult")}
               </p>
               <p className="mt-2 text-xl font-extrabold tracking-[-0.02em] text-white sm:text-2xl">
-                One adaptive plan
+                {t("landing.oneAdaptivePlan")}
               </p>
               <p className="mt-2 text-[0.9375rem] leading-[1.6] text-white/80">
-                Nutrition, training and progress feed the same set of daily
-                targets.
+                {t("landing.oneAdaptivePlanDetail")}
               </p>
             </div>
           </div>

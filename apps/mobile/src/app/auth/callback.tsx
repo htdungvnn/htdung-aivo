@@ -7,9 +7,8 @@ import { ThemedView } from "@/components/themed-view";
 import { Spacing } from "@/constants/theme";
 import { parseExchangeCode } from "@/features/auth/exchange";
 import { useAuth } from "@/features/auth/hooks/use-auth";
-
-const INVALID_LINK_MESSAGE =
-  "The sign-in link is no longer valid. Please try again.";
+import { useLocale } from "@/features/settings/locale-provider";
+import { useTheme } from "@/hooks/use-theme";
 
 /**
  * The OAuth deep-link callback.
@@ -22,9 +21,11 @@ const INVALID_LINK_MESSAGE =
 export default function AuthCallbackScreen() {
   const router = useRouter();
   const { completeExchange } = useAuth();
+  const { t } = useLocale();
+  const colors = useTheme();
   const params = useLocalSearchParams<{ code?: string }>();
 
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState(false);
 
   const code = useMemo(() => {
     const raw = typeof params.code === "string" ? params.code : null;
@@ -49,7 +50,7 @@ export default function AuthCallbackScreen() {
       })
       .catch(() => {
         if (!cancelled) {
-          setFailure(INVALID_LINK_MESSAGE);
+          setFailure(true);
         }
       });
 
@@ -58,23 +59,48 @@ export default function AuthCallbackScreen() {
     };
   }, [code, completeExchange, router]);
 
-  const error = failure ?? (code ? null : INVALID_LINK_MESSAGE);
+  const hasError = failure || !code;
+
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        container: {
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "center",
+          paddingHorizontal: Spacing.four,
+          gap: Spacing.three,
+        },
+        content: {
+          alignItems: "center",
+          gap: Spacing.two,
+        },
+        error: {
+          fontSize: 14,
+          color: colors.danger,
+          textAlign: "center",
+        },
+      }),
+    [colors],
+  );
 
   return (
     <View style={styles.container}>
       <ThemedView style={styles.content}>
-        {error ? (
+        {hasError ? (
           <>
-            <ThemedText type="subtitle">Sign-in failed</ThemedText>
+            <ThemedText type="subtitle">
+              {t("auth.error.OAUTH_FAILED")}
+            </ThemedText>
             <Text style={styles.error} testID="auth-callback-error">
-              {error}
+              {t("auth.error.OAUTH_STATE_INVALID")}
             </Text>
           </>
         ) : (
           <>
             <ActivityIndicator size="large" />
             <ThemedText type="small" themeColor="textSecondary">
-              Finishing sign-in…
+              {t("auth.sending")}…
             </ThemedText>
           </>
         )}
@@ -82,22 +108,3 @@ export default function AuthCallbackScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#ffffff",
-  },
-  content: {
-    alignItems: "center",
-    gap: Spacing.three,
-    paddingHorizontal: Spacing.four,
-  },
-  error: {
-    fontSize: 14,
-    color: "#D14343",
-    textAlign: "center",
-  },
-});

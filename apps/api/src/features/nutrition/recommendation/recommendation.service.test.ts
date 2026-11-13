@@ -174,7 +174,20 @@ describe("RecommendationService.recommend", () => {
 
     expect(response.infeasible).toBe(true);
     expect(response.recommendations).toEqual([]);
-    expect(response.notice).toContain("budget");
+    expect(response.notice).toBe("NO_MATCH_WITH_BUDGET");
+  });
+
+  it("names the preparation time when only the time is the constraint", async () => {
+    const context = createService();
+    await seedTarget(context);
+
+    const response = await context.service.recommend("user-1", {
+      mealType: "LUNCH",
+      maxTimeMinutes: 1,
+    });
+
+    expect(response.infeasible).toBe(true);
+    expect(response.notice).toBe("NO_MATCH_WITH_TIME");
   });
 
   it("gives every recommendation at least one reason", async () => {

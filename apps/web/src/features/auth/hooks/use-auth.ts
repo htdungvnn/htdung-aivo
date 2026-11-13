@@ -13,7 +13,6 @@ export type UseAuthResult = {
   state: AuthState;
   user: AuthUser | null;
   error: AuthErrorCode | null;
-  errorMessage: string | null;
   requestCode: (email: string) => Promise<void>;
   verifyCode: (email: string, code: string) => Promise<{ isNewUser: boolean }>;
   logout: () => Promise<void>;
@@ -25,12 +24,15 @@ export type UseAuthResult = {
  *
  * The state starts as `unknown`; protected content must not be rendered before
  * the session has been validated by the server.
+ *
+ * The hook exposes the error *code*, never the message of the server. The
+ * message is written in the language of the visitor by the client, so the
+ * interface never mixes two languages.
  */
 export function useAuth(): UseAuthResult {
   const [state, setState] = useState<AuthState>("unknown");
   const [user, setUser] = useState<AuthUser | null>(null);
   const [error, setError] = useState<AuthErrorCode | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setState((current) =>
@@ -41,7 +43,6 @@ export function useAuth(): UseAuthResult {
       setUser(session.user);
       setState("authenticated");
       setError(null);
-      setErrorMessage(null);
     } catch (caught) {
       setUser(null);
       setState("unauthenticated");
@@ -49,7 +50,6 @@ export function useAuth(): UseAuthResult {
       // error. Surfacing it would show an error banner on the login screen.
       if (caught instanceof AuthApiError && caught.code !== "SESSION_INVALID") {
         setError(caught.code);
-        setErrorMessage(caught.message);
       }
     }
   }, []);
@@ -61,7 +61,6 @@ export function useAuth(): UseAuthResult {
   const requestCode = useCallback(async (email: string) => {
     setState("authenticating");
     setError(null);
-    setErrorMessage(null);
     try {
       await requestOtp(email);
       setState((current) =>
@@ -71,7 +70,6 @@ export function useAuth(): UseAuthResult {
       setState("unauthenticated");
       if (caught instanceof AuthApiError) {
         setError(caught.code);
-        setErrorMessage(caught.message);
       }
       throw caught;
     }
@@ -80,7 +78,6 @@ export function useAuth(): UseAuthResult {
   const verifyCode = useCallback(async (email: string, code: string) => {
     setState("authenticating");
     setError(null);
-    setErrorMessage(null);
     try {
       const result = await verifyOtp(email, code);
       setUser(result.user);
@@ -90,7 +87,6 @@ export function useAuth(): UseAuthResult {
       setState("unauthenticated");
       if (caught instanceof AuthApiError) {
         setError(caught.code);
-        setErrorMessage(caught.message);
       }
       throw caught;
     }
@@ -107,21 +103,11 @@ export function useAuth(): UseAuthResult {
       state,
       user,
       error,
-      errorMessage,
       requestCode,
       verifyCode,
       logout,
       refresh,
     }),
-    [
-      state,
-      user,
-      error,
-      errorMessage,
-      requestCode,
-      verifyCode,
-      logout,
-      refresh,
-    ],
+    [state, user, error, requestCode, verifyCode, logout, refresh],
   );
 }

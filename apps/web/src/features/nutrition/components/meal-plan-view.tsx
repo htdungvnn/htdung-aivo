@@ -1,5 +1,10 @@
+"use client";
+
 import type { MealPlan, MealPlanDay, MealPlanMeal } from "@aivo/types";
-import { MEAL_TYPE_LABELS } from "@aivo/nutrition-content";
+import { mealTypeLabels } from "@aivo/nutrition-content";
+import { formatNumber } from "@aivo/i18n";
+
+import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
  * The meal plan view.
@@ -17,16 +22,13 @@ export type ReplacementReason =
   | "ATE_RECENTLY"
   | "SOMETHING_ELSE";
 
-export const REPLACEMENT_REASONS: {
-  value: ReplacementReason;
-  label: string;
-}[] = [
-  { value: "TOO_EXPENSIVE", label: "Too expensive" },
-  { value: "TOO_MUCH_COOKING", label: "Too much cooking" },
-  { value: "NOT_LIKED", label: "I don't like it" },
-  { value: "INGREDIENTS_UNAVAILABLE", label: "Can't find the ingredients" },
-  { value: "ATE_RECENTLY", label: "I ate this recently" },
-  { value: "SOMETHING_ELSE", label: "Something else" },
+export const REPLACEMENT_REASONS: ReplacementReason[] = [
+  "TOO_EXPENSIVE",
+  "TOO_MUCH_COOKING",
+  "NOT_LIKED",
+  "INGREDIENTS_UNAVAILABLE",
+  "ATE_RECENTLY",
+  "SOMETHING_ELSE",
 ];
 
 /**
@@ -43,57 +45,61 @@ function PlannedMeal({
   onComplete: (meal: MealPlanMeal) => void;
   isBusy: boolean;
 }) {
+  const { locale, t } = useLocale();
+  const mealLabels = mealTypeLabels(locale);
+
   return (
     <li
       className={`rounded-2xl border p-4 ${
-        meal.completed ? "border-forest/30 bg-mist" : "border-line bg-surface"
+        meal.completed ? "border-brand/30 bg-mist" : "border-line bg-surface"
       }`}
       data-testid={`nutrition-plan-meal-${meal.id}`}
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-xs font-semibold tracking-wide text-forest/70">
-            {MEAL_TYPE_LABELS[meal.mealType]}
+          <p className="text-xs font-semibold tracking-wide text-brand/70">
+            {mealLabels[meal.mealType]}
           </p>
           <p className="mt-1 text-[1.0625rem] font-semibold text-ink">
             {meal.name}
           </p>
           <p className="mt-1 text-sm text-muted">
-            {meal.nutrition.calories.toLocaleString("en-US")} kcal ·{" "}
-            {meal.nutrition.protein}g protein · {meal.prepMinutes} min
+            {formatNumber(locale, meal.nutrition.calories)} kcal ·{" "}
+            {formatNumber(locale, meal.nutrition.protein)}g protein ·{" "}
+            {formatNumber(locale, meal.prepMinutes)} min
           </p>
         </div>
         {meal.price ? (
           <p className="shrink-0 text-sm font-semibold text-ink">
-            {meal.price.amount.toLocaleString("en-US")} ₫
+            {formatNumber(locale, meal.price.amount)} ₫
           </p>
         ) : null}
       </div>
 
       {meal.completed ? (
         <p
-          className="mt-3 text-sm font-semibold text-forest"
+          className="mt-3 text-sm font-semibold text-brand"
           data-testid="nutrition-plan-done"
         >
-          Logged
+          {t("nutrition.logged")}
         </p>
       ) : (
         <div className="mt-4 flex flex-wrap gap-2">
           <button
-            className="min-h-11 rounded-full border border-line px-4 text-sm font-semibold text-muted transition-colors hover:border-forest/40 hover:text-forest disabled:opacity-50"
+            className="min-h-11 rounded-full border border-line px-4 text-sm font-semibold text-muted transition-colors hover:border-brand/40 hover:text-brand disabled:opacity-50"
             disabled={isBusy}
             onClick={() => onReplace(meal, "SOMETHING_ELSE")}
             type="button"
           >
-            Swap
+            {t("nutrition.swap")}
           </button>
           <button
-            className="min-h-11 rounded-full bg-forest px-5 text-sm font-semibold text-white transition-colors hover:bg-forest-deep disabled:opacity-50"
+            className="min-h-11 rounded-full bg-brand-surface px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
             disabled={isBusy}
             onClick={() => onComplete(meal)}
             type="button"
           >
-            I ate this
+            {t("nutrition.iAteThis")}
           </button>
         </div>
       )}
@@ -115,6 +121,8 @@ function PlanDay({
   onComplete: (meal: MealPlanMeal) => void;
   isBusy: boolean;
 }) {
+  const { locale, t } = useLocale();
+
   return (
     <section
       className="rounded-[1.5rem] border border-line bg-canvas p-6"
@@ -122,11 +130,13 @@ function PlanDay({
     >
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="text-[1.0625rem] font-bold text-ink">
-          {day.dayIndex === 0 ? "Today" : `Day ${day.dayIndex + 1}`}
+          {day.dayIndex === 0
+            ? t("common.today")
+            : t("nutrition.dayNumber", { number: day.dayIndex + 1 })}
         </h2>
         <p className="text-sm text-muted">
-          {day.nutrition.calories.toLocaleString("en-US")} kcal ·{" "}
-          {day.estimatedCost.toLocaleString("en-US")} ₫
+          {formatNumber(locale, day.nutrition.calories)} kcal ·{" "}
+          {formatNumber(locale, day.estimatedCost)} ₫
         </p>
       </div>
 
@@ -159,12 +169,17 @@ export function MealPlanView({
   onComplete: (meal: MealPlanMeal) => void;
   isBusy: boolean;
 }) {
+  const { locale, t } = useLocale();
+
   return (
     <div className="flex flex-col gap-4" data-testid="nutrition-plan">
       {plan.budgetAmount ? (
         <p className="text-sm text-muted">
-          Budget: {plan.budgetAmount.toLocaleString("en-US")} ₫ for the whole{" "}
-          {plan.period === "WEEK" ? "week" : "day"}.
+          {t("nutrition.budgetFor", {
+            amount: formatNumber(locale, plan.budgetAmount),
+            period:
+              plan.period === "WEEK" ? t("nutrition.week") : t("nutrition.day"),
+          })}
         </p>
       ) : null}
 

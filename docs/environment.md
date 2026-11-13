@@ -335,6 +335,9 @@ Without them the API answers with `INVALID_REQUEST` ("Unsupported sign-in
 provider") or `AUTH_INTERNAL_ERROR`, because the provider was never
 configured. That is the expected behaviour, not a bug.
 
+The console setup that produces the two provider credentials is documented in
+[oauth-setup.md](./oauth-setup.md).
+
 **Tunable.** The vision models of the food scan and the image size limit are
 plain values that can be changed without touching the code.
 
@@ -362,6 +365,9 @@ pnpm exec wrangler secret put GOOGLE_CLIENT_SECRET
 pnpm exec wrangler secret put FACEBOOK_CLIENT_ID
 pnpm exec wrangler secret put FACEBOOK_CLIENT_SECRET
 ```
+
+The provider credentials come from the Google Cloud Console and from the Meta
+dashboard. The full walkthrough is in [oauth-setup.md](./oauth-setup.md).
 
 `wrangler secret put` prompts for the value and never echoes it. Each command
 creates a new version of the Worker, and the version becomes live as soon as
@@ -427,13 +433,18 @@ NEXT_PUBLIC_AIVO_API_URL=https://api.htdung-aivo.workers.dev
 ```jsonc
 // apps/api/wrangler.jsonc
 "vars": {
-  "AUTH_WEB_ALLOWED_REDIRECTS": "http://localhost:5173,http://localhost:3000"
+  "AUTH_WEB_ALLOWED_REDIRECTS": "http://localhost:5173,http://localhost:3000,https://web.htdung-aivo.workers.dev"
 }
 ```
 
 The origin of the web app has to be in `AUTH_WEB_ALLOWED_REDIRECTS`. The
 value is used twice: it is the CORS allowlist and it is the allowlist of the
 post-authentication redirect.
+
+The deployed API serves both the local web app and the deployed one, so both
+origins have to be listed. A missing origin does not produce an error: the
+redirect falls back to the first entry of the allowlist, which sends the
+visitor to `http://localhost:5173` after a sign-in.
 
 The value is inlined into the client bundle at build time, so a deployment
 without `NEXT_PUBLIC_AIVO_API_URL` ships a bundle that calls
@@ -521,22 +532,22 @@ environment that is actually serving the request.
 
 ### Server variables (plain, in `wrangler.jsonc`)
 
-| Variable                                | Default                                       | Purpose                                                 |
-| --------------------------------------- | --------------------------------------------- | ------------------------------------------------------- |
-| `AUTH_SESSION_TTL_MINUTES`              | `10080`                                       | The lifetime of a session.                              |
-| `AUTH_OTP_TTL_MINUTES`                  | `5`                                           | The lifetime of an OTP.                                 |
-| `AUTH_OTP_MAX_ATTEMPTS`                 | `5`                                           | The number of verification attempts per code.           |
-| `AUTH_OTP_RESEND_COOLDOWN_SECONDS`      | `60`                                          | The cooldown between two codes for one address.         |
-| `AUTH_OAUTH_STATE_TTL_SECONDS`          | `600`                                         | The lifetime of an OAuth `state`.                       |
-| `AUTH_EXCHANGE_CODE_TTL_SECONDS`        | `120`                                         | The lifetime of an exchange code.                       |
-| `AUTH_SESSION_COOKIE_NAME`              | `aivo_session`                                | The name of the session cookie.                         |
-| `AUTH_WEB_ALLOWED_REDIRECTS`            | `http://localhost:5173,http://localhost:3000` | The web redirect allowlist, and the CORS allowlist.     |
-| `AUTH_MOBILE_ALLOWED_REDIRECTS`         | `aivo://auth/callback`                        | The mobile deep-link allowlist.                         |
-| `NUTRITION_VISION_MODEL_FAST`           | `@cf/meta/llama-3.2-11b-vision-instruct`      | The fast vision model.                                  |
-| `NUTRITION_VISION_MODEL_STANDARD`       | `@cf/zai-org/glm-5.3-flash`                   | The standard vision model.                              |
-| `NUTRITION_VISION_MODEL_FALLBACK`       | `@cf/meta/llama-4-scout-17b-16e-instruct`     | The fallback vision model.                              |
-| `NUTRITION_VISION_CONFIDENCE_THRESHOLD` | `0.75`                                        | The confidence below which the user reviews the result. |
-| `NUTRITION_MAX_IMAGE_BYTES`             | `5242880`                                     | The largest accepted photo.                             |
+| Variable                                | Default                                                                           | Purpose                                                 |
+| --------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `AUTH_SESSION_TTL_MINUTES`              | `10080`                                                                           | The lifetime of a session.                              |
+| `AUTH_OTP_TTL_MINUTES`                  | `5`                                                                               | The lifetime of an OTP.                                 |
+| `AUTH_OTP_MAX_ATTEMPTS`                 | `5`                                                                               | The number of verification attempts per code.           |
+| `AUTH_OTP_RESEND_COOLDOWN_SECONDS`      | `60`                                                                              | The cooldown between two codes for one address.         |
+| `AUTH_OAUTH_STATE_TTL_SECONDS`          | `600`                                                                             | The lifetime of an OAuth `state`.                       |
+| `AUTH_EXCHANGE_CODE_TTL_SECONDS`        | `120`                                                                             | The lifetime of an exchange code.                       |
+| `AUTH_SESSION_COOKIE_NAME`              | `aivo_session`                                                                    | The name of the session cookie.                         |
+| `AUTH_WEB_ALLOWED_REDIRECTS`            | `http://localhost:5173,http://localhost:3000,https://web.htdung-aivo.workers.dev` | The web redirect allowlist, and the CORS allowlist.     |
+| `AUTH_MOBILE_ALLOWED_REDIRECTS`         | `aivo://auth/callback`                                                            | The mobile deep-link allowlist.                         |
+| `NUTRITION_VISION_MODEL_FAST`           | `@cf/meta/llama-3.2-11b-vision-instruct`                                          | The fast vision model.                                  |
+| `NUTRITION_VISION_MODEL_STANDARD`       | `@cf/zai-org/glm-5.3-flash`                                                       | The standard vision model.                              |
+| `NUTRITION_VISION_MODEL_FALLBACK`       | `@cf/meta/llama-4-scout-17b-16e-instruct`                                         | The fallback vision model.                              |
+| `NUTRITION_VISION_CONFIDENCE_THRESHOLD` | `0.75`                                                                            | The confidence below which the user reviews the result. |
+| `NUTRITION_MAX_IMAGE_BYTES`             | `5242880`                                                                         | The largest accepted photo.                             |
 
 ---
 

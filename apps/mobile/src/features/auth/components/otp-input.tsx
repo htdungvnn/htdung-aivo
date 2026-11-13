@@ -9,6 +9,9 @@ import {
   type TextInputKeyPressEvent,
 } from "react-native";
 
+import { useLocale } from "@/features/settings/locale-provider";
+import { useTheme } from "@/hooks/use-theme";
+
 import { OTP_LENGTH } from "../constants";
 import { sanitizeOtpInput, splitPastedCode } from "../otp";
 
@@ -35,6 +38,8 @@ export function OtpInput({
 }: OtpInputProps) {
   const inputs = useRef<(TextInputInstance | null)[]>([]);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
+  const { t } = useLocale();
+  const colors = useTheme();
 
   const digits = sanitizeOtpInput(value).split("");
   const filled = Array.from(
@@ -119,9 +124,16 @@ export function OtpInput({
           selectTextOnFocus
           textContentType="oneTimeCode"
           autoComplete={index === 0 ? "sms-otp" : "off"}
-          accessibilityLabel={`Verification digit ${index + 1}`}
+          accessibilityLabel={t("a11y.verificationDigit", { index: index + 1 })}
           testID={`otp-input-${index}`}
-          style={[styles.input, focusedIndex === index && styles.inputFocused]}
+          style={[
+            styles.input,
+            {
+              borderColor: focusedIndex === index ? colors.brand : colors.line,
+              color: colors.ink,
+              backgroundColor: colors.surface,
+            },
+          ]}
         />
       ))}
     </View>
@@ -132,9 +144,14 @@ export function OtpInput({
  * A read-only preview of the verification code.
  */
 export function OtpCodeBadge({ code }: { code: string }) {
+  const colors = useTheme();
+
   return (
-    <Pressable accessibilityRole="text" style={styles.badge}>
-      <Text style={styles.badgeText}>{code}</Text>
+    <Pressable
+      accessibilityRole="text"
+      style={[styles.badge, { backgroundColor: colors.surfaceAlt }]}
+    >
+      <Text style={[styles.badgeText, { color: colors.ink }]}>{code}</Text>
     </Pressable>
   );
 }
@@ -152,25 +169,17 @@ const styles = StyleSheet.create({
     minWidth: 40,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#C9CBD1",
     textAlign: "center",
     fontSize: 22,
     fontWeight: "600",
-    color: "#11181c",
-    backgroundColor: "#ffffff",
-  },
-  inputFocused: {
-    borderColor: "#208AEF",
   },
   badge: {
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
-    backgroundColor: "#F0F0F3",
   },
   badgeText: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#11181c",
   },
 });

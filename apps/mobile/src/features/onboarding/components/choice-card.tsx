@@ -1,10 +1,11 @@
+import { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import {
   MIN_TOUCH_TARGET,
-  OnboardingColors,
   OnboardingRadius,
   OnboardingSpacing,
+  useOnboardingColors,
 } from "../theme";
 
 /** The props of a single choice card. */
@@ -37,6 +38,8 @@ export function ChoiceCard({
   accessibilityLabel,
   testID,
 }: ChoiceCardProps) {
+  const styles = useStyles();
+
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel ?? label}
@@ -84,6 +87,8 @@ export function ChoiceChip({
   onPress,
   testID,
 }: ChoiceChipProps) {
+  const styles = useStyles();
+
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -103,80 +108,94 @@ export function ChoiceChip({
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: OnboardingSpacing.md,
-    minHeight: MIN_TOUCH_TARGET + 8,
-    paddingVertical: OnboardingSpacing.md,
-    paddingHorizontal: OnboardingSpacing.lg,
-    borderRadius: OnboardingRadius.md,
-    borderWidth: 1.5,
-    borderColor: OnboardingColors.line,
-    backgroundColor: OnboardingColors.surface,
-  },
-  cardSelected: {
-    borderColor: OnboardingColors.forest,
-    backgroundColor: OnboardingColors.mist,
-  },
-  pressed: {
-    opacity: 0.75,
-  },
-  indicator: {
-    width: 22,
-    height: 22,
-    borderRadius: 999,
-    borderWidth: 2,
-    borderColor: OnboardingColors.line,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  indicatorSelected: {
-    borderColor: OnboardingColors.forest,
-  },
-  indicatorDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 999,
-    backgroundColor: OnboardingColors.forest,
-  },
-  content: {
-    flex: 1,
-  },
-  label: {
-    color: OnboardingColors.ink,
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  labelSelected: {
-    color: OnboardingColors.forest,
-  },
-  description: {
-    color: OnboardingColors.muted,
-    fontSize: 14,
-    lineHeight: 20,
-    marginTop: 2,
-  },
-  chip: {
-    minHeight: MIN_TOUCH_TARGET,
-    justifyContent: "center",
-    paddingHorizontal: OnboardingSpacing.lg,
-    borderRadius: OnboardingRadius.md,
-    borderWidth: 1.5,
-    borderColor: OnboardingColors.line,
-    backgroundColor: OnboardingColors.surface,
-  },
-  chipSelected: {
-    borderColor: OnboardingColors.forest,
-    backgroundColor: OnboardingColors.mist,
-  },
-  chipLabel: {
-    color: OnboardingColors.muted,
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  chipLabelSelected: {
-    color: OnboardingColors.forest,
-  },
-});
+/**
+ * The styles of the choices.
+ *
+ * The colors follow the theme of the app, so the stylesheet is rebuilt when
+ * the visitor switches between the dark and the light theme.
+ */
+function useStyles() {
+  const colors = useOnboardingColors();
+
+  return useMemo(
+    () =>
+      StyleSheet.create({
+        card: {
+          flexDirection: "row",
+          alignItems: "center",
+          gap: OnboardingSpacing.md,
+          minHeight: MIN_TOUCH_TARGET + 8,
+          paddingVertical: OnboardingSpacing.md,
+          paddingHorizontal: OnboardingSpacing.lg,
+          borderRadius: OnboardingRadius.md,
+          borderWidth: 1.5,
+          borderColor: colors.line,
+          backgroundColor: colors.surface,
+        },
+        cardSelected: {
+          borderColor: colors.forest,
+          backgroundColor: colors.mist,
+        },
+        pressed: {
+          opacity: 0.75,
+        },
+        indicator: {
+          width: 22,
+          height: 22,
+          borderRadius: 999,
+          borderWidth: 2,
+          borderColor: colors.line,
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        indicatorSelected: {
+          borderColor: colors.forest,
+        },
+        indicatorDot: {
+          width: 10,
+          height: 10,
+          borderRadius: 999,
+          backgroundColor: colors.forest,
+        },
+        content: {
+          flex: 1,
+        },
+        label: {
+          color: colors.ink,
+          fontSize: 16,
+          fontWeight: "600",
+        },
+        labelSelected: {
+          color: colors.forest,
+        },
+        description: {
+          color: colors.muted,
+          fontSize: 14,
+          lineHeight: 20,
+          marginTop: 2,
+        },
+        chip: {
+          minHeight: MIN_TOUCH_TARGET,
+          justifyContent: "center",
+          paddingHorizontal: OnboardingSpacing.lg,
+          borderRadius: OnboardingRadius.md,
+          borderWidth: 1.5,
+          borderColor: colors.line,
+          backgroundColor: colors.surface,
+        },
+        chipSelected: {
+          borderColor: colors.forest,
+          backgroundColor: colors.mist,
+        },
+        chipLabel: {
+          color: colors.muted,
+          fontSize: 15,
+          fontWeight: "600",
+        },
+        chipLabelSelected: {
+          color: colors.forest,
+        },
+      }),
+    [colors],
+  );
+}

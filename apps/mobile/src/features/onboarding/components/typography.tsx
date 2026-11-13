@@ -1,15 +1,18 @@
+import { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import {
-  OnboardingColors,
   OnboardingRadius,
   OnboardingSpacing,
+  useOnboardingColors,
 } from "../theme";
 
 /**
  * The heading of an onboarding step.
  */
 export function OnboardingTitle({ children }: { children: string }) {
+  const styles = useStyles();
+
   return <Text style={styles.title}>{children}</Text>;
 }
 
@@ -17,6 +20,8 @@ export function OnboardingTitle({ children }: { children: string }) {
  * The supporting text of an onboarding step.
  */
 export function OnboardingLead({ children }: { children: string }) {
+  const styles = useStyles();
+
   return <Text style={styles.lead}>{children}</Text>;
 }
 
@@ -24,6 +29,8 @@ export function OnboardingLead({ children }: { children: string }) {
  * The explanation of why AIVO asks the question.
  */
 export function OnboardingContext({ children }: { children: string }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.context}>
       <Text style={styles.contextLabel}>Why AIVO asks</Text>
@@ -36,6 +43,8 @@ export function OnboardingContext({ children }: { children: string }) {
  * The label of a group of options.
  */
 export function OnboardingFieldsetLabel({ children }: { children: string }) {
+  const styles = useStyles();
+
   return <Text style={styles.fieldsetLabel}>{children}</Text>;
 }
 
@@ -43,6 +52,8 @@ export function OnboardingFieldsetLabel({ children }: { children: string }) {
  * The hint below a group of options.
  */
 export function OnboardingHint({ children }: { children: string }) {
+  const styles = useStyles();
+
   return <Text style={styles.hint}>{children}</Text>;
 }
 
@@ -53,6 +64,8 @@ export function OnboardingHint({ children }: { children: string }) {
  * communicated by color alone.
  */
 export function OnboardingError({ children }: { children: string }) {
+  const styles = useStyles();
+
   return (
     <View accessibilityLiveRegion="polite" style={styles.errorBox}>
       <Text accessibilityRole="alert" style={styles.errorText}>
@@ -62,56 +75,70 @@ export function OnboardingError({ children }: { children: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  title: {
-    color: OnboardingColors.ink,
-    fontSize: 30,
-    fontWeight: "800",
-    letterSpacing: -0.8,
-    lineHeight: 36,
-  },
-  lead: {
-    color: OnboardingColors.muted,
-    fontSize: 16,
-    lineHeight: 24,
-    marginTop: OnboardingSpacing.sm,
-  },
-  context: {
-    backgroundColor: OnboardingColors.mist,
-    borderRadius: OnboardingRadius.lg,
-    padding: OnboardingSpacing.lg,
-    marginTop: OnboardingSpacing.lg,
-  },
-  contextLabel: {
-    color: OnboardingColors.forest,
-    fontSize: 13,
-    fontWeight: "700",
-    opacity: 0.7,
-  },
-  contextText: {
-    color: OnboardingColors.forest,
-    fontSize: 15,
-    lineHeight: 23,
-    marginTop: OnboardingSpacing.xs,
-  },
-  fieldsetLabel: {
-    color: OnboardingColors.ink,
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  hint: {
-    color: OnboardingColors.muted,
-    fontSize: 13,
-    lineHeight: 20,
-    marginTop: 2,
-  },
-  errorBox: {
-    marginTop: OnboardingSpacing.lg,
-  },
-  errorText: {
-    color: OnboardingColors.danger,
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "600",
-  },
-});
+/**
+ * The styles of the typography.
+ *
+ * The colors follow the theme of the app, so the stylesheet is rebuilt when
+ * the visitor switches between the dark and the light theme.
+ */
+function useStyles() {
+  const colors = useOnboardingColors();
+
+  return useMemo(
+    () =>
+      StyleSheet.create({
+        title: {
+          color: colors.ink,
+          fontSize: 30,
+          fontWeight: "800",
+          letterSpacing: -0.8,
+          lineHeight: 36,
+        },
+        lead: {
+          color: colors.muted,
+          fontSize: 16,
+          lineHeight: 24,
+          marginTop: OnboardingSpacing.sm,
+        },
+        context: {
+          backgroundColor: colors.mist,
+          borderRadius: OnboardingRadius.lg,
+          padding: OnboardingSpacing.lg,
+          marginTop: OnboardingSpacing.lg,
+        },
+        contextLabel: {
+          color: colors.forest,
+          fontSize: 13,
+          fontWeight: "700",
+          opacity: 0.7,
+        },
+        contextText: {
+          color: colors.forest,
+          fontSize: 15,
+          lineHeight: 23,
+          marginTop: OnboardingSpacing.xs,
+        },
+        fieldsetLabel: {
+          color: colors.ink,
+          fontSize: 15,
+          fontWeight: "700",
+        },
+        hint: {
+          color: colors.muted,
+          fontSize: 13,
+          lineHeight: 20,
+          marginTop: 2,
+        },
+        errorBox: {
+          marginTop: OnboardingSpacing.lg,
+        },
+        errorText: {
+          color: colors.danger,
+          fontSize: 14,
+          lineHeight: 20,
+          fontWeight: "600",
+        },
+      }),
+    [colors],
+  );
+}

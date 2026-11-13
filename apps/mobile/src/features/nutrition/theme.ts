@@ -4,19 +4,69 @@
  * The nutrition screens use the same "Calm Intelligence" language as the
  * onboarding: a soft canvas, deep forest green and a single lime accent for
  * the one action that matters most on a screen.
+ *
+ * The colors follow the theme of the app. Dark is the default, so the canvas
+ * is a deep green ink and the accent is a mint green that stays readable on
+ * it.
  */
-export const NutritionColors = {
-  canvas: "#F7F8F3",
-  surface: "#FFFFFF",
-  forest: "#173B32",
-  forestDeep: "#0F2C25",
-  lime: "#B7F34A",
-  ink: "#14201C",
-  muted: "#66736D",
-  mist: "#E7F3E6",
-  danger: "#D84A4A",
-  line: "#DFE3DA",
-} as const;
+
+import { useMemo } from "react";
+
+import { paletteFor, type ThemeMode } from "@aivo/theme";
+
+import { useThemeMode } from "@/features/settings/theme-provider";
+
+/** The color roles of the nutrition screens. */
+export type NutritionColorRoles = {
+  canvas: string;
+  surface: string;
+  forest: string;
+  forestDeep: string;
+  lime: string;
+  limeInk: string;
+  ink: string;
+  muted: string;
+  mist: string;
+  danger: string;
+  line: string;
+};
+
+/**
+ * Map the shared palette onto the roles of the nutrition screens.
+ *
+ * `forest` is the accent that carries text and borders, so it is the readable
+ * brand color of the theme. `forestDeep` is the solid background of the
+ * primary button.
+ */
+export function nutritionColors(mode: ThemeMode): NutritionColorRoles {
+  const palette = paletteFor(mode);
+
+  return {
+    canvas: palette.canvas,
+    surface: palette.surface,
+    forest: palette.brand,
+    forestDeep: palette.brandSurface,
+    lime: palette.lime,
+    limeInk: palette.limeInk,
+    ink: palette.ink,
+    muted: palette.muted,
+    mist: palette.mist,
+    danger: palette.danger,
+    line: palette.line,
+  };
+}
+
+/**
+ * The colors of the nutrition screens.
+ *
+ * The hook reads the theme of the app, so the screens follow the preference
+ * of the visitor without every component knowing about the preference.
+ */
+export function useNutritionColors(): NutritionColorRoles {
+  const { mode } = useThemeMode();
+
+  return useMemo(() => nutritionColors(mode), [mode]);
+}
 
 /** The spacing scale of the nutrition screens. */
 export const NutritionSpacing = {

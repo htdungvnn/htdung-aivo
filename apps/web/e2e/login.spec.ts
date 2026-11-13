@@ -3,6 +3,9 @@ import { expect, test } from "@playwright/test";
 /**
  * The login screen must render the three supported sign-in methods and the
  * email form. Password login is intentionally absent from AIVO.
+ *
+ * The default language of AIVO is Vietnamese, so the screen renders in
+ * Vietnamese until the visitor chooses another language.
  */
 test.describe("login page", () => {
   test.beforeEach(async ({ page }) => {
@@ -11,7 +14,7 @@ test.describe("login page", () => {
 
   test("renders the AIVO sign-in screen", async ({ page }) => {
     await expect(page.getByRole("heading", { name: "AIVO" })).toBeVisible();
-    await expect(page.getByText("Your AI Health Coach")).toBeVisible();
+    await expect(page.getByText("Trợ lý sức khoẻ AI của bạn")).toBeVisible();
   });
 
   test("offers Google, Facebook and email as the only sign-in methods", async ({
@@ -20,7 +23,7 @@ test.describe("login page", () => {
     await expect(page.getByTestId("google-login")).toBeVisible();
     await expect(page.getByTestId("facebook-login")).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Continue with Email" }),
+      page.getByRole("button", { name: "Tiếp tục bằng email" }),
     ).toBeVisible();
 
     // AIVO has no password login.
@@ -29,10 +32,10 @@ test.describe("login page", () => {
 
   test("rejects an invalid email address", async ({ page }) => {
     await page.getByLabel("Email").fill("not-an-email");
-    await page.getByRole("button", { name: "Continue with Email" }).click();
+    await page.getByRole("button", { name: "Tiếp tục bằng email" }).click();
 
     await expect(page.getByRole("alert")).toHaveText(
-      "Please enter a valid email address.",
+      "Vui lòng nhập một địa chỉ email hợp lệ.",
     );
   });
 
@@ -49,7 +52,7 @@ test.describe("login page", () => {
 
     // The API is not running during the end-to-end suite, so the request
     // fails. The screen must not navigate to /verify in that case.
-    await page.getByRole("button", { name: "Continue with Email" }).click();
+    await page.getByRole("button", { name: "Tiếp tục bằng email" }).click();
     await expect(page).toHaveURL(/\/login/);
   });
 });

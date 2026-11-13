@@ -76,7 +76,7 @@ describe("RecommendationsScreen", () => {
   it("shows what is left for the day", async () => {
     render(<RecommendationsScreen />);
 
-    expect(await screen.findByText("1,200 kcal")).toBeInTheDocument();
+    expect(await screen.findByText("1.200 kcal")).toBeInTheDocument();
   });
 
   it("shows why a recommendation fits", async () => {
@@ -86,8 +86,8 @@ describe("RecommendationsScreen", () => {
       "nutrition-recommendation-meal-com-ga-xe",
     );
     expect(card).toHaveTextContent("Cơm tấm gà nướng");
-    expect(card).toHaveTextContent("High protein");
-    expect(card).toHaveTextContent("Fits your remaining calories");
+    expect(card).toHaveTextContent("Giàu đạm");
+    expect(card).toHaveTextContent("Vừa hết lượng calo còn lại");
   });
 
   it("sends the filters the user chose", async () => {
@@ -115,13 +115,13 @@ describe("RecommendationsScreen", () => {
       ...response,
       recommendations: [],
       infeasible: true,
-      notice: "I couldn't find a strong match for all of these filters.",
+      notice: "NO_MATCH_WITH_BUDGET",
     });
     render(<RecommendationsScreen />);
 
     expect(
       await screen.findByTestId("nutrition-recommendation-empty"),
-    ).toHaveTextContent("I couldn't find a strong match");
+    ).toHaveTextContent("Hãy tăng ngân sách");
   });
 
   it("logs a recommendation as a meal", async () => {

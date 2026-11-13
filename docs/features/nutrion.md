@@ -3221,45 +3221,61 @@ Do not declare the feature complete until:
 
 ---
 
-# 附录 A. 实现说明（2026-11-12）
+# Appendix A. Implementation Notes (2026-11-12)
 
-本节记录 MVP 实现与上文规格之间的差异，以及差异的原因。完整实现计划见
-`docs/plans/2026-11-12-nutrition.md`。
+This section records the differences between the MVP implementation and the
+specification above, and the reasons for those differences. The complete
+implementation plan lives in `docs/plans/2026-11-12-nutrition.md`.
 
-## A.1 架构落点
+## A.1 Architecture Placement
 
 ```text
-packages/types/src/nutrition.ts          共享契约
-packages/validation/src/nutrition.ts     请求校验
-packages/nutrition-content/              越南食物库、菜谱与营养算术
-apps/api/src/features/nutrition/         领域层 + 路由层
-apps/web/src/features/nutrition/         Web 客户端
-apps/mobile/src/features/nutrition/      Mobile 客户端
+packages/types/src/nutrition.ts          Shared contracts
+packages/validation/src/nutrition.ts     Request validation
+packages/nutrition-content/              Vietnamese food library, recipes and nutrition math
+apps/api/src/features/nutrition/         Domain layer + route layer
+apps/web/src/features/nutrition/         Web client
+apps/mobile/src/features/nutrition/      Mobile client
 ```
 
-依赖方向保持 `mobile / web → API → service → repository → D1`。客户端不计算
-营养值，也不决定目标；目标只由计划生成拥有，营养特性只读。
+The dependency direction stays `mobile / web → API → service → repository → D1`.
+Clients never compute nutrition values and never decide targets; targets are
+owned solely by plan generation, and the nutrition feature is read-only in that
+regard.
 
-## A.2 与规格的差异
+## A.2 Differences From The Specification
 
-1. **食物库与菜谱放在 `packages/nutrition-content` 而非数据库。** 越南本地食物
-   与菜谱是版本化静态数据，数据库只保存用户产生的数据（扫描、餐食、计划、偏好）。
-2. **MVP 不引入 R2。** 图片以 multipart 直接提交给 API，推理后只保留内容哈希与
-   分析结果，不保留图像字节。客户端在上传前完成去 EXIF、缩放与压缩。
-3. **推荐解释文案是确定性的，不调用 LLM。** 原因由命中的约束生成。
-4. **视觉模型三档由环境变量配置**，见 `NUTRITION_VISION_MODEL_*`。
-5. **价格数据全部为 `CURATED_ESTIMATE`**，UI 一律标注“估算”。
-6. **扫描路由为 `POST /nutrition/scans`**，与 `GET /nutrition/scans/:id` 对称。
-7. **移动端 Nutrition 是独立路由组**，不占用底部 Tab；底部导航位置留待整体导航
-   架构决策。
-8. **未实现**：Saved Meals、Recent Foods、偏好学习、自适应计划、AI 缓存、模型
-   评测。MVP 交付主链路：扫描 → 确认 → 记录 → 对比 → 推荐 → 计划。
-9. **扫描候选携带 `foodId` 回传确认。** AI 只负责识别食物与估计份量；确认时
-   客户端原样回传服务端解析出的 `foodId`，服务端据此从 `@aivo/nutrition-content`
-   取值，保证确认后的餐食营养不为 0，且客户端仍不参与营养计算。数据库在
-   `nutrition_scan_candidate` 增加 `food_id` 列。
+1. **The food library and recipes live in `packages/nutrition-content` instead of
+   the database.** Vietnamese local foods and recipes are versioned static data,
+   while the database only stores user-generated data (scans, meals, plans,
+   preferences).
+2. **The MVP does not introduce R2.** Images are submitted directly to the API as
+   multipart payloads; after inference only the content hash and the analysis
+   result are kept, never the image bytes. The client strips EXIF data, resizes
+   and compresses before uploading.
+3. **Recommendation explanation copy is deterministic and does not call an LLM.**
+   The reasons are generated from the constraints that were hit.
+4. **The three vision model tiers are configured through environment variables**,
+   see `NUTRITION_VISION_MODEL_*`.
+5. **All price data is `CURATED_ESTIMATE`**, and the UI always labels it as an
+   estimate.
+6. **The scan route is `POST /nutrition/scans`**, symmetric with
+   `GET /nutrition/scans/:id`.
+7. **Nutrition is a standalone route group on Mobile** and does not occupy a
+   bottom tab; the bottom navigation placement is deferred to a broader
+   navigation architecture decision.
+8. **Not implemented**: Saved Meals, Recent Foods, preference learning, adaptive
+   plans, AI caching and model evaluation. The MVP delivers the main flow:
+   scan → confirm → record → compare → recommend → plan.
+9. **Scan candidates carry a `foodId` back to the confirmation step.** The AI is
+   only responsible for identifying the food and estimating the portion; at
+   confirmation time the client sends back the `foodId` resolved by the server
+   unchanged, and the server looks the value up in `@aivo/nutrition-content`. This
+   guarantees the confirmed meal nutrition is not 0 while the client still does
+   not participate in nutrition computation. The database adds a `food_id` column
+   to `nutrition_scan_candidate`.
 
-## A.3 错误码
+## A.3 Error Codes
 
 ```text
 INVALID_REQUEST
@@ -3274,21 +3290,22 @@ NUTRITION_NO_TARGET
 NUTRITION_INTERNAL_ERROR
 ```
 
-`NUTRITION_NO_TARGET`（409）表示用户还没有带营养目标的计划。客户端应引导用户
-完成 onboarding，而不是把它当成崩溃。
+`NUTRITION_NO_TARGET` (409) means the user does not have a plan with a nutrition
+target yet. The client should guide the user through onboarding instead of
+treating it as a crash.
 
-## A.4 验收状态
+## A.4 Acceptance Status
 
 - [x] relevant tests pass;
 - [x] lint passes;
 - [x] typecheck passes;
 - [x] relevant builds pass;
-- [ ] food image flow works on supported Mobile platforms（需要在真机或模拟器上验证）;
+- [ ] food image flow works on supported Mobile platforms (requires verification on a real device or simulator);
 - [x] Web flows pass relevant Playwright verification;
 - [x] AI output validation is tested;
 - [x] recommendation hard constraints are tested;
 - [x] privacy requirements are verified;
 - [x] AI cost can be observed;
-- [ ] production AI model selection has benchmark evidence（需要用真实图片做基准测试）;
+- [ ] production AI model selection has benchmark evidence (requires benchmarking with real images);
 - [x] no blocking browser/runtime errors remain;
-- [x] implementation matches this specification（除上述已记录的差异）.
+- [x] implementation matches this specification (apart from the differences recorded above).

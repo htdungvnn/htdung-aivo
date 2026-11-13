@@ -155,7 +155,7 @@ describe("MealPlanScreen", () => {
     render(<MealPlanScreen />);
 
     await user.click(screen.getByTestId("nutrition-plan-build"));
-    await user.click(await screen.findByRole("button", { name: "Swap" }));
+    await user.click(await screen.findByRole("button", { name: "Đổi món" }));
 
     await waitFor(() => {
       expect(replacePlannedMeal).toHaveBeenCalledWith(
@@ -171,7 +171,7 @@ describe("MealPlanScreen", () => {
     render(<MealPlanScreen />);
 
     await user.click(screen.getByTestId("nutrition-plan-build"));
-    await user.click(await screen.findByRole("button", { name: "I ate this" }));
+    await user.click(await screen.findByRole("button", { name: "Tôi đã ăn món này" }));
 
     await waitFor(() => {
       expect(completePlannedMeal).toHaveBeenCalledWith("plan-1", "plan-meal-1");

@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { ScrollView, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -7,12 +8,15 @@ import { ThemedView } from "@/components/themed-view";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { AuthButton } from "@/features/auth/components/auth-button";
 import { useAuth } from "@/features/auth/hooks/use-auth";
+import { useLocale } from "@/features/settings/locale-provider";
 
 /**
  * The home screen of the signed-in area.
  */
 export default function HomeScreen() {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { t } = useLocale();
   const { user, logout } = useAuth();
 
   return (
@@ -29,7 +33,7 @@ export default function HomeScreen() {
         <ThemedView style={styles.heroSection}>
           <AnimatedIcon />
           <ThemedText type="title" style={styles.title}>
-            Welcome to AIVO
+            {t("auth.welcomeToAivo")}
           </ThemedText>
           {user?.displayName ? (
             <ThemedText type="subtitle" themeColor="textSecondary">
@@ -44,7 +48,14 @@ export default function HomeScreen() {
         </ThemedView>
 
         <AuthButton
-          label="Sign out"
+          label={t("mobile.settings")}
+          variant="secondary"
+          onPress={() => router.push("/settings")}
+          testID="home-settings"
+        />
+
+        <AuthButton
+          label={t("auth.signOut")}
           variant="secondary"
           onPress={() => void logout()}
           testID="home-sign-out"

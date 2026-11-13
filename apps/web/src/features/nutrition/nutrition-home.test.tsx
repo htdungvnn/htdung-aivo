@@ -106,7 +106,7 @@ describe("NutritionHome", () => {
       await screen.findByTestId("nutrition-calorie-headline"),
     ).toHaveTextContent("234");
     expect(screen.getByTestId("nutrition-calorie-headline")).toHaveTextContent(
-      "1,840",
+      "1.840",
     );
   });
 
@@ -122,7 +122,7 @@ describe("NutritionHome", () => {
     render(<NutritionHome />);
 
     expect(await screen.findByTestId("nutrition-scan-cta")).toHaveTextContent(
-      "Scan my food",
+      "Quét món ăn của tôi",
     );
   });
 
@@ -132,7 +132,7 @@ describe("NutritionHome", () => {
     const rows = await screen.findAllByTestId("nutrition-meal-row");
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveTextContent("Cơm trắng");
-    expect(rows[0]).toHaveTextContent("Lunch");
+    expect(rows[0]).toHaveTextContent("Bữa trưa");
   });
 
   it("shows an empty state when nothing is logged", async () => {
@@ -161,7 +161,7 @@ describe("NutritionHome", () => {
     render(<NutritionHome />);
 
     await user.click(
-      await screen.findByRole("button", { name: /Remove the Lunch meal/ }),
+      await screen.findByRole("button", { name: /Xoá bữa Bữa trưa/ }),
     );
 
     await waitFor(() => {
@@ -187,7 +187,7 @@ describe("NutritionHome", () => {
     render(<NutritionHome />);
 
     expect(await screen.findByRole("heading")).toHaveTextContent(
-      /couldn.t load your nutrition/i,
+      /Không tải được dinh dưỡng của bạn/i,
     );
     expect(
       screen.getByText("We couldn't load your nutrition."),

@@ -1,0 +1,32 @@
+/**
+ * The settings copy of AIVO.
+ *
+ * The settings screen is the only place where the theme and the language are
+ * chosen, so its words are deliberately plain.
+ */
+export const settings = {
+  vi: {
+    "settings.title": "Cài đặt",
+    "settings.appearance": "Giao diện",
+    "settings.theme": "Chủ đề",
+    "settings.themeDark": "Tối",
+    "settings.themeLight": "Sáng",
+    "settings.language": "Ngôn ngữ",
+    "settings.languageVi": "Tiếng Việt",
+    "settings.languageEn": "English",
+    "settings.preferencesStoredLocally":
+      "Lựa chọn của bạn được lưu trên thiết bị này.",
+  },
+  en: {
+    "settings.title": "Settings",
+    "settings.appearance": "Appearance",
+    "settings.theme": "Theme",
+    "settings.themeDark": "Dark",
+    "settings.themeLight": "Light",
+    "settings.language": "Language",
+    "settings.languageVi": "Tiếng Việt",
+    "settings.languageEn": "English",
+    "settings.preferencesStoredLocally":
+      "Your choices are stored on this device.",
+  },
+} as const;

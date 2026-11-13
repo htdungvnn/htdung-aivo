@@ -53,7 +53,9 @@ openssl rand -base64 48   # the AUTH_SESSION_SECRET
 The bindings and their purpose are listed in the
 [root README](../../README.md#api-bindings-and-secrets). The complete
 environment guide, including how the deployed Worker is configured, lives in
-[docs/environment.md](../../docs/environment.md).
+[docs/environment.md](../../docs/environment.md). The Google and Facebook OAuth
+providers are configured in
+[docs/oauth-setup.md](../../docs/oauth-setup.md).
 
 ## Endpoints
 

@@ -2,6 +2,8 @@
 
 import type { ReactNode } from "react";
 
+import { useLocale } from "@/src/features/settings/locale-provider";
+
 /**
  * The frame of every onboarding screen.
  *
@@ -18,21 +20,23 @@ export function OnboardingShell({
   onSkip?: () => void;
   children: ReactNode;
 }) {
+  const { t } = useLocale();
+
   return (
     <main className="min-h-screen bg-canvas px-5 py-8 text-ink sm:px-8 lg:py-16">
       <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-[1240px] flex-col">
         <header className="flex items-center justify-between">
-          <p className="text-base font-extrabold tracking-[-0.02em] text-forest">
+          <p className="text-base font-extrabold tracking-[-0.02em] text-brand">
             AIVO
           </p>
           {onSkip ? (
             <button
-              className="text-sm font-medium text-muted transition-colors hover:text-forest"
+              className="text-sm font-medium text-muted transition-colors hover:text-brand"
               data-testid="onboarding-skip"
               onClick={onSkip}
               type="button"
             >
-              Continue later
+              {t("onboarding.continueLater")}
             </button>
           ) : null}
         </header>
