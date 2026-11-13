@@ -32,8 +32,44 @@ env:
   DO_NOT_TRACK: "1"
 
 jobs:
+  # The release must never start with an incomplete configuration. Without
+  # this check the pipeline would run the whole quality gate first and only
+  # then fail with an authentication error deep inside a deployment step.
+  #
+  # The check is read only: it reports which secret or variable is missing and
+  # changes nothing on Cloudflare.
+  #
+  # The job fails on purpose. A release that did not happen must not be
+  # reported as a success, and the failure is what stops every downstream job.
+  preflight:
+    name: Check the release configuration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the required secrets and variables
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AIVO_API_URL: ${{ vars.AIVO_API_URL }}
+          AIVO_WEB_URL: ${{ vars.AIVO_WEB_URL }}
+        run: |
+          set -euo pipefail
+          missing=""
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID AIVO_API_URL AIVO_WEB_URL; do
+            if [ -z "${!name:-}" ]; then
+              missing="$missing $name"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::The release configuration is incomplete. Missing:$missing"
+            echo "Add the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID,"
+            echo "and the repository variables AIVO_API_URL and AIVO_WEB_URL."
+            echo "See docs/CICD.md, section 12, for the full checklist."
+            exit 1
+          fi
+
   validate:
     name: Validate
+    needs: preflight
     runs-on: ubuntu-latest
     steps:
       - name: Check out the repository
@@ -145,11 +181,16 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # `wrangler whoami` without `--json` exits with 0 even when it is not
+      # authenticated, which would let a missing token pass this step silently.
+      # `--json` exits with a non-zero status in that case, so the gate is
+      # real.
       - name: Authenticate with Cloudflare
+        working-directory: apps/api
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm --filter api exec wrangler whoami
+        run: pnpm exec wrangler whoami --json
 
       # `DEPLOY_VERSION` lets the smoke test confirm that the live Worker is
       # the commit that was just released.
@@ -206,11 +247,22 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # `cf auth whoami` exits with 0 even when it is not authenticated and only
+      # reports the problem in its JSON output, so the exit code alone is not a
+      # gate. The `authenticated` field is asserted instead.
       - name: Authenticate with Cloudflare
+        working-directory: apps/web
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm --filter web exec cf auth whoami
+        run: |
+          set -euo pipefail
+          report="$(pnpm exec cf auth whoami)"
+          printf '%s\n' "$report"
+          if [ "$(printf '%s' "$report" | jq -r '.authenticated // false')" != "true" ]; then
+            echo "::error::Cloudflare authentication failed. Check the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets."
+            exit 1
+          fi
 
       - name: Deploy the web app
         working-directory: apps/web

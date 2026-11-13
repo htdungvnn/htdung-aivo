@@ -29,8 +29,8 @@ another.
 
    push to main ───────►┌──────────────────────────────────────────┐
                         │ deploy-production.yml                    │
-                        │  validate → migrate → deploy-api →      │
-                        │  deploy-web → smoke                      │
+                        │  preflight → validate → migrate →        │
+                        │  deploy-api → deploy-web → smoke         │
                         │  concurrency: deploy-production,         │
                         │  never cancelled                         │
                         └──────────────────────────────────────────┘
@@ -295,16 +295,24 @@ release is reported as failed, because a different build won the race.
 
 | Job          | Depends on                 | Environment  | What it does                                                              |
 | ------------ | -------------------------- | ------------ | ------------------------------------------------------------------------- |
-| `validate`   | —                          | —            | Lint, type check, test and build the whole workspace                      |
+| `preflight`  | —                          | —            | Checks that the release secrets and variables exist                       |
+| `validate`   | `preflight`                | —            | Lint, type check, test and build the whole workspace                      |
 | `migrate`    | `validate`                 | `production` | Applies pending D1 migrations, only when `apps/api/migrations/**` changed |
 | `deploy-api` | `validate`, `migrate`      | `production` | `wrangler deploy --minify` with `DEPLOY_VERSION`                          |
 | `deploy-web` | `validate`, `deploy-api`   | `production` | `vinext-cloudflare deploy`                                                |
 | `smoke`      | `deploy-api`, `deploy-web` | `production` | Checks the API `/health` version and the web home page                    |
 
+The `preflight` job fails the release when `CLOUDFLARE_API_TOKEN`,
+`CLOUDFLARE_ACCOUNT_ID`, `AIVO_API_URL` or `AIVO_WEB_URL` is missing, and it
+names the missing value. Without it the pipeline would spend the whole quality
+gate before it failed with an authentication error deep inside a deployment
+step. The check reads the configuration and changes nothing on Cloudflare.
+
 **Failure handling.**
 
 | Failing job  | Consequence                                                                                                              | Recovery                                            |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| `preflight`  | Nothing runs. The release never starts.                                                                                  | Add the missing secret or variable, then push again. |
 | `validate`   | Nothing is deployed. The schema and the code are untouched.                                                              | Fix and push.                                       |
 | `migrate`    | The Workers are not deployed. The schema is ahead of the code, which is safe because migrations are backward compatible. | Fix the migration, or deploy the old code manually. |
 | `deploy-api` | The web app is not deployed. The API may be running the new version.                                                     | Roll the Worker back, see section 10.               |
@@ -1064,11 +1072,20 @@ Authentication Error [code: 10000]: The CLOUDFLARE_API_TOKEN environment variabl
 - The token has expired or was revoked. Create a new one.
 - `CLOUDFLARE_ACCOUNT_ID` is missing or points at the wrong account.
 
+The `preflight` job of `deploy-production.yml` reports a missing secret before
+anything else runs, so this error usually means the secret is present but
+invalid.
+
 Verify the credentials before the deployment step:
 
 ```bash
-pnpm --filter api exec wrangler whoami
+pnpm --filter api exec wrangler whoami --json
 ```
+
+> Use `--json`. Without it `wrangler whoami` exits with `0` even when it is
+> not authenticated, so it cannot be used as a gate. The same applies to
+> `cf auth whoami`, which reports the failure in its JSON output instead of
+> the exit code.
 
 ### 11.5 The D1 migration fails
 
@@ -1236,6 +1253,13 @@ Everything in this list has to be done once, by a human.
       `PLAY_SERVICE_ACCOUNT_KEY` to `mobile`.
 - [ ] Add the environment variable `ASC_APP_ID` to `mobile`.
 - [ ] Add the repository variables `AIVO_API_URL` and `AIVO_WEB_URL`.
+
+> The `preflight` job of `deploy-production.yml` fails the release and names
+> the missing value, so a push to `main` on an unconfigured repository fails
+> immediately instead of after the whole quality gate. The same applies to the
+> `production` environment secrets: a secret that is only on the environment is
+> not visible to `preflight`, because the job does not declare the environment.
+
 - [ ] Enable branch protection on `main` and require the checks `Lint`,
       `Type check`, `Test`, `Build`, `Security`, `Web end-to-end tests` and
       `Mobile CI`.

@@ -1,5 +1,7 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ScanFlow } from "./scan-flow";
@@ -205,6 +207,34 @@ describe("ScanFlow", () => {
 
     await waitFor(() => {
       expect(replace).toHaveBeenCalledWith("/login");
+    });
+  });
+
+  it("keeps a photo that was chosen before the app was ready", async () => {
+    // The browser can hand the file to the input element before React hydrates
+    // the page, which happens when the user picks a photo straight away. The
+    // change event is then lost, and the photo would never reach the server.
+    const element = <ScanFlow />;
+
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(element);
+    document.body.appendChild(container);
+
+    const input = container.querySelector("#nutrition-photo") as HTMLInputElement;
+    Object.defineProperty(input, "files", {
+      configurable: true,
+      value: [buildFile()],
+    });
+
+    await act(async () => {
+      hydrateRoot(container, element);
+    });
+
+    await waitFor(() => {
+      const button = container.querySelector(
+        "[data-testid='nutrition-analyze']",
+      ) as HTMLButtonElement | null;
+      expect(button).not.toBeDisabled();
     });
   });
 });

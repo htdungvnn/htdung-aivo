@@ -45,6 +45,34 @@ export function CaptureStep({
     setFile(chosen);
   }, []);
 
+  // The browser can hand the file to the input element before React attaches
+  // its event handlers, which happens when the user picks a photo before the
+  // app has hydrated. The change event is then lost, and the photo would
+  // never reach the server.
+  //
+  // The native change listener is used instead of the React one, because it
+  // is attached to the input element itself and therefore never depends on
+  // the root container. The input is read once more on mount, so a photo that
+  // was picked before the app was ready is picked up as well.
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) {
+      return;
+    }
+
+    const sync = () => {
+      const chosen = input.files?.[0] ?? null;
+      if (chosen) {
+        choose(chosen);
+      }
+    };
+
+    sync();
+    input.addEventListener("change", sync);
+    return () => {
+      input.removeEventListener("change", sync);
+    };
+  }, [choose]);
   return (
     <div>
       <fieldset>
@@ -99,7 +127,7 @@ export function CaptureStep({
           className="sr-only"
           data-testid="nutrition-photo-input"
           id="nutrition-photo"
-          onChange={(event) => choose(event.target.files?.[0] ?? null)}
+          ref={inputRef}
           type="file"
         />
       </div>
