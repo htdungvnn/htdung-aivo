@@ -213,22 +213,24 @@ export function createD1ScheduleRepository(db: D1Database): ScheduleRepository {
       await db
         .prepare(
           `UPDATE schedule_item
-           SET title = ?3,
-               description = ?4,
-               start_time = ?5,
-               end_time = ?6,
-               duration_minutes = ?7,
-               priority = ?8,
-               status = ?9,
-               is_locked = ?10,
-               reason = ?11,
-               metadata = ?12,
-               updated_at = ?13
+           SET date = ?3,
+               title = ?4,
+               description = ?5,
+               start_time = ?6,
+               end_time = ?7,
+               duration_minutes = ?8,
+               priority = ?9,
+               status = ?10,
+               is_locked = ?11,
+               reason = ?12,
+               metadata = ?13,
+               updated_at = ?14
            WHERE user_id = ?1 AND id = ?2`,
         )
         .bind(
           input.userId,
           input.id,
+          input.date,
           input.title,
           input.description,
           input.startTime,

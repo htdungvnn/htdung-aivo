@@ -8,6 +8,7 @@ import { DASHBOARD_ROUTES } from "../features/dashboard/dashboard.routes";
 import { MISSIONS_ROUTES } from "../features/missions/missions.routes";
 import { NUTRITION_ROUTES } from "../features/nutrition/nutrition.routes";
 import { ONBOARDING_ROUTES } from "../features/onboarding/onboarding.routes";
+import { SCHEDULE_ROUTES } from "../features/schedule/schedule.routes";
 import { WEEKLY_REPORT_ROUTES } from "../features/weekly-report/weekly-report.routes";
 
 import { buildOpenApiDocument, withServer } from "./document";
@@ -110,6 +111,9 @@ describe("the OpenAPI document", () => {
       ...MISSIONS_ROUTES.map((route) =>
         toOpenApiPath(`/missions${route.path}`),
       ),
+      ...SCHEDULE_ROUTES.map((route) =>
+        toOpenApiPath(`/schedule${route.path}`),
+      ),
       ...WEEKLY_REPORT_ROUTES.map((route) =>
         toOpenApiPath(`/reports${route.path}`),
       ),
@@ -141,6 +145,9 @@ describe("the OpenAPI document", () => {
       ),
       ...MISSIONS_ROUTES.map((route) =>
         toOpenApiPath(`/missions${route.path}`),
+      ),
+      ...SCHEDULE_ROUTES.map((route) =>
+        toOpenApiPath(`/schedule${route.path}`),
       ),
       ...WEEKLY_REPORT_ROUTES.map((route) =>
         toOpenApiPath(`/reports${route.path}`),

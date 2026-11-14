@@ -1,5 +1,13 @@
 import { z } from "zod";
 
+import {
+  createScheduleItemSchema,
+  moveScheduleItemSchema,
+  schedulePreferencesSchema,
+  skipScheduleItemSchema,
+  updateScheduleItemSchema,
+} from "@aivo/validation";
+
 import type {
   ScheduleConflict,
   ScheduleDay,
@@ -122,7 +130,8 @@ export const scheduleWindowSchema = z.object({
 });
 
 /** The schema of the preferences of the schedule. */
-export const schedulePreferencesSchema: z.ZodType<SchedulePreferences> = z.object({
+export const schedulePreferencesDetailSchema: z.ZodType<SchedulePreferences> =
+  z.object({
   availability: z.array(z.array(scheduleWindowSchema)),
   preferredWorkoutTime: z.enum([
     "MORNING",
@@ -168,7 +177,7 @@ export const scheduleWeekResponseSchema: z.ZodType<ScheduleWeekResponse> =
 /** The response of `GET /schedule/preferences`. */
 export const schedulePreferencesResponseSchema: z.ZodType<SchedulePreferencesResponse> =
   z.object({
-    preferences: schedulePreferencesSchema,
+    preferences: schedulePreferencesDetailSchema,
   });
 
 /** The response of `POST /schedule/items`. */
@@ -183,3 +192,23 @@ export const updatedScheduleItemResponseSchema = z.object({
   item: scheduleItemSchema,
   conflicts: z.array(scheduleConflictSchema),
 });
+
+/**
+ * The body of `PUT /schedule/preferences`.
+ *
+ * The body is the schema of the validation, so the document describes the
+ * request the routes actually accept.
+ */
+export const schedulePreferencesBodySchema = schedulePreferencesSchema;
+
+/** The body of `POST /schedule/items`. */
+export const createScheduleItemBodySchema = createScheduleItemSchema;
+
+/** The body of `PUT /schedule/items/:id`. */
+export const updateScheduleItemBodySchema = updateScheduleItemSchema;
+
+/** The body of `POST /schedule/items/:id/move`. */
+export const moveScheduleItemBodySchema = moveScheduleItemSchema;
+
+/** The body of `POST /schedule/items/:id/skip`. */
+export const skipScheduleItemBodySchema = skipScheduleItemSchema;

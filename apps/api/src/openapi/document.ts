@@ -10,6 +10,7 @@ import { DASHBOARD_ROUTES } from "../features/dashboard/dashboard.routes";
 import { MISSIONS_ROUTES } from "../features/missions/missions.routes";
 import { NUTRITION_ROUTES } from "../features/nutrition/nutrition.routes";
 import { ONBOARDING_ROUTES } from "../features/onboarding/onboarding.routes";
+import { SCHEDULE_ROUTES } from "../features/schedule/schedule.routes";
 import { WEEKLY_REPORT_ROUTES } from "../features/weekly-report/weekly-report.routes";
 
 import { describeRoutes, SESSION_SECURITY_SCHEMES } from "./route-spec";
@@ -33,6 +34,7 @@ const FEATURE_MOUNTS = [
   { mount: "/analysis", routes: ANALYSIS_ROUTES },
   { mount: "/dashboard", routes: DASHBOARD_ROUTES },
   { mount: "/missions", routes: MISSIONS_ROUTES },
+  { mount: "/schedule", routes: SCHEDULE_ROUTES },
   { mount: "/reports", routes: WEEKLY_REPORT_ROUTES },
 ] as const;
 
@@ -104,6 +106,11 @@ const DOCUMENTATION = {
       name: "Missions",
       description:
         "The daily missions, the XP, the daily goal, the streak and the streak calendar.",
+    },
+    {
+      name: "Schedule",
+      description:
+        "The daily and weekly schedule of the user: the availability, the preferences, the activities of the day and the editing of the plan.",
     },
     {
       name: "Weekly Report",

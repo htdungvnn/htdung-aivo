@@ -39,6 +39,9 @@ import type {
   RateLimitRepository,
   ReplaceMealPlanMealInput,
   SaveMealInput,
+  ScheduleItemRow,
+  SchedulePreferenceRow,
+  ScheduleRepository,
   SessionRow,
   UserRow,
   UserStreakRow,
@@ -1041,6 +1044,109 @@ export function createMemoryWeeklyReportRepository(): WeeklyReportRepository {
         timezone: input.timezone,
         detailLevel: input.detailLevel,
         emailEnabled: input.emailEnabled,
+        createdAt: existing?.createdAt ?? input.now,
+        updatedAt: input.now,
+      };
+
+      preferences.set(input.userId, row);
+
+      return row;
+    },
+  };
+}
+
+/**
+ * An in-memory schedule repository.
+ *
+ * The fake reproduces the primary key of the schedule table, so a bug that
+ * stores two activities with the same identifier fails the tests instead of
+ * failing against the real database.
+ */
+export function createMemoryScheduleRepository(): ScheduleRepository {
+  const items = new Map<string, ScheduleItemRow>();
+  const preferences = new Map<string, SchedulePreferenceRow>();
+
+  return {
+    async listItems(userId: string, date: string) {
+      return [...items.values()]
+        .filter((row) => row.userId === userId && row.date === date)
+        .sort((left, right) =>
+          left.startTime === right.startTime
+            ? left.id.localeCompare(right.id)
+            : left.startTime.localeCompare(right.startTime),
+        );
+    },
+    async listItemsBetween(userId: string, from: string, to: string) {
+      return [...items.values()]
+        .filter((row) => row.userId === userId)
+        .filter((row) => row.date >= from && row.date <= to)
+        .sort((left, right) =>
+          left.date === right.date
+            ? left.startTime.localeCompare(right.startTime)
+            : left.date.localeCompare(right.date),
+        );
+    },
+    async findItem(userId: string, itemId: string) {
+      const row = items.get(itemId);
+      return row && row.userId === userId ? row : null;
+    },
+    async saveItems(input) {
+      for (const item of input) {
+        const existing = items.get(item.id);
+
+        items.set(item.id, {
+          ...item,
+          createdAt: existing?.createdAt ?? item.now,
+          updatedAt: item.now,
+        });
+      }
+    },
+    async updateItem(input) {
+      const existing = items.get(input.id);
+
+      if (!existing || existing.userId !== input.userId) {
+        throw new Error(
+          "The activity of the schedule could not be read after updating it.",
+        );
+      }
+
+      const row: ScheduleItemRow = {
+        ...existing,
+        date: input.date,
+        title: input.title,
+        description: input.description,
+        startTime: input.startTime,
+        endTime: input.endTime,
+        durationMinutes: input.durationMinutes,
+        priority: input.priority,
+        status: input.status,
+        isLocked: input.isLocked,
+        reason: input.reason,
+        metadata: input.metadata,
+        updatedAt: input.now,
+      };
+
+      items.set(row.id, row);
+
+      return row;
+    },
+    async findPreferences(userId: string) {
+      return preferences.get(userId) ?? null;
+    },
+    async savePreferences(input) {
+      const existing = preferences.get(input.userId);
+
+      const row: SchedulePreferenceRow = {
+        userId: input.userId,
+        availability: input.availability,
+        preferredWorkoutTime: input.preferredWorkoutTime,
+        workoutDurationMinutes: input.workoutDurationMinutes,
+        workoutsPerWeek: input.workoutsPerWeek,
+        preferredRestDay: input.preferredRestDay,
+        wakeUpTime: input.wakeUpTime,
+        sleepTime: input.sleepTime,
+        mealTimes: input.mealTimes,
+        timezone: input.timezone,
         createdAt: existing?.createdAt ?? input.now,
         updatedAt: input.now,
       };

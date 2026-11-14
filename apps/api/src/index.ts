@@ -9,6 +9,7 @@ import { createD1MissionRepository } from "./db/repositories/mission.repository"
 import { createD1NutritionRepository } from "./db/repositories/nutrition.repository";
 import { createD1OnboardingRepository } from "./db/repositories/onboarding.repository";
 import { createD1RateLimitRepository } from "./db/repositories/rate-limit.repository";
+import { createD1ScheduleRepository } from "./db/repositories/schedule.repository";
 import { createD1WeeklyReportRepository } from "./db/repositories/weekly-report.repository";
 import { resolveAuthConfig } from "./features/auth/auth.config";
 import {
@@ -31,6 +32,8 @@ import { createDashboardRoutes } from "./features/dashboard/dashboard.routes";
 import { resolveDashboardConfig } from "./features/dashboard/dashboard.config";
 import { createMissionsRoutes } from "./features/missions/missions.routes";
 import { resolveMissionsConfig } from "./features/missions/missions.config";
+import { createScheduleRoutes } from "./features/schedule/schedule.routes";
+import { resolveScheduleConfig } from "./features/schedule/schedule.config";
 import { createWeeklyReportRoutes } from "./features/weekly-report/weekly-report.routes";
 import { resolveWeeklyReportConfig } from "./features/weekly-report/weekly-report.config";
 import { CloudflareWeeklyReportAiProvider } from "./features/weekly-report/weekly-report.ai.provider";
@@ -284,6 +287,31 @@ function buildMissionsRoutes(env: CloudflareBindings) {
 }
 
 /**
+ * Build the schedule routes for the current environment.
+ *
+ * The schedule reads the data of the owning domains, so it never stores a
+ * second copy of it.
+ */
+function buildScheduleRoutes(env: CloudflareBindings) {
+  const config = resolveAuthConfig(env as unknown as Record<string, unknown>);
+  const scheduleConfig = resolveScheduleConfig(
+    env as unknown as Record<string, unknown>,
+  );
+
+  return createScheduleRoutes({
+    config,
+    authRepository: createD1AuthRepository(env.DB),
+    repository: createD1ScheduleRepository(env.DB),
+    onboardingRepository: createD1OnboardingRepository(env.DB),
+    missionRepository: createD1MissionRepository(env.DB),
+    coachRepository: createD1CoachRepository(env.DB),
+    bodyRepository: createD1BodyRepository(env.DB),
+    scheduleConfig,
+    now: () => new Date(),
+  });
+}
+
+/**
  * Build the weekly report routes for the current environment.
  *
  * The weekly report reads the data of the owning domains, so it never stores
@@ -402,6 +430,13 @@ app.use("/dashboard/*", createCors(["GET", "OPTIONS"]));
  */
 app.use("/missions", createCors(["GET", "POST", "OPTIONS"]));
 app.use("/missions/*", createCors(["GET", "POST", "OPTIONS"]));
+
+/**
+ * The schedule routes use the same origin allowlist as the authentication
+ * routes, because the web client authenticates with the session cookie.
+ */
+app.use("/schedule", createCors(["GET", "POST", "PUT", "OPTIONS"]));
+app.use("/schedule/*", createCors(["GET", "POST", "PUT", "OPTIONS"]));
 
 /**
  * The weekly report routes use the same origin allowlist as the
@@ -554,6 +589,25 @@ app.all("/missions/*", (c) => {
   url.pathname = url.pathname.replace(/^\/missions/, "") || "/";
   const request = new Request(url, c.req.raw);
   return missionsApp.fetch(request, c.env, c.executionCtx);
+});
+
+/**
+ * The schedule routes are mounted the same way.
+ */
+app.all("/schedule", (c) => {
+  const scheduleApp = buildScheduleRoutes(c.env);
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.replace(/^\/schedule/, "") || "/";
+  const request = new Request(url, c.req.raw);
+  return scheduleApp.fetch(request, c.env, c.executionCtx);
+});
+
+app.all("/schedule/*", (c) => {
+  const scheduleApp = buildScheduleRoutes(c.env);
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.replace(/^\/schedule/, "") || "/";
+  const request = new Request(url, c.req.raw);
+  return scheduleApp.fetch(request, c.env, c.executionCtx);
 });
 
 /**

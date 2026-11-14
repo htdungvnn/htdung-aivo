@@ -6,6 +6,7 @@ import { CoachError } from "../features/coach/coach.errors";
 import { MissionsError } from "../features/missions/missions.errors";
 import { OnboardingError } from "../features/onboarding/onboarding.errors";
 import { NutritionError } from "../features/nutrition/nutrition.errors";
+import { ScheduleError } from "../features/schedule/schedule.errors";
 import { WeeklyReportError } from "../features/weekly-report/weekly-report.errors";
 
 /**
@@ -56,6 +57,9 @@ export function toErrorResponse(error: unknown): Response {
     return errorResponse(error.code, error.message, error.status);
   }
   if (error instanceof MissionsError) {
+    return errorResponse(error.code, error.message, error.status);
+  }
+  if (error instanceof ScheduleError) {
     return errorResponse(error.code, error.message, error.status);
   }
   if (error instanceof WeeklyReportError) {

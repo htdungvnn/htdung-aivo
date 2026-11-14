@@ -2,6 +2,7 @@ import {
   buildDayPlan,
   detectConflicts,
   distributeTrainingDays,
+  findAvailableSlot,
   formatScheduleTime,
   parseScheduleTime,
   settleMissedItems,
@@ -240,15 +241,14 @@ export class ScheduleService {
     await this.settleEndedDays(userId, request.timeZone, today);
 
     const items = await this.ensureDayPlan(userId, today, request.timeZone);
-    const conflicts = detectConflicts(items);
 
     return {
       date: today,
       weekday: weekdayOf(today),
       timezone: request.timeZone,
       items: items.map((item) => this.toItem(item)),
-      summary: summarizeScheduleDay(items),
-      conflicts,
+      summary: summarizeScheduleDay(items.map((item) => this.toPlanItem(item))),
+      conflicts: detectConflicts(items.map((item) => this.toPlanItem(item))),
       updatedAt: now.toISOString(),
     };
   }
@@ -280,10 +280,12 @@ export class ScheduleService {
         date,
         weekday: weekdayOf(date),
         items: items.map((item) => this.toItem(item)),
-        summary: summarizeScheduleDay(items),
+        summary: summarizeScheduleDay(items.map((item) => this.toPlanItem(item))),
       });
 
-      conflicts.push(...detectConflicts(items));
+      conflicts.push(
+        ...detectConflicts(items.map((item) => this.toPlanItem(item))),
+      );
     }
 
     return {
@@ -382,10 +384,11 @@ export class ScheduleService {
 
     const endTime = formatScheduleTime(end + request.durationMinutes);
     const now = this.now().toISOString();
+    const id = this.buildItemId(userId, request.date, now);
 
-    const item = await this.repository.saveItems([
+    await this.repository.saveItems([
       {
-        id: this.buildItemId(userId, request.date),
+        id,
         userId,
         date: request.date,
         type: request.type,
@@ -404,14 +407,9 @@ export class ScheduleService {
         metadata: null,
         now,
       },
-    ]).then(() => null);
+    ]);
 
-    void item;
-
-    const stored = await this.repository.findItem(
-      userId,
-      this.buildItemId(userId, request.date),
-    );
+    const stored = await this.repository.findItem(userId, id);
 
     if (!stored) {
       throw new ScheduleError(
@@ -429,7 +427,7 @@ export class ScheduleService {
     return {
       item: this.toItem(stored),
       conflicts,
-      suggestion: this.suggestionFor(items, stored),
+      suggestion: await this.suggestionFor(userId, stored),
     };
   }
 
@@ -605,7 +603,7 @@ export class ScheduleService {
     return {
       item: this.toItem(updated),
       conflicts,
-      suggestion: this.suggestionFor(items, updated),
+      suggestion: await this.suggestionFor(userId, updated),
     };
   }
 
@@ -620,11 +618,11 @@ export class ScheduleService {
     userId: string,
     date: string,
     timeZone: string,
-  ): Promise<SchedulePlanItem[]> {
+  ): Promise<ScheduleItemRow[]> {
     const stored = await this.repository.listItems(userId, date);
 
     if (stored.length > 0) {
-      return stored.map((row) => this.toPlanItem(row));
+      return stored;
     }
 
     const preferences = this.toPreferences(
@@ -645,13 +643,12 @@ export class ScheduleService {
     await this.repository.saveItems(
       plan.map((item) => ({
         ...this.toSaveInputFromPlan(item),
+        userId,
         now,
       })),
     );
 
-    const saved = await this.repository.listItems(userId, date);
-
-    return saved.map((row) => this.toPlanItem(row));
+    return this.repository.listItems(userId, date);
   }
 
   /**
@@ -716,7 +713,7 @@ export class ScheduleService {
 
     const today = this.localDate(this.now(), timeZone);
     const recent = sessions.filter(
-      (session) => this.localDate(session.completedAt, timeZone) >= today,
+      (session) => this.localDateOf(session.completedAt, timeZone) >= today,
     );
 
     if (recent.length === 0) {
@@ -821,21 +818,16 @@ export class ScheduleService {
    * The suggestion is the first free window of the next day that fits the
    * activity. It is a proposal, never an automatic move.
    */
-  private suggestionFor(
-    items: ScheduleItemRow[],
+  private async suggestionFor(
+    userId: string,
     item: ScheduleItemRow,
-  ): ScheduleSuggestion | null {
-    const busy = items
-      .filter((candidate) => candidate.id !== item.id)
-      .map((candidate) => ({
-        start: candidate.startTime,
-        end: candidate.endTime,
-      }));
+  ): Promise<ScheduleSuggestion | null> {
+    const preferences = this.toPreferences(
+      await this.repository.findPreferences(userId),
+    );
 
     const next = this.addDays(item.date, 1);
     const weekday = weekdayOf(next);
-
-    const preferences = this.defaultPreferences();
 
     const windows = preferences.availability[weekday] ?? [];
 
@@ -843,16 +835,16 @@ export class ScheduleService {
       return null;
     }
 
-    const start = parseScheduleTime(windows[0]!.start);
+    const busy = (
+      await this.repository.listItems(userId, next)
+    ).map((candidate) => ({
+      start: candidate.startTime,
+      end: candidate.endTime,
+    }));
 
-    if (start === null) {
-      return null;
-    }
+    const slot = findAvailableSlot(windows, item.durationMinutes, busy);
 
-    return {
-      startTime: formatScheduleTime(start),
-      endTime: formatScheduleTime(start + item.durationMinutes),
-    };
+    return slot ? { startTime: slot.start, endTime: slot.end } : null;
   }
 
   /**
@@ -1010,12 +1002,14 @@ export class ScheduleService {
       metadata: item.metadata,
     };
   }
-
   /**
    * The identifier of an activity the user creates.
+   *
+   * The identifier carries the moment of the creation, so two activities the
+   * user creates on the same day never collide.
    */
-  private buildItemId(userId: string, date: string): string {
-    return `sch_${userId}_${date}_USER`;
+  private buildItemId(userId: string, date: string, now: string): string {
+    return `sch_${userId}_${date}_USER_${now.replace(/[^0-9]/g, "")}`;
   }
 
   /**
@@ -1030,6 +1024,22 @@ export class ScheduleService {
     });
 
     return formatter.format(moment);
+  }
+
+  /**
+   * The local date of a stored moment.
+   *
+   * A malformed moment has no date, so it never matches a day of the
+   * schedule.
+   */
+  private localDateOf(value: string, timeZone: string): string {
+    const moment = new Date(value);
+
+    if (Number.isNaN(moment.getTime())) {
+      return "";
+    }
+
+    return this.localDate(moment, timeZone);
   }
 
   /**
