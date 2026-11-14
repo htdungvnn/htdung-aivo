@@ -58,4 +58,5 @@ export * from "./analysis";
 export * from "./onboarding";
 export * from "./nutrition";
 export * from "./coach";
+export * from "./dashboard";
 export * from "./responses";

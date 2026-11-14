@@ -4,6 +4,7 @@ import { AUTH_ROUTES } from "../features/auth/auth.routes";
 import { ANALYSIS_ROUTES } from "../features/analysis/analysis.routes";
 import { BODY_ROUTES } from "../features/body/body.routes";
 import { COACH_ROUTES } from "../features/coach/coach.routes";
+import { DASHBOARD_ROUTES } from "../features/dashboard/dashboard.routes";
 import { NUTRITION_ROUTES } from "../features/nutrition/nutrition.routes";
 import { ONBOARDING_ROUTES } from "../features/onboarding/onboarding.routes";
 
@@ -101,6 +102,9 @@ describe("the OpenAPI document", () => {
       ...ANALYSIS_ROUTES.map((route) =>
         toOpenApiPath(`/analysis${route.path}`),
       ),
+      ...DASHBOARD_ROUTES.map((route) =>
+        toOpenApiPath(`/dashboard${route.path}`),
+      ),
     ];
 
     for (const path of declared) {
@@ -123,6 +127,9 @@ describe("the OpenAPI document", () => {
       ...BODY_ROUTES.map((route) => toOpenApiPath(`/body${route.path}`)),
       ...ANALYSIS_ROUTES.map((route) =>
         toOpenApiPath(`/analysis${route.path}`),
+      ),
+      ...DASHBOARD_ROUTES.map((route) =>
+        toOpenApiPath(`/dashboard${route.path}`),
       ),
       "/health",
     ]);

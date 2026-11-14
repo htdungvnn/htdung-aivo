@@ -4,6 +4,7 @@ import { app } from "./app";
 import { auth } from "./auth";
 import { coach } from "./coach";
 import { common } from "./common";
+import { dashboard } from "./dashboard";
 import { landing } from "./landing";
 import { mobile } from "./mobile";
 import { nav } from "./nav";
@@ -30,6 +31,7 @@ export const vi = {
   ...mobile.vi,
   ...coach.vi,
   ...analysis.vi,
+  ...dashboard.vi,
 };
 
 /** Every translation key of AIVO. */
@@ -55,6 +57,7 @@ export const en: Record<TranslationKey, string> = {
   ...mobile.en,
   ...coach.en,
   ...analysis.en,
+  ...dashboard.en,
 };
 
 /**

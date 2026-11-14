@@ -136,3 +136,28 @@ export {
   prepareSeries,
   type ChartResolution,
 } from "./charts";
+
+export {
+  buildActivity,
+  buildActivityCard,
+  buildBody,
+  buildBrief,
+  buildCaloriesCard,
+  buildComparison,
+  buildDashboard,
+  buildMacro,
+  buildNutrition,
+  buildNutritionCard,
+  buildRecommendations,
+  buildScore,
+  buildToday,
+  buildWidgetStates,
+  buildWorkout,
+  buildWorkoutCard,
+  calculateProgress,
+  DASHBOARD_BRIEF_KINDS,
+  DASHBOARD_RECOMMENDATION_KINDS,
+  DASHBOARD_ROUTES,
+  DASHBOARD_THRESHOLDS,
+  type DashboardEngineInput,
+} from "./dashboard";

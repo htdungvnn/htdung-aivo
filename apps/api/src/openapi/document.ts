@@ -6,6 +6,7 @@ import { AUTH_ROUTES } from "../features/auth/auth.routes";
 import { ANALYSIS_ROUTES } from "../features/analysis/analysis.routes";
 import { BODY_ROUTES } from "../features/body/body.routes";
 import { COACH_ROUTES } from "../features/coach/coach.routes";
+import { DASHBOARD_ROUTES } from "../features/dashboard/dashboard.routes";
 import { NUTRITION_ROUTES } from "../features/nutrition/nutrition.routes";
 import { ONBOARDING_ROUTES } from "../features/onboarding/onboarding.routes";
 
@@ -28,6 +29,7 @@ const FEATURE_MOUNTS = [
   { mount: "/coach", routes: COACH_ROUTES },
   { mount: "/body", routes: BODY_ROUTES },
   { mount: "/analysis", routes: ANALYSIS_ROUTES },
+  { mount: "/dashboard", routes: DASHBOARD_ROUTES },
 ] as const;
 
 /**
@@ -88,6 +90,11 @@ const DOCUMENTATION = {
       name: "Analysis",
       description:
         "The metrics, the trends, the states and the insights calculated from the data of the user.",
+    },
+    {
+      name: "Dashboard",
+      description:
+        "The screen a user opens right after they sign in: the cards of the day, the progress and the recommended actions.",
     },
     {
       name: "System",

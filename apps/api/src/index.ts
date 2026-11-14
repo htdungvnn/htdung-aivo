@@ -25,6 +25,8 @@ import { CloudflareCoachAiProvider } from "./features/coach/ai.provider";
 import { createBodyRoutes } from "./features/body/body.routes";
 import { createAnalysisRoutes } from "./features/analysis/analysis.routes";
 import { resolveAnalysisConfig } from "./features/analysis/analysis.config";
+import { createDashboardRoutes } from "./features/dashboard/dashboard.routes";
+import { resolveDashboardConfig } from "./features/dashboard/dashboard.config";
 import { toErrorResponse } from "./middleware/error.middleware";
 import { buildOpenApiDocument, withServer } from "./openapi/document";
 
@@ -228,6 +230,29 @@ function buildAnalysisRoutes(env: CloudflareBindings) {
 }
 
 /**
+ * Build the dashboard routes for the current environment.
+ *
+ * The dashboard reads the data of the owning domains, so it never stores a
+ * second copy of it.
+ */
+function buildDashboardRoutes(env: CloudflareBindings) {
+  const config = resolveAuthConfig(env as unknown as Record<string, unknown>);
+
+  return createDashboardRoutes({
+    config,
+    authRepository: createD1AuthRepository(env.DB),
+    bodyRepository: createD1BodyRepository(env.DB),
+    onboardingRepository: createD1OnboardingRepository(env.DB),
+    nutritionRepository: createD1NutritionRepository(env.DB),
+    coachRepository: createD1CoachRepository(env.DB),
+    dashboardConfig: resolveDashboardConfig(
+      env as unknown as Record<string, unknown>,
+    ),
+    now: () => new Date(),
+  });
+}
+
+/**
  * CORS is restricted to the allowlisted web origins.
  *
  * Credentials are allowed so that the web client can send the session cookie.
@@ -301,6 +326,13 @@ app.use("/body", createCors(["GET", "POST", "OPTIONS"]));
 app.use("/body/*", createCors(["GET", "POST", "OPTIONS"]));
 app.use("/analysis", createCors(["GET", "OPTIONS"]));
 app.use("/analysis/*", createCors(["GET", "OPTIONS"]));
+
+/**
+ * The dashboard routes use the same origin allowlist as the authentication
+ * routes, because the web client authenticates with the session cookie.
+ */
+app.use("/dashboard", createCors(["GET", "OPTIONS"]));
+app.use("/dashboard/*", createCors(["GET", "OPTIONS"]));
 
 /**
  * The authentication routes are mounted behind a delegating handler because
@@ -407,6 +439,25 @@ app.all("/analysis/*", (c) => {
   url.pathname = url.pathname.replace(/^\/analysis/, "") || "/";
   const request = new Request(url, c.req.raw);
   return analysisApp.fetch(request, c.env, c.executionCtx);
+});
+
+/**
+ * The dashboard routes are mounted the same way.
+ */
+app.all("/dashboard", (c) => {
+  const dashboardApp = buildDashboardRoutes(c.env);
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.replace(/^\/dashboard/, "") || "/";
+  const request = new Request(url, c.req.raw);
+  return dashboardApp.fetch(request, c.env, c.executionCtx);
+});
+
+app.all("/dashboard/*", (c) => {
+  const dashboardApp = buildDashboardRoutes(c.env);
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.replace(/^\/dashboard/, "") || "/";
+  const request = new Request(url, c.req.raw);
+  return dashboardApp.fetch(request, c.env, c.executionCtx);
 });
 
 export default app;
