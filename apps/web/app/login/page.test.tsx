@@ -83,4 +83,20 @@ describe("LoginPage", () => {
       expect(push).toHaveBeenCalledWith("/verify?email=hello%40example.com");
     });
   });
+
+  it("sends the origin of the browser as the sign-in destination", async () => {
+    render(<LoginPage />);
+
+    // Without the origin the API falls back to the first entry of its own
+    // allowlist, which is not necessarily the web app the visitor came from.
+    const google = screen.getByTestId("google-login");
+    await waitFor(() => {
+      expect(google).toHaveAttribute(
+        "href",
+        expect.stringContaining(
+          `redirect=${encodeURIComponent(window.location.origin)}`,
+        ),
+      );
+    });
+  });
 });

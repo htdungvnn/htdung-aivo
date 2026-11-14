@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { AUTH_ROUTES } from "../features/auth/auth.routes";
+import { ANALYSIS_ROUTES } from "../features/analysis/analysis.routes";
+import { BODY_ROUTES } from "../features/body/body.routes";
+import { COACH_ROUTES } from "../features/coach/coach.routes";
 import { NUTRITION_ROUTES } from "../features/nutrition/nutrition.routes";
 import { ONBOARDING_ROUTES } from "../features/onboarding/onboarding.routes";
 
@@ -93,6 +96,11 @@ describe("the OpenAPI document", () => {
       ...NUTRITION_ROUTES.map((route) =>
         toOpenApiPath(`/nutrition${route.path}`),
       ),
+      ...COACH_ROUTES.map((route) => toOpenApiPath(`/coach${route.path}`)),
+      ...BODY_ROUTES.map((route) => toOpenApiPath(`/body${route.path}`)),
+      ...ANALYSIS_ROUTES.map((route) =>
+        toOpenApiPath(`/analysis${route.path}`),
+      ),
     ];
 
     for (const path of declared) {
@@ -110,6 +118,11 @@ describe("the OpenAPI document", () => {
       ),
       ...NUTRITION_ROUTES.map((route) =>
         toOpenApiPath(`/nutrition${route.path}`),
+      ),
+      ...COACH_ROUTES.map((route) => toOpenApiPath(`/coach${route.path}`)),
+      ...BODY_ROUTES.map((route) => toOpenApiPath(`/body${route.path}`)),
+      ...ANALYSIS_ROUTES.map((route) =>
+        toOpenApiPath(`/analysis${route.path}`),
       ),
       "/health",
     ]);
@@ -138,6 +151,8 @@ describe("the OpenAPI document", () => {
       ["/nutrition/today", "get"],
       ["/nutrition/meals", "post"],
       ["/nutrition/meal-plans", "get"],
+      ["/coach/workout-sessions", "post"],
+      ["/coach/body-state", "get"],
     ];
 
     for (const [path, method] of protectedRoutes) {

@@ -5,6 +5,8 @@
  * Server implementation details must never be expressed here.
  */
 
+import type { AnalysisErrorCode } from "./analysis";
+import type { CoachErrorCode } from "./coach";
 import type { OnboardingErrorCode } from "./onboarding";
 import type { NutritionErrorCode } from "./nutrition";
 
@@ -103,7 +105,13 @@ export type AuthState =
 
 /** Every public error code the API can return. */
 export type ApiErrorCode =
-  AuthErrorCode | OnboardingErrorCode | NutritionErrorCode;
+  | AnalysisErrorCode
+  | AuthErrorCode
+  | OnboardingErrorCode
+  | NutritionErrorCode
+  | CoachErrorCode;
 
+export * from "./analysis";
+export * from "./coach";
 export * from "./onboarding";
 export * from "./nutrition";

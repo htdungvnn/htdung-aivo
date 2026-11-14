@@ -55,6 +55,20 @@ export default function HomeScreen() {
         />
 
         <AuthButton
+          label="Huấn luyện viên AI"
+          variant="primary"
+          onPress={() => router.push("/coach")}
+          testID="home-coach"
+        />
+
+        <AuthButton
+          label={t("mobile.analysis.open")}
+          variant="secondary"
+          onPress={() => router.push("/analysis")}
+          testID="home-analysis"
+        />
+
+        <AuthButton
           label={t("auth.signOut")}
           variant="secondary"
           onPress={() => void logout()}

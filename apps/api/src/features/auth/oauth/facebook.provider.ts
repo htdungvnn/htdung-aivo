@@ -1,4 +1,5 @@
 import { authErrors } from "../auth.errors";
+import { DEFAULT_FACEBOOK_SCOPES } from "../auth.config";
 import type { ProviderProfile } from "../identity.service";
 import {
   fetchProviderToken,
@@ -9,6 +10,11 @@ import {
 const AUTHORIZE_URL = "https://www.facebook.com/v21.0/dialog/oauth";
 const TOKEN_URL = "https://graph.facebook.com/v21.0/oauth/access_token";
 const USERINFO_URL = "https://graph.facebook.com/v21.0/me";
+
+export type FacebookProviderConfig = OAuthProviderConfig & {
+  /** The scopes requested in the consent screen. */
+  scopes?: string[];
+};
 
 type FacebookUserInfo = {
   id?: string;
@@ -27,14 +33,18 @@ type FacebookUserInfo = {
 export class FacebookProvider implements OAuthProvider {
   readonly provider = "facebook" as const;
 
-  constructor(private readonly config: OAuthProviderConfig) {}
+  private readonly scopes: string[];
+
+  constructor(private readonly config: FacebookProviderConfig) {
+    this.scopes = config.scopes ?? [...DEFAULT_FACEBOOK_SCOPES];
+  }
 
   buildAuthorizeUrl(state: string, redirectUri: string): string {
     const params = new URLSearchParams({
       client_id: this.config.clientId,
       redirect_uri: redirectUri,
       response_type: "code",
-      scope: "email,public_profile",
+      scope: this.scopes.join(","),
       state,
     });
     return `${AUTHORIZE_URL}?${params.toString()}`;
@@ -55,8 +65,13 @@ export class FacebookProvider implements OAuthProvider {
       }),
     });
 
+    const fields = ["id", "name", "picture.type(large)"];
+    if (this.scopes.includes("email")) {
+      fields.push("email");
+    }
+
     const params = new URLSearchParams({
-      fields: "id,email,name,picture.type(large)",
+      fields: fields.join(","),
       access_token: accessToken,
     });
     const response = await fetch(`${USERINFO_URL}?${params.toString()}`);

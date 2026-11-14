@@ -42,6 +42,19 @@ GOOGLE_CLIENT_SECRET=
 FACEBOOK_CLIENT_ID=
 FACEBOOK_CLIENT_SECRET=
 
+# Optional. The scopes requested in the Facebook consent screen.
+#
+# `public_profile` is always granted. The `email` scope has to be enabled for
+# the Meta app in the Meta dashboard first, and an app that does not offer it
+# answers with "Invalid Scopes: email" and breaks the sign-in. Add `email` to
+# this list once the Meta app offers it:
+#
+#   AUTH_FACEBOOK_SCOPES=public_profile,email
+#
+# The deployed Worker reads this value from its `vars`, so it is set in
+# `wrangler.jsonc` and not here.
+AUTH_FACEBOOK_SCOPES=public_profile
+
 # Optional. Required to deliver OTP emails through the Cloudflare Email Service.
 #
 # The sender address must use a domain that is verified in the Cloudflare

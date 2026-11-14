@@ -1,0 +1,194 @@
+import type {
+  ExerciseSessionMetric,
+  WorkoutSession,
+  WorkoutSessionSummary,
+} from "@aivo/types";
+import type { WorkoutSessionUploadInput } from "@aivo/validation";
+
+import type {
+  CoachRepository,
+  WorkoutExerciseRow,
+  WorkoutSessionRow,
+} from "../../db/types";
+import { coachErrors } from "./coach.errors";
+
+/**
+ * The dependencies of the session service.
+ */
+export type SessionServiceDependencies = {
+  repository: CoachRepository;
+  /** The moment the service considers to be now. */
+  now: () => Date;
+  /** The generator of the identifiers of the server. */
+  generateId: () => string;
+};
+
+/**
+ * The service of the workout sessions.
+ *
+ * The device measures the session and uploads the metrics. The server
+ * validates them, derives the summary and stores them.
+ *
+ * The upload is idempotent on the identifier of the session: the same session
+ * uploaded twice returns the same session instead of creating a second one,
+ * so a retry on a flaky connection never double-counts the training.
+ */
+export class SessionService {
+  private readonly repository: CoachRepository;
+  private readonly now: () => Date;
+  private readonly generateId: () => string;
+
+  constructor(dependencies: SessionServiceDependencies) {
+    this.repository = dependencies.repository;
+    this.now = dependencies.now;
+    this.generateId = dependencies.generateId;
+  }
+
+  /**
+   * Store the session of the user.
+   *
+   * @returns The stored session, and whether it was already there.
+   */
+  async upload(
+    userId: string,
+    payload: WorkoutSessionUploadInput,
+  ): Promise<{ session: WorkoutSession; created: boolean }> {
+    const existing = await this.repository.findSessionById(
+      userId,
+      payload.sessionId,
+    );
+
+    if (existing) {
+      return { session: await this.toSession(existing), created: false };
+    }
+
+    const now = this.now().toISOString();
+
+    const row = await this.repository.createSession({
+      id: this.generateId(),
+      userId,
+      sessionId: payload.sessionId,
+      startedAt: payload.startedAt,
+      completedAt: payload.completedAt,
+      durationSeconds: payload.durationSeconds,
+      perceivedExertion: payload.perceivedExertion ?? null,
+      processingMode: payload.device.processingMode,
+      devicePlatform: payload.device.platform,
+      summary: this.summarize(payload.exercises, payload.durationSeconds),
+      exercises: payload.exercises.map((exercise) => ({
+        id: this.generateId(),
+        exerciseId: exercise.exerciseId,
+        sets: exercise.sets,
+        targetReps: exercise.targetReps ?? null,
+        detectedReps: exercise.detectedReps,
+        validReps: exercise.validReps,
+        averageRepDurationMs: exercise.averageRepDurationMs ?? null,
+        minimumAngle: exercise.averageRangeOfMotion?.minimumAngle ?? null,
+        maximumAngle: exercise.averageRangeOfMotion?.maximumAngle ?? null,
+        formIssues: exercise.formIssues,
+      })),
+      now,
+    });
+
+    return { session: await this.toSession(row), created: true };
+  }
+
+  /**
+   * The session of the user.
+   *
+   * A session of another user is not found: the server never confirms that a
+   * session exists when it does not belong to the caller.
+   */
+  async get(userId: string, sessionId: string): Promise<WorkoutSession> {
+    const row = await this.repository.findSessionById(userId, sessionId);
+
+    if (!row) {
+      throw coachErrors.sessionNotFound();
+    }
+
+    return this.toSession(row);
+  }
+
+  /**
+   * The sessions of the user.
+   */
+  async list(
+    userId: string,
+    from: string | null,
+    to: string | null,
+  ): Promise<WorkoutSession[]> {
+    const rows = await this.repository.listSessions(userId, from, to);
+
+    return Promise.all(rows.map((row) => this.toSession(row)));
+  }
+
+  /**
+   * The summary of a session.
+   *
+   * The summary is derived from the metrics of the exercises, so the client
+   * never has to compute it.
+   */
+  private summarize(
+    exercises: WorkoutSessionUploadInput["exercises"],
+    durationSeconds: number,
+  ): WorkoutSessionSummary {
+    const totalReps = exercises.reduce(
+      (total, exercise) => total + exercise.detectedReps,
+      0,
+    );
+    const validReps = exercises.reduce(
+      (total, exercise) => total + exercise.validReps,
+      0,
+    );
+
+    return {
+      totalReps,
+      validReps,
+      durationSeconds,
+      completionRate:
+        totalReps === 0 ? 0 : Math.round((validReps / totalReps) * 100) / 100,
+      exerciseCount: exercises.length,
+    };
+  }
+
+  /**
+   * Map a stored session to the contract of the clients.
+   */
+  private async toSession(row: WorkoutSessionRow): Promise<WorkoutSession> {
+    const exercises = await this.repository.listSessionExercises(row.id);
+
+    return {
+      id: row.id,
+      userId: row.userId,
+      sessionId: row.sessionId,
+      startedAt: row.startedAt,
+      completedAt: row.completedAt,
+      durationSeconds: row.durationSeconds,
+      perceivedExertion: row.perceivedExertion,
+      processingMode: row.processingMode,
+      devicePlatform: row.devicePlatform,
+      exercises: exercises.map(toExerciseMetric),
+      summary: row.summary,
+      createdAt: row.createdAt,
+    };
+  }
+}
+
+/**
+ * Map a stored exercise to the contract of the clients.
+ */
+function toExerciseMetric(row: WorkoutExerciseRow): ExerciseSessionMetric {
+  return {
+    exerciseId: row.exerciseId,
+    sets: row.sets,
+    targetReps: row.targetReps,
+    detectedReps: row.detectedReps,
+    validReps: row.validReps,
+    averageRepDurationMs: row.averageRepDurationMs,
+    averageRangeOfMotion: {
+      minimumAngle: row.minimumAngle,
+      maximumAngle: row.maximumAngle,
+    },
+    formIssues: row.formIssues,
+  };
+}

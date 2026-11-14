@@ -20,6 +20,8 @@ export const nav = {
     "nav.scan": "Quét",
     "nav.recommendations": "Gợi ý",
     "nav.mealPlan": "Kế hoạch bữa ăn",
+    "nav.coach": "Huấn luyện viên",
+    "nav.analysis": "Phân tích",
   },
   en: {
     "nav.features": "Features",
@@ -36,5 +38,7 @@ export const nav = {
     "nav.scan": "Scan",
     "nav.recommendations": "Recommendations",
     "nav.mealPlan": "Meal Plan",
+    "nav.coach": "Coach",
+    "nav.analysis": "Analysis",
   },
 } as const;

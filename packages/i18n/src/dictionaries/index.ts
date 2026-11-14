@@ -1,6 +1,8 @@
 import { a11y } from "./a11y";
+import { analysis } from "./analysis";
 import { app } from "./app";
 import { auth } from "./auth";
+import { coach } from "./coach";
 import { common } from "./common";
 import { landing } from "./landing";
 import { mobile } from "./mobile";
@@ -26,6 +28,8 @@ export const vi = {
   ...nutrition.vi,
   ...onboarding.vi,
   ...mobile.vi,
+  ...coach.vi,
+  ...analysis.vi,
 };
 
 /** Every translation key of AIVO. */
@@ -49,6 +53,8 @@ export const en: Record<TranslationKey, string> = {
   ...nutrition.en,
   ...onboarding.en,
   ...mobile.en,
+  ...coach.en,
+  ...analysis.en,
 };
 
 /**

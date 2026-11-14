@@ -18,7 +18,7 @@ cp apps/web/.env.example apps/web/.env.local
 ```
 
 ```text
-NEXT_PUBLIC_AIVO_API_URL=https://api.htdung-aivo.workers.dev
+NEXT_PUBLIC_AIVO_API_URL=https://api.aivo.website
 ```
 
 Vite inlines every `NEXT_PUBLIC_*` variable into the client bundle at build

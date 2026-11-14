@@ -1,0 +1,75 @@
+"use client";
+
+import type { ChartSeries } from "@aivo/types";
+
+/**
+ * The tokens the charts use.
+ *
+ * The charts read the CSS variables of the design system, so a chart follows
+ * the theme of the app without a single hardcoded color.
+ */
+export const CHART_TOKENS = {
+  brand: "var(--aivo-brand)",
+  lime: "var(--aivo-lime)",
+  muted: "var(--aivo-muted)",
+  line: "var(--aivo-line)",
+  ink: "var(--aivo-ink)",
+  danger: "var(--aivo-danger)",
+} as const;
+
+/**
+ * The series of a chart, as Recharts reads it.
+ *
+ * Recharts expects a flat array of points, so the normalized series of the
+ * API is pivoted here. The pivot is pure presentation: it moves the data
+ * around, it never calculates a value.
+ */
+export type ChartDatum = {
+  /** The local date of the point, as `YYYY-MM-DD`. */
+  date: string;
+  /** The label of the axis. */
+  label: string;
+  [seriesId: string]: string | number | null;
+};
+
+/**
+ * Pivot a set of series into the flat array Recharts reads.
+ *
+ * The points of every series are aligned on their date, so a day that only
+ * one series carries keeps a `null` for the others instead of a zero.
+ */
+export function pivotSeries(series: ChartSeries[]): ChartDatum[] {
+  const dates = [
+    ...new Set(series.flatMap((entry) => entry.points.map((point) => point.timestamp))),
+  ].sort();
+
+  return dates.map((date) => {
+    const datum: ChartDatum = { date, label: date };
+
+    for (const entry of series) {
+      const point = entry.points.find(
+        (candidate) => candidate.timestamp === date,
+      );
+
+      datum[entry.id] = point?.value ?? null;
+    }
+
+    return datum;
+  });
+}
+
+/**
+ * The label of a date on the axis.
+ *
+ * The short form of the day is enough on a chart, and the full date stays
+ * available in the tooltip.
+ */
+export function shortDateLabel(date: string): string {
+  const parts = date.split("-");
+
+  if (parts.length !== 3) {
+    return date;
+  }
+
+  return `${parts[2]}/${parts[1]}`;
+}

@@ -1,0 +1,240 @@
+import { useCallback, useMemo, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { Line as SkiaLine, matchFont, vec } from "@shopify/react-native-skia";
+import { runOnJS, useAnimatedReaction } from "react-native-reanimated";
+import {
+  CartesianChart,
+  Line,
+  useChartPressState,
+  type CartesianChartRenderArg,
+} from "victory-native";
+
+import type { ChartSeries } from "@aivo/types";
+import { paletteFor, type ThemeMode } from "@aivo/theme";
+
+import {
+  pivotSeries,
+  shortDateLabel,
+  yDomainOf,
+  type ChartRow,
+  type ChartSeriesSlot,
+} from "./chart-data";
+
+/**
+ * The line chart of AIVO.
+ *
+ * The component is presentation only: it draws the series the server sent and
+ * never calculates a value of its own. A day without a measurement stays a
+ * gap in the line instead of becoming a zero.
+ */
+export type AivoLineChartProps = {
+  /** The series to draw. */
+  series: ChartSeries[];
+  /** The height of the chart, in pixels. */
+  height?: number;
+  /** The label of the chart, used by the accessible summary. */
+  label: string;
+  /** The value of the target line, when the metric has one. */
+  target?: number | null;
+  /** The theme the chart is drawn in. */
+  mode: ThemeMode;
+};
+
+/**
+ * The colors of the chart.
+ */
+function chartColors(mode: ThemeMode) {
+  const palette = paletteFor(mode);
+
+  return {
+    brand: palette.brand,
+    lime: palette.lime,
+    line: palette.line,
+    muted: palette.muted,
+    ink: palette.ink,
+    mist: palette.mist,
+  };
+}
+
+/**
+ * The font the axis uses.
+ *
+ * The axis of Victory Native draws its labels with a Skia font, so the chart
+ * needs one. The system font keeps the chart free of an asset.
+ */
+const axisFont = matchFont({ fontSize: 10 });
+
+export function AivoLineChart({
+  series,
+  height = 200,
+  label,
+  target = null,
+  mode,
+}: AivoLineChartProps) {
+  const colors = chartColors(mode);
+  const { rows, slots } = useMemo(() => pivotSeries(series), [series]);
+  const domain = yDomainOf(series);
+
+  const [pressedIndex, setPressedIndex] = useState<number | null>(null);
+
+  const pressState = useChartPressState({
+    x: "",
+    y: { s0: 0, s1: 0, s2: 0, s3: 0 },
+  });
+
+  const { matchedIndex } = pressState.state;
+
+  // The tooltip shows the value the server sent, so it reads the row of the
+  // pressed day instead of calculating anything of its own.
+  const onIndexChange = useCallback((index: number | null) => {
+    setPressedIndex(index);
+  }, []);
+
+  useAnimatedReaction(
+    () => matchedIndex.value,
+    (index, previous) => {
+      if (index !== previous) {
+        runOnJS(onIndexChange)(index >= 0 ? index : null);
+      }
+    },
+    [onIndexChange],
+  );
+
+  const pressedRow = pressedIndex === null ? undefined : rows[pressedIndex];
+
+  if (rows.length === 0) {
+    return null;
+  }
+
+  const yDomain = domainFor(domain, target);
+
+  return (
+    <View style={[styles.container, { height }]} testID="aivo-line-chart">
+      <View
+        accessibilityLabel={label}
+        accessibilityRole="image"
+        style={StyleSheet.absoluteFill}
+      >
+        <CartesianChart<ChartRow, "date", ChartSeriesSlot>
+          chartPressState={pressState.state}
+          data={rows}
+          domain={yDomain ? { y: yDomain } : undefined}
+          domainPadding={{ top: 12, bottom: 12 }}
+          xAxis={{
+            formatXLabel: (value) => shortDateLabel(String(value)),
+            font: axisFont,
+            labelColor: colors.muted,
+            lineColor: colors.line,
+            tickCount: 4,
+          }}
+          yAxis={[
+            {
+              domain: yDomain ?? undefined,
+              font: axisFont,
+              formatYLabel: (value) => Math.round(Number(value)).toString(),
+              labelColor: colors.muted,
+              lineColor: colors.line,
+              tickCount: 4,
+            },
+          ]}
+          xKey="date"
+          yKeys={slots.slots}
+        >
+          {(args: CartesianChartRenderArg<ChartRow, ChartSeriesSlot>) => (
+            <>
+              {target === null ? null : (
+                <SkiaLine
+                  color={colors.lime}
+                  p1={vec(args.chartBounds.left, args.yScale(target))}
+                  p2={vec(args.chartBounds.right, args.yScale(target))}
+                  strokeWidth={1}
+                />
+              )}
+
+              {slots.slots.map((slot, index) => (
+                <Line
+                  color={index === 0 ? colors.brand : colors.lime}
+                  curveType="linear"
+                  key={slot}
+                  points={args.points[slot] ?? []}
+                  strokeWidth={index === 0 ? 2.5 : 1.5}
+                />
+              ))}
+            </>
+          )}
+        </CartesianChart>
+      </View>
+
+      {pressedRow ? (
+        <View
+          pointerEvents="none"
+          style={[styles.tooltip, { backgroundColor: colors.mist }]}
+          testID="aivo-chart-tooltip"
+        >
+          <Text style={[styles.tooltipDate, { color: colors.muted }]}>
+            {shortDateLabel(pressedRow.date)}
+          </Text>
+          {slots.slots.map((slot, index) => {
+            const value = pressedRow[slot];
+
+            return (
+              <Text
+                key={slot}
+                style={[styles.tooltipValue, { color: colors.ink }]}
+              >
+                {index === 0 ? series[0]?.label : series[index]?.label}:{" "}
+                {value === null || value === undefined
+                  ? "—"
+                  : `${Math.round(value * 10) / 10} ${series[index]?.unit ?? ""}`}
+              </Text>
+            );
+          })}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * The bounds of the vertical axis, including the target line.
+ *
+ * The target is part of the bounds, so the line of the target is always
+ * visible instead of being clipped away.
+ */
+function domainFor(
+  domain: [number, number] | undefined,
+  target: number | null,
+): [number, number] | undefined {
+  if (!domain) {
+    return undefined;
+  }
+
+  if (target === null) {
+    return domain;
+  }
+
+  return [Math.min(domain[0], target), Math.max(domain[1], target)];
+}
+
+const styles = StyleSheet.create({
+  container: {
+    width: "100%",
+  },
+  tooltip: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    gap: 2,
+  },
+  tooltipDate: {
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  tooltipValue: {
+    fontSize: 12,
+    fontWeight: "600",
+  },
+});

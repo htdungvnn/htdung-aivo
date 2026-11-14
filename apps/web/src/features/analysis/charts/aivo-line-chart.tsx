@@ -1,0 +1,113 @@
+"use client";
+
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import type { ChartSeries } from "@aivo/types";
+
+import { CHART_TOKENS, pivotSeries, shortDateLabel } from "./chart-data";
+
+/**
+ * The line chart of AIVO.
+ *
+ * The component is presentation only: it draws the series the server sent and
+ * never calculates a value of its own. A day without a measurement stays a
+ * gap in the line instead of becoming a zero.
+ */
+export type AivoLineChartProps = {
+  /** The series to draw. */
+  series: ChartSeries[];
+  /** The height of the chart, in pixels. */
+  height?: number;
+  /** The label of the chart, used by the accessible summary. */
+  label: string;
+  /** The value of the target line, when the metric has one. */
+  target?: number | null;
+};
+
+export function AivoLineChart({
+  series,
+  height = 220,
+  label,
+  target,
+}: AivoLineChartProps) {
+  const data = pivotSeries(series);
+  const first = series[0];
+
+  if (!first || data.length === 0) {
+    return null;
+  }
+
+  return (
+    <div
+      data-testid="aivo-line-chart"
+      role="img"
+      aria-label={label}
+      style={{ height }}
+    >
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <CartesianGrid
+            stroke={CHART_TOKENS.line}
+            strokeDasharray="2 6"
+            vertical={false}
+          />
+          <XAxis
+            dataKey="label"
+            tick={{ fill: CHART_TOKENS.muted, fontSize: 11 }}
+            tickLine={false}
+            axisLine={{ stroke: CHART_TOKENS.line }}
+            tickFormatter={shortDateLabel}
+            minTickGap={24}
+          />
+          <YAxis
+            tick={{ fill: CHART_TOKENS.muted, fontSize: 11 }}
+            tickLine={false}
+            axisLine={false}
+            width={40}
+            domain={["auto", "auto"]}
+          />
+          <Tooltip
+            contentStyle={{
+              background: CHART_TOKENS.ink,
+              border: `1px solid ${CHART_TOKENS.line}`,
+              borderRadius: "0.75rem",
+              fontSize: "0.75rem",
+            }}
+            labelStyle={{ color: CHART_TOKENS.muted }}
+          />
+          {target !== undefined && target !== null ? (
+            <Line
+              dataKey={() => target}
+              stroke={CHART_TOKENS.lime}
+              strokeDasharray="4 4"
+              strokeWidth={1}
+              dot={false}
+              isAnimationActive={false}
+              name={label}
+            />
+          ) : null}
+          {series.map((entry, index) => (
+            <Line
+              dataKey={entry.id}
+              key={entry.id}
+              stroke={index === 0 ? CHART_TOKENS.brand : CHART_TOKENS.lime}
+              strokeWidth={index === 0 ? 2 : 1.5}
+              dot={false}
+              activeDot={{ r: 4 }}
+              connectNulls={false}
+              isAnimationActive={false}
+              name={entry.label}
+            />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

@@ -18,7 +18,7 @@ cp apps/mobile/.env.example apps/mobile/.env.local
 ```
 
 ```text
-EXPO_PUBLIC_AIVO_API_URL=https://api.htdung-aivo.workers.dev
+EXPO_PUBLIC_AIVO_API_URL=https://api.aivo.website
 EXPO_PUBLIC_AIVO_REDIRECT_URI=aivo://auth/callback
 EXPO_PUBLIC_APP_VARIANT=development
 ```

@@ -3,6 +3,8 @@ import type { MiddlewareHandler } from "hono";
 import { Scalar } from "@scalar/hono-api-reference";
 
 import { createD1AuthRepository } from "./db/repositories/auth.repository";
+import { createD1BodyRepository } from "./db/repositories/body.repository";
+import { createD1CoachRepository } from "./db/repositories/coach.repository";
 import { createD1NutritionRepository } from "./db/repositories/nutrition.repository";
 import { createD1OnboardingRepository } from "./db/repositories/onboarding.repository";
 import { createD1RateLimitRepository } from "./db/repositories/rate-limit.repository";
@@ -17,6 +19,12 @@ import { createNutritionRoutes } from "./features/nutrition/nutrition.routes";
 import { resolveNutritionConfig } from "./features/nutrition/nutrition.config";
 import { CloudflareNutritionVisionProvider } from "./features/nutrition/scan/cloudflare-vision.provider";
 import { createOnboardingRoutes } from "./features/onboarding/onboarding.routes";
+import { createCoachRoutes } from "./features/coach/coach.routes";
+import { resolveCoachConfig } from "./features/coach/coach.config";
+import { CloudflareCoachAiProvider } from "./features/coach/ai.provider";
+import { createBodyRoutes } from "./features/body/body.routes";
+import { createAnalysisRoutes } from "./features/analysis/analysis.routes";
+import { resolveAnalysisConfig } from "./features/analysis/analysis.config";
 import { toErrorResponse } from "./middleware/error.middleware";
 import { buildOpenApiDocument, withServer } from "./openapi/document";
 
@@ -98,6 +106,7 @@ function buildAuthRoutes(env: CloudflareBindings) {
           facebook: new FacebookProvider({
             clientId: config.facebookClientId,
             clientSecret: config.facebookClientSecret,
+            scopes: config.facebookScopes,
           }),
         }
       : {}),
@@ -151,6 +160,69 @@ function buildNutritionRoutes(env: CloudflareBindings) {
     provider: new CloudflareNutritionVisionProvider(env.AI, nutritionConfig),
     maxImageBytes: nutritionConfig.maxImageBytes,
     confidenceThreshold: nutritionConfig.visionConfidenceThreshold,
+    now: () => new Date(),
+  });
+}
+
+/**
+ * Build the coach routes for the current environment.
+ *
+ * The coach routes read the session of the caller, so they share the
+ * authentication repository with the authentication routes.
+ */
+function buildCoachRoutes(env: CloudflareBindings) {
+  const config = resolveAuthConfig(env as unknown as Record<string, unknown>);
+  const coachConfig = resolveCoachConfig(
+    env as unknown as Record<string, unknown>,
+  );
+
+  return createCoachRoutes({
+    config,
+    authRepository: createD1AuthRepository(env.DB),
+    repository: createD1CoachRepository(env.DB),
+    aiProvider: env.AI
+      ? new CloudflareCoachAiProvider(env.AI, coachConfig.summaryModel)
+      : null,
+    now: () => new Date(),
+  });
+}
+
+/**
+ * Build the body routes for the current environment.
+ *
+ * The body routes read the session of the caller, so they share the
+ * authentication repository with the authentication routes.
+ */
+function buildBodyRoutes(env: CloudflareBindings) {
+  const config = resolveAuthConfig(env as unknown as Record<string, unknown>);
+
+  return createBodyRoutes({
+    config,
+    authRepository: createD1AuthRepository(env.DB),
+    repository: createD1BodyRepository(env.DB),
+    now: () => new Date(),
+  });
+}
+
+/**
+ * Build the analysis routes for the current environment.
+ *
+ * The analysis reads the data of the owning domains, so it never stores a
+ * second copy of it.
+ */
+function buildAnalysisRoutes(env: CloudflareBindings) {
+  const config = resolveAuthConfig(env as unknown as Record<string, unknown>);
+
+  return createAnalysisRoutes({
+    config,
+    authRepository: createD1AuthRepository(env.DB),
+    bodyRepository: createD1BodyRepository(env.DB),
+    onboardingRepository: createD1OnboardingRepository(env.DB),
+    nutritionRepository: createD1NutritionRepository(env.DB),
+    coachRepository: createD1CoachRepository(env.DB),
+    analysisConfig: resolveAnalysisConfig(
+      env as unknown as Record<string, unknown>,
+    ),
     now: () => new Date(),
   });
 }
@@ -214,6 +286,23 @@ app.use(
 );
 
 /**
+ * The coach routes use the same origin allowlist as the authentication
+ * routes, because the web client authenticates with the session cookie.
+ */
+app.use("/coach", createCors(["GET", "PUT", "POST", "DELETE", "OPTIONS"]));
+app.use("/coach/*", createCors(["GET", "PUT", "POST", "DELETE", "OPTIONS"]));
+
+/**
+ * The body and the analysis routes use the same origin allowlist as the
+ * authentication routes, because the web client authenticates with the
+ * session cookie.
+ */
+app.use("/body", createCors(["GET", "POST", "OPTIONS"]));
+app.use("/body/*", createCors(["GET", "POST", "OPTIONS"]));
+app.use("/analysis", createCors(["GET", "OPTIONS"]));
+app.use("/analysis/*", createCors(["GET", "OPTIONS"]));
+
+/**
  * The authentication routes are mounted behind a delegating handler because
  * the routes need the Worker bindings, which are only available per request.
  */
@@ -261,6 +350,63 @@ app.all("/nutrition/*", (c) => {
   url.pathname = url.pathname.replace(/^\/nutrition/, "") || "/";
   const request = new Request(url, c.req.raw);
   return nutritionApp.fetch(request, c.env, c.executionCtx);
+});
+
+/**
+ * The coach routes are mounted the same way.
+ */
+app.all("/coach", (c) => {
+  const coachApp = buildCoachRoutes(c.env);
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.replace(/^\/coach/, "") || "/";
+  const request = new Request(url, c.req.raw);
+  return coachApp.fetch(request, c.env, c.executionCtx);
+});
+
+app.all("/coach/*", (c) => {
+  const coachApp = buildCoachRoutes(c.env);
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.replace(/^\/coach/, "") || "/";
+  const request = new Request(url, c.req.raw);
+  return coachApp.fetch(request, c.env, c.executionCtx);
+});
+
+/**
+ * The body routes are mounted the same way.
+ */
+app.all("/body", (c) => {
+  const bodyApp = buildBodyRoutes(c.env);
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.replace(/^\/body/, "") || "/";
+  const request = new Request(url, c.req.raw);
+  return bodyApp.fetch(request, c.env, c.executionCtx);
+});
+
+app.all("/body/*", (c) => {
+  const bodyApp = buildBodyRoutes(c.env);
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.replace(/^\/body/, "") || "/";
+  const request = new Request(url, c.req.raw);
+  return bodyApp.fetch(request, c.env, c.executionCtx);
+});
+
+/**
+ * The analysis routes are mounted the same way.
+ */
+app.all("/analysis", (c) => {
+  const analysisApp = buildAnalysisRoutes(c.env);
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.replace(/^\/analysis/, "") || "/";
+  const request = new Request(url, c.req.raw);
+  return analysisApp.fetch(request, c.env, c.executionCtx);
+});
+
+app.all("/analysis/*", (c) => {
+  const analysisApp = buildAnalysisRoutes(c.env);
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.replace(/^\/analysis/, "") || "/";
+  const request = new Request(url, c.req.raw);
+  return analysisApp.fetch(request, c.env, c.executionCtx);
 });
 
 export default app;

@@ -3,6 +3,9 @@ import { z } from "zod";
 import { describeRoute, generateSpecs, resolver } from "hono-openapi";
 
 import { AUTH_ROUTES } from "../features/auth/auth.routes";
+import { ANALYSIS_ROUTES } from "../features/analysis/analysis.routes";
+import { BODY_ROUTES } from "../features/body/body.routes";
+import { COACH_ROUTES } from "../features/coach/coach.routes";
 import { NUTRITION_ROUTES } from "../features/nutrition/nutrition.routes";
 import { ONBOARDING_ROUTES } from "../features/onboarding/onboarding.routes";
 
@@ -22,6 +25,9 @@ const FEATURE_MOUNTS = [
   { mount: "/auth", routes: AUTH_ROUTES },
   { mount: "/onboarding", routes: ONBOARDING_ROUTES },
   { mount: "/nutrition", routes: NUTRITION_ROUTES },
+  { mount: "/coach", routes: COACH_ROUTES },
+  { mount: "/body", routes: BODY_ROUTES },
+  { mount: "/analysis", routes: ANALYSIS_ROUTES },
 ] as const;
 
 /**
@@ -68,6 +74,20 @@ const DOCUMENTATION = {
       name: "Nutrition",
       description:
         "The food diary, the scans, the recommendations and the meal plans.",
+    },
+    {
+      name: "Coach",
+      description:
+        "The workout sessions, the body state and the recommendations of the coach.",
+    },
+    {
+      name: "Body",
+      description: "The measurements of the weight of the user.",
+    },
+    {
+      name: "Analysis",
+      description:
+        "The metrics, the trends, the states and the insights calculated from the data of the user.",
     },
     {
       name: "System",

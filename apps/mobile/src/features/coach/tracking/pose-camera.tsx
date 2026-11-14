@@ -1,0 +1,101 @@
+import { useEffect } from "react";
+import { StyleSheet } from "react-native";
+import { useCameraPermissions } from "expo-camera";
+import {
+  PoseCameraView,
+  type InferenceError,
+  type PoseFrame,
+} from "expo-mediapipe-pose";
+
+import type { DetectorResult } from "./engine";
+
+/**
+ * The camera of the coach.
+ *
+ * The camera is the native MediaPipe camera: it renders the preview and runs
+ * the pose detection natively, so the image never crosses the bridge and the
+ * frames never leave the device.
+ */
+
+/**
+ * The rate the detection runs at, in frames per second.
+ *
+ * The rate is the budget of the device: a phone that cannot keep up with the
+ * inference drops the frames instead of slowing the whole session down.
+ */
+export const DETECTION_FPS = 15;
+
+/**
+ * The confidence the detector needs before it reports a pose.
+ *
+ * A pose that is barely visible produces landmarks the form rules cannot
+ * trust, so the detector stays quiet instead of guessing.
+ */
+const MIN_POSE_CONFIDENCE = 0.5;
+
+/**
+ * The props of the camera of the coach.
+ */
+export type PoseCameraProps = {
+  /** The callback that receives every detection. */
+  onDetection: (result: DetectorResult) => void;
+  /** The callback that receives the failure of the detection. */
+  onError: () => void;
+  /** The callback that receives the readiness of the camera. */
+  onReady?: () => void;
+  /** The callback that receives a refused camera permission. */
+  onPermissionDenied?: () => void;
+};
+
+/**
+ * The camera with the pose detection.
+ *
+ * The native view only opens the camera once the permission is granted, so
+ * the permission is asked for before the view is mounted.
+ */
+export function PoseCamera({
+  onDetection,
+  onError,
+  onReady,
+  onPermissionDenied,
+}: PoseCameraProps) {
+  const [permission, requestPermission] = useCameraPermissions();
+
+  useEffect(() => {
+    if (!permission || permission.granted || permission.canAskAgain === false) {
+      return;
+    }
+
+    void requestPermission().then((result) => {
+      if (!result.granted) {
+        onPermissionDenied?.();
+      }
+    });
+  }, [onPermissionDenied, permission, requestPermission]);
+
+  if (!permission?.granted) {
+    return null;
+  }
+
+  return (
+    <PoseCameraView
+      style={StyleSheet.absoluteFill}
+      cameraFacing="back"
+      frameLimit={DETECTION_FPS}
+      minPoseDetectionConfidence={MIN_POSE_CONFIDENCE}
+      minPosePresenceConfidence={MIN_POSE_CONFIDENCE}
+      minTrackingConfidence={MIN_POSE_CONFIDENCE}
+      maxPoses={1}
+      skeleton={false}
+      onCameraConfigured={() => {
+        onReady?.();
+      }}
+      onInferenceError={(_failure: InferenceError) => {
+        onError();
+      }}
+      onLandmark={(frame: PoseFrame) => {
+        onDetection({ landmarks: frame.landmarks });
+      }}
+    />
+  );
+}

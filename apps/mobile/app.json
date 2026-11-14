@@ -13,7 +13,8 @@
       "infoPlist": {
         "NSLocalNetworkUsageDescription": "Allow $(PRODUCT_NAME) to connect to the local development server (Metro) on your network.",
         "CFBundleLocalizations": ["vi", "en"],
-        "CFBundleAllowMixedLocalizations": true
+        "CFBundleAllowMixedLocalizations": true,
+        "NSCameraUsageDescription": "AIVO dùng camera để theo dõi chuyển động của bạn trong khi tập. Hình ảnh được xử lý trên máy và không được gửi đi."
       }
     },
     "android": {

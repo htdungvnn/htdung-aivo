@@ -608,13 +608,12 @@ pnpm exec wrangler secret put EMAIL_FROM
 
 `wrangler secret put` prompts for the value and never echoes it.
 
-**`AUTH_API_BASE_URL`** must match the public address of the Worker, for
-example `https://api.htdung-aivo.workers.dev`. The OAuth callback URLs are
-derived from it:
+**`AUTH_API_BASE_URL`** must match the public address of the Worker, which is
+`https://api.aivo.website`. The OAuth callback URLs are derived from it:
 
 ```text
-Google:  https://api.htdung-aivo.workers.dev/auth/oauth/google/callback
-Facebook: https://api.htdung-aivo.workers.dev/auth/oauth/facebook/callback
+Google:  https://api.aivo.website/auth/oauth/google/callback
+Facebook: https://api.aivo.website/auth/oauth/facebook/callback
 ```
 
 Those exact URLs have to be registered in the Google Cloud Console
@@ -636,9 +635,12 @@ server-side allowlists. They are the only redirect destinations the API
 accepts.
 
 ```text
-AUTH_WEB_ALLOWED_REDIRECTS=http://localhost:5173,https://app.example.com
+AUTH_WEB_ALLOWED_REDIRECTS=https://web.aivo.website,http://localhost:5173
 AUTH_MOBILE_ALLOWED_REDIRECTS=aivo://auth/callback
 ```
+
+The first entry of `AUTH_WEB_ALLOWED_REDIRECTS` is the fallback destination of
+a sign-in that does not name one, so it must be the production web app.
 
 ### 5.5 The local environment files
 
@@ -676,7 +678,7 @@ local API to sign in. `EXPO_PUBLIC_AIVO_API_URL` therefore points at the
 deployed address:
 
 ```text
-EXPO_PUBLIC_AIVO_API_URL=https://api.htdung-aivo.workers.dev
+EXPO_PUBLIC_AIVO_API_URL=https://api.aivo.website
 ```
 
 The Expo CLI inlines every `EXPO_PUBLIC_*` variable into the JavaScript
@@ -1280,7 +1282,7 @@ deployment, so the client bundle kept its default value.
 
 ```bash
 cd apps/web
-NEXT_PUBLIC_AIVO_API_URL="https://api.htdung-aivo.workers.dev" \
+NEXT_PUBLIC_AIVO_API_URL="https://api.aivo.website" \
   pnpm exec vinext-cloudflare deploy
 ```
 

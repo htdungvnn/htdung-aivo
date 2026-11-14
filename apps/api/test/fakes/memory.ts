@@ -1,6 +1,13 @@
 import type {
   AuthRepository,
+  BodyRepository,
+  BodyStateRow,
+  BodyWeightMeasurementRow,
+  CoachRecommendationRow,
   CompleteMealPlanMealInput,
+  CoachRepository,
+  CreateBodyStateInput,
+  CreateCoachRecommendationInput,
   CreateExchangeCodeInput,
   CreateFoodPreferenceInput,
   CreateFoodScanInput,
@@ -10,6 +17,7 @@ import type {
   CreateOtpChallengeInput,
   CreateSessionInput,
   CreateUserInput,
+  CreateWorkoutSessionInput,
   ExchangeCodeRow,
   FoodPreferenceRow,
   FoodScanCandidateRow,
@@ -30,6 +38,8 @@ import type {
   SaveMealInput,
   SessionRow,
   UserRow,
+  WorkoutExerciseRow,
+  WorkoutSessionRow,
 } from "../../src/db/types";
 import type { EmailService } from "../../src/features/auth/email.service";
 
@@ -593,6 +603,196 @@ export function createMemoryNutritionRepository(): NutritionRepository {
       return [...preferences.values()].filter(
         (entry) => entry.userId === userId,
       );
+    },
+  };
+}
+
+/**
+ * An in-memory body repository.
+ *
+ * The unique index of the database on `(user_id, measured_at)` is reproduced
+ * here, so the idempotency of the upload is tested against the same
+ * behaviour.
+ */
+export function createMemoryBodyRepository(): BodyRepository {
+  const measurements = new Map<string, BodyWeightMeasurementRow>();
+
+  const key = (userId: string, measuredAt: string) =>
+    `${userId}:${measuredAt}`;
+
+  return {
+    async createMeasurement(input) {
+      const measurementKey = key(input.userId, input.measuredAt);
+      const existing = measurements.get(measurementKey);
+
+      const row: BodyWeightMeasurementRow = {
+        id: existing?.id ?? input.id,
+        userId: input.userId,
+        weightKg: input.weightKg,
+        bodyFatPercent: input.bodyFatPercent,
+        waistCm: input.waistCm,
+        measuredAt: input.measuredAt,
+        createdAt: existing?.createdAt ?? input.now,
+      };
+
+      measurements.set(measurementKey, row);
+
+      return row;
+    },
+    async findMeasurementByMoment(userId, measuredAt) {
+      return measurements.get(key(userId, measuredAt)) ?? null;
+    },
+    async listMeasurements(userId, from, to, limit) {
+      const rows = [...measurements.values()]
+        .filter((row) => row.userId === userId)
+        .filter((row) => !from || row.measuredAt >= from)
+        .filter((row) => !to || row.measuredAt <= to)
+        .sort((left, right) => left.measuredAt.localeCompare(right.measuredAt));
+
+      return limit === null ? rows : rows.slice(0, limit);
+    },
+    async findOldestMeasurement(userId) {
+      const rows = [...measurements.values()]
+        .filter((row) => row.userId === userId)
+        .sort((left, right) => left.measuredAt.localeCompare(right.measuredAt));
+
+      return rows[0] ?? null;
+    },
+  };
+}
+
+/**
+ * An in-memory coach repository.
+ *
+ * The fake enforces the same unique constraint as the database: a session
+ * with an identifier that already exists for the user is rejected, so a bug
+ * that would create a duplicate session fails the tests.
+ */
+export function createMemoryCoachRepository(): CoachRepository {
+  const sessions = new Map<string, WorkoutSessionRow>();
+  const exercises = new Map<string, WorkoutExerciseRow[]>();
+  const bodyStates = new Map<string, BodyStateRow>();
+  const recommendations = new Map<string, CoachRecommendationRow>();
+
+  const sessionKey = (userId: string, sessionId: string) =>
+    `${userId}:${sessionId}`;
+
+  return {
+    async createSession(input: CreateWorkoutSessionInput) {
+      const key = sessionKey(input.userId, input.sessionId);
+
+      if (sessions.has(key)) {
+        throw new Error(
+          "UNIQUE constraint failed: coach_workout_session.user_id, session_id",
+        );
+      }
+
+      const row: WorkoutSessionRow = {
+        id: input.id,
+        userId: input.userId,
+        sessionId: input.sessionId,
+        startedAt: input.startedAt,
+        completedAt: input.completedAt,
+        durationSeconds: input.durationSeconds,
+        perceivedExertion: input.perceivedExertion,
+        processingMode: input.processingMode,
+        devicePlatform: input.devicePlatform,
+        summary: input.summary,
+        createdAt: input.now,
+      };
+
+      sessions.set(key, row);
+      exercises.set(
+        input.id,
+        input.exercises.map((exercise, index) => ({
+          ...exercise,
+          id: `${input.id}-${index}`,
+          sessionId: input.id,
+        })),
+      );
+
+      return row;
+    },
+    async findSessionById(userId, sessionId) {
+      return sessions.get(sessionKey(userId, sessionId)) ?? null;
+    },
+    async listSessions(userId, from, to) {
+      return [...sessions.values()]
+        .filter((session) => session.userId === userId)
+        .filter((session) => !from || session.completedAt >= from)
+        .filter((session) => !to || session.completedAt <= to)
+        .sort((left, right) => right.completedAt.localeCompare(left.completedAt));
+    },
+    async listSessionExercises(sessionId) {
+      return exercises.get(sessionId) ?? [];
+    },
+    async deleteSessionExercises(sessionId) {
+      exercises.set(sessionId, []);
+    },
+
+    async saveBodyState(input: CreateBodyStateInput) {
+      const row: BodyStateRow = {
+        id: input.id,
+        userId: input.userId,
+        sessionId: input.sessionId,
+        state: input.state,
+        confidence: input.confidence,
+        createdAt: input.now,
+      };
+
+      bodyStates.set(`${input.userId}:${input.sessionId}`, row);
+
+      return row;
+    },
+    async findLatestBodyState(userId) {
+      const rows = [...bodyStates.values()].filter(
+        (state) => state.userId === userId,
+      );
+
+      if (rows.length === 0) {
+        return null;
+      }
+
+      return rows.sort((left, right) =>
+        right.createdAt.localeCompare(left.createdAt),
+      )[0]!;
+    },
+
+    async createRecommendation(input: CreateCoachRecommendationInput) {
+      const row: CoachRecommendationRow = {
+        id: input.id,
+        userId: input.userId,
+        sessionId: input.sessionId,
+        type: input.type,
+        title: input.title,
+        reason: input.reason,
+        payload: input.payload,
+        createdAt: input.now,
+      };
+
+      recommendations.set(input.id, row);
+
+      return row;
+    },
+    async listRecommendations(userId, sessionId) {
+      return [...recommendations.values()]
+        .filter(
+          (row) => row.userId === userId && row.sessionId === sessionId,
+        )
+        .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+    },
+    async findLatestRecommendation(userId) {
+      const rows = [...recommendations.values()].filter(
+        (row) => row.userId === userId,
+      );
+
+      if (rows.length === 0) {
+        return null;
+      }
+
+      return rows.sort((left, right) =>
+        right.createdAt.localeCompare(left.createdAt),
+      )[0]!;
     },
   };
 }

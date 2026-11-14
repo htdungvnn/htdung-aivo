@@ -1,0 +1,250 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+
+import type {
+  BodyState,
+  CoachRecommendation,
+  WorkoutSession,
+} from "@aivo/types";
+
+import { useLocale } from "@/src/features/settings/locale-provider";
+
+import { getBodyState, getRecommendations, getWorkoutSessions } from "./api";
+
+/**
+ * The coach dashboard.
+ *
+ * The dashboard answers three questions: how ready the user is, what they
+ * trained and what the coach suggests next. Every number comes from the
+ * server, so the web and the mobile app always show the same thing.
+ */
+type LoadState = "loading" | "ready" | "error";
+
+export function CoachDashboard() {
+  const router = useRouter();
+  const { t } = useLocale();
+
+  const [loadState, setLoadState] = useState<LoadState>("loading");
+  const [bodyState, setBodyState] = useState<BodyState | null>(null);
+  const [sessions, setSessions] = useState<WorkoutSession[]>([]);
+  const [recommendations, setRecommendations] = useState<CoachRecommendation[]>(
+    [],
+  );
+  const [aiUnavailable, setAiUnavailable] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    let active = true;
+
+    void Promise.all([
+      getBodyState(),
+      getWorkoutSessions(),
+      getRecommendations(),
+    ])
+      .then(([state, sessionList, recommendationList]) => {
+        if (!active) {
+          return;
+        }
+
+        setBodyState(state.bodyState);
+        setSessions(sessionList);
+        setRecommendations(recommendationList.recommendations);
+        setAiUnavailable(recommendationList.aiUnavailable);
+        setLoadState("ready");
+      })
+      .catch((caught) => {
+        if (!active) {
+          return;
+        }
+
+        setErrorMessage(
+          caught instanceof Error ? caught.message : t("coach.loadFailed"),
+        );
+        setLoadState("error");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [t]);
+
+  useEffect(() => load(), [load]);
+
+  if (loadState === "loading") {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-canvas">
+        <p className="text-sm text-muted">{t("coach.loading")}</p>
+      </main>
+    );
+  }
+
+  if (loadState === "error") {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-canvas px-6">
+        <div className="max-w-md text-center">
+          <h1 className="text-2xl font-bold text-ink">
+            {t("coach.loadFailed")}
+          </h1>
+          <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
+            {errorMessage}
+          </p>
+          <button
+            className="mt-8 rounded-full bg-brand-surface px-7 py-4 text-base font-semibold text-white"
+            onClick={() => window.location.reload()}
+            type="button"
+          >
+            {t("common.tryAgain")}
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-canvas px-6 py-10 text-ink">
+      <div className="mx-auto flex max-w-4xl flex-col gap-8">
+        <h1 className="text-[2.25rem] leading-[1.1] font-extrabold tracking-[-0.035em] text-ink">
+          {t("coach.title")}
+        </h1>
+
+        <section
+          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          data-testid="coach-body-state"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+                {t("coach.bodyState")}
+              </h2>
+              <p className="mt-2 text-[1.0625rem] leading-relaxed text-muted">
+                {bodyState?.message ?? t("coach.noBodyState")}
+              </p>
+            </div>
+
+            {bodyState ? (
+              <span
+                className="rounded-full bg-lime px-4 py-2 text-sm font-bold text-lime-ink"
+                data-testid="coach-readiness"
+              >
+                {t(`coach.readiness.${bodyState.readiness}`)}
+              </span>
+            ) : null}
+          </div>
+
+          {bodyState ? (
+            <dl
+              className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-4"
+              data-testid="coach-metrics"
+            >
+              <Metric
+                label={t("coach.recovery")}
+                value={`${bodyState.recoveryScore ?? "—"}`}
+              />
+              <Metric
+                label={t("coach.fatigue")}
+                value={`${bodyState.fatigueScore ?? "—"}`}
+              />
+              <Metric
+                label={t("coach.quality")}
+                value={`${bodyState.movementQualityScore ?? "—"}`}
+              />
+              <Metric
+                label={t("coach.confidence")}
+                value={`${Math.round(bodyState.confidence * 100)}%`}
+              />
+            </dl>
+          ) : null}
+        </section>
+
+        {aiUnavailable ? (
+          <p className="rounded-2xl border border-line bg-mist px-5 py-4 text-sm text-muted">
+            {t("coach.aiUnavailable")}
+          </p>
+        ) : null}
+
+        <section>
+          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+            {t("coach.recommendations")}
+          </h2>
+
+          {recommendations.length === 0 ? (
+            <p className="mt-4 text-[1.0625rem] leading-relaxed text-muted">
+              {t("coach.noRecommendations")}
+            </p>
+          ) : (
+            <ul className="mt-4 flex flex-col gap-3">
+              {recommendations.map((recommendation) => (
+                <li
+                  className="rounded-2xl border border-line bg-surface p-5"
+                  data-testid="coach-recommendation"
+                  key={recommendation.id}
+                >
+                  <p className="text-xs font-semibold tracking-wide text-brand/70">
+                    {t(`coach.type.${recommendation.type}`)}
+                  </p>
+                  <p className="mt-1 text-[1.0625rem] font-semibold text-ink">
+                    {recommendation.title}
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-muted">
+                    {recommendation.reason}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section>
+          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+            {t("coach.sessions")}
+          </h2>
+
+          {sessions.length === 0 ? (
+            <p className="mt-4 text-[1.0625rem] leading-relaxed text-muted">
+              {t("coach.noSessions")}
+            </p>
+          ) : (
+            <ul className="mt-4 flex flex-col gap-3">
+              {sessions.slice(0, 10).map((session) => (
+                <li
+                  className="flex items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-5"
+                  data-testid="coach-session-row"
+                  key={session.id}
+                >
+                  <div className="min-w-0">
+                    <p className="text-[1.0625rem] font-semibold text-ink">
+                      {t("coach.sessionSummary", {
+                        reps: session.summary.totalReps,
+                        valid: session.summary.validReps,
+                      })}
+                    </p>
+                    <p className="mt-1 text-sm text-muted">
+                      {new Date(session.completedAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-sm text-muted">
+                    {Math.round(session.durationSeconds / 60)} min
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}
+
+/**
+ * One metric of the body state.
+ */
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl bg-mist px-4 py-3">
+      <dt className="text-xs tracking-wide text-muted">{label}</dt>
+      <dd className="mt-1 text-xl font-bold text-ink">{value}</dd>
+    </div>
+  );
+}

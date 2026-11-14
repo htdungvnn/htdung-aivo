@@ -1,6 +1,8 @@
 import type { ApiErrorCode } from "@aivo/types";
 
 import { AuthError } from "../features/auth/auth.errors";
+import { AnalysisError } from "../features/analysis/analysis.errors";
+import { CoachError } from "../features/coach/coach.errors";
 import { OnboardingError } from "../features/onboarding/onboarding.errors";
 import { NutritionError } from "../features/nutrition/nutrition.errors";
 
@@ -43,6 +45,12 @@ export function toErrorResponse(error: unknown): Response {
     return errorResponse(error.code, error.message, error.status);
   }
   if (error instanceof NutritionError) {
+    return errorResponse(error.code, error.message, error.status);
+  }
+  if (error instanceof CoachError) {
+    return errorResponse(error.code, error.message, error.status);
+  }
+  if (error instanceof AnalysisError) {
     return errorResponse(error.code, error.message, error.status);
   }
   return errorResponse(

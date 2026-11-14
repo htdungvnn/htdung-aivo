@@ -8,6 +8,19 @@
 
 export type AuthClient = "web" | "mobile";
 
+/**
+ * The scopes AIVO asks Facebook for by default.
+ *
+ * `public_profile` is granted by every Meta app that offers Facebook Login,
+ * so it is always safe to request. The `email` scope is different: it has to
+ * be enabled for the app in the Meta dashboard, and an app that does not
+ * offer it answers the consent screen with "Invalid Scopes: email" and
+ * breaks the sign-in. The scope is therefore opt-in through the
+ * `AUTH_FACEBOOK_SCOPES` binding and stays off until the Meta app actually
+ * offers it.
+ */
+export const DEFAULT_FACEBOOK_SCOPES: readonly string[] = ["public_profile"];
+
 export type AuthConfig = {
   /** HMAC secret used to hash OTPs, session tokens, OAuth state and codes. */
   sessionSecret: string;
@@ -24,6 +37,13 @@ export type AuthConfig = {
   googleClientSecret: string | null;
   facebookClientId: string | null;
   facebookClientSecret: string | null;
+  /**
+   * The scopes requested in the Facebook consent screen.
+   *
+   * The `email` scope is only granted when the Meta app offers it, so the
+   * default asks for the basic profile alone.
+   */
+  facebookScopes: string[];
   emailFrom: string | null;
   /** The public base URL of this API, used to build OAuth callback URLs. */
   apiBaseUrl: string;
@@ -49,6 +69,23 @@ function readList(value: string | undefined): string[] {
 
 function readOptional(value: string | undefined): string | null {
   return value && value.length > 0 ? value : null;
+}
+
+/**
+ * Read the Facebook scopes from a configuration value.
+ *
+ * The value is a comma separated list. An empty or missing value falls back
+ * to the default scopes.
+ */
+function readFacebookScopes(value: string | undefined): string[] {
+  if (!value) {
+    return [...DEFAULT_FACEBOOK_SCOPES];
+  }
+  const scopes = value
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+  return scopes.length > 0 ? scopes : [...DEFAULT_FACEBOOK_SCOPES];
 }
 
 /**
@@ -81,6 +118,7 @@ export function resolveAuthConfig(env: Record<string, unknown>): AuthConfig {
     googleClientSecret: readOptional(vars["GOOGLE_CLIENT_SECRET"]),
     facebookClientId: readOptional(vars["FACEBOOK_CLIENT_ID"]),
     facebookClientSecret: readOptional(vars["FACEBOOK_CLIENT_SECRET"]),
+    facebookScopes: readFacebookScopes(vars["AUTH_FACEBOOK_SCOPES"]),
     emailFrom: readOptional(vars["EMAIL_FROM"]),
     apiBaseUrl: (vars["AUTH_API_BASE_URL"] ?? "http://localhost:8787").replace(
       /\/+$/,

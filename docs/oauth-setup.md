@@ -13,6 +13,10 @@ GOOGLE_CLIENT_ID     + GOOGLE_CLIENT_SECRET     → the Google button works
 FACEBOOK_CLIENT_ID   + FACEBOOK_CLIENT_SECRET   → the Facebook button works
 ```
 
+The scopes the Facebook consent screen asks for are read from the
+`AUTH_FACEBOOK_SCOPES` binding of the API Worker. It is a plain variable, not
+a secret, and it lives in `apps/api/wrangler.jsonc`.
+
 The environment variables themselves are documented in
 [environment.md](./environment.md). This document is the human checklist that
 produces those values.
@@ -93,21 +97,21 @@ buildRedirectUri(provider: AuthProvider): string {
 
 So the registered redirect URIs are:
 
-| Provider | Redirect URI (production)                                          |
-| -------- | ------------------------------------------------------------------ |
-| Google   | `https://api.htdung-aivo.workers.dev/auth/oauth/google/callback`   |
-| Facebook | `https://api.htdung-aivo.workers.dev/auth/oauth/facebook/callback` |
+| Provider | Redirect URI (production)                               |
+| -------- | ------------------------------------------------------- |
+| Google   | `https://api.aivo.website/auth/oauth/google/callback`   |
+| Facebook | `https://api.aivo.website/auth/oauth/facebook/callback` |
 
 For a local Worker the base URL is `http://localhost:8787`, so the URI
 becomes `http://localhost:8787/auth/oauth/google/callback`. Both providers
 accept a localhost redirect URI for development, and Google explicitly
 exempts it from the HTTPS requirement.
 
-> **The registered values are currently out of date.** The Google Cloud
-> Console and the Meta dashboard still carry the path `/auth/google/callback`
-> and `/auth/facebook/callback`, while the API builds
-> `/auth/oauth/{provider}/callback`. The table above is what the provider
-> consoles must contain. See
+> **The registered values were out of date until the custom domain was
+> attached.** The Google Cloud Console carried the path
+> `/auth/google/callback` on the host `api.aivo.website`, while the API
+> builds `/auth/oauth/{provider}/callback`. Google rejected the sign-in with
+> `redirect_uri_mismatch` until the console was corrected. See
 > [Troubleshooting](#redirect_uri_mismatch) for the probe that confirms which
 > value a provider actually accepts.
 
@@ -115,6 +119,23 @@ exempts it from the HTTPS requirement.
 mismatch with `redirect_uri_mismatch`, and Facebook rejects it with
 `redirect_uri_mismatch` as well. A trailing slash, a different host or a
 different path are all mismatches.
+
+### The production host
+
+The production API is the custom domain `api.aivo.website`, and the web app
+is `web.aivo.website`. Both are Worker custom domains of the `aivo.website`
+zone, with automatic TLS.
+
+The custom domain is not only cosmetic. The `workers.dev` hostname is shared
+infrastructure, and Google requires the domain of a consent screen to be
+verified through the Google Search Console before a published app can use it.
+A `workers.dev` domain cannot be verified, so an app that stays on it cannot
+leave the **Testing** status. A custom domain on the `aivo.website` zone can
+be verified, and it can also be moved to another Cloudflare account.
+
+The `workers.dev` address stays available as the fallback during a
+migration. Its redirect URI has to remain registered in both provider
+consoles as long as it is in use.
 
 ### About `workers.dev`
 
@@ -124,17 +145,8 @@ before a published app can use them. The development mode of the OAuth app
 does not require the verification, so `workers.dev` works for development and
 for the test users.
 
-For a public launch, a custom domain is the better choice, because it can be
-verified and it can be moved to another Cloudflare account. A custom domain
-on the Worker is a route or a custom domain binding:
-
-```bash
-cd apps/api
-pnpm exec wrangler deploy --route "api.aivo.website/*"
-```
-
-After that, `AUTH_API_BASE_URL` becomes `https://api.aivo.website` and the
-redirect URIs change accordingly.
+A custom domain is the better choice for a public launch, because it can be
+verified and it can be moved to another Cloudflare account.
 
 ---
 
@@ -152,15 +164,15 @@ a machine.
 
 Open **Google Auth Platform → Branding**. The form asks for:
 
-| Field               | Value                                         | Why                                           |
-| ------------------- | --------------------------------------------- | --------------------------------------------- |
-| App name            | `AIVO`                                        | The name the user sees on the consent screen. |
-| User support email  | your address                                  | Shown to the user.                            |
-| Developer contact   | your address                                  | Google uses it to reach you about the app.    |
-| App logo            | the AIVO mark                                 | Shown on the consent screen.                  |
-| Homepage link       | `https://web.htdung-aivo.workers.dev`         | Must be on an authorized domain.              |
-| Privacy policy link | `https://web.htdung-aivo.workers.dev/privacy` | Shown on the consent screen.                  |
-| Authorized domains  | the top private domain of the API host        | The domain of the redirect URI.               |
+| Field               | Value                              | Why                                           |
+| ------------------- | ---------------------------------- | --------------------------------------------- |
+| App name            | `AIVO`                             | The name the user sees on the consent screen. |
+| User support email  | your address                       | Shown to the user.                            |
+| Developer contact   | your address                       | Google uses it to reach you about the app.    |
+| App logo            | the AIVO mark                      | Shown on the consent screen.                  |
+| Homepage link       | `https://web.aivo.website`         | Must be on an authorized domain.              |
+| Privacy policy link | `https://web.aivo.website/privacy` | Shown on the consent screen.                  |
+| Authorized domains  | `aivo.website`                     | The domain of the redirect URI.               |
 
 Then open **Data Access** and add the scopes the API actually requests:
 
@@ -198,16 +210,23 @@ Add the accounts that sign in during development to **Test users**:
 
 **Google Auth Platform → Clients → Create client**.
 
-| Field                    | Value                                                            |
-| ------------------------ | ---------------------------------------------------------------- |
-| Application type         | **Web application**                                              |
-| Name                     | `AIVO API (production)`                                          |
-| Authorized redirect URIs | `https://api.htdung-aivo.workers.dev/auth/oauth/google/callback` |
+| Field                    | Value                                                 |
+| ------------------------ | ----------------------------------------------------- |
+| Application type         | **Web application**                                   |
+| Name                     | `AIVO API (production)`                               |
+| Authorized redirect URIs | `https://api.aivo.website/auth/oauth/google/callback` |
 
 For a local Worker, add the localhost variant as a second entry:
 
 ```text
 http://localhost:8787/auth/oauth/google/callback
+```
+
+During a migration from the `workers.dev` host, keep that URI registered as
+well, so a rollback stays possible:
+
+```text
+https://api.htdung-aivo.workers.dev/auth/oauth/google/callback
 ```
 
 Then click **Create**. The dialog shows the **Client ID** and the **Client
@@ -244,12 +263,12 @@ Meta for Developers: <https://developers.facebook.com/apps>
 | -------------------- | --------------------------------------------------- |
 | Display name         | `AIVO`                                              |
 | App domains          | the API host, without the scheme and without a path |
-| Privacy policy URL   | `https://web.htdung-aivo.workers.dev/privacy`       |
-| Terms of service URL | `https://web.htdung-aivo.workers.dev/terms`         |
+| Privacy policy URL   | `https://web.aivo.website/privacy`                  |
+| Terms of service URL | `https://web.aivo.website/terms`                    |
 | Category             | `Health & Fitness`                                  |
 
 `App domains` is the domain of the app, not the domain of the redirect. For
-the production API it is `api.htdung-aivo.workers.dev`.
+the production API it is `api.aivo.website`.
 
 ### Step 3 — The Facebook Login settings
 
@@ -257,10 +276,11 @@ the production API it is `api.htdung-aivo.workers.dev`.
 
 | Field                     | Value                                                                    |
 | ------------------------- | ------------------------------------------------------------------------ |
-| Valid OAuth redirect URIs | `https://api.htdung-aivo.workers.dev/auth/oauth/facebook/callback`       |
+| Valid OAuth redirect URIs | `https://api.aivo.website/auth/oauth/facebook/callback`                  |
 |                           | `http://localhost:8787/auth/oauth/facebook/callback` (local development) |
 
-One URI per line. The value must match the redirect URI exactly.
+One URI per line. The value must match the redirect URI exactly. During a
+migration from the `workers.dev` host, keep that URI registered as well.
 
 ### Step 4 — The app secret
 
@@ -270,8 +290,9 @@ One URI per line. The value must match the redirect URI exactly.
 
 ### Step 5 — The permissions
 
-The API requests `email` and `public_profile`. Both are available without a
-review:
+The API requests `public_profile`, and it requests `email` only when the
+Meta app actually offers it. The requested scopes are read from the
+`AUTH_FACEBOOK_SCOPES` binding of the API Worker:
 
 | Permission       | Needs a review? | Why the API needs it                                      |
 | ---------------- | --------------- | --------------------------------------------------------- |
@@ -280,6 +301,25 @@ review:
 
 The `email` permission is only granted when the app is in **Live** mode or
 when the account is a developer or tester of the app.
+
+> **An app that does not offer `email` breaks the sign-in.** When the
+> consent screen receives a scope the app does not offer, Meta answers with
+> `Invalid Scopes: email` and then refuses to continue, so the user never
+> reaches the AIVO callback. The scope therefore stays off by default and is
+> enabled only after the Meta app offers it:
+>
+> 1. **App Review → Permissions and Features** → find `email` → switch it to
+>    **Standard Access** (or request **Advanced Access**).
+> 2. Set `AUTH_FACEBOOK_SCOPES` to `public_profile,email` in
+>    `apps/api/wrangler.jsonc` and deploy the API.
+>
+> Without the `email` scope the sign-in still works. Facebook then reports no
+> address, and the API creates the AIVO user without one.
+
+The `email` permission is a **read** permission and is granted to every app
+that offers Facebook Login. It is not a review item in itself. A permission
+that is _missing_ from the app is the problem, and that is what the warning
+above describes.
 
 ### The Graph API version
 
@@ -418,7 +458,7 @@ One value alone registers nothing.
 
 ```bash
 curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' \
-  'https://api.htdung-aivo.workers.dev/auth/oauth/google?client=mobile&redirect=aivo://auth/callback'
+  'https://api.aivo.website/auth/oauth/google?client=mobile&redirect=aivo://auth/callback'
 ```
 
 A `302` to `accounts.google.com` means the provider is configured. A `400`
@@ -430,7 +470,7 @@ The `Location` header of that response carries the `redirect_uri` the API
 sent. It has to be the exact value that is registered in the console.
 
 ```text
-https://api.htdung-aivo.workers.dev/auth/oauth/google/callback
+https://api.aivo.website/auth/oauth/google/callback
 ```
 
 ### The state is stored and consumed
@@ -478,7 +518,7 @@ Check three things, in this order:
    the URL of the app and not the deep link:
 
    ```text
-   https://api.htdung-aivo.workers.dev/auth/oauth/google/callback
+   https://api.aivo.website/auth/oauth/google/callback
    ```
 
 2. **The base URL of the API.** The redirect URI is derived from
@@ -493,6 +533,25 @@ Check three things, in this order:
 3. **The exact characters.** A trailing slash, an uppercase host, `http`
    instead of `https` or a different path are all mismatches. Google does not
    accept wildcards.
+
+#### Reading the error Google returns
+
+The error page of Google carries the offending value in its query string. The
+`authError` parameter is a base64 encoded protobuf, so it decodes with one
+command:
+
+```bash
+python3 - <<'PY'
+import base64, sys
+
+raw = sys.argv[1]
+raw += "=" * (-len(raw) % 4)
+print(base64.urlsafe_b64decode(raw).decode("utf8", "replace"))
+PY
+```
+
+The decoded text names the `redirect_uri` that the request carried, which is
+the fastest way to confirm that the API and the console disagree.
 
 #### Finding a registered redirect URI without the console
 
@@ -516,7 +575,7 @@ probe() {
   fi
 }
 
-probe "https://api.htdung-aivo.workers.dev/auth/oauth/google/callback"
+probe "https://api.aivo.website/auth/oauth/google/callback"
 ```
 
 Facebook does not answer the same way: it shows a login page before it
@@ -530,17 +589,16 @@ FID=$(grep '^FACEBOOK_CLIENT_ID=' .dev.vars | cut -d= -f2-)
 FSEC=$(grep '^FACEBOOK_CLIENT_SECRET=' .dev.vars | cut -d= -f2-)
 
 enc=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=''))" \
-  "https://api.htdung-aivo.workers.dev/auth/oauth/facebook/callback")
+  "https://api.aivo.website/auth/oauth/facebook/callback")
 curl -s "https://graph.facebook.com/v21.0/oauth/access_token?client_id=$FID&client_secret=$FSEC&redirect_uri=$enc&code=dummy"
 ```
 
-> **The AIVO production client is registered with the path
+> **The AIVO production client used to be registered with the path
 > `/auth/google/callback`, not `/auth/oauth/google/callback`.** The API
 > builds the callback from `AUTH_API_BASE_URL` and the route spec
 > (`docs/features/auth.md`), so the path is `/auth/oauth/{provider}/callback`.
-> Until the Google Cloud Console and the Meta dashboard are updated to that
-> path, a provider sign-in ends on the provider's error page. The Email OTP
-> flow is unaffected.
+> The console now carries that path. The Email OTP flow is unaffected by a
+> provider registration.
 
 ### The consent screen says "This app is not verified"
 
@@ -581,6 +639,54 @@ in Live mode or the account is a developer or tester of the app.
 
 A Facebook account without an email is still a valid sign-in. The API
 creates the user without an email address, and the user can add one later.
+
+### The consent screen says "Invalid Scopes: <scope>"
+
+The API asked Meta for a scope the app does not offer. Meta refuses to
+continue the consent flow, so the user never reaches the AIVO callback.
+
+The scopes are read from the `AUTH_FACEBOOK_SCOPES` binding of the API
+Worker:
+
+```bash
+# Read the scopes the live Worker asks for
+cd apps/api && pnpm exec wrangler versions view
+```
+
+| Scope in the warning | Cause                                                     | Fix                                                                  |
+| -------------------- | --------------------------------------------------------- | -------------------------------------------------------------------- |
+| `email`              | The Meta app does not offer the `email` permission.       | Remove `email` from `AUTH_FACEBOOK_SCOPES`, or enable it in the app. |
+| any other scope      | A scope in the binding does not exist for Facebook Login. | Use only the scopes the app offers.                                  |
+
+The Graph API reports the granted scopes of a sign-in:
+
+```bash
+# The scopes of a token that was issued by the consent screen
+curl -s "https://graph.facebook.com/v21.0/debug_token?input_token=<token>&access_token=<app_id>|<app_secret>"
+```
+
+The `scopes` array of the answer lists exactly what the app offered.
+
+### The consent screen says "Không thể tải URL"
+
+The URL of the app does not belong to the app. Meta loads the privacy policy
+of the app to show the data use, and the answer is empty when the app has no
+reachable privacy policy.
+
+Check the two URLs in **App Settings → Basic**:
+
+| Field                | Value                              |
+| -------------------- | ---------------------------------- |
+| Privacy policy URL   | `https://web.aivo.website/privacy` |
+| Terms of service URL | `https://web.aivo.website/terms`   |
+
+Both URLs must answer with `200`, and the host of both URLs must be listed
+in **App domains** of the same screen. The AIVO web app serves these two
+pages at `/privacy` and `/terms`.
+
+The Meta API cannot repair this. It answers
+`Changing app settings through API calls has been disabled for this app`, so
+the settings have to be changed in the dashboard.
 
 ---
 

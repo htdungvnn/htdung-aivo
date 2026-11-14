@@ -1167,6 +1167,7 @@ Copy `apps/api/.dev.vars.example` to `apps/api/.dev.vars` for local secrets. `.d
 | `AUTH_SESSION_COOKIE_NAME`                      | Web session cookie name                                                   |
 | `AUTH_WEB_ALLOWED_REDIRECTS`                    | Comma-separated web redirect allowlist                                    |
 | `AUTH_MOBILE_ALLOWED_REDIRECTS`                 | Comma-separated mobile deep-link allowlist                                |
+| `AUTH_FACEBOOK_SCOPES`                          | Comma-separated Facebook consent scopes                                   |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`     | Enable Google OAuth                                                       |
 | `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET` | Enable Facebook OAuth                                                     |
 | `EMAIL_FROM`                                    | Enable OTP email delivery                                                 |

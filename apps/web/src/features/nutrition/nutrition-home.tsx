@@ -137,6 +137,12 @@ export function NutritionHome() {
           >
             {t("nav.mealPlan")}
           </Link>
+          <Link
+            className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted hover:text-brand"
+            href="/coach"
+          >
+            {t("nav.coach")}
+          </Link>
         </nav>
 
         <h1 className="text-[2.25rem] leading-[1.1] font-extrabold tracking-[-0.035em] text-ink">

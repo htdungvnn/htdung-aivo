@@ -6,13 +6,14 @@
  * account and they never influence an authorization decision.
  */
 
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Switch, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { SUPPORTED_LOCALES, type Locale } from "@aivo/i18n";
 
 import { useTheme } from "@/hooks/use-theme";
 
+import { useVoicePreferences } from "../coach/voice-provider";
 import { useLocale } from "./locale-provider";
 import { useThemeMode } from "./theme-provider";
 
@@ -21,6 +22,7 @@ export function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const { mode, setMode } = useThemeMode();
   const { locale, setLocale, t } = useLocale();
+  const { preferences, setPreferences } = useVoicePreferences();
   const colors = useTheme();
 
   return (
@@ -87,6 +89,58 @@ export function SettingsScreen() {
         </View>
       </View>
 
+      <View
+        accessibilityLabel={t("settings.coachVoice")}
+        style={styles.group}
+      >
+        <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>
+          {t("settings.coachVoice")}
+        </Text>
+
+        <ToggleRow
+          colors={colors}
+          label={t("settings.coachVoiceEnabled")}
+          onChange={(enabled) =>
+            setPreferences({ ...preferences, enabled })
+          }
+          value={preferences.enabled}
+        />
+
+        <ToggleRow
+          colors={colors}
+          disabled={!preferences.enabled}
+          label={t("settings.coachVoiceAnnounceReps")}
+          onChange={(announceReps) =>
+            setPreferences({ ...preferences, announceReps })
+          }
+          value={preferences.announceReps}
+        />
+
+        <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>
+          {t("settings.coachVoiceRate")}
+        </Text>
+        <View style={styles.options}>
+          <Option
+            active={preferences.rate <= 0.85}
+            colors={colors}
+            label={t("settings.coachVoiceSlow")}
+            onSelect={() => setPreferences({ ...preferences, rate: 0.75 })}
+          />
+          <Option
+            active={preferences.rate > 0.85 && preferences.rate < 1.15}
+            colors={colors}
+            label={t("settings.coachVoiceNormal")}
+            onSelect={() => setPreferences({ ...preferences, rate: 1 })}
+          />
+          <Option
+            active={preferences.rate >= 1.15}
+            colors={colors}
+            label={t("settings.coachVoiceFast")}
+            onSelect={() => setPreferences({ ...preferences, rate: 1.25 })}
+          />
+        </View>
+      </View>
+
       <Text style={[styles.hint, { color: colors.textSecondary }]}>
         {t("settings.preferencesStoredLocally")}
       </Text>
@@ -94,6 +148,45 @@ export function SettingsScreen() {
   );
 }
 
+/**
+ * One switch of a group.
+ */
+function ToggleRow({
+  colors,
+  disabled,
+  label,
+  onChange,
+  value,
+}: {
+  colors: OptionColors;
+  disabled?: boolean;
+  label: string;
+  onChange: (value: boolean) => void;
+  value: boolean;
+}) {
+  return (
+    <View style={styles.toggleRow}>
+      <Text
+        style={[
+          styles.toggleLabel,
+          {
+            color: disabled ? colors.textSecondary : colors.text,
+            opacity: disabled ? 0.6 : 1,
+          },
+        ]}
+      >
+        {label}
+      </Text>
+      <Switch
+        accessibilityLabel={label}
+        disabled={disabled}
+        onValueChange={onChange}
+        trackColor={{ false: colors.line, true: colors.brand }}
+        value={value}
+      />
+    </View>
+  );
+}
 /** The colors of the option, taken from the theme of the app. */
 type OptionColors = {
   text: string;
@@ -167,6 +260,17 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     textAlign: "center",
     overflow: "hidden",
+  },
+  toggleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    minHeight: 44,
+  },
+  toggleLabel: {
+    flex: 1,
+    fontSize: 15,
   },
   hint: {
     fontSize: 13,

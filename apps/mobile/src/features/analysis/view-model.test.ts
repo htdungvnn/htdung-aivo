@@ -1,0 +1,315 @@
+import { describe, expect, it } from "vitest";
+
+import type { AnalysisOverview } from "@aivo/types";
+
+import {
+  bmiMetric,
+  bodyMetrics,
+  completenessMetric,
+  movementMetrics,
+  nutritionMetrics,
+  progressMetric,
+  recoveryMetrics,
+  shareMetric,
+  weightChangeMetric,
+  weightMetric,
+  workoutMetrics,
+} from "./view-model";
+
+/**
+ * An overview without any measurement.
+ */
+function overview(overrides: Partial<AnalysisOverview> = {}): AnalysisOverview {
+  return {
+    period: "30d",
+    from: "2026-10-15",
+    to: "2026-11-13",
+    body: {
+      currentWeightKg: null,
+      startingWeightKg: null,
+      targetWeightKg: null,
+      weightChangeKg: null,
+      weightChangePercent: null,
+      bmi: null,
+      weightMovingAverageKg: null,
+      weightTrend: {
+        direction: "insufficient_data",
+        sampleCount: 0,
+        confidence: "low",
+      },
+      weightSeries: { id: "weight", label: "Cân nặng", unit: "kg", points: [] },
+      weightMovingAverageSeries: {
+        id: "weight_ma",
+        label: "Trung bình",
+        unit: "kg",
+        points: [],
+      },
+      dataCompleteness: 0,
+      sampleCount: 0,
+      confidence: "low",
+    },
+    goal: {
+      type: "unknown",
+      progressPercent: null,
+      startWeightKg: null,
+      targetWeightKg: null,
+      currentWeightKg: null,
+      confidence: "low",
+    },
+    nutrition: {
+      averageCalories: null,
+      targetCalories: null,
+      averageProteinGrams: null,
+      targetProteinGrams: null,
+      averageCarbohydrateGrams: null,
+      averageFatGrams: null,
+      calorieAdherence: null,
+      proteinAdherence: null,
+      trackedDays: 0,
+      expectedDays: 30,
+      caloriesSeries: {
+        id: "calories",
+        label: "Calo",
+        unit: "kcal",
+        points: [],
+      },
+      proteinSeries: { id: "protein", label: "Protein", unit: "g", points: [] },
+      macroSeries: [],
+      confidence: "low",
+    },
+    workout: {
+      completedSessions: 0,
+      plannedSessions: null,
+      completionRate: null,
+      durationMinutes: 0,
+      averageDurationMinutes: null,
+      sessionLoad: 0,
+      weeklyFrequencySeries: {
+        id: "frequency",
+        label: "Số buổi",
+        unit: "buổi",
+        points: [],
+      },
+      loadSeries: { id: "load", label: "Khối lượng", unit: "", points: [] },
+      muscleLoad: [],
+      previousCompletedSessions: null,
+      frequencyTrend: {
+        direction: "insufficient_data",
+        sampleCount: 0,
+        confidence: "low",
+      },
+      confidence: "low",
+    },
+    movement: {
+      quality: null,
+      validRepRate: null,
+      detectedReps: 0,
+      validReps: 0,
+      qualityTrend: {
+        direction: "insufficient_data",
+        sampleCount: 0,
+        confidence: "low",
+      },
+      qualitySeries: {
+        id: "quality",
+        label: "Chất lượng",
+        unit: "",
+        points: [],
+      },
+      formIssues: [],
+      formIssueTrends: [],
+      confidence: "low",
+    },
+    recovery: {
+      state: "insufficient_data",
+      muscles: [],
+      timeline: [],
+      missingInputs: [],
+      confidence: "low",
+    },
+    insights: [],
+    ...overrides,
+  };
+}
+
+describe("weightMetric", () => {
+  it("writes the weight with its unit", () => {
+    expect(weightMetric(70.4)).toBe("70.4 kg");
+  });
+
+  it("has no value when the weight is missing", () => {
+    expect(weightMetric(null)).toBeNull();
+  });
+});
+
+describe("weightChangeMetric", () => {
+  it("writes the sign of the change", () => {
+    expect(weightChangeMetric(1.2)).toBe("+1.2 kg");
+    expect(weightChangeMetric(-1.2)).toBe("-1.2 kg");
+  });
+
+  it("has no value when the change is missing", () => {
+    expect(weightChangeMetric(null)).toBeNull();
+  });
+});
+
+describe("bmiMetric", () => {
+  it("keeps one decimal", () => {
+    expect(bmiMetric(22.86)).toBe("22.9");
+  });
+
+  it("has no value when the body mass index is missing", () => {
+    expect(bmiMetric(null)).toBeNull();
+  });
+});
+
+describe("shareMetric", () => {
+  it("writes the share as a percentage", () => {
+    expect(shareMetric(0.5)).toBe("50%");
+  });
+
+  it("has no value when the share is missing", () => {
+    expect(shareMetric(null)).toBeNull();
+  });
+});
+
+describe("progressMetric", () => {
+  it("writes the progress as a percentage", () => {
+    expect(progressMetric(0.25)).toBe("25%");
+  });
+
+  it("has no value when the progress is missing", () => {
+    expect(progressMetric(null)).toBeNull();
+  });
+});
+
+describe("completenessMetric", () => {
+  it("writes the tracked days against the expected days", () => {
+    expect(completenessMetric(12, 30)).toBe("12/30");
+  });
+});
+
+describe("the metrics of the overview", () => {
+  it("shows the body metrics of the server", () => {
+    const metrics = bodyMetrics(
+      overview({
+        body: {
+          ...overview().body,
+          currentWeightKg: 70,
+          weightChangeKg: -1.5,
+          bmi: 22.4,
+          weightMovingAverageKg: 70.2,
+        },
+      }),
+    );
+
+    expect(metrics.map((metric) => metric.value)).toEqual([
+      "70 kg",
+      "-1.5 kg",
+      "22.4",
+      "70.2 kg",
+    ]);
+  });
+
+  it("shows the body metrics as missing when there is no measurement", () => {
+    const metrics = bodyMetrics(overview());
+
+    expect(metrics.every((metric) => metric.value === null)).toBe(true);
+  });
+
+  it("shows the nutrition metrics of the server", () => {
+    const base = overview();
+    const metrics = nutritionMetrics(
+      overview({
+        nutrition: {
+          ...base.nutrition,
+          averageCalories: 1850.4,
+          calorieAdherence: 0.6,
+          proteinAdherence: 0.75,
+          trackedDays: 12,
+        },
+      }),
+    );
+
+    expect(metrics.map((metric) => metric.value)).toEqual([
+      "1850 kcal",
+      "60%",
+      "75%",
+      "12/30",
+    ]);
+  });
+
+  it("shows the workout metrics of the server", () => {
+    const base = overview();
+    const metrics = workoutMetrics(
+      overview({
+        workout: {
+          ...base.workout,
+          completedSessions: 12,
+          completionRate: 0.8,
+          durationMinutes: 240,
+          sessionLoad: 430,
+        },
+      }),
+    );
+
+    expect(metrics.map((metric) => metric.value)).toEqual([
+      "12",
+      "80%",
+      "240 min",
+      "430",
+    ]);
+  });
+
+  it("shows the movement metrics of the server", () => {
+    const base = overview();
+    const metrics = movementMetrics(
+      overview({
+        movement: {
+          ...base.movement,
+          quality: 82,
+          validRepRate: 0.9,
+          detectedReps: 120,
+          confidence: "high",
+        },
+      }),
+    );
+
+    expect(metrics.map((metric) => metric.value)).toEqual([
+      "82",
+      "90%",
+      "120",
+      "analysis.confidence.high",
+    ]);
+  });
+
+  it("shows the recovery state in the language of the visitor", () => {
+    const base = overview();
+    const metrics = recoveryMetrics(
+      overview({
+        recovery: {
+          ...base.recovery,
+          state: "recovery_recommended",
+          confidence: "medium",
+          muscles: [
+            {
+              muscleGroup: "chest",
+              state: "ready",
+              recentLoad: 100,
+              hoursSinceLastLoad: 48,
+              confidence: "medium",
+            },
+          ],
+          timeline: [{ date: "2026-11-13", state: "mostly_ready" }],
+        },
+      }),
+    );
+
+    expect(metrics.map((metric) => metric.value)).toEqual([
+      "analysis.recovery.recovery_recommended",
+      "analysis.confidence.medium",
+      "1",
+      "1",
+    ]);
+  });
+});

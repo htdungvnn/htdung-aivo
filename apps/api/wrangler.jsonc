@@ -78,13 +78,22 @@
     /**
      * The origins the web client may be sent back to after a sign-in.
      *
-     * The production web Worker is listed next to the local development
-     * origins, because the deployed API serves both the local web app and the
-     * deployed one. Without the deployed origin, a sign-in from the production
-     * web app falls back to the first entry and lands on localhost.
+     * The order matters. The first entry is the fallback destination of a
+     * sign-in that does not name a destination, so it must be the production
+     * web app. A local development origin may never be the first entry, or a
+     * sign-in from the production web app lands on localhost.
      */
-    "AUTH_WEB_ALLOWED_REDIRECTS": "http://localhost:5173,http://localhost:3000,https://web.htdung-aivo.workers.dev",
+    "AUTH_WEB_ALLOWED_REDIRECTS": "https://web.aivo.website,https://web.htdung-aivo.workers.dev,http://localhost:5173,http://localhost:3000",
     "AUTH_MOBILE_ALLOWED_REDIRECTS": "aivo://auth/callback",
+    /**
+     * The scopes requested in the Facebook consent screen.
+     *
+     * `public_profile` is always granted. The `email` scope has to be enabled
+     * for the Meta app in the Meta dashboard first, and an app that does not
+     * offer it answers with "Invalid Scopes: email" and breaks the sign-in.
+     * Add `email` here once the Meta app offers it.
+     */
+    "AUTH_FACEBOOK_SCOPES": "public_profile",
     /**
      * The vision models of the food scan.
      *
@@ -96,6 +105,15 @@
     "NUTRITION_VISION_MODEL_FALLBACK": "@cf/meta/llama-4-scout-17b-16e-instruct",
     "NUTRITION_VISION_CONFIDENCE_THRESHOLD": "0.75",
     "NUTRITION_MAX_IMAGE_BYTES": "5242880",
+    /**
+     * The models of the coach.
+     *
+     * The coach only uses a model to explain the state the deterministic
+     * engine calculated. It never produces a number.
+     */
+    "COACH_SUMMARY_MODEL": "@cf/meta/llama-3.1-8b-instruct",
+    "COACH_RECOMMENDATION_MODEL": "@cf/meta/llama-3.1-8b-instruct",
+    "COACH_CONFIDENCE_THRESHOLD": "0.6",
     /**
      * Overridden at deploy time with `--var DEPLOY_VERSION:<git sha>` so the
      * `/health` endpoint can report which commit is live.

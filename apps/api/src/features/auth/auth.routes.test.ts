@@ -530,3 +530,119 @@ describe("the mobile OAuth deep link flow", () => {
     });
   });
 });
+
+describe("the web OAuth redirect flow", () => {
+  /**
+   * A provider that always returns the same verified identity.
+   */
+  const provider = {
+    provider: "google" as const,
+    buildAuthorizeUrl(state: string, redirectUri: string) {
+      return `https://provider.test/authorize?state=${state}&redirect_uri=${encodeURIComponent(redirectUri)}`;
+    },
+    async exchangeCode() {
+      return {
+        providerUserId: "google-1",
+        email: "hello@example.com",
+        emailVerified: true,
+        displayName: "Hello",
+        avatarUrl: null,
+      };
+    },
+  };
+
+  function createWebApp(webAllowedRedirects: string[]) {
+    const clock = createClock(new Date("2026-01-01T00:00:00.000Z"));
+    const repository = createMemoryAuthRepository();
+    const rateLimitRepository = createMemoryRateLimitRepository();
+    const config = createTestConfig({
+      webAllowedRedirects,
+      apiBaseUrl: "https://api.aivo.website",
+    });
+
+    const app = createAuthRoutes({
+      config,
+      repository,
+      rateLimitRepository,
+      emailService: createRecordingEmailService(),
+      providers: { google: provider },
+      now: clock.now,
+      allowedOrigins: config.webAllowedRedirects,
+    });
+
+    return { app };
+  }
+
+  async function completeSignIn(
+    app: ReturnType<typeof createWebApp>["app"],
+    redirect: string | null,
+  ) {
+    const query = redirect ? `&redirect=${encodeURIComponent(redirect)}` : "";
+    const start = await app.request(`/oauth/google?client=web${query}`);
+    expect(start.status).toBe(302);
+
+    const authorizeUrl = new URL(start.headers.get("location") ?? "");
+    const state = authorizeUrl.searchParams.get("state") ?? "";
+
+    return app.request(
+      `/oauth/google/callback?state=${encodeURIComponent(state)}&code=auth-code`,
+    );
+  }
+
+  it("returns the visitor to the web app that started the sign-in", async () => {
+    const { app } = createWebApp([
+      "https://web.aivo.website",
+      "http://localhost:5173",
+    ]);
+
+    const callback = await completeSignIn(app, "http://localhost:5173");
+
+    expect(callback.status).toBe(302);
+    expect(callback.headers.get("location") ?? "").toContain(
+      "http://localhost:5173",
+    );
+  });
+
+  it("falls back to the first allowlisted origin without a destination", async () => {
+    const { app } = createWebApp([
+      "https://web.aivo.website",
+      "http://localhost:5173",
+    ]);
+
+    const callback = await completeSignIn(app, null);
+
+    // The first entry is the production web app. A local development origin
+    // may never be the first entry, or a sign-in from the production web app
+    // lands on localhost.
+    expect(callback.headers.get("location") ?? "").toContain(
+      "https://web.aivo.website",
+    );
+  });
+
+  it("rejects a destination that is not on the allowlist", async () => {
+    const { app } = createWebApp([
+      "https://web.aivo.website",
+      "http://localhost:5173",
+    ]);
+
+    const callback = await completeSignIn(app, "https://evil.example.com");
+
+    expect(callback.headers.get("location") ?? "").toContain(
+      "https://web.aivo.website",
+    );
+    expect(callback.headers.get("location") ?? "").not.toContain(
+      "evil.example.com",
+    );
+  });
+
+  it("sets a secure session cookie for a https API", async () => {
+    const { app } = createWebApp(["https://web.aivo.website"]);
+
+    const callback = await completeSignIn(app, null);
+
+    const cookie = callback.headers.get("set-cookie") ?? "";
+    expect(cookie).toContain("HttpOnly");
+    expect(cookie).toContain("Secure");
+    expect(cookie).toContain("SameSite=Lax");
+  });
+});

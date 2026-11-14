@@ -5,6 +5,7 @@ import { View } from "react-native";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { AuthProvider, useAuth } from "@/features/auth/hooks/use-auth";
+import { VoicePreferencesProvider } from "@/features/coach/voice-provider";
 import { resolveOnboardingGuard } from "@/features/onboarding/guard";
 import {
   OnboardingProvider,
@@ -62,6 +63,14 @@ function RootNavigator() {
             <Stack.Screen name="(tabs)" />
           </Stack.Protected>
 
+          <Stack.Protected guard={canShowApp} redirectTo="/">
+            <Stack.Screen name="coach/index" />
+            <Stack.Screen name="coach/exercise" />
+            <Stack.Screen name="coach/session" />
+            <Stack.Screen name="coach/summary" />
+            <Stack.Screen name="analysis/index" />
+          </Stack.Protected>
+
           <Stack.Protected guard={needsOnboarding} redirectTo="/">
             <Stack.Screen name="(onboarding)" />
           </Stack.Protected>
@@ -100,7 +109,9 @@ export default function RootLayout() {
   return (
     <LocaleProvider>
       <ThemeModeProvider>
-        <ThemedApp />
+        <VoicePreferencesProvider>
+          <ThemedApp />
+        </VoicePreferencesProvider>
       </ThemeModeProvider>
     </LocaleProvider>
   );

@@ -1,7 +1,10 @@
 import type {
   AuthProvider,
+  BodyState,
+  CoachRecommendation,
   ConfidenceLevel,
   Currency,
+  ExerciseId,
   InitialPlan,
   MealSource,
   MealType,
@@ -12,6 +15,7 @@ import type {
   PortionUnit,
   PriceSource,
   ScanStatus,
+  WorkoutSessionSummary,
 } from "@aivo/types";
 
 /** A user record as stored in D1. */
@@ -459,4 +463,185 @@ export interface NutritionRepository {
     input: CreateFoodPreferenceInput,
   ): Promise<FoodPreferenceRow>;
   listFoodPreferences(userId: string): Promise<FoodPreferenceRow[]>;
+}
+
+/** A workout session as stored in D1. */
+export type WorkoutSessionRow = {
+  id: string;
+  userId: string;
+  /** The identifier the device generated. It makes the upload idempotent. */
+  sessionId: string;
+  startedAt: string;
+  completedAt: string;
+  durationSeconds: number;
+  perceivedExertion: number | null;
+  processingMode: string;
+  devicePlatform: string;
+  summary: WorkoutSessionSummary;
+  createdAt: string;
+};
+
+/** The metrics of one exercise of a session, as stored in D1. */
+export type WorkoutExerciseRow = {
+  id: string;
+  sessionId: string;
+  exerciseId: ExerciseId;
+  sets: number;
+  targetReps: number | null;
+  detectedReps: number;
+  validReps: number;
+  averageRepDurationMs: number | null;
+  minimumAngle: number | null;
+  maximumAngle: number | null;
+  formIssues: { ruleId: string; count: number }[];
+};
+
+/** A body state as stored in D1. */
+export type BodyStateRow = {
+  id: string;
+  userId: string;
+  sessionId: string;
+  state: BodyState;
+  confidence: number;
+  createdAt: string;
+};
+
+/** A recommendation as stored in D1. */
+export type CoachRecommendationRow = {
+  id: string;
+  userId: string;
+  sessionId: string;
+  type: CoachRecommendation["type"];
+  title: string;
+  reason: string;
+  payload: Record<string, unknown> | null;
+  createdAt: string;
+};
+
+/** The data required to store a workout session. */
+export type CreateWorkoutSessionInput = {
+  id: string;
+  userId: string;
+  sessionId: string;
+  startedAt: string;
+  completedAt: string;
+  durationSeconds: number;
+  perceivedExertion: number | null;
+  processingMode: string;
+  devicePlatform: string;
+  summary: WorkoutSessionSummary;
+  exercises: Omit<WorkoutExerciseRow, "sessionId">[];
+  now: string;
+};
+
+/** The data required to store a body state. */
+export type CreateBodyStateInput = {
+  id: string;
+  userId: string;
+  sessionId: string;
+  state: BodyState;
+  confidence: number;
+  now: string;
+};
+
+/** The data required to store a recommendation. */
+export type CreateCoachRecommendationInput = {
+  id: string;
+  userId: string;
+  sessionId: string;
+  type: CoachRecommendation["type"];
+  title: string;
+  reason: string;
+  payload: Record<string, unknown> | null;
+  now: string;
+};
+
+/**
+ * The persistence contract of the coach domain.
+ *
+ * The API never talks to D1 directly; it always goes through this interface so
+ * that the domain can be tested without a database.
+ */
+export interface CoachRepository {
+  createSession(
+    input: CreateWorkoutSessionInput,
+  ): Promise<WorkoutSessionRow>;
+  findSessionById(
+    userId: string,
+    sessionId: string,
+  ): Promise<WorkoutSessionRow | null>;
+  listSessions(
+    userId: string,
+    from: string | null,
+    to: string | null,
+  ): Promise<WorkoutSessionRow[]>;
+  listSessionExercises(
+    sessionId: string,
+  ): Promise<WorkoutExerciseRow[]>;
+  deleteSessionExercises(sessionId: string): Promise<void>;
+
+  saveBodyState(input: CreateBodyStateInput): Promise<BodyStateRow>;
+  findLatestBodyState(userId: string): Promise<BodyStateRow | null>;
+
+  createRecommendation(
+    input: CreateCoachRecommendationInput,
+  ): Promise<CoachRecommendationRow>;
+  listRecommendations(
+    userId: string,
+    sessionId: string,
+  ): Promise<CoachRecommendationRow[]>;
+  findLatestRecommendation(
+    userId: string,
+  ): Promise<CoachRecommendationRow | null>;
+}
+
+/** A measurement of the body of the user, as stored in D1. */
+export type BodyWeightMeasurementRow = {
+  id: string;
+  userId: string;
+  weightKg: number;
+  bodyFatPercent: number | null;
+  waistCm: number | null;
+  /** The moment of the measurement, with its offset. */
+  measuredAt: string;
+  createdAt: string;
+};
+
+/** The data required to store a measurement of the body. */
+export type CreateBodyWeightMeasurementInput = {
+  id: string;
+  userId: string;
+  weightKg: number;
+  bodyFatPercent: number | null;
+  waistCm: number | null;
+  measuredAt: string;
+  now: string;
+};
+
+/**
+ * The persistence contract of the body domain.
+ *
+ * The body domain owns the history of the weight. The analysis feature reads
+ * it through this interface and never stores a second copy.
+ */
+export interface BodyRepository {
+  createMeasurement(
+    input: CreateBodyWeightMeasurementInput,
+  ): Promise<BodyWeightMeasurementRow>;
+  /** The measurement of a user at a moment, if there is one. */
+  findMeasurementByMoment(
+    userId: string,
+    measuredAt: string,
+  ): Promise<BodyWeightMeasurementRow | null>;
+  /** The measurements of a user, most recent first. */
+  listMeasurements(
+    userId: string,
+    from: string | null,
+    to: string | null,
+    limit: number | null,
+  ): Promise<BodyWeightMeasurementRow[]>;
+  /** The oldest measurement of a user, if there is one. */
+  findOldestMeasurement(
+    userId: string,
+  ): Promise<BodyWeightMeasurementRow | null>;
 }

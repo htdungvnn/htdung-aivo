@@ -7,6 +7,7 @@ import { authErrorMessage } from "@aivo/i18n";
 
 import { buildOAuthStartUrl } from "@/src/features/auth/api";
 import { useAuth } from "@/src/features/auth/hooks/use-auth";
+import { useClientOrigin } from "@/src/features/auth/hooks/use-client-origin";
 import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
@@ -19,6 +20,7 @@ export default function LoginPage() {
   const router = useRouter();
   const { requestCode, state, error } = useAuth();
   const { locale, t } = useLocale();
+  const origin = useClientOrigin();
   const [email, setEmail] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -58,7 +60,7 @@ export default function LoginPage() {
           <a
             className="rounded-md border border-line bg-surface px-4 py-3 text-center text-sm font-medium text-ink transition-colors hover:bg-mist disabled:opacity-60"
             data-testid="google-login"
-            href={buildOAuthStartUrl("google")}
+            href={buildOAuthStartUrl("google", origin)}
           >
             {t("auth.continueWithGoogle")}
           </a>
@@ -66,7 +68,7 @@ export default function LoginPage() {
           <a
             className="rounded-md border border-line bg-surface px-4 py-3 text-center text-sm font-medium text-ink transition-colors hover:bg-mist disabled:opacity-60"
             data-testid="facebook-login"
-            href={buildOAuthStartUrl("facebook")}
+            href={buildOAuthStartUrl("facebook", origin)}
           >
             {t("auth.continueWithFacebook")}
           </a>
