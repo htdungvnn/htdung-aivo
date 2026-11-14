@@ -1,9 +1,12 @@
 # AIVO Dashboard Feature
 
 **File:** `docs/features/dashboard.feature.md`
-**Status:** Design
+**Status:** Implemented
 **Platforms:** Web + Mobile
 **Feature:** Authenticated User Dashboard
+
+> The MVP of Section 51 is implemented. The implementation notes live in
+> [`docs/features/dashboard-implementation.md`](./dashboard-implementation.md).
 
 ---
 

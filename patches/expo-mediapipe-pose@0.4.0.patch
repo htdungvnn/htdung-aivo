@@ -1,0 +1,486 @@
+diff --git a/android/src/main/java/expo/modules/mediapipepose/ExpoMediaPipePoseModule.kt b/android/src/main/java/expo/modules/mediapipepose/ExpoMediaPipePoseModule.kt
+index 60818c1e83484cce5075fb55dd9116a2f7322aef..ac6223795d089442ec81575e9515e1ceb0ab7df1 100644
+--- a/android/src/main/java/expo/modules/mediapipepose/ExpoMediaPipePoseModule.kt
++++ b/android/src/main/java/expo/modules/mediapipepose/ExpoMediaPipePoseModule.kt
+@@ -57,10 +57,16 @@ class ExpoMediaPipePoseModule : Module() {
+             masks.destroy()
+         }
+         View(ExpoMediaPipePoseView::class) {
+-            Events("onCameraConfigured", "onLandmark", "onInferenceError", "onPerformanceMetrics")
++            Events(
++                "onCameraConfigured", "onLandmark", "onInferenceError", "onPerformanceMetrics",
++                "onRecordingFinished",
++            )
+             Prop("isActive") { view: ExpoMediaPipePoseView, active: Boolean ->
+                 view.isActive = active
+             }
++            Prop("isRecording") { view: ExpoMediaPipePoseView, recording: Boolean ->
++                view.setRecording(recording)
++            }
+             Prop("cameraFacing") { view: ExpoMediaPipePoseView, facing: String ->
+                 view.options = view.options.copy(facing = facing)
+             }
+diff --git a/android/src/main/java/expo/modules/mediapipepose/ExpoMediaPipePoseView.kt b/android/src/main/java/expo/modules/mediapipepose/ExpoMediaPipePoseView.kt
+index c18d5b78fa99f820e3ca85551d7b344c6dce7cba..3c2acbef124e66767aa7d3457cc60b39d4b9045a 100644
+--- a/android/src/main/java/expo/modules/mediapipepose/ExpoMediaPipePoseView.kt
++++ b/android/src/main/java/expo/modules/mediapipepose/ExpoMediaPipePoseView.kt
+@@ -5,6 +5,7 @@ import android.content.Context
+ import android.content.pm.PackageManager
+ import android.graphics.Bitmap
+ import android.graphics.Matrix
++import android.net.Uri
+ import android.os.Build
+ import android.os.PowerManager
+ import android.os.SystemClock
+@@ -17,6 +18,14 @@ import androidx.camera.core.ImageProxy
+ import androidx.camera.core.Preview
+ import androidx.camera.core.UseCaseGroup
+ import androidx.camera.lifecycle.ProcessCameraProvider
++import androidx.camera.video.FileOutputOptions
++import androidx.camera.video.FallbackStrategy
++import androidx.camera.video.Quality
++import androidx.camera.video.QualitySelector
++import androidx.camera.video.Recorder
++import androidx.camera.video.Recording
++import androidx.camera.video.VideoCapture
++import androidx.camera.video.VideoRecordEvent
+ import androidx.camera.view.PreviewView
+ import androidx.core.content.ContextCompat
+ import androidx.lifecycle.Lifecycle
+@@ -30,6 +39,7 @@ import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
+ import expo.modules.kotlin.AppContext
+ import expo.modules.kotlin.viewevent.EventDispatcher
+ import expo.modules.kotlin.views.ExpoView
++import java.io.File
+ import java.util.concurrent.Executors
+ import java.util.concurrent.atomic.AtomicInteger
+ 
+@@ -44,6 +54,7 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
+     private val onLandmark by EventDispatcher()
+     private val onPerformanceMetrics by EventDispatcher<Map<String, Any?>>()
+     private val onInferenceError by EventDispatcher()
++    private val onRecordingFinished by EventDispatcher<Map<String, Any?>>()
+     private val previewView =
+         PreviewView(context).apply {
+             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+@@ -58,6 +69,9 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
+     private var provider: ProcessCameraProvider? = null
+     private var preview: Preview? = null
+     private var analysis: ImageAnalysis? = null
++    private var videoCapture: VideoCapture<Recorder>? = null
++    private var recording: Recording? = null
++    @Volatile private var wantsRecording = false
+     private var observedCamera: CameraInfo? = null
+     private var cameraObserver: Observer<CameraState>? = null
+     private var destroyed = false
+@@ -158,6 +172,44 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
+         }
+     }
+ 
++    /**
++     * Ask the camera to record the frames it shows.
++     *
++     * Recording is opt-in: nothing is written to the disk until the user asks
++     * for it. The file stays in the cache of the app.
++     */
++    fun setRecording(enabled: Boolean) {
++        mainExecutor.execute {
++            wantsRecording = enabled
++            if (enabled) startRecordingIfPossible() else stopRecording()
++        }
++    }
++
++    private fun startRecordingIfPossible() {
++        if (!wantsRecording || recording != null) return
++        val capture = videoCapture ?: return
++        val file = File(context.cacheDir, "aivo-recordings")
++        file.mkdirs()
++        val target = File(file, "workout-${System.currentTimeMillis()}.mp4")
++        val output = FileOutputOptions.Builder(target).build()
++        val pending =
++            capture.output.prepareRecording(context, output)
++                .start(mainExecutor) { event ->
++                    if (event is VideoRecordEvent.Finalize) {
++                        recording = null
++                        if (!event.hasError()) {
++                            onRecordingFinished(mapOf("uri" to Uri.fromFile(target).toString()))
++                        }
++                    }
++                }
++        recording = pending
++    }
++
++    private fun stopRecording() {
++        recording?.stop()
++        recording = null
++    }
++
+     private fun stopCapture() {
+         generation.incrementAndGet()
+         requestedOptions = null
+@@ -167,8 +219,11 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
+         analysis?.clearAnalyzer()
+         preview?.let { provider?.unbind(it) }
+         analysis?.let { provider?.unbind(it) }
++        videoCapture?.let { provider?.unbind(it) }
+         preview = null
+         analysis = null
++        videoCapture = null
++        stopRecording()
+         if (!destroyed)
+             worker.execute {
+                 detector?.close()
+@@ -217,8 +272,18 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
+                             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                             .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
+                             .build()
++                    val recorder = Recorder.Builder()
++                        .setQualitySelector(
++                            QualitySelector.from(
++                                Quality.HD,
++                                FallbackStrategy.higherQualityOrLowerThan(Quality.SD),
++                            ),
++                        )
++                        .build()
++                    val capture = VideoCapture.withOutput(recorder)
+                     preview = cameraPreview
+                     analysis = cameraAnalysis
++                    videoCapture = capture
+                     cameraPreview.setSurfaceProvider(previewView.surfaceProvider)
+                     val viewport = requireNotNull(previewView.viewPort)
+                     val useCases =
+@@ -226,6 +291,7 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
+                             .setViewPort(viewport)
+                             .addUseCase(cameraPreview)
+                             .addUseCase(cameraAnalysis)
++                            .addUseCase(capture)
+                             .build()
+                     val camera = activeProvider.bindToLifecycle(owner, selector, useCases)
+                     val zoomState = requireNotNull(camera.cameraInfo.zoomState.value)
+@@ -239,6 +305,9 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
+                             try {
+                                 zoomChange.get()
+                                 attachAnalyzer(cameraAnalysis, requested, token, appliedZoom)
++                                // The recording waits for a bound camera, so the video never
++                                // holds the black frames of a camera that is still warming up.
++                                startRecordingIfPossible()
+                             } catch (_: Exception) {
+                                 emitFailure("cameraConfiguration", token)
+                             }
+diff --git a/build/camera/view.d.ts b/build/camera/view.d.ts
+index f6255eeed7a376825acbd1f2d526c88693551de5..ddd1ae8e69ead9acfabd3357e687a9d4f0933d2d 100644
+--- a/build/camera/view.d.ts
++++ b/build/camera/view.d.ts
+@@ -5,6 +5,13 @@ import { CameraConfiguration, type CameraFacing, type CameraLens, InferenceError
+ import type { SkeletonOptions } from "../skeleton/logic";
+ interface CameraSettings {
+     isActive?: boolean;
++    /**
++     * Whether the camera records the frames it shows.
++     *
++     * Recording is opt-in: nothing is written to the disk until the user asks
++     * for it. The file stays on the device.
++     */
++    isRecording?: boolean;
+     cameraFacing?: z.infer<typeof CameraFacing>;
+     cameraLens?: z.infer<typeof CameraLens>;
+     cameraZoomFactor?: number;
+@@ -26,7 +33,14 @@ export interface PoseCameraViewProps extends ViewProps, CameraSettings {
+     onInferenceError?: (failure: InferenceError) => void;
+     onLandmark?: (frame: PoseFrame) => void;
+     onPerformanceMetrics?: (metrics: PosePerformanceMetrics) => void;
++    /**
++     * The callback that receives the file of a finished recording.
++     *
++     * The file stays on the device. The application decides whether to keep
++     * it, to play it or to delete it.
++     */
++    onRecordingFinished?: (uri: string) => void;
+ }
+-export declare const PoseCameraView: ({ isActive, cameraFacing, cameraLens, cameraZoomFactor, frameLimit, previewFps, callbackFps, poseModelVariant, poseModelAssetPath, minPoseDetectionConfidence, minPosePresenceConfidence, minTrackingConfidence, maxPoses, segmentationEnabled, maskMaxDimension, skeleton, onCameraConfigured, onInferenceError, onLandmark, onPerformanceMetrics, style, onLayout, children, ...viewProps }: PoseCameraViewProps) => React.JSX.Element;
++export declare const PoseCameraView: ({ isActive, isRecording, cameraFacing, cameraLens, cameraZoomFactor, frameLimit, previewFps, callbackFps, poseModelVariant, poseModelAssetPath, minPoseDetectionConfidence, minPosePresenceConfidence, minTrackingConfidence, maxPoses, segmentationEnabled, maskMaxDimension, skeleton, onCameraConfigured, onInferenceError, onLandmark, onPerformanceMetrics, onRecordingFinished, style, onLayout, children, ...viewProps }: PoseCameraViewProps) => React.JSX.Element;
+ export {};
+ //# sourceMappingURL=view.d.ts.map
+\ No newline at end of file
+diff --git a/build/camera/view.js b/build/camera/view.js
+index f70aba0525de66690a9295cc70abde1a14710077..6043a49458f1ae600508606671f790581d42b7d8 100644
+--- a/build/camera/view.js
++++ b/build/camera/view.js
+@@ -53,7 +53,7 @@ const styles = react_native_1.StyleSheet.create({
+     container: { overflow: "hidden" },
+     overlay: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
+ });
+-const PoseCameraView = ({ isActive = true, cameraFacing = "front", cameraLens = "auto", cameraZoomFactor = 1, frameLimit = 30, previewFps = 30, callbackFps = 30, poseModelVariant = "full", poseModelAssetPath = null, minPoseDetectionConfidence = 0.35, minPosePresenceConfidence = 0.35, minTrackingConfidence = 0.35, maxPoses = 1, segmentationEnabled = false, maskMaxDimension = 256, skeleton = true, onCameraConfigured, onInferenceError, onLandmark, onPerformanceMetrics, style, onLayout, children, ...viewProps }) => {
++const PoseCameraView = ({ isActive = true, isRecording = false, cameraFacing = "front", cameraLens = "auto", cameraZoomFactor = 1, frameLimit = 30, previewFps = 30, callbackFps = 30, poseModelVariant = "full", poseModelAssetPath = null, minPoseDetectionConfidence = 0.35, minPosePresenceConfidence = 0.35, minTrackingConfidence = 0.35, maxPoses = 1, segmentationEnabled = false, maskMaxDimension = 256, skeleton = true, onCameraConfigured, onInferenceError, onLandmark, onPerformanceMetrics, onRecordingFinished, style, onLayout, children, ...viewProps }) => {
+     contracts_1.MaxPoses.parse(maxPoses);
+     mask_1.MaskMaxDimension.parse(maskMaxDimension);
+     const isMaskWithoutLandmarkHandler = segmentationEnabled && !onLandmark;
+@@ -151,6 +151,14 @@ const PoseCameraView = ({ isActive = true, cameraFacing = "front", cameraLens =
+         }
+         onPerformanceMetrics?.(decoded.data);
+     }, [isActive, onInferenceError, onPerformanceMetrics]);
++    const handleRecording = React.useCallback((event) => {
++        const uri = event.nativeEvent?.uri;
++        if (typeof uri !== "string") {
++            onInferenceError?.({ code: "invalidNativeEvent" });
++            return;
++        }
++        onRecordingFinished?.(uri);
++    }, [onInferenceError, onRecordingFinished]);
+     const handleConfiguration = React.useCallback((event) => {
+         clear();
+         const decoded = decodeConfiguration(event.nativeEvent);
+@@ -181,7 +189,7 @@ const PoseCameraView = ({ isActive = true, cameraFacing = "front", cameraLens =
+         });
+         onLayout?.(event);
+     }, [onLayout]);
+-    return ((0, jsx_runtime_1.jsxs)(react_native_1.View, { ...viewProps, style: [styles.container, style], onLayout: handleLayout, children: [(0, jsx_runtime_1.jsx)(NativeCamera, { style: react_native_1.StyleSheet.absoluteFill, isActive: isActive, cameraFacing: cameraFacing, cameraLens: cameraLens, cameraZoomFactor: cameraZoomFactor, frameLimit: frameLimit, previewFps: previewFps, callbackFps: callbackFps, performanceMetricsEnabled: onPerformanceMetrics != null, onPerformanceMetrics: handleMetrics, poseModelVariant: poseModelVariant, poseModelAssetPath: poseModelAssetPath, minPoseDetectionConfidence: minPoseDetectionConfidence, minPosePresenceConfidence: minPosePresenceConfidence, minTrackingConfidence: minTrackingConfidence, maxPoses: maxPoses, segmentationEnabled: segmentationEnabled, maskMaxDimension: maskMaxDimension, onLandmark: handleFrame, onCameraConfigured: handleConfiguration, onInferenceError: handleFailure }), skeletonFrame && ((0, jsx_runtime_1.jsx)(react_native_1.View, { style: styles.overlay, pointerEvents: "none", children: (0, jsx_runtime_1.jsx)(view_1.PoseSkeleton, { ...skeletonSettings, frame: skeletonFrame, ...size }) })), children] }));
++    return ((0, jsx_runtime_1.jsxs)(react_native_1.View, { ...viewProps, style: [styles.container, style], onLayout: handleLayout, children: [(0, jsx_runtime_1.jsx)(NativeCamera, { style: react_native_1.StyleSheet.absoluteFill, isActive: isActive, isRecording: isRecording, cameraFacing: cameraFacing, cameraLens: cameraLens, cameraZoomFactor: cameraZoomFactor, frameLimit: frameLimit, previewFps: previewFps, callbackFps: callbackFps, performanceMetricsEnabled: onPerformanceMetrics != null, onPerformanceMetrics: handleMetrics, poseModelVariant: poseModelVariant, poseModelAssetPath: poseModelAssetPath, minPoseDetectionConfidence: minPoseDetectionConfidence, minPosePresenceConfidence: minPosePresenceConfidence, minTrackingConfidence: minTrackingConfidence, maxPoses: maxPoses, segmentationEnabled: segmentationEnabled, maskMaxDimension: maskMaxDimension, onLandmark: handleFrame, onCameraConfigured: handleConfiguration, onInferenceError: handleFailure, onRecordingFinished: handleRecording }), skeletonFrame && ((0, jsx_runtime_1.jsx)(react_native_1.View, { style: styles.overlay, pointerEvents: "none", children: (0, jsx_runtime_1.jsx)(view_1.PoseSkeleton, { ...skeletonSettings, frame: skeletonFrame, ...size }) })), children] }));
+ };
+ exports.PoseCameraView = PoseCameraView;
+ //# sourceMappingURL=view.js.map
+\ No newline at end of file
+diff --git a/ios/ExpoMediaPipePoseModule.swift b/ios/ExpoMediaPipePoseModule.swift
+index 96e599ca2b776933089a9bde34a4e74e1e5869cf..70efd35e2a305406e7dd35d0dc15c46a8263a7a3 100644
+--- a/ios/ExpoMediaPipePoseModule.swift
++++ b/ios/ExpoMediaPipePoseModule.swift
+@@ -29,8 +29,13 @@ public class ExpoMediaPipePoseModule: Module {
+       }
+     }
+     View(ExpoMediaPipePoseView.self) {
+-      Events("onCameraConfigured", "onLandmark", "onInferenceError", "onPerformanceMetrics")
++      Events(
++        "onCameraConfigured", "onLandmark", "onInferenceError", "onPerformanceMetrics",
++        "onRecordingFinished")
+       Prop("isActive") { (view: ExpoMediaPipePoseView, active: Bool) in view.isActive = active }
++      Prop("isRecording") { (view: ExpoMediaPipePoseView, recording: Bool) in
++        view.setRecording(recording)
++      }
+       Prop("cameraFacing") { (view: ExpoMediaPipePoseView, facing: String) in
+         view.options.facing = facing
+       }
+diff --git a/ios/ExpoMediaPipePoseView.swift b/ios/ExpoMediaPipePoseView.swift
+index af5c6f7bab01de0efb86dfcbe73413267a5ac88f..6ae254ec73590a347f84b3fac00e0637b3e1d0c7 100644
+--- a/ios/ExpoMediaPipePoseView.swift
++++ b/ios/ExpoMediaPipePoseView.swift
+@@ -10,6 +10,7 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
+   let onLandmark = EventDispatcher()
+   let onPerformanceMetrics = EventDispatcher()
+   let onInferenceError = EventDispatcher()
++  let onRecordingFinished = EventDispatcher()
+ 
+   private let session = AVCaptureSession()
+   private var maskStore: PoseMaskStore?
+@@ -21,6 +22,10 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
+   // Capture, model creation, inference, and teardown all run on worker.
+   private var detector: PoseLandmarker?
+   private var videoOutput: AVCaptureVideoDataOutput?
++  // The movie output records the very frames the detector sees.
++  private var movieOutput: AVCaptureMovieFileOutput?
++  private var recordingURL: URL?
++  private var wantsRecording = false
+   private var captureOptions: PoseCameraOptions?
+   private var captureGeneration = 0
+   private var effectiveLens = "wide"
+@@ -94,6 +99,50 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
+     worker.async { self.maskStore = store }
+   }
+ 
++  /// Ask the session to record the frames the detector sees.
++  ///
++  /// The recording starts as soon as the camera is running, so a user never
++  /// records a black preview. Recording is opt-in: nothing is written to the
++  /// disk until the user asks for it.
++  func setRecording(_ enabled: Bool) {
++    worker.async { [weak self] in
++      guard let self else { return }
++      self.wantsRecording = enabled
++      if enabled {
++        self.startRecordingIfPossible()
++      } else {
++        self.stopRecording()
++      }
++    }
++  }
++
++  private func startRecordingIfPossible() {
++    guard wantsRecording, let output = movieOutput, !output.isRecording,
++      session.isRunning, recordingURL == nil
++    else { return }
++    let url = Self.nextRecordingURL()
++    recordingURL = url
++    output.startRecording(to: url, recordingDelegate: self)
++  }
++
++  private func stopRecording() {
++    guard let output = movieOutput, output.isRecording else { return }
++    output.stopRecording()
++  }
++
++  /// The next file of the recording, in the cache of the app.
++  ///
++  /// The cache is the right place for it: the video stays on the device and
++  /// the system removes it when the app is removed or the cache is cleared.
++  private static func nextRecordingURL() -> URL {
++    let directory = FileManager.default.temporaryDirectory
++      .appendingPathComponent("aivo-recordings", isDirectory: true)
++    try? FileManager.default.createDirectory(
++      at: directory, withIntermediateDirectories: true)
++    let name = "workout-\(Int(Date().timeIntervalSince1970 * 1000)).mov"
++    return directory.appendingPathComponent(name)
++  }
++
+   func applyChanges() {
+     let applicationIsActive = UIApplication.shared.applicationState == .active
+     let viewIsVisible = window != nil && !bounds.isEmpty
+@@ -122,6 +171,9 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
+   private func stopCapture() {
+     videoOutput?.setSampleBufferDelegate(nil, queue: nil)
+     videoOutput = nil
++    stopRecording()
++    movieOutput = nil
++    recordingURL = nil
+     session.stopRunning()
+     session.beginConfiguration()
+     session.inputs.forEach { session.removeInput($0) }
+@@ -160,6 +212,9 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
+       lastTimestamp = -1
+       frameTiming = PoseFrameTiming()
+       session.startRunning()
++      // The recording waits for a running session, so the video never holds
++      // the black frames of a camera that is still warming up.
++      startRecordingIfPossible()
+     } catch {
+       stopCapture()
+       emitFailure("cameraConfiguration", token: token)
+@@ -201,6 +256,14 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
+     session.addInput(input)
+     session.addOutput(output)
+     videoOutput = output
++
++    // The movie output records the same frames the detector reads, so the
++    // video and the landmarks always match.
++    let movie = AVCaptureMovieFileOutput()
++    if session.canAddOutput(movie) {
++      session.addOutput(movie)
++      movieOutput = movie
++    }
+     try camera.lockForConfiguration()
+     defer { camera.unlockForConfiguration() }
+     guard let format = PoseCameraCapabilities.format(camera: camera, fps: requested.previewFps)
+@@ -350,3 +413,23 @@ private enum CameraFailure: Error {
+   case unavailableCamera
+   case unavailablePixels
+ }
++
++extension ExpoMediaPipePoseView: AVCaptureFileOutputRecordingDelegate {
++  /// The recording finished, so the file is ready to be played.
++  public func fileOutput(
++    _ output: AVCaptureFileOutput,
++    didFinishRecordingTo outputFileURL: URL,
++    from connections: [AVCaptureConnection],
++    error: Error?
++  ) {
++    worker.async { [weak self] in
++      guard let self else { return }
++      let url = self.recordingURL
++      self.recordingURL = nil
++      guard error == nil, let url else { return }
++      DispatchQueue.main.async { [weak self] in
++        self?.onRecordingFinished(["uri": url.absoluteString])
++      }
++    }
++  }
++}
+diff --git a/src/camera/view.tsx b/src/camera/view.tsx
+index b55fb8c34e907793868da213458a595f3232cca0..8b453de5f05b593f52ceb02982aa09d70a9f9bc7 100644
+--- a/src/camera/view.tsx
++++ b/src/camera/view.tsx
+@@ -26,6 +26,13 @@ import { usePoseOverlayFrame } from "./use-overlay-frame";
+ 
+ interface CameraSettings {
+ 	isActive?: boolean;
++	/**
++	 * Whether the camera records the frames it shows.
++	 *
++	 * Recording is opt-in: nothing is written to the disk until the user asks
++	 * for it. The file stays on the device.
++	 */
++	isRecording?: boolean;
+ 	cameraFacing?: z.infer<typeof CameraFacing>;
+ 	cameraLens?: z.infer<typeof CameraLens>;
+ 	cameraZoomFactor?: number;
+@@ -48,6 +55,13 @@ export interface PoseCameraViewProps extends ViewProps, CameraSettings {
+ 	onInferenceError?: (failure: InferenceError) => void;
+ 	onLandmark?: (frame: PoseFrame) => void;
+ 	onPerformanceMetrics?: (metrics: PosePerformanceMetrics) => void;
++	/**
++	 * The callback that receives the file of a finished recording.
++	 *
++	 * The file stays on the device. The application decides whether to keep
++	 * it, to play it or to delete it.
++	 */
++	onRecordingFinished?: (uri: string) => void;
+ }
+ 
+ interface NativeCameraProps extends ViewProps, CameraSettings {
+@@ -56,6 +70,7 @@ interface NativeCameraProps extends ViewProps, CameraSettings {
+ 	onCameraConfigured: (event: { nativeEvent: unknown }) => void;
+ 	onInferenceError: (event: { nativeEvent: unknown }) => void;
+ 	onLandmark: (event: { nativeEvent: unknown }) => void;
++	onRecordingFinished: (event: { nativeEvent: unknown }) => void;
+ }
+ 
+ const NativeCamera = requireNativeView<NativeCameraProps>("ExpoMediaPipePose");
+@@ -74,6 +89,7 @@ const styles = StyleSheet.create({
+ 
+ export const PoseCameraView = ({
+ 	isActive = true,
++	isRecording = false,
+ 	cameraFacing = "front",
+ 	cameraLens = "auto",
+ 	cameraZoomFactor = 1,
+@@ -93,6 +109,7 @@ export const PoseCameraView = ({
+ 	onInferenceError,
+ 	onLandmark,
+ 	onPerformanceMetrics,
++	onRecordingFinished,
+ 	style,
+ 	onLayout,
+ 	children,
+@@ -222,6 +239,19 @@ export const PoseCameraView = ({
+ 		[isActive, onInferenceError, onPerformanceMetrics],
+ 	);
+ 
++	const handleRecording = React.useCallback(
++		(event: { nativeEvent: unknown }) => {
++			const uri = (event.nativeEvent as { uri?: unknown })?.uri;
++			if (typeof uri !== "string") {
++				onInferenceError?.({ code: "invalidNativeEvent" });
++				return;
++			}
++
++			onRecordingFinished?.(uri);
++		},
++		[onInferenceError, onRecordingFinished],
++	);
++
+ 	const handleConfiguration = React.useCallback(
+ 		(event: { nativeEvent: unknown }) => {
+ 			clear();
+@@ -278,6 +308,7 @@ export const PoseCameraView = ({
+ 			<NativeCamera
+ 				style={StyleSheet.absoluteFill}
+ 				isActive={isActive}
++				isRecording={isRecording}
+ 				cameraFacing={cameraFacing}
+ 				cameraLens={cameraLens}
+ 				cameraZoomFactor={cameraZoomFactor}
+@@ -297,6 +328,7 @@ export const PoseCameraView = ({
+ 				onLandmark={handleFrame}
+ 				onCameraConfigured={handleConfiguration}
+ 				onInferenceError={handleFailure}
++				onRecordingFinished={handleRecording}
+ 			/>
+ 			{skeletonFrame && (
+ 				<View style={styles.overlay} pointerEvents="none">

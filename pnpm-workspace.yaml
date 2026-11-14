@@ -40,3 +40,6 @@ overrides:
   # 8.3.3 is the lowest release that fixes the advisory. Raise it
   # deliberately, and re-run `pnpm build` afterwards.
   vite: 8.3.3
+
+patchedDependencies:
+  expo-mediapipe-pose@0.4.0: patches/expo-mediapipe-pose@0.4.0.patch

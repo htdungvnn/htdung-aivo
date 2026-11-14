@@ -53,6 +53,16 @@ export const coach = {
     "mobile.coach.summaryPending":
       "Buổi tập đã được ghi nhận trên thiết bị. Phần tóm tắt sẽ có khi bạn có mạng.",
     "mobile.coach.backToCoach": "Về trang huấn luyện viên",
+    "mobile.coach.record": "Ghi video",
+    "mobile.coach.stopRecording": "Dừng ghi",
+    "mobile.coach.recording": "Đang ghi",
+    "mobile.coach.recordDisclosure":
+      "Video được ghi trên máy và không được tải lên. Bạn xoá được bất cứ lúc nào.",
+    "mobile.coach.recordFailed": "Không ghi được video trên máy này.",
+    "mobile.coach.recordingReady": "Video đã lưu trên máy",
+    "mobile.coach.watchRecording": "Xem video",
+    "mobile.coach.deleteRecording": "Xoá video",
+    "mobile.coach.noRecording": "Bạn chưa ghi video buổi tập này.",
   },
   en: {
     "coach.title": "AI Coach",
@@ -101,5 +111,15 @@ export const coach = {
     "mobile.coach.summaryPending":
       "The session was saved on your device. The summary will be there once you are online.",
     "mobile.coach.backToCoach": "Back to the coach",
+    "mobile.coach.record": "Record video",
+    "mobile.coach.stopRecording": "Stop recording",
+    "mobile.coach.recording": "Recording",
+    "mobile.coach.recordDisclosure":
+      "The video is recorded on your device and is never uploaded. You can delete it at any time.",
+    "mobile.coach.recordFailed": "This device could not record the video.",
+    "mobile.coach.recordingReady": "The video is saved on your device",
+    "mobile.coach.watchRecording": "Watch the video",
+    "mobile.coach.deleteRecording": "Delete the video",
+    "mobile.coach.noRecording": "You did not record this session.",
   },
 } as const;

@@ -59,6 +59,14 @@ export type TrackingResult = {
   lastRep: RepMetric | null;
   /** The feedback the tracker wants to speak. */
   feedback: FeedbackEvent | null;
+  /**
+   * The rules that are broken right now.
+   *
+   * A rule stays in the list while the body breaks it, even before the coach
+   * speaks about it. The interface uses the list to show the user where the
+   * problem is, so the picture and the correction agree.
+   */
+  activeRuleIds: string[];
   /** The landmarks that were missing or unreliable. */
   unreliableLandmarks: number[];
   /** The confidence of the pose of the last frame. */
@@ -428,6 +436,7 @@ export function createTracker(
     validReps: reps.filter((rep) => rep.valid).length,
     lastRep,
     feedback,
+    activeRuleIds: [...violations.keys()],
     unreliableLandmarks: lastUnreliable,
     confidence: lastConfidence,
     progress,

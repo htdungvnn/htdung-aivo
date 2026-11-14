@@ -1,0 +1,84 @@
+import type { TranslationKey } from "@aivo/i18n";
+import type {
+  DashboardBriefItem,
+  DashboardBriefValues,
+  DashboardRecommendation,
+} from "@aivo/types";
+
+/**
+ * The view model of the dashboard.
+ *
+ * The server sends the kind of a statement and the numbers it is based on,
+ * never a sentence. The view model turns those into the translation keys and
+ * the values the dictionary interpolates, so the sentence is written in the
+ * language of the visitor.
+ */
+
+/** The kind of a brief statement. */
+type BriefKind = DashboardBriefItem["kind"];
+
+/** The kind of a recommended action. */
+type RecommendationKind = DashboardRecommendation["kind"];
+
+/**
+ * The key of the sentence of a brief statement.
+ */
+export function briefKey(kind: BriefKind): TranslationKey {
+  return `dashboard.brief.${kind}` as TranslationKey;
+}
+
+/**
+ * The key of the title of a recommended action.
+ */
+export function actionKey(kind: RecommendationKind): TranslationKey {
+  return `dashboard.action.${kind}` as TranslationKey;
+}
+
+/**
+ * The key of the reason of a recommended action.
+ */
+export function actionReasonKey(kind: RecommendationKind): TranslationKey {
+  return `dashboard.action.reason.${kind}` as TranslationKey;
+}
+
+/**
+ * The key of a period.
+ */
+export function periodKey(period: string): TranslationKey {
+  return `dashboard.period.${period}` as TranslationKey;
+}
+
+/**
+ * The values of a brief statement, ready to be interpolated.
+ *
+ * A value the statement does not carry is left out, so the dictionary never
+ * shows a placeholder to the visitor.
+ */
+export function briefValues(
+  values: DashboardBriefValues,
+): Record<string, string | number> {
+  const result: Record<string, string | number> = {};
+
+  if (values.current !== undefined && values.current !== null) {
+    result["current"] = values.current;
+  }
+
+  if (values.previous !== undefined && values.previous !== null) {
+    result["previous"] = values.previous;
+  }
+
+  if (values.target !== undefined && values.target !== null) {
+    result["target"] = values.target;
+  }
+
+  return result;
+}
+
+/**
+ * The values of a recommended action, ready to be interpolated.
+ */
+export function actionValues(
+  values: DashboardBriefValues,
+): Record<string, string | number> {
+  return briefValues(values);
+}

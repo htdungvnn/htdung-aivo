@@ -25,6 +25,13 @@ export type WorkoutState = {
   validReps: number;
   /** The last rule the coach spoke about. */
   lastFeedback: string | null;
+  /**
+   * The rules that are broken right now.
+   *
+   * The screen uses the list to show the user the joints that break a rule,
+   * so the picture on the screen and the correction of the coach agree.
+   */
+  activeRuleIds: string[];
   /** The number of frames the body was not visible in. */
   lostFrames: number;
   /** Whether the engine is running. */
@@ -40,6 +47,7 @@ const INITIAL_STATE: WorkoutState = {
   reps: 0,
   validReps: 0,
   lastFeedback: null,
+  activeRuleIds: [],
   lostFrames: 0,
   isTracking: false,
 };
@@ -128,6 +136,7 @@ export function useWorkout(options: UseWorkoutOptions): UseWorkoutResult {
         setState((current) => ({
           ...current,
           quality: "LOW_CONFIDENCE",
+          activeRuleIds: [],
           lostFrames: current.lostFrames + 1,
         }));
 
@@ -146,6 +155,7 @@ export function useWorkout(options: UseWorkoutOptions): UseWorkoutResult {
         reps: result.reps,
         validReps: result.validReps,
         lastFeedback: result.feedback?.ruleId ?? current.lastFeedback,
+        activeRuleIds: result.activeRuleIds,
       }));
 
       if (result.feedback && speaker) {

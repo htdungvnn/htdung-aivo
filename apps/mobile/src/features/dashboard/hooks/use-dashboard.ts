@@ -1,0 +1,83 @@
+import { useCallback, useEffect, useState } from "react";
+
+import type { DashboardResponse } from "@aivo/types";
+
+import { useAuth } from "@/features/auth/hooks/use-auth";
+
+import { getDashboard } from "../api";
+
+/**
+ * The state of the dashboard hook.
+ */
+export type DashboardState = {
+  /** The dashboard of the period, when it was loaded. */
+  dashboard: DashboardResponse | null;
+  /** True while the dashboard is loading. */
+  isLoading: boolean;
+  /** True when the last load failed. */
+  hasError: boolean;
+  /** The period that is currently shown. */
+  period: DashboardResponse["period"];
+  /** Change the period and load it again. */
+  setPeriod: (period: DashboardResponse["period"]) => void;
+  /** Load the dashboard again. */
+  reload: () => void;
+};
+
+/**
+ * The hook of the dashboard.
+ *
+ * The hook owns the loading, the empty and the error states of the screen,
+ * so the screen itself stays thin. It never calculates a metric: every number
+ * of the dashboard comes from the server.
+ */
+export function useDashboard(): DashboardState {
+  const { getToken } = useAuth();
+
+  const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
+  const [period, setPeriod] = useState<DashboardResponse["period"]>("30d");
+  const [reloadToken, setReloadToken] = useState(0);
+
+  const load = useCallback(async () => {
+    const token = await getToken();
+
+    if (!token) {
+      setIsLoading(false);
+      setHasError(true);
+
+      return;
+    }
+
+    setIsLoading(true);
+    setHasError(false);
+
+    try {
+      setDashboard(await getDashboard(token, period));
+    } catch {
+      setHasError(true);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [getToken, period]);
+
+  useEffect(() => {
+    // The load is kicked off from the effect on purpose: the screen reads
+    // the dashboard when it appears.
+    const timer = setTimeout(() => {
+      void load();
+    }, 0);
+
+    return () => clearTimeout(timer);
+  }, [load, reloadToken]);
+
+  return {
+    dashboard,
+    isLoading,
+    hasError,
+    period,
+    setPeriod,
+    reload: () => setReloadToken((token) => token + 1),
+  };
+}

@@ -20,6 +20,7 @@ export type CoachColorRoles = {
   forest: string;
   forestDeep: string;
   lime: string;
+  limeSoft: string;
   limeInk: string;
   ink: string;
   muted: string;
@@ -40,6 +41,7 @@ export function coachColors(mode: ThemeMode): CoachColorRoles {
     forest: palette.brand,
     forestDeep: palette.brandSurface,
     lime: palette.lime,
+    limeSoft: palette.limeSoft,
     limeInk: palette.limeInk,
     ink: palette.ink,
     muted: palette.muted,

@@ -79,6 +79,7 @@ export const dashboard = {
     "dashboard.action.add_protein": "Bổ sung thêm {current} g protein",
     "dashboard.action.ask_coach": "Hỏi huấn luyện viên",
     "dashboard.action.review_analysis": "Xem phân tích",
+    "dashboard.action.open": "Mở",
     "dashboard.action.reason.start_workout":
       "Bạn còn {current} buổi trong kế hoạch tuần này.",
     "dashboard.action.reason.log_meal": "Chưa có bữa ăn nào hôm nay.",
@@ -156,6 +157,7 @@ export const dashboard = {
     "dashboard.action.add_protein": "Add {current} g of protein",
     "dashboard.action.ask_coach": "Ask your coach",
     "dashboard.action.review_analysis": "Open the analysis",
+    "dashboard.action.open": "Open",
     "dashboard.action.reason.start_workout":
       "You still have {current} sessions left in this week's plan.",
     "dashboard.action.reason.log_meal": "Nothing has been eaten today yet.",

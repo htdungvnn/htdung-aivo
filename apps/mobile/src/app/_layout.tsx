@@ -69,6 +69,7 @@ function RootNavigator() {
             <Stack.Screen name="coach/session" />
             <Stack.Screen name="coach/summary" />
             <Stack.Screen name="analysis/index" />
+            <Stack.Screen name="dashboard/index" />
           </Stack.Protected>
 
           <Stack.Protected guard={needsOnboarding} redirectTo="/">

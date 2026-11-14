@@ -1,0 +1,327 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { DashboardResponse } from "@aivo/types";
+
+import { Dashboard } from "./dashboard-screen";
+
+const getDashboard = vi.fn();
+
+vi.mock("./api", () => ({
+  DASHBOARD_PERIODS: ["7d", "30d", "3m", "1y"],
+  getDashboard: (period: string) => getDashboard(period),
+}));
+
+const weightSeries = {
+  id: "body.weight",
+  label: "Weight",
+  unit: "kg",
+  points: [
+    { timestamp: "2026-11-12", value: 76.5 },
+    { timestamp: "2026-11-13", value: 76 },
+  ],
+};
+
+const movingAverageSeries = {
+  id: "body.weight_ma7",
+  label: "7-day average",
+  unit: "kg",
+  points: [
+    { timestamp: "2026-11-12", value: 76.75 },
+    { timestamp: "2026-11-13", value: 76.5 },
+  ],
+};
+
+const dashboard: DashboardResponse = {
+  date: "2026-11-14",
+  period: "30d",
+  from: "2026-10-16",
+  to: "2026-11-14",
+  state: "partial",
+  widgets: {
+    brief: "ready",
+    activity: "empty",
+    calories: "ready",
+    workout: "empty",
+    nutrition: "ready",
+    goal: "ready",
+    body: "ready",
+    insights: "ready",
+    recommendations: "ready",
+    score: "ready",
+  },
+  today: {
+    activity: {
+      state: "empty",
+      steps: null,
+      stepGoal: 8000,
+      stepsTracked: false,
+      progress: null,
+      comparison: null,
+    },
+    calories: {
+      state: "ready",
+      consumedCalories: 1800,
+      calorieTarget: 2200,
+      remainingCalories: 400,
+      progress: 0.82,
+      comparison: null,
+    },
+    workout: {
+      state: "empty",
+      minutes: null,
+      sessions: 0,
+      plannedSessions: 4,
+      progress: null,
+      comparison: null,
+    },
+    nutrition: {
+      state: "ready",
+      progress: 0.6,
+      macros: [
+        { id: "protein", consumed: 60, target: 120, progress: 0.5 },
+        { id: "carbohydrates", consumed: 200, target: 250, progress: 0.8 },
+        { id: "fat", consumed: 50, target: 70, progress: 0.71 },
+      ],
+    },
+  },
+  goal: {
+    type: "weight_loss",
+    progressPercent: 0.4,
+    startWeightKg: 80,
+    currentWeightKg: 76,
+    targetWeightKg: 70,
+    confidence: "medium",
+  },
+  body: {
+    metric: "weight",
+    availableMetrics: ["weight", "bmi"],
+    currentValue: 76,
+    unit: "kg",
+    change: -1,
+    changePercent: -1.3,
+    trend: "down",
+    series: weightSeries,
+    movingAverageSeries,
+    sampleCount: 2,
+    dataCompleteness: 0.3,
+    confidence: "medium",
+  },
+  activity: {
+    stepGoal: 8000,
+    stepsToday: null,
+    stepsTracked: false,
+    sessionsSeries: {
+      id: "activity.sessions",
+      label: "Sessions",
+      unit: "sessions",
+      points: [
+        { timestamp: "2026-11-12", value: 1 },
+        { timestamp: "2026-11-13", value: 0 },
+      ],
+    },
+    sessionsToday: 0,
+    previousSessions: 2,
+    sessionsTrend: "stable",
+  },
+  workout: {
+    sessionsThisWeek: 3,
+    minutesThisWeek: 150,
+    plannedSessionsThisWeek: 4,
+    completionRate: 0.75,
+    previousSessionsThisWeek: 2,
+    goalMet: false,
+    frequencySeries: {
+      id: "workout.sessions_week",
+      label: "Sessions per week",
+      unit: "sessions",
+      points: [{ timestamp: "2026-11-09", value: 3 }],
+    },
+    durationSeries: {
+      id: "workout.duration",
+      label: "Training time",
+      unit: "min",
+      points: [{ timestamp: "2026-11-12", value: 45 }],
+    },
+    confidence: "medium",
+  },
+  nutrition: {
+    consumedCalories: 1800,
+    calorieTarget: 2200,
+    remainingCalories: 400,
+    macros: [
+      { id: "protein", consumed: 60, target: 120, progress: 0.5 },
+      { id: "carbohydrates", consumed: 200, target: 250, progress: 0.8 },
+      { id: "fat", consumed: 50, target: 70, progress: 0.71 },
+    ],
+    caloriesSeries: {
+      id: "nutrition.calories",
+      label: "Calories",
+      unit: "kcal",
+      points: [
+        { timestamp: "2026-11-12", value: 1800 },
+        { timestamp: "2026-11-13", value: 2000 },
+      ],
+    },
+    proteinSeries: {
+      id: "nutrition.protein",
+      label: "Protein",
+      unit: "g",
+      points: [{ timestamp: "2026-11-12", value: 60 }],
+    },
+    calorieAdherence: 0.5,
+    proteinAdherence: 0.5,
+    trackedDays: 2,
+    expectedDays: 30,
+    confidence: "low",
+  },
+  brief: [
+    {
+      kind: "workout_consistency_up",
+      values: { current: 3, previous: 2, unit: "sessions" },
+    },
+  ],
+  insights: [
+    {
+      id: "protein-adherence-low",
+      category: "nutrition",
+      type: "attention",
+      title: "Protein consistency is below target",
+      message: "You reached your protein target on 50% of the tracked days.",
+      evidence: [
+        { metric: "nutrition.protein_adherence", current: 50, unit: "percent" },
+      ],
+      priority: 80,
+      createdAt: "2026-11-14T12:00:00.000Z",
+    },
+  ],
+  recommendations: [
+    {
+      id: "add-protein",
+      kind: "add_protein",
+      route: "nutrition",
+      values: { current: 60, unit: "g" },
+    },
+    {
+      id: "ask-coach",
+      kind: "ask_coach",
+      route: "coach",
+      values: {},
+    },
+  ],
+  score: {
+    score: 72,
+    components: [
+      { id: "workout", value: 1 },
+      { id: "nutrition", value: 0.82 },
+      { id: "consistency", value: 0.75 },
+    ],
+    state: "ready",
+  },
+  recoveryState: "ready",
+  updatedAt: "2026-11-14T12:00:00.000Z",
+};
+
+describe("the dashboard", () => {
+  beforeEach(() => {
+    getDashboard.mockReset();
+    getDashboard.mockResolvedValue(dashboard);
+  });
+
+  it("shows the cards of the day", async () => {
+    render(<Dashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dashboard-today")).toBeTruthy();
+    });
+
+    expect(screen.getByTestId("dashboard-card-calories").textContent).toContain(
+      "1800 kcal",
+    );
+  });
+
+  it("never shows a step count while no source is connected", async () => {
+    render(<Dashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dashboard-steps-note")).toBeTruthy();
+    });
+
+    expect(screen.getByTestId("dashboard-steps-note").textContent).toContain(
+      "8000",
+    );
+  });
+
+  it("shows the brief as a sentence in the language of the visitor", async () => {
+    render(<Dashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dashboard-brief-item").textContent).toBe(
+        "Bạn tập 3 buổi trong tuần này, nhiều hơn 2 buổi tuần trước.",
+      );
+    });
+  });
+
+  it("shows the recommended actions", async () => {
+    render(<Dashboard />);
+
+    await waitFor(() => {
+      expect(
+        screen.getAllByTestId("dashboard-recommendation").length,
+      ).toBe(2);
+    });
+
+    expect(
+      screen.getByText("Bổ sung thêm 60 g protein"),
+    ).toBeTruthy();
+  });
+
+  it("shows the score", async () => {
+    render(<Dashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dashboard-score").textContent).toContain("72");
+    });
+  });
+
+  it("asks the server again when the period changes", async () => {
+    const user = userEvent.setup();
+
+    render(<Dashboard />);
+
+    await waitFor(() => {
+      expect(getDashboard).toHaveBeenCalledWith("30d");
+    });
+
+    await user.click(screen.getByRole("button", { name: "7 ngày" }));
+
+    await waitFor(() => {
+      expect(getDashboard).toHaveBeenCalledWith("7d");
+    });
+  });
+
+  it("shows a missing value instead of a zero", async () => {
+    getDashboard.mockResolvedValue({
+      ...dashboard,
+      body: { ...dashboard.body, currentValue: null },
+      score: { ...dashboard.score, score: null },
+    });
+
+    render(<Dashboard />);
+
+    await waitFor(() => {
+      expect(screen.getAllByText("Chưa có dữ liệu").length).toBeGreaterThan(0);
+    });
+  });
+
+  it("shows the error state when the server fails", async () => {
+    getDashboard.mockRejectedValue(new Error("Network down"));
+
+    render(<Dashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Network down")).toBeTruthy();
+    });
+  });
+});

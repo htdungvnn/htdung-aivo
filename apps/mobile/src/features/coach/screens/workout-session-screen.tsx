@@ -15,12 +15,19 @@ import { EXERCISE_PROFILES } from "@aivo/coach-content";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useLocale } from "@/features/settings/locale-provider";
 import { uploadWorkoutSession } from "../api";
+import {
+  detectorSkeletonOptions,
+  type DetectorOverlayTheme,
+} from "../components/detector-overlay";
+import { RecordControl } from "../components/record-control";
 import { useWorkout } from "../hooks/use-workout";
 import { createSessionStore } from "../storage/session-store";
 import type { DetectorResult, PoseTrackingEngine } from "../tracking/engine";
 import { PoseCamera } from "../tracking/pose-camera";
 import { createPoseEngine } from "../tracking/pose.engine";
 import { createFeedbackSpeaker } from "../tracking/feedback-speaker";
+import { createSessionRecorder } from "../tracking/recording";
+import { setRecordedVideo } from "../tracking/recorded-video";
 import { useVoicePreferences } from "../voice-provider";
 import { CoachRadius, CoachSpacing, useCoachColors } from "../theme";
 
@@ -28,15 +35,16 @@ import { CoachRadius, CoachSpacing, useCoachColors } from "../theme";
  * The screen of a live session.
  *
  * The screen is read at a glance: the number of repetitions is the biggest
- * thing on it, and the correction of the coach appears where the user is
- * looking.
+ * thing on it, the body of the user is drawn over the camera so the coach
+ * and the user look at the same thing, and the correction of the coach
+ * appears where the user is looking.
  */
 export function WorkoutSessionScreen() {
   const colors = useCoachColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { getToken } = useAuth();
-  const { locale } = useLocale();
+  const { locale, t } = useLocale();
   const { preferences } = useVoicePreferences();
 
   const params = useLocalSearchParams<{ exercise?: string }>();
@@ -46,6 +54,10 @@ export function WorkoutSessionScreen() {
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isPreparing, setIsPreparing] = useState(true);
+  const [recordingState, setRecordingState] = useState<
+    "idle" | "recording" | "saving" | "ready" | "failed"
+  >("idle");
+  const [recordingStartedAt, setRecordingStartedAt] = useState<string | null>(null);
   const engineRef = useRef<PoseTrackingEngine | null>(null);
   const isTrackingRef = useRef(false);
 
@@ -62,6 +74,7 @@ export function WorkoutSessionScreen() {
   }, [engine]);
 
   const store = useMemo(() => createSessionStore(), []);
+  const recorder = useMemo(() => createSessionRecorder(), []);
 
   const speaker = useMemo(
     () =>
@@ -126,11 +139,72 @@ export function WorkoutSessionScreen() {
   const handleStop = useCallback(async () => {
     isTrackingRef.current = false;
 
+    // The camera writes the file after the user stops it. The screen waits
+    // for the file, because the camera is torn down with the screen and a
+    // file that was never written is a file that is lost.
+    const uri = await recorder.waitForFile();
+
+    if (uri) {
+      setRecordedVideo(uri, recordingStartedAt);
+    }
+
     await stop();
     router.replace("/coach/summary");
-  }, [router, stop]);
+  }, [recorder, recordingStartedAt, router, stop]);
+
+  const handleToggleRecording = useCallback(() => {
+    if (recorder.state === "recording") {
+      recorder.stop();
+      setRecordingState("saving");
+
+      return;
+    }
+
+    if (recorder.state === "saving") {
+      return;
+    }
+
+    recorder.start();
+    setRecordingState("recording");
+    setRecordingStartedAt(recorder.startedAt);
+  }, [recorder]);
+
+  const handleRecordingFinished = useCallback(
+    (uri: string) => {
+      recorder.finish(uri);
+      setRecordingState("ready");
+      setRecordedVideo(uri, recordingStartedAt);
+    },
+    [recorder, recordingStartedAt],
+  );
+
+  const overlayTheme = useMemo<DetectorOverlayTheme>(
+    () => ({
+      good: colors.lime,
+      focus: colors.limeSoft,
+      warning: colors.danger,
+      lineWidth: 4,
+      jointRadius: 5,
+    }),
+    [colors.danger, colors.lime, colors.limeSoft],
+  );
+
+  const skeleton = useMemo(
+    () =>
+      detectorSkeletonOptions(
+        {
+          exerciseId,
+          activeRuleIds: state.activeRuleIds,
+          isConfident: state.quality !== "LOW_CONFIDENCE",
+        },
+        overlayTheme,
+      ),
+    [exerciseId, overlayTheme, state.activeRuleIds, state.quality],
+  );
 
   const isLowConfidence = state.quality === "LOW_CONFIDENCE";
+  const isRecording = recordingState === "recording";
+  const isSavingRecording = recordingState === "saving";
 
   return (
     <View style={[styles.root, { backgroundColor: colors.canvas }]}>
@@ -138,6 +212,9 @@ export function WorkoutSessionScreen() {
 
       <PoseCamera
         onDetection={handleDetection}
+        skeleton={skeleton}
+        isRecording={isRecording}
+        onRecordingFinished={handleRecordingFinished}
         onReady={() => {
           setIsPreparing(false);
         }}
@@ -157,13 +234,33 @@ export function WorkoutSessionScreen() {
 
       <View style={[styles.overlay, { paddingTop: insets.top + CoachSpacing.lg }]}>
         <View style={styles.header}>
-          <Text style={[styles.exerciseName, { color: "#FFFFFF" }]}>
-            {exerciseLabel(exerciseId)}
-          </Text>
-          <Text style={[styles.hint, { color: "rgba(255,255,255,0.72)" }]}>
-            {profile.preferredCameraView === "FRONT"
-              ? "Đặt camera chính diện"
-              : "Đặt camera sang bên hông"}
+          <View style={styles.headerText}>
+            <Text style={[styles.exerciseName, { color: "#FFFFFF" }]}>
+              {exerciseLabel(exerciseId)}
+            </Text>
+            <Text style={[styles.hint, { color: "rgba(255,255,255,0.72)" }]}>
+              {profile.preferredCameraView === "FRONT"
+                ? "Đặt camera chính diện"
+                : "Đặt camera sang bên hông"}
+            </Text>
+          </View>
+
+          <RecordControl
+            isRecording={isRecording}
+            isSaving={isSavingRecording}
+            isEnabled={state.isTracking && !isSavingRecording}
+            label={t("mobile.coach.record")}
+            stopLabel={t("mobile.coach.stopRecording")}
+            startedAt={recordingStartedAt}
+            onPress={handleToggleRecording}
+            colors={{ danger: colors.danger, muted: "rgba(255,255,255,0.72)" }}
+          />
+        </View>
+
+        <View style={styles.disclosure}>
+          <Ionicons name="lock-closed" size={12} color="rgba(255,255,255,0.6)" />
+          <Text style={[styles.disclosureText, { color: "rgba(255,255,255,0.6)" }]}>
+            {t("mobile.coach.recordDisclosure")}
           </Text>
         </View>
 
@@ -265,6 +362,13 @@ const styles = StyleSheet.create({
     paddingBottom: CoachSpacing.xxl,
   },
   header: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: CoachSpacing.md,
+  },
+  headerText: {
+    flex: 1,
     gap: CoachSpacing.xs,
   },
   exerciseName: {
@@ -273,6 +377,17 @@ const styles = StyleSheet.create({
   },
   hint: {
     fontSize: 13,
+  },
+  disclosure: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: CoachSpacing.xs,
+    marginTop: CoachSpacing.sm,
+  },
+  disclosureText: {
+    flex: 1,
+    fontSize: 11,
+    lineHeight: 16,
   },
   spacer: {
     flex: 1,

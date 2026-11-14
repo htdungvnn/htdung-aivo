@@ -8,10 +8,14 @@ import { ThemedView } from "@/components/themed-view";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { AuthButton } from "@/features/auth/components/auth-button";
 import { useAuth } from "@/features/auth/hooks/use-auth";
+import { DashboardContent } from "@/features/dashboard/screens/dashboard-screen";
 import { useLocale } from "@/features/settings/locale-provider";
 
 /**
  * The home screen of the signed-in area.
+ *
+ * The screen shows the dashboard, because the dashboard is the first thing a
+ * user wants to see after they sign in.
  */
 export default function HomeScreen() {
   const router = useRouter();
@@ -33,7 +37,7 @@ export default function HomeScreen() {
         <ThemedView style={styles.heroSection}>
           <AnimatedIcon />
           <ThemedText type="title" style={styles.title}>
-            {t("auth.welcomeToAivo")}
+            {t("dashboard.title")}
           </ThemedText>
           {user?.displayName ? (
             <ThemedText type="subtitle" themeColor="textSecondary">
@@ -46,6 +50,8 @@ export default function HomeScreen() {
             </ThemedText>
           ) : null}
         </ThemedView>
+
+        <DashboardContent />
 
         <AuthButton
           label={t("mobile.settings")}
@@ -93,7 +99,6 @@ const styles = StyleSheet.create({
   heroSection: {
     alignItems: "center",
     justifyContent: "center",
-    flex: 1,
     paddingHorizontal: Spacing.four,
     gap: Spacing.three,
   },

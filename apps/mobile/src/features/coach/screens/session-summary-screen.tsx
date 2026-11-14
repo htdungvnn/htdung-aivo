@@ -10,9 +10,13 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Stack, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { useVideoPlayer, VideoView } from "expo-video";
 
 import { useAuth } from "@/features/auth/hooks/use-auth";
+import { useLocale } from "@/features/settings/locale-provider";
 import { getBodyState, getRecommendations } from "../api";
+import { createRecordingFileSystem } from "../tracking/recording-file-system";
+import { takeRecordedVideo } from "../tracking/recorded-video";
 import { CoachRadius, CoachSpacing, useCoachColors } from "../theme";
 
 /**
@@ -21,16 +25,25 @@ import { CoachRadius, CoachSpacing, useCoachColors } from "../theme";
  * The screen shows what the coach understood: the state of the body and the
  * next recommendation. The numbers come from the server, so the summary is
  * the same on every device.
+ *
+ * When the user recorded the session, the video is here too. It stays on the
+ * device and the user can delete it with one tap.
  */
 export function SessionSummaryScreen() {
   const colors = useCoachColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { getToken } = useAuth();
+  const { t } = useLocale();
 
   const [message, setMessage] = useState<string | null>(null);
   const [recommendation, setRecommendation] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  // The video of the session is read once: a second visit to the summary does
+  // not show a video of a session that is over.
+  const [videoUri, setVideoUri] = useState<string | null>(() =>
+    takeRecordedVideo()?.uri ?? null,
+  );
 
   const load = useCallback(async () => {
     const token = await getToken();
@@ -69,6 +82,15 @@ export function SessionSummaryScreen() {
     return () => clearTimeout(timer);
   }, [load]);
 
+  const handleDeleteVideo = useCallback(() => {
+    if (!videoUri) {
+      return;
+    }
+
+    createRecordingFileSystem().remove(videoUri);
+    setVideoUri(null);
+  }, [videoUri]);
+
   return (
     <View style={[styles.root, { backgroundColor: colors.canvas }]}>
       <Stack.Screen options={{ title: "Tổng kết", headerShown: false }} />
@@ -83,7 +105,9 @@ export function SessionSummaryScreen() {
           <Ionicons name="checkmark" size={40} color={colors.limeInk} />
         </View>
 
-        <Text style={[styles.title, { color: colors.ink }]}>Hoàn thành rồi!</Text>
+        <Text style={[styles.title, { color: colors.ink }]}>
+          {t("mobile.coach.summaryTitle")}
+        </Text>
 
         {isLoading ? (
           <ActivityIndicator color={colors.lime} />
@@ -111,9 +135,13 @@ export function SessionSummaryScreen() {
           </>
         )}
 
+        {videoUri ? (
+          <RecordedVideoPanel uri={videoUri} onDelete={handleDeleteVideo} />
+        ) : null}
+
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Về trang huấn luyện viên"
+          accessibilityLabel={t("mobile.coach.backToCoach")}
           onPress={() => router.replace("/coach")}
           style={({ pressed }) => [
             styles.button,
@@ -124,10 +152,67 @@ export function SessionSummaryScreen() {
           ]}
         >
           <Text style={[styles.buttonText, { color: colors.surface }]}>
-            Về trang huấn luyện viên
+            {t("mobile.coach.backToCoach")}
           </Text>
         </Pressable>
       </ScrollView>
+    </View>
+  );
+}
+
+/**
+ * The panel that shows the video of the session.
+ *
+ * The video never leaves the device: the panel is the only place where it
+ * can be played, and the delete button removes the file for good.
+ */
+function RecordedVideoPanel({
+  uri,
+  onDelete,
+}: {
+  uri: string;
+  onDelete: () => void;
+}) {
+  const colors = useCoachColors();
+  const { t } = useLocale();
+
+  const player = useVideoPlayer(uri, (videoPlayer) => {
+    videoPlayer.loop = false;
+  });
+
+  return (
+    <View style={[styles.videoPanel, { borderColor: colors.line }]}>
+      <VideoView
+        player={player}
+        style={styles.video}
+        nativeControls
+        contentFit="contain"
+        allowsPictureInPicture
+      />
+
+      <View style={styles.videoFooter}>
+        <View style={styles.videoNote}>
+          <Ionicons name="lock-closed" size={14} color={colors.muted} />
+          <Text style={[styles.videoNoteText, { color: colors.muted }]}>
+            {t("mobile.coach.recordingReady")}
+          </Text>
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("mobile.coach.deleteRecording")}
+          onPress={onDelete}
+          style={({ pressed }) => [
+            styles.deleteButton,
+            { opacity: pressed ? 0.7 : 1 },
+          ]}
+        >
+          <Ionicons name="trash-outline" size={16} color={colors.danger} />
+          <Text style={[styles.deleteText, { color: colors.danger }]}>
+            {t("mobile.coach.deleteRecording")}
+          </Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -173,6 +258,42 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     lineHeight: 21,
+  },
+  videoPanel: {
+    width: "100%",
+    borderRadius: CoachRadius.md,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  video: {
+    width: "100%",
+    aspectRatio: 16 / 9,
+    backgroundColor: "#000000",
+  },
+  videoFooter: {
+    padding: CoachSpacing.md,
+    gap: CoachSpacing.md,
+  },
+  videoNote: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: CoachSpacing.sm,
+  },
+  videoNoteText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  deleteButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: CoachSpacing.sm,
+    alignSelf: "flex-start",
+    minHeight: 44,
+  },
+  deleteText: {
+    fontSize: 14,
+    fontWeight: "600",
   },
   button: {
     minHeight: 56,

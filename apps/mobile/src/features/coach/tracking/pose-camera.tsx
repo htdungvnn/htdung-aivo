@@ -5,6 +5,7 @@ import {
   PoseCameraView,
   type InferenceError,
   type PoseFrame,
+  type SkeletonOptions,
 } from "expo-mediapipe-pose";
 
 import type { DetectorResult } from "./engine";
@@ -45,6 +46,21 @@ export type PoseCameraProps = {
   onReady?: () => void;
   /** The callback that receives a refused camera permission. */
   onPermissionDenied?: () => void;
+  /**
+   * Whether the camera records the frames it shows.
+   *
+   * Recording is opt-in: nothing is written to the disk until the user asks
+   * for it, and the file never leaves the device.
+   */
+  isRecording?: boolean;
+  /** The callback that receives the file of a finished recording. */
+  onRecordingFinished?: (uri: string) => void;
+  /**
+   * The appearance of the skeleton that is drawn over the preview.
+   *
+   * The skeleton is the live detector: it shows the body the coach measures.
+   */
+  skeleton?: SkeletonOptions | false;
 };
 
 /**
@@ -58,6 +74,9 @@ export function PoseCamera({
   onError,
   onReady,
   onPermissionDenied,
+  isRecording = false,
+  onRecordingFinished,
+  skeleton = false,
 }: PoseCameraProps) {
   const [permission, requestPermission] = useCameraPermissions();
 
@@ -86,7 +105,8 @@ export function PoseCamera({
       minPosePresenceConfidence={MIN_POSE_CONFIDENCE}
       minTrackingConfidence={MIN_POSE_CONFIDENCE}
       maxPoses={1}
-      skeleton={false}
+      isRecording={isRecording}
+      skeleton={skeleton}
       onCameraConfigured={() => {
         onReady?.();
       }}
@@ -95,6 +115,9 @@ export function PoseCamera({
       }}
       onLandmark={(frame: PoseFrame) => {
         onDetection({ landmarks: frame.landmarks });
+      }}
+      onRecordingFinished={(uri: string) => {
+        onRecordingFinished?.(uri);
       }}
     />
   );
