@@ -45,10 +45,11 @@ function VerifyOtpContent() {
     setPending(true);
     try {
       await verifyCode(email, code);
-      // The onboarding screen is a separate feature and is not implemented yet,
-      // so a first-time user lands on the home screen as well. The API still
-      // reports `isNewUser` for the onboarding flow to pick up.
-      router.push("/app");
+      // The dashboard owns the decision between the dashboard and the
+      // onboarding, so the sign-in only moves the visitor to the signed-in
+      // area. The `replace` keeps the verification screen out of the history,
+      // so the back button never returns to a spent code.
+      router.replace("/app");
     } catch {
       // The API error is surfaced through the `error` state.
     } finally {

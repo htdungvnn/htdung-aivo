@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/src/features/auth/hooks/use-auth";
 import { Dashboard } from "@/src/features/dashboard/dashboard-screen";
-import { getOnboardingState } from "@/src/features/onboarding/api";
+import { useOnboardingGuard } from "@/src/features/onboarding/hooks/use-onboarding-guard";
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { SettingsMenu } from "@/src/features/settings/settings-menu";
 
@@ -20,6 +20,7 @@ export default function AppHome() {
   const router = useRouter();
   const { state } = useAuth();
   const { t } = useLocale();
+  const { canShowApp, needsOnboarding } = useOnboardingGuard();
 
   // Protected content must not be rendered before the session is validated.
   useEffect(() => {
@@ -29,31 +30,13 @@ export default function AppHome() {
   }, [state, router]);
 
   // The server owns the onboarding state, so the home screen asks it before
-  // it shows anything.
+  // it shows anything. A user who dismissed the onboarding keeps the
+  // dashboard and is offered the flow again later.
   useEffect(() => {
-    if (state !== "authenticated") {
-      return;
+    if (needsOnboarding) {
+      router.replace("/onboarding");
     }
-
-    let active = true;
-    void getOnboardingState()
-      .then((onboarding) => {
-        if (!active) {
-          return;
-        }
-        if (onboarding.status !== "COMPLETED") {
-          router.replace("/onboarding");
-        }
-      })
-      .catch(() => {
-        // A failed lookup must not trap the user on a blank screen; the home
-        // screen stays available and the onboarding is offered again.
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [router, state]);
+  }, [needsOnboarding, router]);
 
   if (state === "unknown") {
     return (
@@ -67,6 +50,16 @@ export default function AppHome() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-canvas">
         <p className="text-sm text-muted">{t("app.redirectingToSignIn")}</p>
+      </main>
+    );
+  }
+
+  // The onboarding state is not known yet, so the dashboard waits. Showing it
+  // would flash the wrong screen before the server answered.
+  if (!canShowApp) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-canvas">
+        <p className="text-sm text-muted">{t("common.loading")}</p>
       </main>
     );
   }

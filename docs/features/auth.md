@@ -1045,6 +1045,54 @@ Example response concept:
 
 The exact session credential transport depends on Web vs Mobile.
 
+### The destination after a sign-in
+
+Both sign-in paths of the Web app end in the signed-in area, and the signed-in
+area decides what the user sees:
+
+```text
+email OTP
+  ↓
+POST /auth/email/otp/verify
+  ↓
+replace /app
+  │
+Google / Facebook
+  ↓
+GET /auth/oauth/:provider/callback
+  ↓
+redirect to the origin of the web app, marked with `?isNewUser=<bool>`
+  ↓
+replace /app
+  │
+ /app
+  ↓
+GET /auth/session
+  ↓
+GET /onboarding
+  ↓
+onboarding complete or dismissed?
+  │
+ ┌─┴─┐
+ NO  YES
+ │    │
+ ▼    ▼
+/onboarding  dashboard
+```
+
+The API never sends the Web client to a page of the app on its own. It sends
+the visitor back to the origin of the web app, which is the landing page, and
+marks the destination with `isNewUser`. The landing page then moves the
+visitor to the signed-in area, and the signed-in area asks the server whether
+the onboarding is still owed.
+
+A visitor who only reads the landing page stays there: the redirect happens
+only for a destination the API marked.
+
+The rule that decides between the dashboard and the onboarding lives in
+`@aivo/onboarding-content`, so the Web and the Mobile client send a user to
+the same place.
+
 ---
 
 # 31. Existing User

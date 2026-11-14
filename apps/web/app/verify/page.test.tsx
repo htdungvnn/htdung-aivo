@@ -4,12 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import VerifyOtpPage from "@/app/verify/page";
 
+const replace = vi.fn();
 const push = vi.fn();
 const requestCodeMock = vi.fn();
 const verifyCodeMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push }),
+  useRouter: () => ({ replace, push }),
   useSearchParams: () => new URLSearchParams("email=hello%40example.com"),
 }));
 
@@ -30,6 +31,7 @@ let errorState: string | null = null;
 describe("VerifyOtpPage", () => {
   beforeEach(() => {
     push.mockReset();
+    replace.mockReset();
     requestCodeMock.mockReset();
     verifyCodeMock.mockReset();
     errorState = null;
@@ -76,7 +78,9 @@ describe("VerifyOtpPage", () => {
       );
     });
     await waitFor(() => {
-      expect(push).toHaveBeenCalledWith("/app");
+      // The sign-in replaces the verification screen, so the back button
+      // never returns to a spent code.
+      expect(replace).toHaveBeenCalledWith("/app");
     });
   });
 
@@ -88,10 +92,10 @@ describe("VerifyOtpPage", () => {
     await user.type(screen.getByTestId("otp-input"), "482921");
     await user.click(screen.getByRole("button", { name: "Xác thực" }));
 
-    // Onboarding is a separate feature that is not implemented yet, so the
-    // user lands on the home screen either way.
+    // The dashboard owns the decision between the dashboard and the
+    // onboarding, so the sign-in only moves to the signed-in area.
     await waitFor(() => {
-      expect(push).toHaveBeenCalledWith("/app");
+      expect(replace).toHaveBeenCalledWith("/app");
     });
   });
 

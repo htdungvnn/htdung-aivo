@@ -7,6 +7,8 @@ import {
   type UseAuthResult,
 } from "@/src/features/auth/hooks/use-auth";
 
+import { usePostAuthRedirect } from "../hooks/use-post-auth-redirect";
+
 /**
  * The landing page renders several calls to action, and every one of them
  * needs to know whether the visitor is already signed in.
@@ -18,6 +20,12 @@ const LandingAuthContext = createContext<UseAuthResult | null>(null);
 
 export function LandingAuthProvider({ children }: { children: ReactNode }) {
   const auth = useAuth();
+
+  // A visitor who just signed in with a provider comes back to the origin of
+  // the web app, which is the landing page. The redirect happens here, so the
+  // page reads the session exactly once.
+  usePostAuthRedirect(auth.state === "authenticated");
+
   return (
     <LandingAuthContext.Provider value={auth}>
       {children}

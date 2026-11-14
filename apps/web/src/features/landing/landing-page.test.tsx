@@ -7,6 +7,10 @@ const { getSessionMock } = vi.hoisted(() => ({
   getSessionMock: vi.fn(),
 }));
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+}));
+
 vi.mock("@/src/features/auth/api", () => ({
   getSession: getSessionMock,
   logout: vi.fn(),

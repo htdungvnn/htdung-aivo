@@ -230,23 +230,74 @@ the product, instead of showing a zero.
 
 ---
 
-## 7. The tests
+## 8. Reaching the dashboard
+
+The dashboard is the screen a user sees right after they sign in, so the way
+into it is part of the feature.
+
+### 8.1 Where a sign-in lands
+
+The API never sends the Web client to a page of the app on its own. It sends
+the visitor back to the origin of the web app after a provider sign-in, marked
+with `?isNewUser=<bool>`, and the email OTP path moves the visitor to the
+signed-in area directly.
+
+Both paths end in the signed-in area, and the signed-in area decides what the
+user sees:
+
+```text
+/app
+  ↓
+GET /auth/session
+  ↓
+GET /onboarding
+  ↓
+onboarding complete or dismissed?
+  │
+ ┌─┴─┐
+ NO  YES
+ │    │
+ ▼    ▼
+/onboarding  dashboard
+```
+
+The rule lives in `packages/onboarding-content/src/guard.ts`, so the Web and
+the Mobile client send a user to the same place. The Mobile app used to carry
+its own copy of the rule; it now uses the shared one.
+
+A user who **dismissed** the onboarding keeps the dashboard. The onboarding is
+only forced while the user has neither completed it nor stepped away from it.
+
+### 8.2 The landing page stays a landing page
+
+A visitor who only reads the landing page stays there. The redirect to the
+signed-in area happens only for a destination the API marked, so a signed-in
+visitor can still read the landing page.
+
+---
+
+## 9. The tests
 
 | Suite | What it covers |
 | ----- | -------------- |
 | `packages/analytics/src/dashboard.test.ts` | The progress, the comparison, the cards, the brief, the recommendations, the score and the widget states. |
+| `packages/onboarding-content/src/guard.test.ts` | The rule that decides between the dashboard and the onboarding. |
 | `apps/api/src/features/dashboard/dashboard.service.test.ts` | The request, the empty dashboard, the missing values, the isolation between two users. |
 | `apps/api/src/features/dashboard/dashboard.routes.test.ts` | The authentication, the invalid periods, the public error shape, the isolation between two users. |
 | `apps/web/src/features/dashboard/dashboard-screen.test.tsx` | The cards, the brief, the recommendations, the missing values, the error state. |
+| `apps/web/app/app/page.test.tsx` | The way into the dashboard, the onboarding gate and the dismissed state. |
+| `apps/web/src/features/landing/hooks/use-post-auth-redirect.test.tsx` | The redirect after a provider sign-in. |
 | `apps/mobile/src/features/dashboard/view-model.test.ts` | The mapping of the kinds onto the translation keys. |
 | `apps/web/e2e/dashboard.spec.ts` | The cards, the score, the brief, the recommendations and the error state in a browser. |
+| `apps/web/e2e/sign-in.spec.ts` | The journey of a sign-in: the landing page, the dashboard and the onboarding gate. |
 
 ---
 
-## 8. The verification
+## 10. The verification
 
 ```bash
 pnpm check-types
 pnpm lint
 pnpm test
+pnpm --filter web test:e2e
 ```
