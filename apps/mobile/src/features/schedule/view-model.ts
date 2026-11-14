@@ -47,6 +47,30 @@ export function itemReasonKey(item: ScheduleItem): TranslationKey | null {
 }
 
 /**
+ * The explanation of the place of an activity.
+ *
+ * The wording of the model comes first when it exists: it explains the
+ * reason in a sentence the user can read. Without a model, the explanation
+ * falls back to the deterministic reason of the engine, so the user always
+ * knows why an activity sits where it sits.
+ */
+export type ScheduleItemExplanation =
+  | { kind: "wording"; text: string }
+  | { kind: "reason"; key: TranslationKey };
+
+export function itemExplanation(
+  item: ScheduleItem,
+): ScheduleItemExplanation | null {
+  if (item.explanation) {
+    return { kind: "wording", text: item.explanation };
+  }
+
+  const key = itemReasonKey(item);
+
+  return key ? { kind: "reason", key } : null;
+}
+
+/**
  * The state of an activity in the list of a day.
  *
  * The state decides the treatment of the row: a completed activity recedes,

@@ -17,11 +17,15 @@ import { createOnboardingRoutes } from "../onboarding/onboarding.routes";
 
 import { resolveScheduleConfig } from "./schedule.config";
 import { createScheduleRoutes } from "./schedule.routes";
+import type {
+  ScheduleAiContext,
+  ScheduleAiProvider,
+} from "./schedule.ai.provider";
 
 /**
  * Build the schedule routes and the routes they share.
  */
-function createApp() {
+function createApp(aiProvider?: ScheduleAiProvider) {
   const clock = createClock(new Date("2026-11-14T04:00:00.000Z"));
   const authRepository = createMemoryAuthRepository();
   const scheduleRepository = createMemoryScheduleRepository();
@@ -60,6 +64,7 @@ function createApp() {
     missionRepository,
     coachRepository,
     bodyRepository,
+    aiProvider: aiProvider ?? null,
     scheduleConfig: resolveScheduleConfig({}),
     now: clock.now,
   });
@@ -490,5 +495,104 @@ describe("the schedule routes", () => {
     );
 
     expect(response.status).toBe(409);
+  });
+
+  it("keeps the plan without a model and without a wording", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const response = await context.app.request("/today", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    const body = (await response.json()) as {
+      items: { id: string; explanation: string | null }[];
+    };
+
+    expect(body.items.length).toBeGreaterThan(0);
+    expect(body.items.every((item) => item.explanation === null)).toBe(true);
+  });
+
+  it("stores the wording of the model without changing the plan", async () => {
+    const calls: ScheduleAiContext[] = [];
+
+    const provider: ScheduleAiProvider = {
+      rewrite: async (context) => {
+        calls.push(context);
+
+        return { explanation: "Buổi tối là khung giờ bạn thường tập." };
+      },
+    };
+
+    const context = createApp(provider);
+    const token = await signIn(context);
+
+    const response = await context.app.request("/today", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    const body = (await response.json()) as {
+      items: { id: string; startTime: string; explanation: string | null }[];
+    };
+
+    expect(body.items.length).toBeGreaterThan(0);
+    expect(calls.length).toBe(body.items.length);
+
+    for (const item of body.items) {
+      expect(item.explanation).toBe(
+        "Buổi tối là khung giờ bạn thường tập.",
+      );
+    }
+  });
+
+  it("never lets the model change a time of the plan", async () => {
+    const context = createApp({
+      rewrite: async () => ({ explanation: "Một câu bất kỳ." }),
+    });
+    const token = await signIn(context);
+
+    const withoutModel = await context.app.request("/today", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    const withoutModelBody = (await withoutModel.json()) as {
+      items: { id: string; startTime: string; endTime: string }[];
+    };
+
+    const other = createApp();
+    const otherToken = await signIn(other);
+
+    const withModel = await other.app.request("/today", {
+      headers: { authorization: `Bearer ${otherToken}` },
+    });
+
+    const withModelBody = (await withModel.json()) as {
+      items: { id: string; startTime: string; endTime: string }[];
+    };
+
+    expect(
+      withModelBody.items.map((item) => [item.startTime, item.endTime]),
+    ).toEqual(
+      withoutModelBody.items.map((item) => [item.startTime, item.endTime]),
+    );
+  });
+
+  it("keeps the plan when the model answers something invalid", async () => {
+    const context = createApp({
+      rewrite: async () => null,
+    });
+    const token = await signIn(context);
+
+    const response = await context.app.request("/today", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as {
+      items: { explanation: string | null }[];
+    };
+
+    expect(body.items.every((item) => item.explanation === null)).toBe(true);
   });
 });

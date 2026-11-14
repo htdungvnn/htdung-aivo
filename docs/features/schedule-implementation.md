@@ -201,6 +201,26 @@ A locked activity is never moved: `POST /schedule/items/:id/move` answers
 | `SCHEDULE_BUFFER_MINUTES` | `5` | The gap between two activities, so the day stays breathable. |
 | `SCHEDULE_SETTLEMENT_LOOKBACK_DAYS` | `14` | The number of days the settlement looks back. |
 | `SCHEDULE_EXPLANATION_MODEL` | `@cf/meta/llama-3.1-8b-instruct` | The model that rewrites the wording. |
+| `SCHEDULE_EXPLANATION_LOCALE` | `vi` | The language the wording is written in. |
+
+### 4.4 The wording of the explanations
+
+The model rewrites the wording of the explanation of an activity and nothing
+else. The API calls it once, when the day is planned, and stores its answer
+in the column `explanation` of the activity.
+
+| Layer | Responsibility |
+| ----- | -------------- |
+| The engine | Decides the place, the time, the duration and the code of the reason. |
+| The service | Hands the calculated state to the provider and validates the answer. |
+| The provider | Calls the model and parses its JSON. An unusable answer becomes `null`. |
+| The client | Shows the wording of the model when it exists, the reason of the engine otherwise. |
+
+The model never receives a weight, a measurement or a piece of health data:
+it receives the state the engine calculated and the reason it decided on. A
+model that is unavailable, that answers something invalid or that answers
+nothing at all leaves the plan exactly as it was, and the user reads the
+deterministic reason of the engine.
 
 ---
 
@@ -292,7 +312,8 @@ schedule that moves a session to an impossible hour is worse than a schedule
 that never moves. The interface of the provider
 (`apps/api/src/features/schedule/schedule.ai.provider.ts`) is ready for the
 full planner: it receives the calculated state and it is validated before
-it is used.
+it is used. The wording it produces is stored next to the deterministic
+reason, so a client always has an explanation, even without a model.
 
 ### 8.2 The schedule of the day is the entry point, the week is planned with it
 

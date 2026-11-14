@@ -15,7 +15,7 @@ import {
 } from "../theme";
 import {
   itemActions,
-  itemReasonKey,
+  itemExplanation,
   itemState,
   itemStatusKey,
   itemTitleKey,
@@ -227,7 +227,7 @@ function ScheduleRow({
 
   const state = itemState(item);
   const titleKey = itemTitleKey(item);
-  const reasonKey = itemReasonKey(item);
+  const explanation = itemExplanation(item);
   const actions = itemActions(item);
 
   return (
@@ -286,9 +286,11 @@ function ScheduleRow({
           {t(itemStatusKey(item.status))}
         </Text>
 
-        {reasonKey ? (
+        {explanation ? (
           <Text style={[styles.mutedText, { color: colors.muted }]}>
-            {t(reasonKey)}
+            {explanation.kind === "wording"
+              ? explanation.text
+              : t(explanation.key)}
           </Text>
         ) : null}
 

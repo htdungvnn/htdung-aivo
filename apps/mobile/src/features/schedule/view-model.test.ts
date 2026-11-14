@@ -4,6 +4,7 @@ import type { ScheduleItem } from "@aivo/types";
 
 import {
   itemActions,
+  itemExplanation,
   itemReasonKey,
   itemState,
   itemStatusKey,
@@ -28,6 +29,7 @@ const item = {
   relatedEntityId: null,
   isLocked: false,
   reason: "PREFERRED_WINDOW",
+  explanation: null,
   metadata: null,
   createdAt: "2026-11-16T00:00:00.000Z",
   updatedAt: "2026-11-16T00:00:00.000Z",
@@ -53,6 +55,29 @@ describe("the view model of the schedule", () => {
   it("builds the key of the reason of an activity", () => {
     expect(itemReasonKey(item)).toBe("schedule.reason.PREFERRED_WINDOW");
     expect(itemReasonKey({ ...item, reason: null })).toBeNull();
+  });
+
+  it("prefers the wording of the model over the reason of the engine", () => {
+    expect(
+      itemExplanation({
+        ...item,
+        explanation: "Buổi tối là khung giờ bạn thường tập.",
+      }),
+    ).toEqual({
+      kind: "wording",
+      text: "Buổi tối là khung giờ bạn thường tập.",
+    });
+  });
+
+  it("falls back to the reason of the engine without a model", () => {
+    expect(itemExplanation(item)).toEqual({
+      kind: "reason",
+      key: "schedule.reason.PREFERRED_WINDOW",
+    });
+  });
+
+  it("has no explanation without a reason and without a model", () => {
+    expect(itemExplanation({ ...item, reason: null })).toBeNull();
   });
 
   it("treats a completed activity as done", () => {

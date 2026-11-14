@@ -25,7 +25,7 @@ export type ScheduleAiContext = {
   /** The number of sessions the user planned in the week. */
   workoutsPerWeek: number;
   /** The state of the recovery of the user. */
-  recovery: string;
+  recovery: "GOOD" | "MODERATE" | "LOW";
   /** The preferred moment of the user. */
   preferredWorkoutTime: string;
   /** The language the explanation is written in. */

@@ -19,7 +19,7 @@ import {
 } from "./api";
 import {
   itemActions,
-  itemReasonKey,
+  itemExplanation,
   itemState,
   itemStatusKey,
   itemTitleKey,
@@ -330,7 +330,7 @@ function ScheduleRow({
 
   const state = itemState(item);
   const titleKey = itemTitleKey(item);
-  const reasonKey = itemReasonKey(item);
+  const explanation = itemExplanation(item);
 
   return (
     <li
@@ -386,8 +386,12 @@ function ScheduleRow({
           {t(itemStatusKey(item.status))}
         </p>
 
-        {reasonKey ? (
-          <p className="text-sm leading-relaxed text-muted">{t(reasonKey)}</p>
+        {explanation ? (
+          <p className="text-sm leading-relaxed text-muted">
+            {explanation.kind === "wording"
+              ? explanation.text
+              : t(explanation.key)}
+          </p>
         ) : null}
 
         {item.description ? (

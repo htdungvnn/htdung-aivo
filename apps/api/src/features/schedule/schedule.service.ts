@@ -631,11 +631,12 @@ export class ScheduleService {
     );
 
     const existing = await this.readUserItems(userId, date, timeZone);
+    const recovery = await this.recoveryState(userId, timeZone);
     const plan = await this.buildDayPlan(
       userId,
       date,
-      timeZone,
       preferences,
+      recovery,
       existing,
     );
 
@@ -646,7 +647,7 @@ export class ScheduleService {
       inputs.push({
         ...this.toSaveInputFromPlan(item),
         userId,
-        explanation: await this.explanationFor(item, preferences),
+        explanation: await this.explanationFor(item, preferences, recovery),
         now,
       });
     }
@@ -667,6 +668,7 @@ export class ScheduleService {
   private async explanationFor(
     item: SchedulePlanItem,
     preferences: SchedulePreferences,
+    recovery: ScheduleRecoveryState,
   ): Promise<string | null> {
     if (!this.aiProvider || !item.reason) {
       return null;
@@ -679,24 +681,12 @@ export class ScheduleService {
       durationMinutes: item.durationMinutes,
       reason: item.reason,
       workoutsPerWeek: preferences.workoutsPerWeek,
-      recovery: this.recoveryOf(item),
+      recovery,
       preferredWorkoutTime: preferences.preferredWorkoutTime,
-      locale: "vi",
+      locale: this.config.explanationLocale,
     });
 
     return content?.explanation ?? null;
-  }
-
-  /**
-   * The state of the recovery the engine used for an activity.
-   *
-   * The state is read from the metadata the engine wrote, so the model never
-   * receives a measurement it could mistake for something else.
-   */
-  private recoveryOf(item: SchedulePlanItem): string {
-    const recovery = item.metadata?.["recovery"];
-
-    return typeof recovery === "string" ? recovery : "UNKNOWN";
   }
 
   /**
@@ -705,8 +695,8 @@ export class ScheduleService {
   private async buildDayPlan(
     userId: string,
     date: string,
-    timeZone: string,
     preferences: SchedulePreferences,
+    recovery: ScheduleRecoveryState,
     existing: SchedulePlanItem[],
   ): Promise<SchedulePlanItem[]> {
     const distribution = distributeTrainingDays({
@@ -721,7 +711,7 @@ export class ScheduleService {
       weekday: weekdayOf(date),
       preferences,
       trainingDays: distribution.trainingDays,
-      recovery: await this.recoveryState(userId, timeZone),
+      recovery,
       existingItems: existing,
     };
 

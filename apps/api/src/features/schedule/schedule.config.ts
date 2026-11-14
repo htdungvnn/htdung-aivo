@@ -42,6 +42,13 @@ export type ScheduleConfig = {
    * the wording of the reason the deterministic engine calculated.
    */
   explanationModel: string;
+  /**
+   * The language the explanation is written in.
+   *
+   * AIVO is a Vietnam-first product, so the explanation is written in
+   * Vietnamese unless the deployment says otherwise.
+   */
+  explanationLocale: "vi" | "en";
 };
 
 /** The configuration used when nothing is configured. */
@@ -51,6 +58,7 @@ const DEFAULT_CONFIG: ScheduleConfig = {
   bufferMinutes: 5,
   settlementLookbackDays: 14,
   explanationModel: "@cf/meta/llama-3.1-8b-instruct",
+  explanationLocale: "vi",
 };
 
 /**
@@ -94,5 +102,11 @@ export function resolveScheduleConfig(
       "SCHEDULE_EXPLANATION_MODEL",
       DEFAULT_CONFIG.explanationModel,
     ),
+    explanationLocale: text(
+      "SCHEDULE_EXPLANATION_LOCALE",
+      DEFAULT_CONFIG.explanationLocale,
+    ) === "en"
+      ? "en"
+      : "vi",
   };
 }
