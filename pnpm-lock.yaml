@@ -13,7 +13,7 @@ overrides:
   vite: 8.3.3
 
 patchedDependencies:
-  expo-mediapipe-pose@0.4.0: 894b1e803546ed05778ce70ad6c4f9044017400e02453c7c01557f6127413c8f
+  expo-mediapipe-pose@0.4.0: 43737ec1675415bc53881de15d43d0298622b3ccbbac44c963511755f5a03de9
 
 importers:
 
@@ -157,7 +157,7 @@ importers:
         version: 58.0.16(expo@58.0.23)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2)(typescript@6.0.3)
       expo-mediapipe-pose:
         specifier: 0.4.0
-        version: 0.4.0(patch_hash=894b1e803546ed05778ce70ad6c4f9044017400e02453c7c01557f6127413c8f)(expo@58.0.23)(react-native-svg@15.16.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
+        version: 0.4.0(patch_hash=43737ec1675415bc53881de15d43d0298622b3ccbbac44c963511755f5a03de9)(expo@58.0.23)(react-native-svg@15.16.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
       expo-router:
         specifier: ~58.0.30
         version: 58.0.30(6a7950cd48277ef130d9605f82bd9a4c)
@@ -10820,7 +10820,7 @@ snapshots:
       - supports-color
       - typescript
 
-  expo-mediapipe-pose@0.4.0(patch_hash=894b1e803546ed05778ce70ad6c4f9044017400e02453c7c01557f6127413c8f)(expo@58.0.23)(react-native-svg@15.16.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0):
+  expo-mediapipe-pose@0.4.0(patch_hash=43737ec1675415bc53881de15d43d0298622b3ccbbac44c963511755f5a03de9)(expo@58.0.23)(react-native-svg@15.16.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0):
     dependencies:
       expo: 58.0.23(a15b1d1e97a105131d289f78e2cec406)
       react: 19.3.0

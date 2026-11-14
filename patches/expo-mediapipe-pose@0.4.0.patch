@@ -1,3 +1,13 @@
+diff --git a/android/build.gradle b/android/build.gradle
+index 242a5834c669d01ade9df493b6e357a9a195b501..e89f0018e6a4c8368a4c45f76c5bd8b20aa513a0 100644
+--- a/android/build.gradle
++++ b/android/build.gradle
+@@ -22,4 +22,5 @@ dependencies {
+   implementation 'androidx.camera:camera-camera2:1.4.2'
+   implementation 'androidx.camera:camera-lifecycle:1.4.2'
+   implementation 'androidx.camera:camera-view:1.4.2'
++  implementation 'androidx.camera:camera-video:1.4.2'
+ }
 diff --git a/android/src/main/java/expo/modules/mediapipepose/ExpoMediaPipePoseModule.kt b/android/src/main/java/expo/modules/mediapipepose/ExpoMediaPipePoseModule.kt
 index 60818c1e83484cce5075fb55dd9116a2f7322aef..ac6223795d089442ec81575e9515e1ceb0ab7df1 100644
 --- a/android/src/main/java/expo/modules/mediapipepose/ExpoMediaPipePoseModule.kt

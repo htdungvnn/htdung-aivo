@@ -187,7 +187,6 @@ function RecordedVideoPanel({
         style={styles.video}
         nativeControls
         contentFit="contain"
-        allowsPictureInPicture
       />
 
       <View style={styles.videoFooter}>
