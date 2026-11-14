@@ -1,11 +1,12 @@
-import NavigationPlaceholder from "@/features/navigation/navigation-placeholder";
+import { ScheduleTodayScreen } from "@/features/schedule/screens/schedule-today-screen";
 
 /**
- * A screen of the app that is not built yet.
+ * The schedule of the day.
  *
- * The route exists so a deep link to it opens the right destination instead
- * of a screen that does not exist.
+ * The screen shows the plan the API built for the day of the user. The
+ * guard of the signed-in area lives in the layout of the app, so the screen
+ * only renders the schedule.
  */
-export default function PlaceholderRoute() {
-  return <NavigationPlaceholder />;
+export default function ScheduleTodayRoute() {
+  return <ScheduleTodayScreen />;
 }

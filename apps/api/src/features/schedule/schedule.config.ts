@@ -35,6 +35,13 @@ export type ScheduleConfig = {
    * protects the Worker when a user comes back after a long absence.
    */
   settlementLookbackDays: number;
+  /**
+   * The model that rewrites the wording of an explanation.
+   *
+   * The model never produces a time, a duration or a day: it only rewrites
+   * the wording of the reason the deterministic engine calculated.
+   */
+  explanationModel: string;
 };
 
 /** The configuration used when nothing is configured. */
@@ -43,6 +50,7 @@ const DEFAULT_CONFIG: ScheduleConfig = {
   horizonDays: 7,
   bufferMinutes: 5,
   settlementLookbackDays: 14,
+  explanationModel: "@cf/meta/llama-3.1-8b-instruct",
 };
 
 /**
@@ -81,6 +89,10 @@ export function resolveScheduleConfig(
     settlementLookbackDays: number(
       "SCHEDULE_SETTLEMENT_LOOKBACK_DAYS",
       DEFAULT_CONFIG.settlementLookbackDays,
+    ),
+    explanationModel: text(
+      "SCHEDULE_EXPLANATION_MODEL",
+      DEFAULT_CONFIG.explanationModel,
     ),
   };
 }

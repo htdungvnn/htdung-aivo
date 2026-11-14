@@ -132,6 +132,13 @@ export type ScheduleItem = {
   isLocked: boolean;
   /** Why the activity sits where it sits. */
   reason: ScheduleReason | null;
+  /**
+   * The wording of the explanation of the place of the activity.
+   *
+   * The wording is optional: the deterministic reason always stays in place
+   * and the client renders it when there is no wording.
+   */
+  explanation: string | null;
   /** The extra data of the activity. */
   metadata: Record<string, unknown> | null;
   createdAt: string;

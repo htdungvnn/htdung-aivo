@@ -343,17 +343,6 @@ export const schedule = {
 } satisfies { vi: Record<string, string>; en: Record<string, string> };
 
 /**
- * The key of the title of an activity.
- *
- * The key is built from the kind of the activity, so the dictionary stays the
- * only place where the copy of an activity lives. An activity the user typed
- * carries no key and keeps its own title.
- */
-export function scheduleItemTitleKey(type: ScheduleItemType): TranslationKey {
-  return `schedule.item.${type.toLowerCase()}` as TranslationKey;
-}
-
-/**
  * The key of the label of the kind of an activity.
  */
 export function scheduleItemTypeKey(type: ScheduleItemType): TranslationKey {

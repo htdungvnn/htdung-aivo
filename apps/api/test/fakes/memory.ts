@@ -1122,6 +1122,7 @@ export function createMemoryScheduleRepository(): ScheduleRepository {
         status: input.status,
         isLocked: input.isLocked,
         reason: input.reason,
+        explanation: input.explanation,
         metadata: input.metadata,
         updatedAt: input.now,
       };

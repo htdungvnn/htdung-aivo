@@ -17,7 +17,7 @@ import { Colors } from "@/constants/theme";
  * The Coach destination carries the AIVO mark instead of a generic robot
  * glyph, because the coach is the face of the product.
  */
-export default function AppTabs() {
+export default function AppTabs({ hidden = false }: { hidden?: boolean }) {
   const { mode } = useThemeMode();
   const { t } = useLocale();
   const colors = Colors[mode];
@@ -26,6 +26,7 @@ export default function AppTabs() {
     <NativeTabs
       backgroundColor={colors.background}
       indicatorColor={colors.backgroundElement}
+      hidden={hidden}
       labelStyle={{ selected: { color: colors.text } }}
     >
       <NativeTabs.Trigger name="home">

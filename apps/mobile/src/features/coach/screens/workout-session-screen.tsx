@@ -7,8 +7,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";import { Ionicons } from "@expo/vector-icons";
 import type { ExerciseId } from "@aivo/types";
 import type { TranslationKey } from "@aivo/i18n";
 import {
@@ -20,6 +19,7 @@ import {
 } from "@aivo/coach-content";
 
 import { useAuth } from "@/features/auth/hooks/use-auth";
+import { useTabBarControl } from "@/features/navigation/tab-bar-context";
 import { useLocale } from "@/features/settings/locale-provider";
 import { uploadWorkoutSession } from "../api";
 import { CameraSwitch } from "../components/camera-switch-control";
@@ -55,6 +55,7 @@ export function WorkoutSessionScreen() {
   const { getToken } = useAuth();
   const { locale, t } = useLocale();
   const { preferences } = useVoicePreferences();
+  const tabBar = useTabBarControl();
 
   const params = useLocalSearchParams<{ exercise?: string }>();
   const exerciseId = (params.exercise ?? "SQUAT") as ExerciseId;
@@ -90,6 +91,24 @@ export function WorkoutSessionScreen() {
       engineRef.current = null;
     };
   }, [engine]);
+
+  /**
+   * The tab bar leaves the screen while the session is on top.
+   *
+   * The session fills the screen with the camera, and the bar of the
+   * destinations floats over the content on iOS 26. The button that starts
+   * the tracking would sit under the bar, so the bar is hidden for as long
+   * as the session is focused.
+   */
+  useFocusEffect(
+    useCallback(() => {
+      tabBar?.hide();
+
+      return () => {
+        tabBar?.show();
+      };
+    }, [tabBar]),
+  );
 
   const store = useMemo(() => createSessionStore(), []);
   const recorder = useMemo(() => createSessionRecorder(), []);
@@ -282,7 +301,15 @@ export function WorkoutSessionScreen() {
         }}
       />
 
-      <View style={[styles.overlay, { paddingTop: insets.top + CoachSpacing.lg }]}>
+      <View
+        style={[
+          styles.overlay,
+          {
+            paddingTop: insets.top + CoachSpacing.lg,
+            paddingBottom: insets.bottom + CoachSpacing.xxl,
+          },
+        ]}
+      >
         <View style={styles.header}>
           <View style={styles.headerText}>
             <Text style={[styles.exerciseName, { color: "#FFFFFF" }]}>
@@ -447,7 +474,6 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     paddingHorizontal: CoachSpacing.xl,
-    paddingBottom: CoachSpacing.xxl,
   },
   header: {
     flexDirection: "row",

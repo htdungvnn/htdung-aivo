@@ -87,6 +87,8 @@ export const scheduleItemSchema: z.ZodType<ScheduleItem> = z.object({
       "USER_REQUEST",
     ])
     .nullable(),
+  /** The wording of the model, when it rewrote the explanation. */
+  explanation: z.string().nullable(),
   metadata: z.record(z.string(), z.unknown()).nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),

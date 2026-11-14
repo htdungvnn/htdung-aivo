@@ -29,6 +29,10 @@ CREATE TABLE IF NOT EXISTS "schedule_item" (
   "related_entity_id" text,
   "is_locked" integer not null default 0,
   "reason" text,
+  -- The wording the model produced for the place of the activity. It is an
+  -- explanation of the reason, never the reason itself: the deterministic
+  -- reason stays in place whatever the model answers.
+  "explanation" text,
   "metadata" text,
   "created_at" date not null,
   "updated_at" date not null

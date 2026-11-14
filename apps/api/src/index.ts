@@ -34,6 +34,7 @@ import { createMissionsRoutes } from "./features/missions/missions.routes";
 import { resolveMissionsConfig } from "./features/missions/missions.config";
 import { createScheduleRoutes } from "./features/schedule/schedule.routes";
 import { resolveScheduleConfig } from "./features/schedule/schedule.config";
+import { CloudflareScheduleAiProvider } from "./features/schedule/schedule.ai.provider";
 import { createWeeklyReportRoutes } from "./features/weekly-report/weekly-report.routes";
 import { resolveWeeklyReportConfig } from "./features/weekly-report/weekly-report.config";
 import { CloudflareWeeklyReportAiProvider } from "./features/weekly-report/weekly-report.ai.provider";
@@ -306,6 +307,9 @@ function buildScheduleRoutes(env: CloudflareBindings) {
     missionRepository: createD1MissionRepository(env.DB),
     coachRepository: createD1CoachRepository(env.DB),
     bodyRepository: createD1BodyRepository(env.DB),
+    aiProvider: env.AI
+      ? new CloudflareScheduleAiProvider(env.AI, scheduleConfig.explanationModel)
+      : null,
     scheduleConfig,
     now: () => new Date(),
   });

@@ -402,12 +402,13 @@ export class ScheduleService {
         status: "PLANNED",
         source: "USER",
         relatedEntityId: request.relatedEntityId ?? null,
-        isLocked: request.isLocked ?? false,
-        reason: "USER_REQUEST",
-        metadata: null,
-        now,
-      },
-    ]);
+      isLocked: request.isLocked ?? false,
+      reason: "USER_REQUEST",
+      explanation: null,
+      metadata: null,
+      now,
+    },
+  ]);
 
     const stored = await this.repository.findItem(userId, id);
 
@@ -639,16 +640,63 @@ export class ScheduleService {
     );
 
     const now = this.now().toISOString();
+    const inputs = [];
 
-    await this.repository.saveItems(
-      plan.map((item) => ({
+    for (const item of plan) {
+      inputs.push({
         ...this.toSaveInputFromPlan(item),
         userId,
+        explanation: await this.explanationFor(item, preferences),
         now,
-      })),
-    );
+      });
+    }
+
+    await this.repository.saveItems(inputs);
 
     return this.repository.listItems(userId, date);
+  }
+
+  /**
+   * The wording of the explanation of an activity.
+   *
+   * The wording comes from the model when it is available, and it never
+   * replaces the deterministic reason: it explains the reason, it never
+   * becomes the reason. A missing model leaves the explanation empty and the
+   * client renders the reason of the engine.
+   */
+  private async explanationFor(
+    item: SchedulePlanItem,
+    preferences: SchedulePreferences,
+  ): Promise<string | null> {
+    if (!this.aiProvider || !item.reason) {
+      return null;
+    }
+
+    const content = await this.aiProvider.rewrite({
+      date: item.date,
+      type: item.type,
+      startTime: item.startTime,
+      durationMinutes: item.durationMinutes,
+      reason: item.reason,
+      workoutsPerWeek: preferences.workoutsPerWeek,
+      recovery: this.recoveryOf(item),
+      preferredWorkoutTime: preferences.preferredWorkoutTime,
+      locale: "vi",
+    });
+
+    return content?.explanation ?? null;
+  }
+
+  /**
+   * The state of the recovery the engine used for an activity.
+   *
+   * The state is read from the metadata the engine wrote, so the model never
+   * receives a measurement it could mistake for something else.
+   */
+  private recoveryOf(item: SchedulePlanItem): string {
+    const recovery = item.metadata?.["recovery"];
+
+    return typeof recovery === "string" ? recovery : "UNKNOWN";
   }
 
   /**
@@ -923,6 +971,7 @@ export class ScheduleService {
       relatedEntityId: row.relatedEntityId,
       isLocked: row.isLocked,
       reason: row.reason,
+      explanation: row.explanation,
       metadata: row.metadata,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
@@ -974,6 +1023,7 @@ export class ScheduleService {
       relatedEntityId: row.relatedEntityId,
       isLocked: row.isLocked,
       reason: row.reason,
+      explanation: row.explanation,
       metadata: row.metadata,
     };
   }
@@ -999,6 +1049,7 @@ export class ScheduleService {
       relatedEntityId: item.relatedEntityId,
       isLocked: item.isLocked,
       reason: item.reason,
+      explanation: null,
       metadata: item.metadata,
     };
   }

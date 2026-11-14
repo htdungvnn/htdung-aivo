@@ -1,11 +1,12 @@
-import NavigationPlaceholder from "@/features/navigation/navigation-placeholder";
+import { ScheduleWeekScreen } from "@/features/schedule/screens/schedule-week-screen";
 
 /**
- * A screen of the app that is not built yet.
+ * The schedule of the week.
  *
- * The route exists so a deep link to it opens the right destination instead
- * of a screen that does not exist.
+ * The screen shows the seven days of the week the API built. The guard of
+ * the signed-in area lives in the layout of the app, so the screen only
+ * renders the week.
  */
-export default function PlaceholderRoute() {
-  return <NavigationPlaceholder />;
+export default function ScheduleWeekRoute() {
+  return <ScheduleWeekScreen />;
 }

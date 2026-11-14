@@ -41,7 +41,7 @@ export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
 
   // Plan.
   { pattern: "/plan", destination: "plan", placeholder: false },
-  { pattern: "/plan/today", destination: "plan", placeholder: true },
+  { pattern: "/plan/today", destination: "plan", placeholder: false },
   { pattern: "/plan/calendar", destination: "plan", placeholder: true },
   { pattern: "/plan/workout", destination: "plan", placeholder: true },
   { pattern: "/plan/workout/:workoutId", destination: "plan", placeholder: true },
@@ -61,7 +61,7 @@ export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
   { pattern: "/plan/nutrition/log", destination: "plan", placeholder: true },
   { pattern: "/plan/nutrition/capture", destination: "plan", placeholder: true },
   { pattern: "/plan/missions", destination: "plan", placeholder: true },
-  { pattern: "/plan/week", destination: "plan", placeholder: true },
+  { pattern: "/plan/week", destination: "plan", placeholder: false },
 
   // Coach.
   { pattern: "/coach", destination: "coach", placeholder: false },

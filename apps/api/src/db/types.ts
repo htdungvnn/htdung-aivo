@@ -939,7 +939,7 @@ export interface WeeklyReportRepository {
   saveStreak(input: SaveUserStreakInput): Promise<UserStreakRow>;
 }
 
-/** An activity of the schedule, as stored in D1. */
+/** The explanation of an activity of the schedule. */
 export type ScheduleItemRow = {
   id: string;
   userId: string;
@@ -960,6 +960,13 @@ export type ScheduleItemRow = {
   relatedEntityId: string | null;
   isLocked: boolean;
   reason: ScheduleReason | null;
+  /**
+   * The wording the model produced for the place of the activity.
+   *
+   * The wording is optional and it never replaces the deterministic reason:
+   * it is an explanation of the reason, not the reason itself.
+   */
+  explanation: string | null;
   metadata: Record<string, unknown> | null;
   createdAt: string;
   updatedAt: string;
@@ -999,6 +1006,12 @@ export type SaveScheduleItemInput = {
   relatedEntityId: string | null;
   isLocked: boolean;
   reason: ScheduleReason | null;
+  /**
+   * The wording the model produced for the place of the activity.
+   *
+   * The wording is optional and it never replaces the deterministic reason.
+   */
+  explanation: string | null;
   metadata: Record<string, unknown> | null;
   now: string;
 };

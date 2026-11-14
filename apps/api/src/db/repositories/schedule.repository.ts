@@ -59,6 +59,7 @@ function mapItem(row: Record<string, unknown>): ScheduleItemRow {
     relatedEntityId: (row["related_entity_id"] as string | null) ?? null,
     isLocked: Number(row["is_locked"] ?? 0) === 1,
     reason: (row["reason"] as ScheduleReason | null) ?? null,
+    explanation: (row["explanation"] as string | null) ?? null,
     metadata: parseJson<Record<string, unknown> | null>(
       row["metadata"],
       null,
@@ -113,7 +114,8 @@ export function createD1ScheduleRepository(db: D1Database): ScheduleRepository {
         .prepare(
           `SELECT id, user_id, date, type, title_key, title, description,
                   start_time, end_time, duration_minutes, priority, status, source,
-                  related_entity_id, is_locked, reason, metadata, created_at, updated_at
+                  related_entity_id, is_locked, reason, explanation, metadata,
+                  created_at, updated_at
            FROM schedule_item
            WHERE user_id = ?1 AND date = ?2
            ORDER BY start_time ASC, id ASC`,
@@ -129,7 +131,8 @@ export function createD1ScheduleRepository(db: D1Database): ScheduleRepository {
         .prepare(
           `SELECT id, user_id, date, type, title_key, title, description,
                   start_time, end_time, duration_minutes, priority, status, source,
-                  related_entity_id, is_locked, reason, metadata, created_at, updated_at
+                  related_entity_id, is_locked, reason, explanation, metadata,
+                  created_at, updated_at
            FROM schedule_item
            WHERE user_id = ?1 AND date >= ?2 AND date <= ?3
            ORDER BY date ASC, start_time ASC, id ASC`,
@@ -145,7 +148,8 @@ export function createD1ScheduleRepository(db: D1Database): ScheduleRepository {
         .prepare(
           `SELECT id, user_id, date, type, title_key, title, description,
                   start_time, end_time, duration_minutes, priority, status, source,
-                  related_entity_id, is_locked, reason, metadata, created_at, updated_at
+                  related_entity_id, is_locked, reason, explanation, metadata,
+                  created_at, updated_at
            FROM schedule_item
            WHERE user_id = ?1 AND id = ?2`,
         )
@@ -167,8 +171,9 @@ export function createD1ScheduleRepository(db: D1Database): ScheduleRepository {
             `INSERT INTO schedule_item
                (id, user_id, date, type, title_key, title, description,
                 start_time, end_time, duration_minutes, priority, status, source,
-                related_entity_id, is_locked, reason, metadata, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)
+                related_entity_id, is_locked, reason, explanation, metadata,
+                created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21)
              ON CONFLICT (id) DO UPDATE SET
                title = ?6,
                description = ?7,
@@ -180,8 +185,9 @@ export function createD1ScheduleRepository(db: D1Database): ScheduleRepository {
                related_entity_id = ?14,
                is_locked = ?15,
                reason = ?16,
-               metadata = ?17,
-               updated_at = ?19`,
+               explanation = ?17,
+               metadata = ?18,
+               updated_at = ?21`,
           )
           .bind(
             item.id,
@@ -200,6 +206,7 @@ export function createD1ScheduleRepository(db: D1Database): ScheduleRepository {
             item.relatedEntityId,
             item.isLocked ? 1 : 0,
             item.reason,
+            item.explanation,
             item.metadata === null ? null : JSON.stringify(item.metadata),
             item.now,
             item.now,
@@ -223,8 +230,9 @@ export function createD1ScheduleRepository(db: D1Database): ScheduleRepository {
                status = ?10,
                is_locked = ?11,
                reason = ?12,
-               metadata = ?13,
-               updated_at = ?14
+               explanation = ?13,
+               metadata = ?14,
+               updated_at = ?15
            WHERE user_id = ?1 AND id = ?2`,
         )
         .bind(
@@ -240,6 +248,7 @@ export function createD1ScheduleRepository(db: D1Database): ScheduleRepository {
           input.status,
           input.isLocked ? 1 : 0,
           input.reason,
+          input.explanation,
           input.metadata === null ? null : JSON.stringify(input.metadata),
           input.now,
         )
