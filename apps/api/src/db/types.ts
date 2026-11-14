@@ -21,6 +21,12 @@ import type {
   PortionUnit,
   PriceSource,
   ScanStatus,
+  ScheduleItemSource,
+  ScheduleItemStatus,
+  ScheduleItemType,
+  SchedulePreferences,
+  SchedulePriority,
+  ScheduleReason,
   WeeklyActivitySummary,
   WeeklyBodySummary,
   WeeklyGoalSummary,
@@ -894,8 +900,7 @@ export interface WeeklyReportRepository {
  *
  * The API never talks to D1 directly; it always goes through this interface
  * so that the domain can be tested without a database.
- */
-export interface MissionRepository {
+ */export interface MissionRepository {
   /** The missions of a day, in the order the engine produced them. */
   listMissions(userId: string, date: string): Promise<DailyMissionRow[]>;
   /** The missions of a range of days. */
@@ -932,4 +937,113 @@ export interface MissionRepository {
   findStreak(userId: string): Promise<UserStreakRow | null>;
   /** Store the streak of a user. */
   saveStreak(input: SaveUserStreakInput): Promise<UserStreakRow>;
+}
+
+/** An activity of the schedule, as stored in D1. */
+export type ScheduleItemRow = {
+  id: string;
+  userId: string;
+  /** The local day of the activity, as `YYYY-MM-DD`. */
+  date: string;
+  type: ScheduleItemType;
+  titleKey: string | null;
+  title: string;
+  description: string | null;
+  /** The start of the activity, as `HH:mm`. */
+  startTime: string;
+  /** The end of the activity, as `HH:mm`. */
+  endTime: string;
+  durationMinutes: number;
+  priority: SchedulePriority;
+  status: ScheduleItemStatus;
+  source: ScheduleItemSource;
+  relatedEntityId: string | null;
+  isLocked: boolean;
+  reason: ScheduleReason | null;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** The preferences of the schedule of a user, as stored in D1. */
+export type SchedulePreferenceRow = {
+  userId: string;
+  availability: SchedulePreferences["availability"];
+  preferredWorkoutTime: SchedulePreferences["preferredWorkoutTime"];
+  workoutDurationMinutes: number;
+  workoutsPerWeek: number;
+  preferredRestDay: number | null;
+  wakeUpTime: string;
+  sleepTime: string;
+  mealTimes: SchedulePreferences["mealTimes"];
+  timezone: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** The data required to store an activity of the schedule. */
+export type SaveScheduleItemInput = {
+  id: string;
+  userId: string;
+  date: string;
+  type: ScheduleItemType;
+  titleKey: string | null;
+  title: string;
+  description: string | null;
+  startTime: string;
+  endTime: string;
+  durationMinutes: number;
+  priority: SchedulePriority;
+  status: ScheduleItemStatus;
+  source: ScheduleItemSource;
+  relatedEntityId: string | null;
+  isLocked: boolean;
+  reason: ScheduleReason | null;
+  metadata: Record<string, unknown> | null;
+  now: string;
+};
+
+/** The data required to store the preferences of the schedule. */
+export type SaveSchedulePreferenceInput = {
+  userId: string;
+  availability: SchedulePreferences["availability"];
+  preferredWorkoutTime: SchedulePreferences["preferredWorkoutTime"];
+  workoutDurationMinutes: number;
+  workoutsPerWeek: number;
+  preferredRestDay: number | null;
+  wakeUpTime: string;
+  sleepTime: string;
+  mealTimes: SchedulePreferences["mealTimes"];
+  timezone: string;
+  now: string;
+};
+
+/**
+ * The persistence contract of the schedule.
+ *
+ * The API never talks to D1 directly; it always goes through this interface
+ * so that the domain can be tested without a database.
+ */
+export interface ScheduleRepository {
+  /** The activities of a day, in the order of the clock. */
+  listItems(userId: string, date: string): Promise<ScheduleItemRow[]>;
+  /** The activities of a range of days. */
+  listItemsBetween(
+    userId: string,
+    from: string,
+    to: string,
+  ): Promise<ScheduleItemRow[]>;
+  /** One activity of a user, if it exists. */
+  findItem(userId: string, itemId: string): Promise<ScheduleItemRow | null>;
+  /** Store the activities of a day, replacing the ones that already exist. */
+  saveItems(input: SaveScheduleItemInput[]): Promise<void>;
+  /** Update one activity. */
+  updateItem(input: SaveScheduleItemInput): Promise<ScheduleItemRow>;
+
+  /** The preferences of the schedule of a user, if they exist. */
+  findPreferences(userId: string): Promise<SchedulePreferenceRow | null>;
+  /** Store the preferences of the schedule of a user. */
+  savePreferences(
+    input: SaveSchedulePreferenceInput,
+  ): Promise<SchedulePreferenceRow>;
 }

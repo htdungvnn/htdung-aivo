@@ -190,6 +190,34 @@ export {
 } from "./missions";
 
 export {
+  buildDayPlan,
+  detectConflicts,
+  distributeTrainingDays,
+  findAvailableSlot,
+  formatScheduleTime,
+  parseScheduleTime,
+  preferredWindow,
+  scheduleItemId,
+  SCHEDULE_HYDRATION_COUNT,
+  SCHEDULE_HYDRATION_MINUTES,
+  SCHEDULE_LOW_RECOVERY_SHARE,
+  SCHEDULE_MEAL_MINUTES,
+  SCHEDULE_MINIMUM_SESSION_MINUTES,
+  SCHEDULE_RECOVERY_MINUTES,
+  SCHEDULE_WALK_MINUTES,
+  SCHEDULE_WIND_DOWN_MINUTES,
+  settleMissedItems,
+  summarizeScheduleDay,
+  weekdayOf,
+  weekDays,
+  type ScheduleDayInput,
+  type SchedulePlanItem,
+  type ScheduleRecoveryState,
+  type ScheduleWeekDistribution,
+  type ScheduleWeekInput,
+} from "./schedule";
+
+export {
   buildWeeklyBody,
   buildWeeklyContent,
   buildWeeklyFocus,

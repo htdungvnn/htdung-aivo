@@ -11,6 +11,7 @@ import type { DashboardErrorCode } from "./dashboard";
 import type { MissionsErrorCode } from "./missions";
 import type { OnboardingErrorCode } from "./onboarding";
 import type { NutritionErrorCode } from "./nutrition";
+import type { ScheduleErrorCode } from "./schedule";
 import type { WeeklyReportErrorCode } from "./weekly-report";
 
 /** Identity providers supported by AIVO. */
@@ -115,6 +116,7 @@ export type ApiErrorCode =
   | OnboardingErrorCode
   | NutritionErrorCode
   | CoachErrorCode
+  | ScheduleErrorCode
   | WeeklyReportErrorCode;
 
 export * from "./analysis";
@@ -124,4 +126,5 @@ export * from "./missions";
 export * from "./navigation";
 export * from "./onboarding";
 export * from "./nutrition";
+export * from "./schedule";
 export * from "./weekly-report";
