@@ -147,7 +147,7 @@ function useStyles() {
           opacity: 0.6,
         },
         stepLabel: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 24,
           fontWeight: "700",
           lineHeight: 28,

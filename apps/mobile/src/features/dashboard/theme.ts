@@ -18,8 +18,9 @@ export type DashboardColorRoles = {
   surface: string;
   brand: string;
   brandSurface: string;
-  lime: string;
-  limeInk: string;
+  brandDeep: string;
+  accent: string;
+  accentInk: string;
   ink: string;
   muted: string;
   mist: string;
@@ -39,14 +40,15 @@ export function dashboardColors(mode: ThemeMode): DashboardColorRoles {
     surface: palette.surface,
     brand: palette.brand,
     brandSurface: palette.brandSurface,
-    lime: palette.lime,
-    limeInk: palette.limeInk,
+    brandDeep: palette.brandDeep,
+    accent: palette.accent,
+    accentInk: palette.accentInk,
     ink: palette.ink,
     muted: palette.muted,
     mist: palette.mist,
     line: palette.line,
     danger: palette.danger,
-    onBrand: palette.onBrandSurface,
+    onBrand: palette.onBrand,
   };
 }
 

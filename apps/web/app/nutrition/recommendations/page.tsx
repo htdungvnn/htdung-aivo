@@ -1,8 +1,11 @@
-import { RecommendationsScreen } from "@/src/features/nutrition/recommendations-screen";
+import { permanentRedirect } from "next/navigation";
 
 /**
- * The meal recommendation screen.
+ * The old path of the nutrition recommendations.
+ *
+ * The nutrition moved under the Plan destination when the navigation of the
+ * app was built. The old path answers with a permanent redirect.
  */
-export default function NutritionRecommendationsPage() {
-  return <RecommendationsScreen />;
+export default function LegacyNutritionRecommendationsRoute() {
+  permanentRedirect("/plan/nutrition/recommendations");
 }

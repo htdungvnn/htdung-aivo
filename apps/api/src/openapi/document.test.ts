@@ -5,8 +5,10 @@ import { ANALYSIS_ROUTES } from "../features/analysis/analysis.routes";
 import { BODY_ROUTES } from "../features/body/body.routes";
 import { COACH_ROUTES } from "../features/coach/coach.routes";
 import { DASHBOARD_ROUTES } from "../features/dashboard/dashboard.routes";
+import { MISSIONS_ROUTES } from "../features/missions/missions.routes";
 import { NUTRITION_ROUTES } from "../features/nutrition/nutrition.routes";
 import { ONBOARDING_ROUTES } from "../features/onboarding/onboarding.routes";
+import { WEEKLY_REPORT_ROUTES } from "../features/weekly-report/weekly-report.routes";
 
 import { buildOpenApiDocument, withServer } from "./document";
 
@@ -105,6 +107,12 @@ describe("the OpenAPI document", () => {
       ...DASHBOARD_ROUTES.map((route) =>
         toOpenApiPath(`/dashboard${route.path}`),
       ),
+      ...MISSIONS_ROUTES.map((route) =>
+        toOpenApiPath(`/missions${route.path}`),
+      ),
+      ...WEEKLY_REPORT_ROUTES.map((route) =>
+        toOpenApiPath(`/reports${route.path}`),
+      ),
     ];
 
     for (const path of declared) {
@@ -130,6 +138,12 @@ describe("the OpenAPI document", () => {
       ),
       ...DASHBOARD_ROUTES.map((route) =>
         toOpenApiPath(`/dashboard${route.path}`),
+      ),
+      ...MISSIONS_ROUTES.map((route) =>
+        toOpenApiPath(`/missions${route.path}`),
+      ),
+      ...WEEKLY_REPORT_ROUTES.map((route) =>
+        toOpenApiPath(`/reports${route.path}`),
       ),
       "/health",
     ]);

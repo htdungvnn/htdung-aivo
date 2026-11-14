@@ -63,6 +63,15 @@ export const coach = {
     "mobile.coach.watchRecording": "Xem video",
     "mobile.coach.deleteRecording": "Xoá video",
     "mobile.coach.noRecording": "Bạn chưa ghi video buổi tập này.",
+    "mobile.coach.switchCamera": "Đổi camera",
+    "mobile.coach.frontCamera": "Camera chính diện",
+    "mobile.coach.backCamera": "Camera sau",
+    "mobile.coach.cameraFrontHint": "Đặt camera chính diện",
+    "mobile.coach.cameraSideHint": "Đặt camera sang bên hông",
+    "mobile.coach.cameraSideViewExpected":
+      "Bài này được đo từ góc bên hông. Camera chính diện có thể đo chưa chính xác.",
+    "mobile.coach.cameraFrontViewExpected":
+      "Bài này được đo từ góc chính diện. Camera sau có thể đo chưa chính xác.",
   },
   en: {
     "coach.title": "AI Coach",
@@ -121,5 +130,14 @@ export const coach = {
     "mobile.coach.watchRecording": "Watch the video",
     "mobile.coach.deleteRecording": "Delete the video",
     "mobile.coach.noRecording": "You did not record this session.",
+    "mobile.coach.switchCamera": "Switch camera",
+    "mobile.coach.frontCamera": "Front camera",
+    "mobile.coach.backCamera": "Back camera",
+    "mobile.coach.cameraFrontHint": "Place the camera in front of you",
+    "mobile.coach.cameraSideHint": "Place the camera at your side",
+    "mobile.coach.cameraSideViewExpected":
+      "This exercise is measured from the side. The front camera may measure it less accurately.",
+    "mobile.coach.cameraFrontViewExpected":
+      "This exercise is measured from the front. The back camera may measure it less accurately.",
   },
 } as const;

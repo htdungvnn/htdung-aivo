@@ -7,8 +7,10 @@ import { ANALYSIS_ROUTES } from "../features/analysis/analysis.routes";
 import { BODY_ROUTES } from "../features/body/body.routes";
 import { COACH_ROUTES } from "../features/coach/coach.routes";
 import { DASHBOARD_ROUTES } from "../features/dashboard/dashboard.routes";
+import { MISSIONS_ROUTES } from "../features/missions/missions.routes";
 import { NUTRITION_ROUTES } from "../features/nutrition/nutrition.routes";
 import { ONBOARDING_ROUTES } from "../features/onboarding/onboarding.routes";
+import { WEEKLY_REPORT_ROUTES } from "../features/weekly-report/weekly-report.routes";
 
 import { describeRoutes, SESSION_SECURITY_SCHEMES } from "./route-spec";
 
@@ -30,6 +32,8 @@ const FEATURE_MOUNTS = [
   { mount: "/body", routes: BODY_ROUTES },
   { mount: "/analysis", routes: ANALYSIS_ROUTES },
   { mount: "/dashboard", routes: DASHBOARD_ROUTES },
+  { mount: "/missions", routes: MISSIONS_ROUTES },
+  { mount: "/reports", routes: WEEKLY_REPORT_ROUTES },
 ] as const;
 
 /**
@@ -95,6 +99,16 @@ const DOCUMENTATION = {
       name: "Dashboard",
       description:
         "The screen a user opens right after they sign in: the cards of the day, the progress and the recommended actions.",
+    },
+    {
+      name: "Missions",
+      description:
+        "The daily missions, the XP, the daily goal, the streak and the streak calendar.",
+    },
+    {
+      name: "Weekly Report",
+      description:
+        "The weekly report of the user: the metrics of the week, the comparison with the week before, the insights and the preferences of the delivery.",
     },
     {
       name: "System",

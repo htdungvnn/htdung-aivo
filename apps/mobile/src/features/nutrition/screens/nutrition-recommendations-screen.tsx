@@ -155,7 +155,7 @@ export function NutritionRecommendationsScreen() {
             grams: ingredient.grams,
           })),
         });
-        router.replace("/nutrition");
+        router.replace("/plan/nutrition");
       } catch (caught) {
         setErrorMessage(
           caught instanceof Error
@@ -356,7 +356,7 @@ function useStyles() {
           backgroundColor: colors.surface,
         },
         chipSelected: {
-          borderColor: colors.forest,
+          borderColor: colors.brand,
           backgroundColor: colors.mist,
         },
         chipText: {
@@ -365,7 +365,7 @@ function useStyles() {
           fontWeight: "700",
         },
         chipTextSelected: {
-          color: colors.forest,
+          color: colors.brand,
         },
         inputRow: {
           flexDirection: "row",
@@ -380,7 +380,7 @@ function useStyles() {
           borderColor: colors.line,
         },
         presetSelected: {
-          borderColor: colors.forest,
+          borderColor: colors.brand,
           backgroundColor: colors.mist,
         },
         presetText: {
@@ -395,13 +395,13 @@ function useStyles() {
           gap: NutritionSpacing.xs,
         },
         remainingValue: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 30,
           fontWeight: "800",
           letterSpacing: -1,
         },
         remainingMeta: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 14,
           opacity: 0.8,
         },
@@ -446,20 +446,20 @@ function useStyles() {
           paddingVertical: 6,
         },
         reasonText: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 12,
           fontWeight: "700",
         },
         outlineButton: {
           borderRadius: NutritionRadius.pill,
           borderWidth: 1,
-          borderColor: colors.forest,
+          borderColor: colors.brand,
           minHeight: MIN_TOUCH_TARGET,
           alignItems: "center",
           justifyContent: "center",
         },
         outlineButtonText: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 15,
           fontWeight: "700",
         },

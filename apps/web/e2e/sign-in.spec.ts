@@ -239,7 +239,7 @@ test.describe("the sign-in journey", () => {
     // provider sign-in and marks the destination.
     await page.goto("/?isNewUser=true");
 
-    await expect(page).toHaveURL(/\/app/);
+    await expect(page).toHaveURL(/\/home/);
     await expect(page.getByTestId("dashboard-today")).toBeVisible();
   });
 
@@ -259,7 +259,7 @@ test.describe("the sign-in journey", () => {
   test("sends a signed-out visitor to the sign-in screen", async ({ page }) => {
     await mockSession(page, false);
 
-    await page.goto("/app");
+    await page.goto("/home");
 
     await expect(page).toHaveURL(/\/login/);
   });
@@ -272,7 +272,7 @@ test.describe("the sign-in journey", () => {
     });
     await mockDashboard(page);
 
-    await page.goto("/app");
+    await page.goto("/home");
 
     await expect(page).toHaveURL(/\/onboarding/);
   });
@@ -288,9 +288,9 @@ test.describe("the sign-in journey", () => {
     });
     await mockDashboard(page);
 
-    await page.goto("/app");
+    await page.goto("/home");
 
     await expect(page.getByTestId("dashboard-today")).toBeVisible();
-    await expect(page).toHaveURL(/\/app/);
+    await expect(page).toHaveURL(/\/home/);
   });
 });

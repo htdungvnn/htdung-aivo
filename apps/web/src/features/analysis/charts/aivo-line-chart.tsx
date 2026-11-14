@@ -85,7 +85,7 @@ export function AivoLineChart({
           {target !== undefined && target !== null ? (
             <Line
               dataKey={() => target}
-              stroke={CHART_TOKENS.lime}
+              stroke={CHART_TOKENS.series}
               strokeDasharray="4 4"
               strokeWidth={1}
               dot={false}
@@ -97,7 +97,7 @@ export function AivoLineChart({
             <Line
               dataKey={entry.id}
               key={entry.id}
-              stroke={index === 0 ? CHART_TOKENS.brand : CHART_TOKENS.lime}
+              stroke={index === 0 ? CHART_TOKENS.brand : CHART_TOKENS.series}
               strokeWidth={index === 0 ? 2 : 1.5}
               dot={false}
               activeDot={{ r: 4 }}

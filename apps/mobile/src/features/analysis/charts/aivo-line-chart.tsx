@@ -48,7 +48,7 @@ function chartColors(mode: ThemeMode) {
 
   return {
     brand: palette.brand,
-    lime: palette.lime,
+    series: palette.series,
     line: palette.line,
     muted: palette.muted,
     ink: palette.ink,
@@ -144,7 +144,7 @@ export function AivoLineChart({
             <>
               {target === null ? null : (
                 <SkiaLine
-                  color={colors.lime}
+                  color={colors.series}
                   p1={vec(args.chartBounds.left, args.yScale(target))}
                   p2={vec(args.chartBounds.right, args.yScale(target))}
                   strokeWidth={1}
@@ -153,7 +153,7 @@ export function AivoLineChart({
 
               {slots.slots.map((slot, index) => (
                 <Line
-                  color={index === 0 ? colors.brand : colors.lime}
+                  color={index === 0 ? colors.brand : colors.series}
                   curveType="linear"
                   key={slot}
                   points={args.points[slot] ?? []}

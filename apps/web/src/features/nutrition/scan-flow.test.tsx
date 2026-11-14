@@ -157,7 +157,7 @@ describe("ScanFlow", () => {
         }),
       );
     });
-    expect(push).toHaveBeenCalledWith("/nutrition");
+    expect(push).toHaveBeenCalledWith("/plan/nutrition");
   });
 
   it("lets the user correct the portion", async () => {

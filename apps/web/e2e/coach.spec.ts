@@ -1,6 +1,8 @@
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
+import { signIn } from "./helpers";
+
 /**
  * The coach dashboard.
  *
@@ -126,6 +128,10 @@ async function mockCoach(
 }
 
 test.describe("the coach dashboard", () => {
+  test.beforeEach(async ({ page }) => {
+    await signIn(page);
+  });
+
   test("shows the state of the body", async ({ page }) => {
     await mockCoach(page);
 

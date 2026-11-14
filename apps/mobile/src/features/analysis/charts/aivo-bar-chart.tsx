@@ -43,7 +43,7 @@ function chartColors(mode: ThemeMode) {
 
   return {
     brand: palette.brand,
-    lime: palette.lime,
+    series: palette.series,
     line: palette.line,
     muted: palette.muted,
   };
@@ -108,7 +108,7 @@ export function AivoBarChart({
               <Bar
                 barCount={rows.length}
                 chartBounds={args.chartBounds}
-                color={index === 0 ? colors.brand : colors.lime}
+                color={index === 0 ? colors.brand : colors.series}
                 key={slot}
                 points={args.points[slot] ?? []}
                 roundedCorners={{ topLeft: 4, topRight: 4 }}

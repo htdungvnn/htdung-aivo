@@ -19,6 +19,7 @@ import {
 import { AivoBarChart } from "@/src/features/analysis/charts/aivo-bar-chart";
 import { AivoLineChart } from "@/src/features/analysis/charts/aivo-line-chart";
 import { AivoProgressChart } from "@/src/features/analysis/charts/aivo-progress-chart";
+import { MissionsWidget } from "@/src/features/missions/missions-widget";
 
 /**
  * The dashboard of the web app.
@@ -141,11 +142,16 @@ export function Dashboard() {
           </div>
         </header>
 
+        {/*
+          The daily missions come first: the streak and the goal of the day
+          are what the user opens the app for.
+        */}
+        <MissionsWidget />
+
         <section
           className="rounded-[1.75rem] border border-line bg-surface p-8"
           data-testid="dashboard-today"
-        >
-          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+        >          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
             {t("dashboard.section.today")}
           </h2>
 
@@ -484,15 +490,18 @@ export function Dashboard() {
 
 /**
  * The path of a feature of the app.
+ *
+ * The features live under the destination that owns them, so a link from the
+ * dashboard always lands inside the navigation of the app.
  */
 function routeOf(route: "coach" | "nutrition" | "analysis"): string {
   switch (route) {
     case "coach":
       return "/coach";
     case "nutrition":
-      return "/nutrition";
+      return "/plan/nutrition";
     default:
-      return "/analysis";
+      return "/progress";
   }
 }
 

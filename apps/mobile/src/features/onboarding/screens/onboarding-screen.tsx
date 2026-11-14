@@ -112,7 +112,7 @@ export function OnboardingScreen() {
     // resumed exactly where it was.
     await saveDraft(draft, step);
     await dismiss();
-    router.replace("/");
+    router.replace("/home");
   }, [dismiss, draft, router, saveDraft, step]);
 
   if (loadState === "loading") {
@@ -153,7 +153,7 @@ export function OnboardingScreen() {
   const context = stepContext(locale)[step];
 
   if (plan) {
-    return <PlanReady onContinue={() => router.replace("/")} plan={plan} />;
+    return <PlanReady onContinue={() => router.replace("/home")} plan={plan} />;
   }
 
   return (
@@ -962,7 +962,7 @@ function useStyles() {
         primaryButton: {
           minHeight: 56,
           borderRadius: OnboardingRadius.pill,
-          backgroundColor: colors.forestDeep,
+          backgroundColor: colors.brandSurface,
           alignItems: "center",
           justifyContent: "center",
           marginTop: OnboardingSpacing.xl,
@@ -977,13 +977,13 @@ function useStyles() {
           minHeight: MIN_TOUCH_TARGET,
           borderRadius: OnboardingRadius.md,
           borderWidth: 1.5,
-          borderColor: colors.forest,
+          borderColor: colors.brand,
           alignItems: "center",
           justifyContent: "center",
           paddingHorizontal: OnboardingSpacing.lg,
         },
         secondaryButtonLabel: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 15,
           fontWeight: "700",
         },
@@ -1009,7 +1009,7 @@ function useStyles() {
           fontWeight: "600",
         },
         dashedAction: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 15,
           fontWeight: "700",
         },
@@ -1039,7 +1039,7 @@ function useStyles() {
           paddingVertical: OnboardingSpacing.xs + 2,
         },
         restrictionLabel: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 14,
           fontWeight: "600",
         },
@@ -1063,7 +1063,7 @@ function useStyles() {
           marginTop: 2,
         },
         eyebrow: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 14,
           fontWeight: "700",
           opacity: 0.75,
@@ -1077,13 +1077,13 @@ function useStyles() {
           backgroundColor: colors.lavender,
         },
         planLabel: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 13,
           fontWeight: "700",
           opacity: 0.7,
         },
         planValue: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 30,
           fontWeight: "800",
           letterSpacing: -0.8,

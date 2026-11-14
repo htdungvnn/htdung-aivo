@@ -67,7 +67,7 @@ function useStyles() {
         fill: {
           height: "100%",
           borderRadius: 999,
-          backgroundColor: colors.forest,
+          backgroundColor: colors.brand,
         },
         label: {
           color: colors.muted,

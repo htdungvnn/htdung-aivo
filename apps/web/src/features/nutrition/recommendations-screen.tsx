@@ -88,7 +88,7 @@ export function RecommendationsScreen() {
             grams: ingredient.grams,
           })),
         });
-        router.push("/nutrition");
+        router.push("/plan/nutrition");
       } catch (caught) {
         setErrorMessage(
           caught instanceof Error ? caught.message : t("nutrition.unableToLog"),

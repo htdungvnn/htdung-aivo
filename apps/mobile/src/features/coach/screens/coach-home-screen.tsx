@@ -92,7 +92,7 @@ export function CoachHomeScreen() {
 
         {isLoading ? (
           <View style={styles.loading}>
-            <ActivityIndicator color={colors.lime} />
+            <ActivityIndicator color={colors.accent} />
           </View>
         ) : (
           <>
@@ -118,13 +118,13 @@ export function CoachHomeScreen() {
               style={({ pressed }) => [
                 styles.primaryButton,
                 {
-                  backgroundColor: colors.lime,
+                  backgroundColor: colors.accent,
                   opacity: pressed ? 0.85 : 1,
                 },
               ]}
             >
-              <Ionicons name="play" size={24} color={colors.limeInk} />
-              <Text style={[styles.primaryButtonText, { color: colors.limeInk }]}>
+              <Ionicons name="play" size={24} color={colors.accentInk} />
+              <Text style={[styles.primaryButtonText, { color: colors.accentInk }]}>
                 {t("mobile.coach.startSession")}
               </Text>
             </Pressable>
@@ -152,7 +152,7 @@ export function CoachHomeScreen() {
                       <Ionicons
                         name={iconFor(recommendation.type)}
                         size={20}
-                        color={colors.forest}
+                        color={colors.brand}
                       />
                     </View>
 
@@ -207,7 +207,7 @@ function ReadinessCard({ bodyState }: { bodyState: BodyState | null }) {
   const label = t(`coach.readiness.${bodyState.readiness}`);
   const accent =
     bodyState.readiness === "READY" || bodyState.readiness === "MOSTLY_READY"
-      ? colors.lime
+      ? colors.accent
       : colors.danger;
 
   return (
@@ -223,7 +223,7 @@ function ReadinessCard({ bodyState }: { bodyState: BodyState | null }) {
         </Text>
 
         <View style={[styles.readinessBadge, { backgroundColor: accent }]}>
-          <Text style={[styles.readinessBadgeText, { color: colors.limeInk }]}>
+          <Text style={[styles.readinessBadgeText, { color: colors.accentInk }]}>
             {label}
           </Text>
         </View>

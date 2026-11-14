@@ -272,7 +272,7 @@ export function NutritionScanScreen() {
             onPress={() => {
               void confirm().then((logged) => {
                 if (logged) {
-                  router.replace("/nutrition");
+                  router.replace("/plan/nutrition");
                 }
               });
             }}
@@ -336,7 +336,7 @@ function useStyles() {
           backgroundColor: colors.surface,
         },
         chipSelected: {
-          borderColor: colors.forest,
+          borderColor: colors.brand,
           backgroundColor: colors.mist,
         },
         chipText: {
@@ -345,7 +345,7 @@ function useStyles() {
           fontWeight: "700",
         },
         chipTextSelected: {
-          color: colors.forest,
+          color: colors.brand,
         },
         placeholder: {
           backgroundColor: colors.surface,
@@ -381,7 +381,7 @@ function useStyles() {
           gap: NutritionSpacing.md,
         },
         primaryButton: {
-          backgroundColor: colors.forestDeep,
+          backgroundColor: colors.brandSurface,
           borderRadius: NutritionRadius.pill,
           minHeight: MIN_TOUCH_TARGET + 8,
           alignItems: "center",
@@ -404,7 +404,7 @@ function useStyles() {
           justifyContent: "center",
         },
         secondaryButtonText: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 15,
           fontWeight: "700",
         },
@@ -426,12 +426,12 @@ function useStyles() {
           gap: NutritionSpacing.xs,
         },
         noticeTitle: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 14,
           fontWeight: "700",
         },
         noticeText: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 14,
           lineHeight: 21,
           opacity: 0.85,

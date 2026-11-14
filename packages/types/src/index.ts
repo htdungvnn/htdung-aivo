@@ -8,8 +8,10 @@
 import type { AnalysisErrorCode } from "./analysis";
 import type { CoachErrorCode } from "./coach";
 import type { DashboardErrorCode } from "./dashboard";
+import type { MissionsErrorCode } from "./missions";
 import type { OnboardingErrorCode } from "./onboarding";
 import type { NutritionErrorCode } from "./nutrition";
+import type { WeeklyReportErrorCode } from "./weekly-report";
 
 /** Identity providers supported by AIVO. */
 export type AuthProvider = "google" | "facebook" | "email";
@@ -109,12 +111,17 @@ export type ApiErrorCode =
   | AnalysisErrorCode
   | AuthErrorCode
   | DashboardErrorCode
+  | MissionsErrorCode
   | OnboardingErrorCode
   | NutritionErrorCode
-  | CoachErrorCode;
+  | CoachErrorCode
+  | WeeklyReportErrorCode;
 
 export * from "./analysis";
 export * from "./coach";
 export * from "./dashboard";
+export * from "./missions";
+export * from "./navigation";
 export * from "./onboarding";
 export * from "./nutrition";
+export * from "./weekly-report";

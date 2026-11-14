@@ -96,7 +96,7 @@ export function OnboardingFlow() {
           return;
         }
         if (state.status === "COMPLETED") {
-          router.replace("/app");
+          router.replace("/home");
           return;
         }
         setProfile(state.profile);
@@ -182,8 +182,8 @@ export function OnboardingFlow() {
 
   const skip = useCallback(() => {
     void dismissOnboarding()
-      .then(() => router.replace("/app"))
-      .catch(() => router.replace("/app"));
+      .then(() => router.replace("/home"))
+      .catch(() => router.replace("/home"));
   }, [router]);
 
   if (loadState === "loading") {
@@ -215,7 +215,7 @@ export function OnboardingFlow() {
   }
 
   if (isPlanReady && plan) {
-    return <PlanReady plan={plan} onContinue={() => router.replace("/app")} />;
+    return <PlanReady plan={plan} onContinue={() => router.replace("/home")} />;
   }
 
   return (

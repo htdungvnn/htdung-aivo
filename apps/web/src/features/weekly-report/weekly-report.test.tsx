@@ -1,0 +1,240 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { WeeklyReport } from "@aivo/types";
+
+import { WeeklyReportList } from "./weekly-report-list";
+import { WeeklyReportScreen } from "./weekly-report-screen";
+
+const getWeeklyReports = vi.fn();
+const getWeeklyReport = vi.fn();
+
+vi.mock("./api", () => ({
+  getWeeklyReports: () => getWeeklyReports(),
+  getWeeklyReport: (id: string) => getWeeklyReport(id),
+}));
+
+const report: WeeklyReport = {
+  id: "report-1",
+  userId: "user-1",
+  periodStart: "2026-11-02",
+  periodEnd: "2026-11-08",
+  timezone: "Asia/Ho_Chi_Minh",
+  status: "GENERATED",
+  emailStatus: "NOT_SCHEDULED",
+  overview: [
+    {
+      id: "workout.sessions",
+      value: 3,
+      unit: "sessions",
+      state: "VALUE",
+      target: 4,
+      comparison: {
+        previous: 2,
+        absoluteChange: 1,
+        percentageChange: 50,
+        direction: "up",
+      },
+    },
+    {
+      id: "nutrition.calories",
+      value: null,
+      unit: "kcal",
+      state: "NO_DATA",
+      target: 2000,
+      comparison: null,
+    },
+  ],
+  goal: {
+    type: "weight_loss",
+    startWeightKg: 78,
+    currentWeightKg: 76.5,
+    targetWeightKg: 72,
+    progressPercent: 0.2,
+    weekStartWeightKg: 77,
+    weekAverageWeightKg: 76.8,
+    previousWeekAverageWeightKg: 77.2,
+  },
+  workout: {
+    completedSessions: 3,
+    plannedSessions: 4,
+    completionRate: 0.75,
+    durationMinutes: 180,
+    averageDurationMinutes: 60,
+    trainingLoad: 240,
+    topMuscleGroups: [],
+    missedSessions: 1,
+  },
+  nutrition: {
+    averageCalories: null,
+    targetCalories: 2000,
+    averageProteinGrams: null,
+    targetProteinGrams: 120,
+    loggedDays: 0,
+    expectedDays: 7,
+    daysWithinCalorieTarget: null,
+    daysReachingProteinTarget: null,
+    calorieAdherence: null,
+    proteinAdherence: null,
+  },
+  activity: {
+    tracked: false,
+    steps: null,
+    averageDailySteps: null,
+    dailyStepTarget: null,
+    activeMinutes: null,
+    activeCalories: null,
+  },
+  recovery: {
+    state: "insufficient_data",
+    averageSleepMinutes: null,
+    sleepTargetMinutes: 480,
+    restDays: 2,
+    missingInputs: ["sleep", "soreness", "energy"],
+  },
+  missions: {
+    completedMissions: 12,
+    totalMissions: 21,
+    completionRate: 0.57,
+    perfectDays: 3,
+    earnedXp: 240,
+    previousEarnedXp: 180,
+    currentStreak: 5,
+    longestStreak: 9,
+  },
+  body: {
+    sampleCount: 2,
+    dataCompleteness: 0.3,
+    averageBodyFatPercent: null,
+    averageWaistCm: null,
+  },
+  trends: [],
+  content: {
+    headline: "Một tuần đều đặn",
+    summary: "Bạn đã hoàn thành 3 buổi tập và 12 nhiệm vụ.",
+    insights: [
+      {
+        kind: "TRAINING",
+        priority: 1,
+        title: "Tập luyện đều hơn tuần trước",
+        message: "Bạn hoàn thành nhiều buổi tập hơn 1 buổi.",
+        evidence: [],
+      },
+    ],
+    highlight: null,
+    improvementArea: null,
+    nextWeekFocus: [
+      { kind: "PROTEIN", target: 120, unit: "g", days: 7 },
+    ],
+  },
+  score: {
+    score: 78,
+    components: [
+      { id: "workout", value: 0.75, weight: 0.35 },
+      { id: "nutrition", value: null, weight: 0.25 },
+    ],
+  },
+  isFirstReport: false,
+  generatedAt: "2026-11-09T02:00:00.000Z",
+  aiGeneratedAt: null,
+  emailedAt: null,
+  createdAt: "2026-11-09T02:00:00.000Z",
+  updatedAt: "2026-11-09T02:00:00.000Z",
+};
+
+describe("the history of the weekly reports", () => {
+  beforeEach(() => {
+    getWeeklyReports.mockReset();
+  });
+
+  it("shows an empty state when no report exists", async () => {
+    getWeeklyReports.mockResolvedValue({ reports: [] });
+
+    render(<WeeklyReportList />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("weekly-report-empty")).toBeInTheDocument();
+    });
+  });
+
+  it("lists the reports that exist", async () => {
+    getWeeklyReports.mockResolvedValue({
+      reports: [
+        {
+          id: "report-1",
+          periodStart: "2026-11-02",
+          periodEnd: "2026-11-08",
+          headline: "Một tuần đều đặn",
+          completionRate: 0.57,
+          score: 78,
+          generatedAt: "2026-11-09T02:00:00.000Z",
+        },
+      ],
+    });
+
+    render(<WeeklyReportList />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("weekly-report-list")).toBeInTheDocument();
+    });
+
+    expect(screen.getByText("Một tuần đều đặn")).toBeInTheDocument();
+    expect(screen.getByText("78/100")).toBeInTheDocument();
+  });
+
+  it("shows the failure when the history cannot be read", async () => {
+    getWeeklyReports.mockRejectedValue(new Error("boom"));
+
+    render(<WeeklyReportList />);
+
+    await waitFor(() => {
+      expect(screen.getByText("boom")).toBeInTheDocument();
+    });
+  });
+});
+
+describe("the weekly report of a week", () => {
+  beforeEach(() => {
+    getWeeklyReport.mockReset();
+  });
+
+  it("shows the report the API returned", async () => {
+    getWeeklyReport.mockResolvedValue(report);
+
+    render(<WeeklyReportScreen reportId="report-1" />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("weekly-report-score")).toBeInTheDocument();
+    });
+
+    expect(screen.getByText("Một tuần đều đặn")).toBeInTheDocument();
+    expect(screen.getByText("78")).toBeInTheDocument();
+    expect(screen.getByTestId("weekly-report-insight")).toBeInTheDocument();
+    expect(screen.getByTestId("weekly-report-next-week")).toBeInTheDocument();
+  });
+
+  it("shows a missing metric as missing and never as a zero", async () => {
+    getWeeklyReport.mockResolvedValue(report);
+
+    render(<WeeklyReportScreen reportId="report-1" />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("weekly-report-overview")).toBeInTheDocument();
+    });
+
+    const overview = screen.getByTestId("weekly-report-overview");
+
+    expect(overview.textContent).toContain("Chưa có dữ liệu");
+    expect(overview.textContent).not.toContain("0 kcal");
+  });
+
+  it("shows the failure when the report cannot be read", async () => {
+    getWeeklyReport.mockRejectedValue(new Error("missing"));
+
+    render(<WeeklyReportScreen reportId="report-1" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("missing")).toBeInTheDocument();
+    });
+  });
+});

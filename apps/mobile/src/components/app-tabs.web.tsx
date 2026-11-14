@@ -7,16 +7,22 @@ import {
   TabTriggerSlotProps,
   TabListProps,
 } from "expo-router/ui";
-import { SymbolView } from "expo-symbols";
 import { Pressable, View, StyleSheet } from "react-native";
 
 import { MaxContentWidth, Spacing } from "@/constants/theme";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useTheme } from "@/hooks/use-theme";
 
-import { ExternalLink } from "./external-link";
 import { ThemedText } from "./themed-text";
 
+/**
+ * The tab bar of the signed-in area on the web.
+ *
+ * The web build of the app uses the tabs of Expo Router instead of the native
+ * tab bar, which does not exist in a browser. The bar carries the same five
+ * destinations as the native one, so the information architecture is the same
+ * on every platform.
+ */
 export default function AppTabs() {
   const { t } = useLocale();
 
@@ -25,11 +31,20 @@ export default function AppTabs() {
       <TabSlot style={{ height: "100%" }} />
       <TabList asChild>
         <CustomTabList>
-          <TabTrigger name="index" href="/" asChild>
-            <TabButton>{t("mobile.tabHome")}</TabButton>
+          <TabTrigger name="home" href="/home" asChild>
+            <TabButton>{t("navigation.home")}</TabButton>
           </TabTrigger>
-          <TabTrigger name="explore" href="/explore" asChild>
-            <TabButton>{t("mobile.tabExplore")}</TabButton>
+          <TabTrigger name="plan" href="/plan" asChild>
+            <TabButton>{t("navigation.plan")}</TabButton>
+          </TabTrigger>
+          <TabTrigger name="coach" href="/coach" asChild>
+            <TabButton>{t("navigation.coach")}</TabButton>
+          </TabTrigger>
+          <TabTrigger name="progress" href="/progress" asChild>
+            <TabButton>{t("navigation.progress")}</TabButton>
+          </TabTrigger>
+          <TabTrigger name="profile" href="/profile" asChild>
+            <TabButton>{t("navigation.profile")}</TabButton>
           </TabTrigger>
         </CustomTabList>
       </TabList>
@@ -88,17 +103,6 @@ export function CustomTabList(props: TabListProps) {
         </ThemedText>
 
         {props.children}
-
-        <ExternalLink href="https://docs.expo.dev" asChild>
-          <Pressable style={styles.externalPressable}>
-            <ThemedText type="link">Docs</ThemedText>
-            <SymbolView
-              tintColor={colors.text}
-              name={{ ios: "arrow.up.right.square", web: "link" }}
-              size={12}
-            />
-          </Pressable>
-        </ExternalLink>
       </View>
     </View>
   );
@@ -133,12 +137,5 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.one,
     paddingHorizontal: Spacing.three,
     borderRadius: Spacing.three,
-  },
-  externalPressable: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: Spacing.one,
-    marginLeft: Spacing.three,
   },
 });

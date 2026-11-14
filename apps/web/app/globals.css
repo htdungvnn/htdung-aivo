@@ -4,7 +4,7 @@
  * AIVO design tokens — "Calm Intelligence".
  *
  * The palette is defined once here and consumed by every landing section.
- * The accent (lime) is used deliberately and sparingly: it marks the single
+ * The accent (mint) is used deliberately and sparingly: it marks the single
  * most important action on a screen, it is never used as a large background.
  *
  * The palette has two layers:
@@ -27,50 +27,62 @@
 :root {
   color-scheme: light;
 
-  --aivo-canvas: #f7f8f3;
+  --aivo-canvas: #f6f9f7;
   --aivo-surface: #ffffff;
-  --aivo-surface-alt: #fafbf7;
-  --aivo-brand: #173b32;
-  --aivo-brand-surface: #173b32;
-  --aivo-brand-hover: #102e27;
-  --aivo-lime: #b7f34a;
-  --aivo-lime-soft: #d4f794;
-  --aivo-lime-ink: #102e27;
-  --aivo-ink: #14201c;
-  --aivo-muted: #66736d;
-  --aivo-line: #dde3df;
-  --aivo-mist: #e7f3e6;
+  --aivo-surface-alt: #eef4f1;
+  --aivo-brand: #024124;
+  --aivo-on-brand: #ffffff;
+  --aivo-brand-surface: #05874b;
+  --aivo-brand-hover: #046b3b;
+  --aivo-brand-deep: #0c2136;
+  --aivo-accent: #7fe3b0;
+  --aivo-accent-hover: #8ce6b5;
+  --aivo-accent-soft: #9be9b8;
+  --aivo-accent-soft-ink: #06281d;
+  --aivo-accent-ink: #06281d;
+  --aivo-mark: #05874b;
+  --aivo-series: #35607c;
+  --aivo-ink: #0f1d28;
+  --aivo-muted: #5a6b76;
+  --aivo-line: #dce6e1;
+  --aivo-mist: #e3f4ec;
   --aivo-lavender: #eeeafb;
-  --aivo-danger: #d84a4a;
+  --aivo-danger: #c93a3a;
   --aivo-on-brand-surface: #ffffff;
 }
 
 /*
  * Dark is the default theme of AIVO.
  *
- * The canvas is a deep green ink rather than a neutral black, so the brand
- * keeps its character. The accent is lifted to a mint green: the light-theme
- * brand is unreadable as text on a dark canvas, while the solid brand
- * background keeps its own deep green behind white text.
+ * The canvas is a deep navy rather than a neutral black, so the brand keeps
+ * its character. The brand is lifted to a mint green: the light-theme brand
+ * is unreadable as text on a dark canvas, while the solid brand background
+ * keeps the logo green behind white text.
  */
 .dark {
   color-scheme: dark;
 
-  --aivo-canvas: #0b1411;
-  --aivo-surface: #122019;
-  --aivo-surface-alt: #17281f;
-  --aivo-brand: #8fd44e;
-  --aivo-brand-surface: #163a2e;
-  --aivo-brand-hover: #10251d;
-  --aivo-lime: #b7f34a;
-  --aivo-lime-soft: #d4f794;
-  --aivo-lime-ink: #102e27;
-  --aivo-ink: #eaf3ee;
-  --aivo-muted: #9baaa3;
-  --aivo-line: #25362e;
-  --aivo-mist: #1b2b23;
+  --aivo-canvas: #0a1f36;
+  --aivo-surface: #102b45;
+  --aivo-surface-alt: #163a57;
+  --aivo-brand: #5ce5a4;
+  --aivo-on-brand: #06281d;
+  --aivo-brand-surface: #05874b;
+  --aivo-brand-hover: #046b3b;
+  --aivo-brand-deep: #0c2136;
+  --aivo-accent: #7fe3b0;
+  --aivo-accent-hover: #8ce6b5;
+  --aivo-accent-soft: #9be9b8;
+  --aivo-accent-soft-ink: #06281d;
+  --aivo-accent-ink: #06281d;
+  --aivo-mark: #05874b;
+  --aivo-series: #6fa5ce;
+  --aivo-ink: #e6edf2;
+  --aivo-muted: #a8bcc6;
+  --aivo-line: #24425c;
+  --aivo-mist: #12303f;
   --aivo-lavender: #221f33;
-  --aivo-danger: #f2726f;
+  --aivo-danger: #f08a8a;
   --aivo-on-brand-surface: #ffffff;
 }
 
@@ -79,11 +91,17 @@
   --color-surface: var(--aivo-surface);
   --color-surface-alt: var(--aivo-surface-alt);
   --color-brand: var(--aivo-brand);
+  --color-on-brand: var(--aivo-on-brand);
   --color-brand-surface: var(--aivo-brand-surface);
   --color-brand-hover: var(--aivo-brand-hover);
-  --color-lime: var(--aivo-lime);
-  --color-lime-soft: var(--aivo-lime-soft);
-  --color-lime-ink: var(--aivo-lime-ink);
+  --color-brand-deep: var(--aivo-brand-deep);
+  --color-accent: var(--aivo-accent);
+  --color-accent-hover: var(--aivo-accent-hover);
+  --color-accent-soft: var(--aivo-accent-soft);
+  --color-accent-soft-ink: var(--aivo-accent-soft-ink);
+  --color-accent-ink: var(--aivo-accent-ink);
+  --color-mark: var(--aivo-mark);
+  --color-series: var(--aivo-series);
   --color-ink: var(--aivo-ink);
   --color-muted: var(--aivo-muted);
   --color-line: var(--aivo-line);

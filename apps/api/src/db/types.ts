@@ -8,6 +8,12 @@ import type {
   InitialPlan,
   MealSource,
   MealType,
+  MissionDifficulty,
+  MissionKind,
+  MissionSource,
+  MissionStatus,
+  MissionType,
+  MissionUnit,
   NutritionSource,
   NutritionSummary,
   OnboardingProfile,
@@ -15,6 +21,19 @@ import type {
   PortionUnit,
   PriceSource,
   ScanStatus,
+  WeeklyActivitySummary,
+  WeeklyBodySummary,
+  WeeklyGoalSummary,
+  WeeklyMetric,
+  WeeklyMissionSummary,
+  WeeklyNutritionSummary,
+  WeeklyRecoverySummary,
+  WeeklyReportContent,
+  WeeklyReportDetailLevel,
+  WeeklyReportEmailStatus,
+  WeeklyReportStatus,
+  WeeklyScore,
+  WeeklyWorkoutSummary,
   WorkoutSessionSummary,
 } from "@aivo/types";
 
@@ -644,4 +663,273 @@ export interface BodyRepository {
   findOldestMeasurement(
     userId: string,
   ): Promise<BodyWeightMeasurementRow | null>;
+}
+
+/** A mission of a day, as stored in D1. */
+export type DailyMissionRow = {
+  id: string;
+  userId: string;
+  /** The local day of the mission, as `YYYY-MM-DD`. */
+  date: string;
+  kind: MissionKind;
+  type: MissionType;
+  target: number;
+  currentValue: number;
+  unit: MissionUnit;
+  difficulty: MissionDifficulty;
+  xpReward: number;
+  status: MissionStatus;
+  source: MissionSource;
+  manual: boolean;
+  createdAt: string;
+  completedAt: string | null;
+};
+
+/** The progress of a day, as stored in D1. */
+export type DailyProgressRow = {
+  userId: string;
+  /** The local day, as `YYYY-MM-DD`. */
+  date: string;
+  earnedXp: number;
+  requiredXp: number;
+  totalAvailableXp: number;
+  goalCompleted: boolean;
+  perfectDay: boolean;
+  /** True when a streak freeze protected the day. */
+  protected: boolean;
+  completedMissionCount: number;
+  totalMissionCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** The streak of a user, as stored in D1. */
+export type UserStreakRow = {
+  userId: string;
+  currentStreak: number;
+  longestStreak: number;
+  lastSuccessfulDate: string | null;
+  streakFreezeCount: number;
+  totalSuccessfulDays: number;
+  totalPerfectDays: number;
+  lifetimeXp: number;
+  /** The last day the settlement evaluated, as `YYYY-MM-DD`. */
+  lastEvaluatedDate: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** The data required to store a mission. */
+export type SaveMissionInput = {
+  id: string;
+  userId: string;
+  date: string;
+  kind: MissionKind;
+  type: MissionType;
+  target: number;
+  currentValue: number;
+  unit: MissionUnit;
+  difficulty: MissionDifficulty;
+  xpReward: number;
+  status: MissionStatus;
+  source: MissionSource;
+  manual: boolean;
+  completedAt: string | null;
+  now: string;
+};
+
+/** The data required to store the progress of a day. */
+export type SaveDailyProgressInput = {
+  userId: string;
+  date: string;
+  earnedXp: number;
+  requiredXp: number;
+  totalAvailableXp: number;
+  goalCompleted: boolean;
+  perfectDay: boolean;
+  protected: boolean;
+  completedMissionCount: number;
+  totalMissionCount: number;
+  now: string;
+};
+
+/** The data required to store the streak of a user. */
+export type SaveUserStreakInput = {
+  userId: string;
+  currentStreak: number;
+  longestStreak: number;
+  lastSuccessfulDate: string | null;
+  streakFreezeCount: number;
+  totalSuccessfulDays: number;
+  totalPerfectDays: number;
+  lifetimeXp: number;
+  lastEvaluatedDate: string | null;
+  now: string;
+};
+
+/** A weekly report of a user, as stored in D1. */
+export type WeeklyReportRow = {
+  id: string;
+  userId: string;
+  /** The first day of the week, as `YYYY-MM-DD`. */
+  periodStart: string;
+  /** The last day of the week, as `YYYY-MM-DD`. */
+  periodEnd: string;
+  timezone: string;
+  status: WeeklyReportStatus;
+  emailStatus: WeeklyReportEmailStatus;
+  isFirstReport: boolean;
+  overview: WeeklyMetric[];
+  goal: WeeklyGoalSummary;
+  workout: WeeklyWorkoutSummary;
+  nutrition: WeeklyNutritionSummary;
+  activity: WeeklyActivitySummary;
+  recovery: WeeklyRecoverySummary;
+  missions: WeeklyMissionSummary;
+  body: WeeklyBodySummary;
+  trends: WeeklyMetric[];
+  content: WeeklyReportContent;
+  score: WeeklyScore;
+  generatedAt: string | null;
+  aiGeneratedAt: string | null;
+  emailedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** The preferences of the weekly report of a user, as stored in D1. */
+export type WeeklyReportPreferenceRow = {
+  userId: string;
+  enabled: boolean;
+  /** The day of the week the report is delivered on, from 0 to 6. */
+  deliveryDay: number;
+  /** The hour of the day the report is delivered at, from 0 to 23. */
+  deliveryHour: number;
+  timezone: string;
+  detailLevel: WeeklyReportDetailLevel;
+  emailEnabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** The data required to store a weekly report. */
+export type SaveWeeklyReportInput = {
+  id: string;
+  userId: string;
+  periodStart: string;
+  periodEnd: string;
+  timezone: string;
+  status: WeeklyReportStatus;
+  emailStatus: WeeklyReportEmailStatus;
+  isFirstReport: boolean;
+  overview: WeeklyMetric[];
+  goal: WeeklyGoalSummary;
+  workout: WeeklyWorkoutSummary;
+  nutrition: WeeklyNutritionSummary;
+  activity: WeeklyActivitySummary;
+  recovery: WeeklyRecoverySummary;
+  missions: WeeklyMissionSummary;
+  body: WeeklyBodySummary;
+  trends: WeeklyMetric[];
+  content: WeeklyReportContent;
+  score: WeeklyScore;
+  generatedAt: string | null;
+  aiGeneratedAt: string | null;
+  emailedAt: string | null;
+  now: string;
+};
+
+/** The data required to store the preferences of the weekly report. */
+export type SaveWeeklyReportPreferenceInput = {
+  userId: string;
+  enabled: boolean;
+  deliveryDay: number;
+  deliveryHour: number;
+  timezone: string;
+  detailLevel: WeeklyReportDetailLevel;
+  emailEnabled: boolean;
+  now: string;
+};
+
+/**
+ * The persistence contract of the weekly reports.
+ *
+ * The repository owns the idempotency of the generation: one report per user
+ * and per period.
+ */
+export interface WeeklyReportRepository {
+  /** The reports of a user, the most recent period first. */
+  listReports(userId: string, limit: number): Promise<WeeklyReportRow[]>;
+  /** The report of a user of a period, if it exists. */
+  findReportByPeriod(
+    userId: string,
+    periodStart: string,
+    periodEnd: string,
+  ): Promise<WeeklyReportRow | null>;
+  /** The report of a user of the most recent period, if it exists. */
+  findLatestReport(userId: string): Promise<WeeklyReportRow | null>;
+  /** One report of a user, if it exists and belongs to the user. */
+  findReport(userId: string, reportId: string): Promise<WeeklyReportRow | null>;
+  /** Store a weekly report, replacing the one of the same period. */
+  saveReport(input: SaveWeeklyReportInput): Promise<WeeklyReportRow>;
+  /** Update the delivery state of a report. */
+  updateEmailStatus(input: {
+    userId: string;
+    reportId: string;
+    emailStatus: WeeklyReportEmailStatus;
+    emailedAt: string | null;
+    now: string;
+  }): Promise<WeeklyReportRow>;
+
+  /** The preferences of the weekly report of a user, if they exist. */
+  findPreferences(userId: string): Promise<WeeklyReportPreferenceRow | null>;
+  /** Store the preferences of the weekly report of a user. */
+  savePreferences(
+    input: SaveWeeklyReportPreferenceInput,
+  ): Promise<WeeklyReportPreferenceRow>;
+}
+
+/**
+ * The persistence contract of the daily missions and the streak.
+ *
+ * The API never talks to D1 directly; it always goes through this interface
+ * so that the domain can be tested without a database.
+ */
+export interface MissionRepository {
+  /** The missions of a day, in the order the engine produced them. */
+  listMissions(userId: string, date: string): Promise<DailyMissionRow[]>;
+  /** The missions of a range of days. */
+  listMissionsBetween(
+    userId: string,
+    from: string,
+    to: string,
+  ): Promise<DailyMissionRow[]>;
+  /** One mission of a user, if it exists. */
+  findMission(
+    userId: string,
+    missionId: string,
+  ): Promise<DailyMissionRow | null>;
+  /** Store the missions of a day, replacing the ones that already exist. */
+  saveMissions(input: SaveMissionInput[]): Promise<void>;
+  /** Update one mission. */
+  updateMission(input: SaveMissionInput): Promise<DailyMissionRow>;
+
+  /** The progress of a day, if it exists. */
+  findProgress(
+    userId: string,
+    date: string,
+  ): Promise<DailyProgressRow | null>;
+  /** The progress of every day of a range. */
+  listProgressBetween(
+    userId: string,
+    from: string,
+    to: string,
+  ): Promise<DailyProgressRow[]>;
+  /** Store the progress of a day. */
+  saveProgress(input: SaveDailyProgressInput): Promise<DailyProgressRow>;
+
+  /** The streak of a user, if it exists. */
+  findStreak(userId: string): Promise<UserStreakRow | null>;
+  /** Store the streak of a user. */
+  saveStreak(input: SaveUserStreakInput): Promise<UserStreakRow>;
 }

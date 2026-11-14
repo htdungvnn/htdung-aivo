@@ -61,17 +61,14 @@ export function AnimatedIcon() {
         entering={glowKeyframe.duration(60 * 1000 * 4)}
         style={styles.glow}
       >
-        <Image
-          style={styles.glow}
-          source={require("@/assets/images/logo-glow.png")}
-        />
+        <div className={classes.glowRing} />
       </Animated.View>
 
       <Animated.View
         style={styles.background}
         entering={keyframe.duration(DURATION)}
       >
-        <div className={classes.expoLogoBackground} />
+        <div className={classes.brandBackground} />
       </Animated.View>
 
       <Animated.View
@@ -80,7 +77,7 @@ export function AnimatedIcon() {
       >
         <Image
           style={styles.image}
-          source={require("@/assets/images/expo-logo.png")}
+          source={require("@/assets/images/brand-mark-mint.png")}
         />
       </Animated.View>
     </View>
@@ -113,7 +110,7 @@ const styles = StyleSheet.create({
   image: {
     position: "absolute",
     width: 76,
-    height: 71,
+    height: 61,
   },
   background: {
     width: 128,

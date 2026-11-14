@@ -1,6 +1,8 @@
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
+import { signIn } from "./helpers";
+
 /**
  * The analysis dashboard.
  *
@@ -225,10 +227,14 @@ async function mockAnalysis(
 }
 
 test.describe("the analysis dashboard", () => {
+  test.beforeEach(async ({ page }) => {
+    await signIn(page);
+  });
+
   test("shows the metrics of the body", async ({ page }) => {
     await mockAnalysis(page);
 
-    await page.goto("/analysis");
+    await page.goto("/progress");
 
     await expect(page.getByTestId("analysis-body")).toContainText("69.4 kg");
     await expect(page.getByTestId("analysis-body")).toContainText("-1.6 kg");
@@ -238,7 +244,7 @@ test.describe("the analysis dashboard", () => {
   test("draws the chart of the weight", async ({ page }) => {
     await mockAnalysis(page);
 
-    await page.goto("/analysis");
+    await page.goto("/progress");
 
     await expect(page.getByTestId("analysis-body").locator("svg")).toBeVisible();
   });
@@ -246,7 +252,7 @@ test.describe("the analysis dashboard", () => {
   test("shows the progress of the goal", async ({ page }) => {
     await mockAnalysis(page);
 
-    await page.goto("/analysis");
+    await page.goto("/progress");
 
     await expect(page.getByTestId("analysis-goal")).toContainText("53%");
     await expect(page.getByTestId("analysis-goal")).toContainText("Giảm cân");
@@ -255,7 +261,7 @@ test.describe("the analysis dashboard", () => {
   test("shows the nutrition, the workout and the recovery", async ({ page }) => {
     await mockAnalysis(page);
 
-    await page.goto("/analysis");
+    await page.goto("/progress");
 
     await expect(page.getByTestId("analysis-nutrition")).toContainText("1850 kcal");
     await expect(page.getByTestId("analysis-workout")).toContainText("12");
@@ -265,7 +271,7 @@ test.describe("the analysis dashboard", () => {
   test("shows the insights", async ({ page }) => {
     await mockAnalysis(page);
 
-    await page.goto("/analysis");
+    await page.goto("/progress");
 
     await expect(page.getByTestId("analysis-insight")).toContainText(
       "Cân nặng đang giảm đều",
@@ -281,7 +287,7 @@ test.describe("the analysis dashboard", () => {
       },
     });
 
-    await page.goto("/analysis");
+    await page.goto("/progress");
 
     await expect(page.getByTestId("analysis-chart-empty")).toBeVisible();
     await expect(
@@ -292,7 +298,7 @@ test.describe("the analysis dashboard", () => {
   test("says when the analysis could not be loaded", async ({ page }) => {
     await mockAnalysis(page, { failing: true });
 
-    await page.goto("/analysis");
+    await page.goto("/progress");
 
     await expect(
       page.getByRole("heading", { name: "Không tải được dữ liệu phân tích" }),
@@ -312,7 +318,7 @@ test.describe("the analysis dashboard", () => {
       },
     );
 
-    await page.goto("/analysis");
+    await page.goto("/progress");
     await page.getByRole("button", { name: "7 ngày" }).click();
 
     await expect.poll(() => requested).toContain("7d");

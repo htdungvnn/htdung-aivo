@@ -32,7 +32,7 @@ describe("usePostAuthRedirect", () => {
 
     renderHook(true);
 
-    expect(replace).toHaveBeenCalledWith("/app");
+    expect(replace).toHaveBeenCalledWith("/home");
   });
 
   it("keeps an ordinary visit of the landing page", () => {
@@ -54,6 +54,6 @@ describe("usePostAuthRedirect", () => {
 
     renderHook(true);
 
-    expect(replace).toHaveBeenCalledWith("/app");
+    expect(replace).toHaveBeenCalledWith("/home");
   });
 });

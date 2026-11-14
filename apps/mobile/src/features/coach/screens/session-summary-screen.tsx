@@ -101,8 +101,8 @@ export function SessionSummaryScreen() {
           { paddingBottom: insets.bottom + CoachSpacing.xxl },
         ]}
       >
-        <View style={[styles.iconCircle, { backgroundColor: colors.lime }]}>
-          <Ionicons name="checkmark" size={40} color={colors.limeInk} />
+        <View style={[styles.iconCircle, { backgroundColor: colors.accent }]}>
+          <Ionicons name="checkmark" size={40} color={colors.accentInk} />
         </View>
 
         <Text style={[styles.title, { color: colors.ink }]}>
@@ -110,7 +110,7 @@ export function SessionSummaryScreen() {
         </Text>
 
         {isLoading ? (
-          <ActivityIndicator color={colors.lime} />
+          <ActivityIndicator color={colors.accent} />
         ) : (
           <>
             {message ? (
@@ -126,7 +126,7 @@ export function SessionSummaryScreen() {
                   { backgroundColor: colors.surface, borderColor: colors.line },
                 ]}
               >
-                <Ionicons name="sparkles" size={20} color={colors.forest} />
+                <Ionicons name="sparkles" size={20} color={colors.brand} />
                 <Text style={[styles.recommendationText, { color: colors.ink }]}>
                   {recommendation}
                 </Text>
@@ -146,7 +146,7 @@ export function SessionSummaryScreen() {
           style={({ pressed }) => [
             styles.button,
             {
-              backgroundColor: colors.forest,
+              backgroundColor: colors.brand,
               opacity: pressed ? 0.85 : 1,
             },
           ]}

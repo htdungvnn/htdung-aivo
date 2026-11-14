@@ -5,6 +5,7 @@
   "dependencies": {
     "@aivo/coach-content": "workspace:*",
     "@aivo/i18n": "workspace:*",
+    "@aivo/navigation": "workspace:*",
     "@aivo/nutrition-content": "workspace:*",
     "@aivo/onboarding-content": "workspace:*",
     "@aivo/theme": "workspace:*",

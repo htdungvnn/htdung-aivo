@@ -2,12 +2,11 @@
  * The AIVO nutrition design tokens.
  *
  * The nutrition screens use the same "Calm Intelligence" language as the
- * onboarding: a soft canvas, deep forest green and a single lime accent for
- * the one action that matters most on a screen.
+ * onboarding: a soft canvas, a deep brand green and a single mint accent
+ * for the one action that matters most on a screen.
  *
  * The colors follow the theme of the app. Dark is the default, so the canvas
- * is a deep green ink and the accent is a mint green that stays readable on
- * it.
+ * is a deep navy and the accent is a mint green that stays readable on it.
  */
 
 import { useMemo } from "react";
@@ -20,10 +19,12 @@ import { useThemeMode } from "@/features/settings/theme-provider";
 export type NutritionColorRoles = {
   canvas: string;
   surface: string;
-  forest: string;
-  forestDeep: string;
-  lime: string;
-  limeInk: string;
+  brand: string;
+  brandSurface: string;
+  brandDeep: string;
+  accent: string;
+  accentInk: string;
+  onBrand: string;
   ink: string;
   muted: string;
   mist: string;
@@ -34,8 +35,8 @@ export type NutritionColorRoles = {
 /**
  * Map the shared palette onto the roles of the nutrition screens.
  *
- * `forest` is the accent that carries text and borders, so it is the readable
- * brand color of the theme. `forestDeep` is the solid background of the
+ * `brand` is the accent that carries text and borders, so it is the readable
+ * brand color of the theme. `brandSurface` is the solid background of the
  * primary button.
  */
 export function nutritionColors(mode: ThemeMode): NutritionColorRoles {
@@ -44,10 +45,12 @@ export function nutritionColors(mode: ThemeMode): NutritionColorRoles {
   return {
     canvas: palette.canvas,
     surface: palette.surface,
-    forest: palette.brand,
-    forestDeep: palette.brandSurface,
-    lime: palette.lime,
-    limeInk: palette.limeInk,
+    brand: palette.brand,
+    brandSurface: palette.brandSurface,
+    brandDeep: palette.brandDeep,
+    accent: palette.accent,
+    accentInk: palette.accentInk,
+    onBrand: palette.onBrand,
     ink: palette.ink,
     muted: palette.muted,
     mist: palette.mist,

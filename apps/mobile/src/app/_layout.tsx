@@ -1,10 +1,13 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
+import { useEffect, useRef } from "react";
 import { View } from "react-native";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { AuthProvider, useAuth } from "@/features/auth/hooks/use-auth";
+import { useReturnPath } from "@/features/auth/hooks/use-return-path";
+import { isAllowedReturnPath } from "@/features/auth/return-path";
 import { VoicePreferencesProvider } from "@/features/coach/voice-provider";
 import { resolveOnboardingGuard } from "@/features/onboarding/guard";
 import {
@@ -35,9 +38,27 @@ function RootNavigator() {
   const { state } = useAuth();
   const { loadState, state: onboardingState } = useOnboarding();
   const { isReady: isThemeReady } = useThemeMode();
+  const { remember } = useReturnPath();
+  const pathname = usePathname();
+  const deepLink = useRef<string | null>(null);
 
   const isResolved = state !== "unknown";
   const isAuthenticated = state === "authenticated";
+
+  // A deep link into a protected screen must survive the sign-in, so the
+  // screen the user wanted is remembered before the guard sends them to the
+  // sign-in screen. The path is captured while it is still the current one.
+  useEffect(() => {
+    if (deepLink.current === null && isAllowedReturnPath(pathname)) {
+      deepLink.current = pathname;
+    }
+  }, [pathname]);
+
+  useEffect(() => {
+    if (state === "unauthenticated" && deepLink.current) {
+      void remember(deepLink.current);
+    }
+  }, [remember, state]);
 
   // The server owns the onboarding state, so the app area is only offered
   // once it is known. A user who dismissed the onboarding can still use the
@@ -63,20 +84,16 @@ function RootNavigator() {
             <Stack.Screen name="(tabs)" />
           </Stack.Protected>
 
-          <Stack.Protected guard={canShowApp} redirectTo="/">
-            <Stack.Screen name="coach/index" />
-            <Stack.Screen name="coach/exercise" />
-            <Stack.Screen name="coach/session" />
-            <Stack.Screen name="coach/summary" />
-            <Stack.Screen name="analysis/index" />
-            <Stack.Screen name="dashboard/index" />
-          </Stack.Protected>
-
-          <Stack.Protected guard={needsOnboarding} redirectTo="/">
+          {/* The screens of the signed-in area live inside the destinations of
+              the tab bar. They are pushed on the stack of their destination, so
+              they are not registered in the root stack: a screen that is
+              registered here would be hoisted out of its tab and lose its
+              place in the navigation of the destination. */}
+          <Stack.Protected guard={needsOnboarding} redirectTo="/home">
             <Stack.Screen name="(onboarding)" />
           </Stack.Protected>
 
-          <Stack.Protected guard={!isAuthenticated} redirectTo="/">
+          <Stack.Protected guard={!isAuthenticated} redirectTo="/home">
             <Stack.Screen name="(auth)" />
           </Stack.Protected>
 

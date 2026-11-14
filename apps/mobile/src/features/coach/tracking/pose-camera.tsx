@@ -7,6 +7,7 @@ import {
   type PoseFrame,
   type SkeletonOptions,
 } from "expo-mediapipe-pose";
+import type { CoachCameraFacing } from "@aivo/coach-content";
 
 import type { DetectorResult } from "./engine";
 
@@ -38,6 +39,14 @@ const MIN_POSE_CONFIDENCE = 0.5;
  * The props of the camera of the coach.
  */
 export type PoseCameraProps = {
+  /**
+   * The camera that looks at the user.
+   *
+   * The front camera mirrors the preview, so the body of the user looks like
+   * a mirror. The landmarks follow the same mirror, so the skeleton stays on
+   * the body whatever the camera is.
+   */
+  cameraFacing?: CoachCameraFacing;
   /** The callback that receives every detection. */
   onDetection: (result: DetectorResult) => void;
   /** The callback that receives the failure of the detection. */
@@ -70,6 +79,7 @@ export type PoseCameraProps = {
  * the permission is asked for before the view is mounted.
  */
 export function PoseCamera({
+  cameraFacing = "back",
   onDetection,
   onError,
   onReady,
@@ -99,7 +109,7 @@ export function PoseCamera({
   return (
     <PoseCameraView
       style={StyleSheet.absoluteFill}
-      cameraFacing="back"
+      cameraFacing={cameraFacing}
       frameLimit={DETECTION_FPS}
       minPoseDetectionConfidence={MIN_POSE_CONFIDENCE}
       minPosePresenceConfidence={MIN_POSE_CONFIDENCE}

@@ -56,6 +56,16 @@ export {
 } from "./exercises";
 
 export {
+  cameraFacingOfExercise,
+  cameraFacingOfView,
+  cameraFacingWarning,
+  CAMERA_FACING_WARNING,
+  isFrontCameraRecommended,
+  type CameraFacingWarningId,
+  type CoachCameraFacing,
+} from "./camera";
+
+export {
   createTracker,
   measureProgress,
   type ExerciseTracker,

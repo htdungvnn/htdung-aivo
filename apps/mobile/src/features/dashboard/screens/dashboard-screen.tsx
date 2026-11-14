@@ -14,6 +14,7 @@ import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 import { AivoBarChart } from "@/features/analysis/charts/aivo-bar-chart";
 import { AivoLineChart } from "@/features/analysis/charts/aivo-line-chart";
+import { MissionsWidget } from "@/features/missions/components/missions-widget";
 
 import { DASHBOARD_PERIODS } from "../api";
 import { useDashboard } from "../hooks/use-dashboard";
@@ -77,7 +78,7 @@ export function DashboardContent() {
   if (isLoading && !dashboard) {
     return (
       <View style={[styles.screen, styles.centered]}>
-        <ActivityIndicator color={colors.lime} />
+        <ActivityIndicator color={colors.accent} />
         <Text style={styles.mutedText}>{t("dashboard.loading")}</Text>
       </View>
     );
@@ -138,6 +139,12 @@ export function DashboardContent() {
           <Text style={styles.noticeText}>{t("dashboard.loadFailed")}</Text>
         </Pressable>
       ) : null}
+
+      {/*
+        The daily missions come first: the streak and the goal of the day are
+        what the user opens the app for.
+      */}
+      <MissionsWidget />
 
       <Section title={t("dashboard.section.today")}>
         <View style={styles.metricGrid}>
@@ -396,9 +403,9 @@ function routeOf(route: "coach" | "nutrition" | "analysis"): string {
     case "coach":
       return "/coach";
     case "nutrition":
-      return "/nutrition";
+      return "/plan/nutrition";
     default:
-      return "/analysis";
+      return "/progress";
   }
 }
 
@@ -542,10 +549,10 @@ function useStyles() {
           justifyContent: "center",
           paddingHorizontal: DashboardSpacing.xl,
           borderRadius: DashboardRadius.pill,
-          backgroundColor: colors.lime,
+          backgroundColor: colors.accent,
         },
         retryButtonText: {
-          color: colors.limeInk,
+          color: colors.accentInk,
           fontSize: 15,
           fontWeight: "700",
         },

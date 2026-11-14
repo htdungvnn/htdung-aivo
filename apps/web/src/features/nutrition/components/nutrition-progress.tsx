@@ -70,7 +70,7 @@ export function CalorieHeadline({
       >
         <div
           className={`h-full rounded-full transition-[width] ${
-            ratio > 1 ? "bg-lime" : "bg-brand-surface"
+            ratio > 1 ? "bg-accent" : "bg-brand-surface"
           }`}
           data-testid="nutrition-calorie-bar"
           style={{ width: `${Math.min(100, Math.round(ratio * 100))}%` }}
@@ -151,7 +151,7 @@ export function MacroRows({
               role="progressbar"
             >
               <div
-                className={`h-full rounded-full ${ratio > 1 ? "bg-lime" : "bg-brand-surface/70"}`}
+                className={`h-full rounded-full ${ratio > 1 ? "bg-accent" : "bg-brand-surface/70"}`}
                 style={{ width: `${Math.min(100, Math.round(ratio * 100))}%` }}
               />
             </div>

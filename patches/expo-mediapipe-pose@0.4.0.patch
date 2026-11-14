@@ -31,7 +31,7 @@ index 60818c1e83484cce5075fb55dd9116a2f7322aef..ac6223795d089442ec81575e9515e1ce
                  view.options = view.options.copy(facing = facing)
              }
 diff --git a/android/src/main/java/expo/modules/mediapipepose/ExpoMediaPipePoseView.kt b/android/src/main/java/expo/modules/mediapipepose/ExpoMediaPipePoseView.kt
-index c18d5b78fa99f820e3ca85551d7b344c6dce7cba..9666659f78d23472f1380203207bf09f69ae0fa6 100644
+index c18d5b78fa99f820e3ca85551d7b344c6dce7cba..b2ffe1b562bd9ba26d55292fa94a4d33062611b9 100644
 --- a/android/src/main/java/expo/modules/mediapipepose/ExpoMediaPipePoseView.kt
 +++ b/android/src/main/java/expo/modules/mediapipepose/ExpoMediaPipePoseView.kt
 @@ -5,6 +5,7 @@ import android.content.Context
@@ -42,7 +42,11 @@ index c18d5b78fa99f820e3ca85551d7b344c6dce7cba..9666659f78d23472f1380203207bf09f
  import android.os.Build
  import android.os.PowerManager
  import android.os.SystemClock
-@@ -17,6 +18,14 @@ import androidx.camera.core.ImageProxy
+@@ -14,9 +15,18 @@ import androidx.camera.core.CameraInfo
+ import androidx.camera.core.CameraState
+ import androidx.camera.core.ImageAnalysis
+ import androidx.camera.core.ImageProxy
++import androidx.camera.core.MirrorMode
  import androidx.camera.core.Preview
  import androidx.camera.core.UseCaseGroup
  import androidx.camera.lifecycle.ProcessCameraProvider
@@ -57,7 +61,7 @@ index c18d5b78fa99f820e3ca85551d7b344c6dce7cba..9666659f78d23472f1380203207bf09f
  import androidx.camera.view.PreviewView
  import androidx.core.content.ContextCompat
  import androidx.lifecycle.Lifecycle
-@@ -30,6 +39,7 @@ import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
+@@ -30,6 +40,7 @@ import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
  import expo.modules.kotlin.AppContext
  import expo.modules.kotlin.viewevent.EventDispatcher
  import expo.modules.kotlin.views.ExpoView
@@ -65,7 +69,7 @@ index c18d5b78fa99f820e3ca85551d7b344c6dce7cba..9666659f78d23472f1380203207bf09f
  import java.util.concurrent.Executors
  import java.util.concurrent.atomic.AtomicInteger
  
-@@ -44,6 +54,7 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
+@@ -44,6 +55,7 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
      private val onLandmark by EventDispatcher()
      private val onPerformanceMetrics by EventDispatcher<Map<String, Any?>>()
      private val onInferenceError by EventDispatcher()
@@ -73,7 +77,7 @@ index c18d5b78fa99f820e3ca85551d7b344c6dce7cba..9666659f78d23472f1380203207bf09f
      private val previewView =
          PreviewView(context).apply {
              implementationMode = PreviewView.ImplementationMode.COMPATIBLE
-@@ -58,6 +69,9 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
+@@ -58,6 +70,9 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
      private var provider: ProcessCameraProvider? = null
      private var preview: Preview? = null
      private var analysis: ImageAnalysis? = null
@@ -83,7 +87,7 @@ index c18d5b78fa99f820e3ca85551d7b344c6dce7cba..9666659f78d23472f1380203207bf09f
      private var observedCamera: CameraInfo? = null
      private var cameraObserver: Observer<CameraState>? = null
      private var destroyed = false
-@@ -158,6 +172,45 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
+@@ -158,6 +173,45 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
          }
      }
  
@@ -129,7 +133,7 @@ index c18d5b78fa99f820e3ca85551d7b344c6dce7cba..9666659f78d23472f1380203207bf09f
      private fun stopCapture() {
          generation.incrementAndGet()
          requestedOptions = null
-@@ -165,10 +218,15 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
+@@ -165,10 +219,15 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
          cameraObserver = null
          observedCamera = null
          analysis?.clearAnalyzer()
@@ -145,7 +149,7 @@ index c18d5b78fa99f820e3ca85551d7b344c6dce7cba..9666659f78d23472f1380203207bf09f
          if (!destroyed)
              worker.execute {
                  detector?.close()
-@@ -217,8 +275,18 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
+@@ -217,8 +276,24 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
                              .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                              .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                              .build()
@@ -157,14 +161,20 @@ index c18d5b78fa99f820e3ca85551d7b344c6dce7cba..9666659f78d23472f1380203207bf09f
 +                            ),
 +                        )
 +                        .build()
-+                    val capture = VideoCapture.withOutput(recorder)
++                    val capture =
++                        VideoCapture.Builder(recorder)
++                            // The preview of the front camera is mirrored, so the
++                            // recording is mirrored too: the file looks like what
++                            // the user was watching.
++                            .setMirrorMode(MirrorMode.MIRROR_MODE_ON_FRONT_ONLY)
++                            .build()
                      preview = cameraPreview
                      analysis = cameraAnalysis
 +                    videoCapture = capture
                      cameraPreview.setSurfaceProvider(previewView.surfaceProvider)
                      val viewport = requireNotNull(previewView.viewPort)
                      val useCases =
-@@ -226,6 +294,7 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
+@@ -226,6 +301,7 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
                              .setViewPort(viewport)
                              .addUseCase(cameraPreview)
                              .addUseCase(cameraAnalysis)
@@ -172,7 +182,7 @@ index c18d5b78fa99f820e3ca85551d7b344c6dce7cba..9666659f78d23472f1380203207bf09f
                              .build()
                      val camera = activeProvider.bindToLifecycle(owner, selector, useCases)
                      val zoomState = requireNotNull(camera.cameraInfo.zoomState.value)
-@@ -239,6 +308,9 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
+@@ -239,6 +315,9 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
                              try {
                                  zoomChange.get()
                                  attachAnalyzer(cameraAnalysis, requested, token, appliedZoom)
@@ -275,7 +285,7 @@ index 96e599ca2b776933089a9bde34a4e74e1e5869cf..70efd35e2a305406e7dd35d0dc15c46a
          view.options.facing = facing
        }
 diff --git a/ios/ExpoMediaPipePoseView.swift b/ios/ExpoMediaPipePoseView.swift
-index af5c6f7bab01de0efb86dfcbe73413267a5ac88f..8c2154b1f887bd68570fd3bb817b2b5195a1cfa7 100644
+index af5c6f7bab01de0efb86dfcbe73413267a5ac88f..c728f06423bdb240616a77bc3f24f2172cd31e44 100644
 --- a/ios/ExpoMediaPipePoseView.swift
 +++ b/ios/ExpoMediaPipePoseView.swift
 @@ -10,6 +10,7 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
@@ -391,7 +401,17 @@ index af5c6f7bab01de0efb86dfcbe73413267a5ac88f..8c2154b1f887bd68570fd3bb817b2b51
      session.stopRunning()
      session.beginConfiguration()
      session.inputs.forEach { session.removeInput($0) }
-@@ -160,6 +234,9 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
+@@ -149,6 +223,9 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
+     do {
+       try configureCamera(requested)
+       configureConnection(videoOutput?.connection(with: .video), requested: requested)
++      // The movie output mirrors itself with a QuickTime track matrix, so the
++      // recorded file plays back like the preview the user was watching.
++      configureConnection(movieOutput?.connection(with: .video), requested: requested)
+       DispatchQueue.main.sync { [weak self] in
+         guard let self, self.generation == token else { return }
+         self.configureConnection(self.preview.connection, requested: requested)
+@@ -160,6 +237,9 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
        lastTimestamp = -1
        frameTiming = PoseFrameTiming()
        session.startRunning()
@@ -401,7 +421,7 @@ index af5c6f7bab01de0efb86dfcbe73413267a5ac88f..8c2154b1f887bd68570fd3bb817b2b51
      } catch {
        stopCapture()
        emitFailure("cameraConfiguration", token: token)
-@@ -201,6 +278,14 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
+@@ -201,6 +281,14 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
      session.addInput(input)
      session.addOutput(output)
      videoOutput = output
@@ -416,7 +436,7 @@ index af5c6f7bab01de0efb86dfcbe73413267a5ac88f..8c2154b1f887bd68570fd3bb817b2b51
      try camera.lockForConfiguration()
      defer { camera.unlockForConfiguration() }
      guard let format = PoseCameraCapabilities.format(camera: camera, fps: requested.previewFps)
-@@ -350,3 +435,36 @@ private enum CameraFailure: Error {
+@@ -350,3 +438,36 @@ private enum CameraFailure: Error {
    case unavailableCamera
    case unavailablePixels
  }

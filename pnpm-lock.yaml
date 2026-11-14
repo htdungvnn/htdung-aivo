@@ -13,7 +13,7 @@ overrides:
   vite: 8.3.3
 
 patchedDependencies:
-  expo-mediapipe-pose@0.4.0: 43737ec1675415bc53881de15d43d0298622b3ccbbac44c963511755f5a03de9
+  expo-mediapipe-pose@0.4.0: d7db2c3532f6b785eeee737b1c5c88df0bf9aba8d506564caed1ac7bffac2ad8
 
 importers:
 
@@ -89,6 +89,9 @@ importers:
       '@aivo/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@aivo/navigation':
+        specifier: workspace:*
+        version: link:../../packages/navigation
       '@aivo/nutrition-content':
         specifier: workspace:*
         version: link:../../packages/nutrition-content
@@ -157,7 +160,7 @@ importers:
         version: 58.0.16(expo@58.0.23)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2)(typescript@6.0.3)
       expo-mediapipe-pose:
         specifier: 0.4.0
-        version: 0.4.0(patch_hash=43737ec1675415bc53881de15d43d0298622b3ccbbac44c963511755f5a03de9)(expo@58.0.23)(react-native-svg@15.16.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
+        version: 0.4.0(patch_hash=d7db2c3532f6b785eeee737b1c5c88df0bf9aba8d506564caed1ac7bffac2ad8)(expo@58.0.23)(react-native-svg@15.16.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
       expo-router:
         specifier: ~58.0.30
         version: 58.0.30(6a7950cd48277ef130d9605f82bd9a4c)
@@ -240,6 +243,9 @@ importers:
       '@aivo/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@aivo/navigation':
+        specifier: workspace:*
+        version: link:../../packages/navigation
       '@aivo/nutrition-content':
         specifier: workspace:*
         version: link:../../packages/nutrition-content
@@ -261,6 +267,9 @@ importers:
       '@vinext/cloudflare':
         specifier: latest
         version: 1.3.4(2b1c0d0919337e951cb05cf918efe50e)
+      lucide-react:
+        specifier: ^1.72.0
+        version: 1.72.0(@types/react@19.3.0)(react@19.3.1)
       next:
         specifier: 16.4.6
         version: 16.4.6(@babel/core@8.0.1)(@playwright/test@1.65.0)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -435,6 +444,34 @@ importers:
 
   packages/i18n:
     dependencies:
+      '@aivo/types':
+        specifier: workspace:*
+        version: link:../types
+    devDependencies:
+      '@aivo/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@aivo/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.6
+      eslint:
+        specifier: ^10.9.1
+        version: 10.9.1(jiti@2.7.0)(supports-color@10.2.2)
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@26.6.6)(jsdom@26.1.0(supports-color@10.2.2))(vite@8.3.3(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2))
+
+  packages/navigation:
+    dependencies:
+      '@aivo/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@aivo/types':
         specifier: workspace:*
         version: link:../types
@@ -5155,6 +5192,15 @@ packages:
 
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
+
+  lucide-react@1.72.0:
+    resolution: {integrity: sha512-fbF5i1GU8GODETa3Q7rXqrJrcx3iPYrQtxthom103zGx+Z0BGwKYAW9s+9435ohYJ7hQm0av0PoZcqI1CRwNrg==}
+    peerDependencies:
+      '@types/react': '*'
+      react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
 
   lz-string@1.5.0:
     resolution: {integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==}
@@ -10820,7 +10866,7 @@ snapshots:
       - supports-color
       - typescript
 
-  expo-mediapipe-pose@0.4.0(patch_hash=43737ec1675415bc53881de15d43d0298622b3ccbbac44c963511755f5a03de9)(expo@58.0.23)(react-native-svg@15.16.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0):
+  expo-mediapipe-pose@0.4.0(patch_hash=d7db2c3532f6b785eeee737b1c5c88df0bf9aba8d506564caed1ac7bffac2ad8)(expo@58.0.23)(react-native-svg@15.16.1(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0):
     dependencies:
       expo: 58.0.23(a15b1d1e97a105131d289f78e2cec406)
       react: 19.3.0
@@ -11687,6 +11733,12 @@ snapshots:
   lru-cache@5.1.1:
     dependencies:
       yallist: 3.1.1
+
+  lucide-react@1.72.0(@types/react@19.3.0)(react@19.3.1):
+    dependencies:
+      react: 19.3.1
+    optionalDependencies:
+      '@types/react': 19.3.0
 
   lz-string@1.5.0: {}
 

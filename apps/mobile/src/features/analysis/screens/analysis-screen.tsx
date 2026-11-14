@@ -59,7 +59,7 @@ export function AnalysisScreen() {
   if (isLoading && !overview) {
     return (
       <View style={[styles.screen, styles.centered]}>
-        <ActivityIndicator color={colors.lime} />
+        <ActivityIndicator color={colors.accent} />
         <Text style={styles.mutedText}>{t("analysis.loading")}</Text>
       </View>
     );
@@ -421,10 +421,10 @@ function useStyles() {
           justifyContent: "center",
           paddingHorizontal: AnalysisSpacing.xl,
           borderRadius: AnalysisRadius.pill,
-          backgroundColor: colors.lime,
+          backgroundColor: colors.accent,
         },
         retryButtonText: {
-          color: colors.limeInk,
+          color: colors.accentInk,
           fontSize: 15,
           fontWeight: "700",
         },

@@ -8,6 +8,10 @@ import { authErrorMessage } from "@aivo/i18n";
 import { buildOAuthStartUrl } from "@/src/features/auth/api";
 import { useAuth } from "@/src/features/auth/hooks/use-auth";
 import { useClientOrigin } from "@/src/features/auth/hooks/use-client-origin";
+import {
+  RETURN_PATH_QUERY,
+  useReturnPath,
+} from "@/src/features/auth/hooks/use-return-path";
 import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
@@ -21,6 +25,7 @@ export default function LoginPage() {
   const { requestCode, state, error } = useAuth();
   const { locale, t } = useLocale();
   const origin = useClientOrigin();
+  const { returnPath } = useReturnPath();
   const [email, setEmail] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -40,7 +45,16 @@ export default function LoginPage() {
     setPending(true);
     try {
       await requestCode(parsed.data);
-      router.push(`/verify?email=${encodeURIComponent(parsed.data)}`);
+
+      // The destination the visitor was trying to reach travels with the
+      // verification, so the sign-in returns there instead of to Home.
+      const query = new URLSearchParams({ email: parsed.data });
+
+      if (returnPath) {
+        query.set(RETURN_PATH_QUERY, returnPath);
+      }
+
+      router.push(`/verify?${query.toString()}`);
     } catch {
       // The API error is surfaced through the `error` state.
     } finally {

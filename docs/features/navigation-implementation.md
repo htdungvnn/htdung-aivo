@@ -1,0 +1,290 @@
+# The Navigation of AIVO — Implementation
+
+This document describes how the navigation of `docs/features/navigation.md` is
+built in the repository: which package owns which decision, where the routes
+live and which behaviour is verified by a test.
+
+The specification remains the source of truth. This document only explains
+the shape of the implementation.
+
+---
+
+## 1. The Layers
+
+The navigation is built in three layers. Every layer only knows the layer
+below it, so the business rules live in one place.
+
+| Layer | Location | Responsibility |
+| --- | --- | --- |
+| Contracts | `packages/types/src/navigation.ts` | The names of the destinations, the events and the payloads. |
+| Domain | `packages/navigation` | The destinations, the routes, the quick actions and the events. |
+| Apps | `apps/web`, `apps/mobile` | The rendering of the navigation and the navigation of the screens. |
+
+The `packages/navigation` package is pure: it has no React, no framework and
+no network. Every function in it is testable without a browser and without a
+device.
+
+---
+
+## 2. The Destinations
+
+`packages/navigation/src/destinations.ts` owns the five destinations and the
+question every one of them answers.
+
+```text
+home     What matters today?
+plan     What should I do?
+coach    What should I do and why?
+progress Am I getting better?
+profile  How is AIVO configured for me?
+```
+
+`resolveSurface(width)` answers with the surface a screen of that width
+renders the navigation on.
+
+| Width | Surface | Web | Mobile |
+| --- | --- | --- | --- |
+| `< 768px` | `bottom` | Bottom bar | Bottom bar |
+| `768px – 1024px` | `rail` | Navigation rail | — |
+| `> 1024px` | `sidebar` | Sidebar | — |
+
+`resolveDestination(pathname)` answers with the destination a route belongs
+to. A nested route belongs to its destination, so `/plan/nutrition/scan`
+belongs to `plan` and `/progress/reports/weekly/42` belongs to `progress`.
+A route outside the app belongs to no destination.
+
+---
+
+## 3. The Routes
+
+`packages/navigation/src/routes.ts` owns the route table and the matching.
+
+```text
+/home
+/plan
+/plan/nutrition
+/plan/nutrition/scan
+/plan/nutrition/recommendations
+/plan/nutrition/meal-plan
+/coach
+/progress
+/profile
+```
+
+`matchRoute(pathname)` answers with the route and the destination of a path.
+`resolveNavigationRoute(pathname)` is the function the apps use: it never
+throws and never answers with a route the app does not own.
+
+### The Web
+
+The signed-in area lives under `apps/web/app/(app)`. The group keeps the
+guard in one place, so the session and the onboarding are checked once and
+not once per screen.
+
+```text
+apps/web/app/(app)/layout.tsx      the guard and the shell
+apps/web/app/(app)/home/           the Home destination
+apps/web/app/(app)/plan/           the Plan destination
+apps/web/app/(app)/coach/          the Coach destination
+apps/web/app/(app)/progress/       the Progress destination
+apps/web/app/(app)/profile/        the Profile destination
+```
+
+The old paths answer with a permanent redirect, so a bookmark or a shared
+link keeps working.
+
+| Old path | New path |
+| --- | --- |
+| `/app` | `/home` |
+| `/analysis` | `/progress` |
+| `/nutrition` | `/plan/nutrition` |
+| `/nutrition/scan` | `/plan/nutrition/scan` |
+| `/nutrition/recommendations` | `/plan/nutrition/recommendations` |
+| `/nutrition/meal-plan` | `/plan/nutrition/meal-plan` |
+
+### The Mobile
+
+The signed-in area lives under `apps/mobile/src/app/(tabs)`. Every
+destination is a route of its own, so a deep link can name a screen.
+
+```text
+apps/mobile/src/app/(tabs)/index.tsx       the entry, it opens the Home
+apps/mobile/src/app/(tabs)/home.tsx        the Home destination
+apps/mobile/src/app/(tabs)/plan/           the Plan destination
+apps/mobile/src/app/(tabs)/plan/nutrition/ the nutrition screens
+apps/mobile/src/app/(tabs)/coach/          the Coach destination
+apps/mobile/src/app/(tabs)/progress/       the Progress destination
+apps/mobile/src/app/(tabs)/profile/        the Profile destination
+```
+
+The tab bar of the mobile app is native: `NativeTabs` on iOS and on Android,
+the tabs of Expo Router on the web. The native bar keeps a navigation stack
+per destination, so the state of a destination survives a switch.
+
+---
+
+## 4. The Shell
+
+### The Web
+
+`apps/web/src/features/navigation/app-shell.tsx` renders the navigation of the
+current surface.
+
+```text
+surface = sidebar   a fixed sidebar on the left
+surface = rail      a narrow rail on the left
+surface = bottom    a bar at the bottom
+```
+
+The shell also carries the skip link and the quick actions. The skip link is
+the first element of the page and is invisible until it is focused, so a
+keyboard user can jump straight to the content.
+
+`apps/web/src/features/navigation/primary-navigation.tsx` renders the five
+destinations. The icons come from `lucide-react`; the Coach destination
+carries the AIVO mark, because the coach is the face of the product.
+
+### The Mobile
+
+`apps/mobile/src/components/app-tabs.tsx` carries the five destinations. The
+icons are template images in `apps/mobile/assets/images/tabIcons`, so the tab
+bar recolours them for the active and the inactive tab.
+
+The icons are drawn as shapes by `scripts/generate-tab-icons.mjs`, so the
+assets never depend on a rasterizer being installed and the icons stay
+consistent with the brand.
+
+```bash
+node scripts/generate-tab-icons.mjs
+node scripts/generate-aivo-mark.mjs
+```
+
+Every icon ships at the three scales of the platform: 24, 48 and 72 pixels.
+The base size is 24 points, which is the size the tab bar of the platform
+renders a tab icon at.
+
+| Destination | Icon | File |
+| --- | --- | --- |
+| Home | a house | `home.png` |
+| Plan | a calendar | `plan.png` |
+| Coach | the AIVO mark | `aivo-mark.png` |
+| Progress | a chart | `progress.png` |
+| Profile | a person | `profile.png` |
+
+---
+
+## 5. The Quick Actions
+
+`packages/navigation/src/quick-actions.ts` owns the actions.
+
+| Action | Route |
+| --- | --- |
+| `start_workout` | `/plan/workout` |
+| `log_food` | `/plan/nutrition/log` |
+| `capture_food` | `/plan/nutrition/capture` |
+| `log_weight` | `/profile/personal` |
+| `ask_aivo` | `/coach` |
+
+The quick actions are a launcher in the shell, not a sixth destination. They
+give fast access to the tasks a user does every day without growing the
+navigation.
+
+---
+
+## 6. The Deep Links
+
+A deep link into a protected screen must not send the user to the home
+screen after the sign-in.
+
+### The Web
+
+`apps/web/src/features/auth/hooks/use-return-path.ts` owns the return path.
+The path is checked against the destinations of the app before it is used, so
+a crafted link can never send the app to a route it does not own.
+
+The path is kept in `sessionStorage`, so a provider sign-in and a one-time
+code both return the user to the screen they were on. The server side
+allowlist of the redirects only knows the origins, so the path never travels
+through the provider.
+
+### The Mobile
+
+`apps/mobile/src/features/auth/return-path.ts` owns the same rules. The
+storage is injected, so the module works the same in the app and in a test.
+`apps/mobile/src/features/auth/hooks/use-return-path.ts` connects it to the
+storage of the app.
+
+The path is captured by the root navigator while it is still the current one,
+before the guard sends the user to the sign-in screen.
+
+---
+
+## 7. The Analytics
+
+`packages/navigation/src/events.ts` owns the events of the navigation.
+
+```text
+navigation_tab_opened
+screen_viewed
+quick_action_opened
+quick_action_selected
+deep_link_opened
+navigation_back
+coach_opened_from_context
+```
+
+`buildNavigationEvent` drops every property that is not a navigation
+concern. A weight, a calorie, a score and a streak never travel with a
+navigation event, so the builder is the single place where that rule is
+enforced.
+
+The apps report the events through a sink that can be replaced, so the
+navigation never depends on an analytics library.
+
+```text
+apps/web/src/features/navigation/navigation-events.tsx
+apps/mobile/src/features/navigation/navigation-events.ts
+```
+
+---
+
+## 8. The Accessibility
+
+The active destination is never marked by color alone: it carries the icon,
+the label and an indicator, and the link of the current destination carries
+`aria-current="page"`.
+
+The navigation itself is a landmark with the name `navigation.primary`, so a
+screen reader can jump to it.
+
+The touch target of a destination is at least 44 × 44 pixels, so the
+destinations are reachable with a thumb on a phone.
+
+---
+
+## 9. The Tests
+
+| Suite | Covers |
+| --- | --- |
+| `packages/navigation/src/*.test.ts` | The destinations, the routes, the quick actions and the events. |
+| `apps/web/src/features/navigation/*.test.tsx` | The rendering of the navigation, the active state and the quick actions. |
+| `apps/web/src/features/auth/hooks/use-return-path.test.ts` | The allowlist of the return path. |
+| `apps/web/e2e/navigation.spec.ts` | The five destinations, the redirects of the old paths and the skip link. |
+| `apps/mobile/src/features/auth/return-path.test.ts` | The allowlist of the return path. |
+
+---
+
+## 10. The Rules for New Features
+
+A new screen is placed in the destination its question belongs to. It never
+gets a sixth destination and never gets a new tab.
+
+A new route is added to the route table of `packages/navigation`, so the
+deep links and the active state know about it.
+
+A new quick action is added to the quick actions of the package, not to the
+shell of an app.
+
+A new navigation event is added to the events of the package and is built by
+`buildNavigationEvent`, so the rule about the health data holds for every
+event.

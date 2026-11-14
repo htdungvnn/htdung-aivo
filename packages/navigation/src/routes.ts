@@ -1,0 +1,216 @@
+/**
+ * The route tree of AIVO.
+ *
+ * The tree is data, so the two clients can resolve a route, build a deep link
+ * and check whether a destination is implemented without each of them keeping
+ * its own table.
+ *
+ * The tree is the route tree of the navigation specification. A route whose
+ * feature is not implemented yet stays in the tree: it answers with the
+ * placeholder screen rather than with a 404, so a link never leads nowhere.
+ */
+
+import type { PrimaryDestination } from "@aivo/types";
+
+/**
+ * One route of the tree.
+ *
+ * A route is a pattern with named parameters, written with a colon, exactly
+ * like the router of each client writes it.
+ */
+export type NavigationRoute = {
+  /** The pattern of the route, for example `/plan/workout/:workoutId`. */
+  pattern: string;
+  /** The destination the route belongs to. */
+  destination: PrimaryDestination;
+  /** True when the feature behind the route is not implemented yet. */
+  placeholder: boolean;
+};
+
+/**
+ * The routes of the app, in the order of the tree.
+ *
+ * The order matters: the first route that matches a path wins, so the more
+ * specific routes come before the more general ones.
+ */
+export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
+  // Home.
+  { pattern: "/home", destination: "home", placeholder: false },
+  { pattern: "/home/missions", destination: "home", placeholder: true },
+  { pattern: "/home/streak", destination: "home", placeholder: true },
+
+  // Plan.
+  { pattern: "/plan", destination: "plan", placeholder: false },
+  { pattern: "/plan/today", destination: "plan", placeholder: true },
+  { pattern: "/plan/calendar", destination: "plan", placeholder: true },
+  { pattern: "/plan/workout", destination: "plan", placeholder: true },
+  { pattern: "/plan/workout/:workoutId", destination: "plan", placeholder: true },
+  {
+    pattern: "/plan/workout/:workoutId/start",
+    destination: "plan",
+    placeholder: true,
+  },
+  {
+    pattern: "/plan/workout/session/:sessionId",
+    destination: "plan",
+    placeholder: true,
+  },
+  { pattern: "/plan/nutrition", destination: "plan", placeholder: false },
+  { pattern: "/plan/nutrition/today", destination: "plan", placeholder: true },
+  { pattern: "/plan/nutrition/meals", destination: "plan", placeholder: true },
+  { pattern: "/plan/nutrition/log", destination: "plan", placeholder: true },
+  { pattern: "/plan/nutrition/capture", destination: "plan", placeholder: true },
+  { pattern: "/plan/missions", destination: "plan", placeholder: true },
+  { pattern: "/plan/week", destination: "plan", placeholder: true },
+
+  // Coach.
+  { pattern: "/coach", destination: "coach", placeholder: false },
+  { pattern: "/coach/chat/:conversationId", destination: "coach", placeholder: true },
+  { pattern: "/coach/history", destination: "coach", placeholder: true },
+
+  // Progress.
+  { pattern: "/progress", destination: "progress", placeholder: false },
+  { pattern: "/progress/analysis", destination: "progress", placeholder: true },
+  {
+    pattern: "/progress/analysis/:dimension",
+    destination: "progress",
+    placeholder: true,
+  },
+  { pattern: "/progress/goals", destination: "progress", placeholder: true },
+  { pattern: "/progress/streak", destination: "progress", placeholder: true },
+  { pattern: "/progress/achievements", destination: "progress", placeholder: true },
+  { pattern: "/progress/records", destination: "progress", placeholder: true },
+  { pattern: "/progress/reports", destination: "progress", placeholder: false },
+  {
+    pattern: "/progress/reports/weekly/:reportId",
+    destination: "progress",
+    placeholder: false,
+  },
+
+  // Profile.
+  { pattern: "/profile", destination: "profile", placeholder: false },
+  { pattern: "/profile/personal", destination: "profile", placeholder: true },
+  { pattern: "/profile/goals", destination: "profile", placeholder: true },
+  { pattern: "/profile/preferences", destination: "profile", placeholder: true },
+  { pattern: "/profile/integrations", destination: "profile", placeholder: true },
+  { pattern: "/profile/notifications", destination: "profile", placeholder: true },
+  { pattern: "/profile/appearance", destination: "profile", placeholder: true },
+  { pattern: "/profile/language", destination: "profile", placeholder: true },
+  { pattern: "/profile/email", destination: "profile", placeholder: true },
+  { pattern: "/profile/privacy", destination: "profile", placeholder: true },
+  { pattern: "/profile/support", destination: "profile", placeholder: true },
+] as const;
+
+/**
+ * The result of resolving a path against the tree.
+ */
+export type ResolvedRoute = {
+  /** The route that matched. */
+  route: NavigationRoute;
+  /** The values of the named parameters of the route. */
+  params: Record<string, string>;
+};
+
+/**
+ * Match a path against a single pattern.
+ *
+ * The matcher understands the `:name` parameter of the router. A parameter
+ * matches exactly one segment, so `/plan/workout/abc` never matches
+ * `/plan/workout/:workoutId/start`.
+ */
+export function matchRoute(
+  pattern: string,
+  pathname: string,
+): Record<string, string> | null {
+  const patternSegments = pattern.split("/").filter((segment) => segment.length > 0);
+  const pathSegments = pathname.split("/").filter((segment) => segment.length > 0);
+
+  if (patternSegments.length !== pathSegments.length) {
+    return null;
+  }
+
+  const params: Record<string, string> = {};
+
+  for (let index = 0; index < patternSegments.length; index += 1) {
+    const patternSegment = patternSegments[index] ?? "";
+    const pathSegment = pathSegments[index] ?? "";
+
+    if (patternSegment.startsWith(":")) {
+      params[patternSegment.slice(1)] = decodeURIComponent(pathSegment);
+
+      continue;
+    }
+
+    if (patternSegment !== pathSegment) {
+      return null;
+    }
+  }
+
+  return params;
+}
+
+/**
+ * Resolve a path against the route tree.
+ *
+ * The first route that matches wins, so a specific route placed before a
+ * general one is found first.
+ *
+ * @param pathname The path of the current route.
+ */
+export function resolveNavigationRoute(
+  pathname: string | null | undefined,
+): ResolvedRoute | null {
+  if (!pathname) {
+    return null;
+  }
+
+  const path = pathname.split(/[?#]/)[0] ?? "";
+
+  for (const route of NAVIGATION_ROUTES) {
+    const params = matchRoute(route.pattern, path);
+
+    if (params) {
+      return { route, params };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Build a path from a pattern and its parameters.
+ *
+ * The builder is the counterpart of the matcher, so a deep link is built the
+ * same way on both platforms.
+ *
+ * @param pattern The pattern of the route.
+ * @param params The values of the named parameters.
+ */
+export function buildNavigationPath(
+  pattern: string,
+  params: Record<string, string | number> = {},
+): string {
+  return pattern
+    .split("/")
+    .map((segment) => {
+      if (segment.startsWith(":")) {
+        const name = segment.slice(1);
+        const value = params[name];
+
+        return value === undefined ? segment : encodeURIComponent(String(value));
+      }
+
+      return segment;
+    })
+    .join("/");
+}
+
+/**
+ * The paths that are reachable but not implemented yet.
+ *
+ * The list drives the placeholder screen: it explains what will live at the
+ * route instead of showing a blank page.
+ */
+export function placeholderRoutes(): readonly NavigationRoute[] {
+  return NAVIGATION_ROUTES.filter((route) => route.placeholder);
+}

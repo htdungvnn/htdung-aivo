@@ -14,6 +14,19 @@ import { authErrorMessage } from "./auth-error";
 import { dictionaries, en, vi, type TranslationKey } from "./dictionaries";
 import { formatDate, formatNumber } from "./format";
 import {
+  weeklyDeliveryDayKey,
+  weeklyDetailLevelKey,
+  weeklyFocusKindKey,
+  weeklyImprovementKindKey,
+  weeklyInsightKindKey,
+  weeklyMetricKey,
+  weeklyRecoveryInputKey,
+  weeklyRecoveryStateKey,
+  weeklySectionKey,
+  weeklyTrendKey,
+  weeklyUnitKey,
+} from "./dictionaries/weekly-report";
+import {
   DEFAULT_LOCALE,
   SUPPORTED_LOCALES,
   isLocale,
@@ -22,7 +35,11 @@ import {
   type Locale,
 } from "./locale";
 import { translate, type TranslationVars } from "./translate";
-
+import {
+  weeklyComparisonLabel,
+  weeklyMetricLabel,
+  weeklyMetricValue,
+} from "./weekly-report-format";
 export {
   DEFAULT_LOCALE,
   SUPPORTED_LOCALES,
@@ -35,6 +52,20 @@ export {
   localeTag,
   resolveLocale,
   vi,
+  weeklyComparisonLabel,
+  weeklyDeliveryDayKey,
+  weeklyDetailLevelKey,
+  weeklyFocusKindKey,
+  weeklyImprovementKindKey,
+  weeklyInsightKindKey,
+  weeklyMetricKey,
+  weeklyMetricLabel,
+  weeklyMetricValue,
+  weeklyRecoveryInputKey,
+  weeklyRecoveryStateKey,
+  weeklySectionKey,
+  weeklyTrendKey,
+  weeklyUnitKey,
 };
 export type { Locale, TranslationKey, TranslationVars };
 

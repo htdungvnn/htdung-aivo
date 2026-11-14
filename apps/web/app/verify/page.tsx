@@ -5,6 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { authErrorMessage } from "@aivo/i18n";
 
 import { useAuth } from "@/src/features/auth/hooks/use-auth";
+import {
+  clearReturnPath,
+  readReturnPath,
+} from "@/src/features/auth/hooks/use-return-path";
 import { useLocale } from "@/src/features/settings/locale-provider";
 
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -45,11 +49,15 @@ function VerifyOtpContent() {
     setPending(true);
     try {
       await verifyCode(email, code);
-      // The dashboard owns the decision between the dashboard and the
-      // onboarding, so the sign-in only moves the visitor to the signed-in
-      // area. The `replace` keeps the verification screen out of the history,
-      // so the back button never returns to a spent code.
-      router.replace("/app");
+
+      // The destination the visitor was trying to reach survives the sign-in,
+      // so the verification returns there instead of to the home screen. The
+      // `replace` keeps the verification screen out of the history, so the
+      // back button never returns to a spent code.
+      const destination = readReturnPath();
+
+      clearReturnPath();
+      router.replace(destination ?? "/home");
     } catch {
       // The API error is surfaced through the `error` state.
     } finally {

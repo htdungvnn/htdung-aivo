@@ -17,11 +17,14 @@ import { useThemeMode } from "@/features/settings/theme-provider";
 export type CoachColorRoles = {
   canvas: string;
   surface: string;
-  forest: string;
-  forestDeep: string;
-  lime: string;
-  limeSoft: string;
-  limeInk: string;
+  brand: string;
+  brandSurface: string;
+  brandDeep: string;
+  accent: string;
+  accentHover: string;
+  accentSoft: string;
+  accentInk: string;
+  onBrand: string;
   ink: string;
   muted: string;
   mist: string;
@@ -38,11 +41,14 @@ export function coachColors(mode: ThemeMode): CoachColorRoles {
   return {
     canvas: palette.canvas,
     surface: palette.surface,
-    forest: palette.brand,
-    forestDeep: palette.brandSurface,
-    lime: palette.lime,
-    limeSoft: palette.limeSoft,
-    limeInk: palette.limeInk,
+    brand: palette.brand,
+    brandSurface: palette.brandSurface,
+    brandDeep: palette.brandDeep,
+    accent: palette.accent,
+    accentHover: palette.accentHover,
+    accentSoft: palette.accentSoft,
+    accentInk: palette.accentInk,
+    onBrand: palette.onBrand,
     ink: palette.ink,
     muted: palette.muted,
     mist: palette.mist,
@@ -72,10 +78,12 @@ export const CoachSpacing = {
 
 /** The radius scale of the coach screens. */
 export const CoachRadius = {
-  sm: 12,
-  md: 16,
-  lg: 24,
-  xl: 32,
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  xxl: 32,
   pill: 999,
 } as const;
 

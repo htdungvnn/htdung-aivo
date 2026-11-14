@@ -1,0 +1,573 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+import type { WeeklyReport } from "@aivo/types";
+import {
+  weeklyFocusKindKey,
+  weeklyInsightKindKey,
+  weeklyRecoveryInputKey,
+  weeklyRecoveryStateKey,
+  weeklyTrendKey,
+} from "@aivo/i18n";
+
+import { useLocale } from "@/src/features/settings/locale-provider";
+
+import { getWeeklyReport } from "./api";
+import { periodTitle, toMetricDisplay } from "./view-model";
+
+/**
+ * The weekly report of a week.
+ *
+ * The screen renders the report the API built: every number, every
+ * comparison and every state comes from the server, so the web and the
+ * mobile app always tell the same story. A metric that was never recorded
+ * is shown as missing, never as a zero.
+ */
+type LoadState = "loading" | "ready" | "error";
+
+export function WeeklyReportScreen({ reportId }: { reportId: string }) {
+  const { locale, t } = useLocale();
+
+  const [loadState, setLoadState] = useState<LoadState>("loading");
+  const [report, setReport] = useState<WeeklyReport | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    let active = true;
+
+    setLoadState("loading");
+
+    void getWeeklyReport(reportId)
+      .then((result) => {
+        if (!active) {
+          return;
+        }
+
+        setReport(result);
+        setLoadState("ready");
+      })
+      .catch((caught) => {
+        if (!active) {
+          return;
+        }
+
+        setErrorMessage(
+          caught instanceof Error ? caught.message : t("weeklyReport.loadFailed"),
+        );
+        setLoadState("error");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [reportId, t]);
+
+  useEffect(() => load(), [load]);
+
+  if (loadState === "loading") {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-canvas">
+        <p className="text-sm text-muted">{t("weeklyReport.loading")}</p>
+      </main>
+    );
+  }
+
+  if (loadState === "error") {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-canvas px-6">
+        <div className="max-w-md text-center">
+          <h1 className="text-2xl font-bold text-ink">
+            {t("weeklyReport.loadFailed")}
+          </h1>
+          <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
+            {errorMessage}
+          </p>
+          <button
+            className="mt-8 rounded-full bg-brand-surface px-7 py-4 text-base font-semibold text-white"
+            onClick={() => load()}
+            type="button"
+          >
+            {t("common.tryAgain")}
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  if (!report) {
+    return null;
+  }
+
+  const {
+    overview,
+    goal,
+    workout,
+    nutrition,
+    activity,
+    recovery,
+    missions,
+    body,
+    content,
+    score,
+    isFirstReport,
+  } = report;
+
+  return (
+    <main className="min-h-screen bg-canvas px-6 py-10 text-ink">
+      <div className="mx-auto flex max-w-4xl flex-col gap-8">
+        <header className="flex flex-col gap-2">
+          <p className="text-sm font-semibold tracking-wide text-brand/70">
+            {periodTitle(locale, report)}
+          </p>
+
+          <h1 className="text-[2.25rem] leading-[1.1] font-extrabold tracking-[-0.035em] text-ink">
+            {content.headline}
+          </h1>
+
+          <p className="text-[1.0625rem] leading-relaxed text-muted">
+            {content.summary}
+          </p>
+
+          {isFirstReport ? (
+            <p
+              className="mt-2 rounded-2xl bg-mist px-4 py-3 text-sm text-muted"
+              data-testid="weekly-report-first-week"
+            >
+              {t("weeklyReport.firstWeek.hint")}
+            </p>
+          ) : null}
+        </header>
+
+        <section
+          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          data-testid="weekly-report-score"
+        >
+          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+            {t("weeklyReport.score")}
+          </h2>
+
+          <p className="mt-4 text-5xl font-extrabold tracking-[-0.04em] text-ink">
+            {score.score === null ? t("weeklyReport.missing") : score.score}
+            {score.score === null ? null : (
+              <span className="text-xl font-semibold text-muted">/100</span>
+            )}
+          </p>
+
+          <p className="mt-2 text-sm text-muted">{t("weeklyReport.score.hint")}</p>
+
+          <ul className="mt-6 flex flex-col gap-2">
+            {score.components.map((component) => (
+              <li
+                className="flex items-center justify-between rounded-2xl bg-mist px-4 py-3 text-sm"
+                key={component.id}
+              >
+                <span className="font-semibold text-ink">{component.id}</span>
+                <span className="text-muted">
+                  {component.value === null
+                    ? t("weeklyReport.missing")
+                    : `${Math.round(component.value * 100)}%`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section
+          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          data-testid="weekly-report-overview"
+        >
+          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+            {t("weeklyReport.section.OVERVIEW")}
+          </h2>
+
+          <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {overview.map((metric) => {
+              const display = toMetricDisplay(locale, metric);
+
+              return (
+                <div className="rounded-2xl bg-mist px-4 py-3" key={metric.id}>
+                  <dt className="text-xs tracking-wide text-muted">
+                    {display.label}
+                  </dt>
+                  <dd className="mt-1 text-xl font-bold text-ink">
+                    {display.value}
+                  </dd>
+                  {display.trend ? (
+                    <dd className="mt-1 text-xs text-muted">{display.trend}</dd>
+                  ) : null}
+                </div>
+              );
+            })}
+          </dl>
+        </section>
+
+        <section
+          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          data-testid="weekly-report-goal"
+        >
+          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+            {t("weeklyReport.section.GOAL")}
+          </h2>
+
+          <p className="mt-4 text-[1.0625rem] font-semibold text-ink">
+            {goal.progressPercent === null
+              ? t("weeklyReport.missing")
+              : t("weeklyReport.goal.progress", {
+                  percent: Math.round(goal.progressPercent * 100),
+                })}
+          </p>
+
+          <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <Metric
+              label={t("weeklyReport.goal.startWeight")}
+              value={
+                goal.startWeightKg === null
+                  ? t("weeklyReport.missing")
+                  : t("weeklyReport.goal.startWeight", {
+                      weight: goal.startWeightKg.toFixed(1),
+                    })
+              }
+            />
+            <Metric
+              label={t("weeklyReport.goal.currentWeight")}
+              value={
+                goal.currentWeightKg === null
+                  ? t("weeklyReport.missing")
+                  : t("weeklyReport.goal.currentWeight", {
+                      weight: goal.currentWeightKg.toFixed(1),
+                    })
+              }
+            />
+            <Metric
+              label={t("weeklyReport.goal.targetWeight")}
+              value={
+                goal.targetWeightKg === null
+                  ? t("weeklyReport.missing")
+                  : t("weeklyReport.goal.targetWeight", {
+                      weight: goal.targetWeightKg.toFixed(1),
+                    })
+              }
+            />
+            <Metric
+              label={t("weeklyReport.section.ACTIVITY")}
+              value={t("weeklyReport.body.completeness", {
+                percent: Math.round(body.dataCompleteness * 100),
+              })}
+            />
+          </dl>
+        </section>
+
+        <section
+          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          data-testid="weekly-report-training"
+        >
+          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+            {t("weeklyReport.section.TRAINING")}
+          </h2>
+
+          <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <Metric
+              label={t("weeklyReport.metric.workout.sessions")}
+              value={t("weeklyReport.workout.sessions", {
+                completed: workout.completedSessions,
+                planned: workout.plannedSessions ?? "—",
+              })}
+            />
+            <Metric
+              label={t("weeklyReport.metric.workout.minutes")}
+              value={t("weeklyReport.workout.duration", {
+                minutes: workout.durationMinutes,
+              })}
+            />
+            <Metric
+              label={t("weeklyReport.metric.missions.completion")}
+              value={
+                workout.completionRate === null
+                  ? t("weeklyReport.missing")
+                  : `${Math.round(workout.completionRate * 100)}%`
+              }
+            />
+            <Metric
+              label={t("weeklyReport.section.TRAINING")}
+              value={
+                workout.missedSessions === null
+                  ? t("weeklyReport.missing")
+                  : t("weeklyReport.workout.missed", {
+                      count: workout.missedSessions,
+                    })
+              }
+            />
+          </dl>
+        </section>
+
+        <section
+          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          data-testid="weekly-report-nutrition"
+        >
+          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+            {t("weeklyReport.section.NUTRITION")}
+          </h2>
+
+          <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <Metric
+              label={t("weeklyReport.metric.nutrition.calories")}
+              value={
+                nutrition.averageCalories === null
+                  ? t("weeklyReport.missing")
+                  : `${Math.round(nutrition.averageCalories)} kcal`
+              }
+            />
+            <Metric
+              label={t("weeklyReport.metric.nutrition.protein")}
+              value={
+                nutrition.averageProteinGrams === null
+                  ? t("weeklyReport.missing")
+                  : `${Math.round(nutrition.averageProteinGrams)} g`
+              }
+            />
+            <Metric
+              label={t("weeklyReport.section.NUTRITION")}
+              value={t("weeklyReport.nutrition.logged", {
+                logged: nutrition.loggedDays,
+                expected: nutrition.expectedDays,
+              })}
+            />
+            <Metric
+              label={t("weeklyReport.section.NUTRITION")}
+              value={
+                nutrition.calorieAdherence === null
+                  ? t("weeklyReport.missing")
+                  : `${Math.round(nutrition.calorieAdherence * 100)}%`
+              }
+            />
+          </dl>
+        </section>
+
+        <section
+          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          data-testid="weekly-report-activity"
+        >
+          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+            {t("weeklyReport.section.ACTIVITY")}
+          </h2>
+
+          <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <Metric
+              label={t("weeklyReport.metric.activity.steps")}
+              value={
+                activity.steps === null
+                  ? t("weeklyReport.missing")
+                  : activity.steps.toLocaleString()
+              }
+            />
+            <Metric
+              label={t("weeklyReport.section.ACTIVITY")}
+              value={
+                activity.averageDailySteps === null
+                  ? t("weeklyReport.missing")
+                  : activity.averageDailySteps.toLocaleString()
+              }
+            />
+            <Metric
+              label={t("weeklyReport.section.ACTIVITY")}
+              value={
+                activity.activeMinutes === null
+                  ? t("weeklyReport.missing")
+                  : String(activity.activeMinutes)
+              }
+            />
+            <Metric
+              label={t("weeklyReport.section.ACTIVITY")}
+              value={
+                activity.activeCalories === null
+                  ? t("weeklyReport.missing")
+                  : String(activity.activeCalories)
+              }
+            />
+          </dl>
+        </section>
+
+        <section
+          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          data-testid="weekly-report-recovery"
+        >
+          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+            {t("weeklyReport.section.RECOVERY")}
+          </h2>
+
+          <p className="mt-4 text-[1.0625rem] font-semibold text-ink">
+            {t(weeklyRecoveryStateKey(recovery.state))}
+          </p>
+
+          <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <Metric
+              label={t("weeklyReport.section.RECOVERY")}
+              value={
+                recovery.averageSleepMinutes === null
+                  ? t("weeklyReport.missing")
+                  : `${Math.round(recovery.averageSleepMinutes)} ${t("weeklyReport.unit.min")}`
+              }
+            />
+            <Metric
+              label={t("weeklyReport.section.RECOVERY")}
+              value={`${recovery.restDays}`}
+            />
+          </dl>
+
+          {recovery.missingInputs.length > 0 ? (
+            <p className="mt-5 text-sm text-muted">
+              {t("weeklyReport.recovery.missingInputs", {
+                inputs: recovery.missingInputs
+                  .map((input) => t(weeklyRecoveryInputKey(input)))
+                  .join(", "),
+              })}
+            </p>
+          ) : null}
+        </section>
+
+        <section
+          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          data-testid="weekly-report-missions"
+        >
+          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+            {t("weeklyReport.section.MISSIONS")}
+          </h2>
+
+          <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <Metric
+              label={t("weeklyReport.section.MISSIONS")}
+              value={t("weeklyReport.missions.completed", {
+                completed: missions.completedMissions,
+                total: missions.totalMissions,
+              })}
+            />
+            <Metric
+              label={t("weeklyReport.section.MISSIONS")}
+              value={t("weeklyReport.missions.perfectDays", {
+                count: missions.perfectDays,
+              })}
+            />
+            <Metric
+              label={t("weeklyReport.metric.streak.days")}
+              value={t("weeklyReport.missions.streak", {
+                days: missions.currentStreak,
+              })}
+            />
+            <Metric
+              label={t("weeklyReport.section.MISSIONS")}
+              value={`${missions.earnedXp} XP`}
+            />
+          </dl>
+        </section>
+
+        {content.highlight ? (
+          <section
+            className="rounded-[1.75rem] border border-line bg-mist p-8"
+            data-testid="weekly-report-achievements"
+          >
+            <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+              {t("weeklyReport.section.ACHIEVEMENTS")}
+            </h2>
+
+            <p className="mt-4 text-[1.0625rem] font-semibold text-ink">
+              {content.highlight.message}
+            </p>
+          </section>
+        ) : null}
+
+        {content.improvementArea ? (
+          <section
+            className="rounded-[1.75rem] border border-line bg-surface p-8"
+            data-testid="weekly-report-improvement"
+          >
+            <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+              {t(weeklyInsightKindKey("TRAINING"))}
+            </h2>
+
+            <p className="mt-4 text-[1.0625rem] font-semibold text-ink">
+              {content.improvementArea.title}
+            </p>
+
+            <p className="mt-1 text-sm leading-relaxed text-muted">
+              {content.improvementArea.message}
+            </p>
+
+            <p className="mt-3 text-sm leading-relaxed text-ink">
+              {content.improvementArea.suggestion}
+            </p>
+          </section>
+        ) : null}
+
+        <section
+          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          data-testid="weekly-report-insights"
+        >
+          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+            {t("weeklyReport.section.INSIGHTS")}
+          </h2>
+
+          {content.insights.length === 0 ? (
+            <p className="mt-4 text-[1.0625rem] leading-relaxed text-muted">
+              {t("weeklyReport.emptyDetail")}
+            </p>
+          ) : (
+            <ul className="mt-4 flex flex-col gap-3">
+              {content.insights.map((insight, index) => (
+                <li
+                  className="rounded-2xl border border-line bg-surface p-5"
+                  data-testid="weekly-report-insight"
+                  key={`${insight.kind}-${index}`}
+                >
+                  <p className="text-xs font-semibold tracking-wide text-brand/70">
+                    {t(weeklyInsightKindKey(insight.kind))}
+                  </p>
+                  <p className="mt-1 text-[1.0625rem] font-semibold text-ink">
+                    {insight.title}
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-muted">
+                    {insight.message}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {content.nextWeekFocus.length > 0 ? (
+          <section
+            className="rounded-[1.75rem] border border-line bg-surface p-8"
+            data-testid="weekly-report-next-week"
+          >
+            <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+              {t("weeklyReport.section.NEXT_WEEK")}
+            </h2>
+
+            <ul className="mt-4 flex flex-col gap-3">
+              {content.nextWeekFocus.map((focus) => (
+                <li
+                  className="rounded-2xl bg-mist px-4 py-3 text-[1.0625rem] font-semibold text-ink"
+                  key={focus.kind}
+                >
+                  {t(weeklyFocusKindKey(focus.kind), { target: focus.target })}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+      </div>
+    </main>
+  );
+}
+
+/**
+ * One metric of the report.
+ */
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl bg-mist px-4 py-3">
+      <dt className="text-xs tracking-wide text-muted">{label}</dt>
+      <dd className="mt-1 text-xl font-bold text-ink">{value}</dd>
+    </div>
+  );
+}

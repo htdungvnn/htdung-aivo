@@ -1,0 +1,558 @@
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import {
+  weeklyComparisonLabel,
+  weeklyFocusKindKey,
+  weeklyInsightKindKey,
+  weeklyMetricLabel,
+  weeklyMetricValue,
+  weeklyRecoveryInputKey,
+  weeklyRecoveryStateKey,
+} from "@aivo/i18n";
+import { paletteFor } from "@aivo/theme";
+
+import { useLocale } from "@/features/settings/locale-provider";
+import { useThemeMode } from "@/features/settings/theme-provider";
+
+import { useWeeklyReport } from "../hooks/use-weekly-reports";
+
+/**
+ * The weekly report of a week.
+ *
+ * The screen renders the report the API built: every number, every
+ * comparison and every state comes from the server, so the mobile app and
+ * the web app always tell the same story. A metric that was never recorded
+ * is shown as missing, never as a zero.
+ */
+export function WeeklyReportScreen({ reportId }: { reportId: string }) {
+  const insets = useSafeAreaInsets();
+  const { locale, t } = useLocale();
+  const { mode } = useThemeMode();
+  const colors = paletteFor(mode);
+  const { report, isLoading, hasError, reload } = useWeeklyReport(reportId);
+
+  if (isLoading && !report) {
+    return (
+      <View
+        style={[styles.screen, styles.centered, { backgroundColor: colors.canvas }]}
+        testID="weekly-report"
+      >
+        <ActivityIndicator color={colors.accent} />
+        <Text style={[styles.muted, { color: colors.muted }]}>
+          {t("weeklyReport.loading")}
+        </Text>
+      </View>
+    );
+  }
+
+  if (hasError && !report) {
+    return (
+      <View
+        style={[styles.screen, styles.centered, { backgroundColor: colors.canvas }]}
+        testID="weekly-report"
+      >
+        <Text style={[styles.title, { color: colors.ink }]}>
+          {t("weeklyReport.loadFailed")}
+        </Text>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={reload}
+          style={[styles.retry, { borderColor: colors.line }]}
+          testID="weekly-report-retry"
+        >
+          <Text style={[styles.retryText, { color: colors.ink }]}>
+            {t("common.tryAgain")}
+          </Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (!report) {
+    return null;
+  }
+
+  const {
+    overview,
+    goal,
+    workout,
+    nutrition,
+    activity,
+    recovery,
+    missions,
+    body,
+    content,
+    score,
+    isFirstReport,
+  } = report;
+
+  return (
+    <ScrollView
+      contentContainerStyle={[
+        styles.content,
+        { paddingBottom: insets.bottom + 24 },
+      ]}
+      style={[styles.screen, { backgroundColor: colors.canvas }]}
+      testID="weekly-report"
+    >
+      <Text style={[styles.eyebrow, { color: colors.brand }]}>
+        {t("weeklyReport.week", {
+          from: report.periodStart,
+          to: report.periodEnd,
+        })}
+      </Text>
+
+      <Text style={[styles.headline, { color: colors.ink }]}>
+        {content.headline}
+      </Text>
+
+      <Text style={[styles.body, { color: colors.muted }]}>
+        {content.summary}
+      </Text>
+
+      {isFirstReport ? (
+        <Text style={[styles.muted, { color: colors.muted }]}>
+          {t("weeklyReport.firstWeek.hint")}
+        </Text>
+      ) : null}
+
+      <Section title={t("weeklyReport.score")}>
+        <Text style={[styles.score, { color: colors.ink }]}>
+          {score.score === null ? t("weeklyReport.missing") : score.score}
+          {score.score === null ? null : (
+            <Text style={[styles.scoreMax, { color: colors.muted }]}> /100</Text>
+          )}
+        </Text>
+
+        <Text style={[styles.muted, { color: colors.muted }]}>
+          {t("weeklyReport.score.hint")}
+        </Text>
+
+        {score.components.map((component) => (
+          <MetricRow
+            key={component.id}
+            label={component.id}
+            value={
+              component.value === null
+                ? t("weeklyReport.missing")
+                : `${Math.round(component.value * 100)}%`
+            }
+          />
+        ))}
+      </Section>
+
+      <Section title={t("weeklyReport.section.OVERVIEW")}>
+        {overview.map((metric) => {
+          const trend = weeklyComparisonLabel(locale, metric);
+
+          return (
+            <MetricRow
+              key={metric.id}
+              label={weeklyMetricLabel(locale, metric)}
+              sublabel={trend}
+              value={weeklyMetricValue(locale, metric)}
+            />
+          );
+        })}
+      </Section>
+
+      <Section title={t("weeklyReport.section.GOAL")}>
+        <Text style={[styles.body, { color: colors.ink }]}>
+          {goal.progressPercent === null
+            ? t("weeklyReport.missing")
+            : t("weeklyReport.goal.progress", {
+                percent: Math.round(goal.progressPercent * 100),
+              })}
+        </Text>
+
+        <MetricRow
+          label={t("weeklyReport.goal.startWeight")}
+          value={
+            goal.startWeightKg === null
+              ? t("weeklyReport.missing")
+              : t("weeklyReport.goal.startWeight", {
+                  weight: goal.startWeightKg.toFixed(1),
+                })
+          }
+        />
+
+        <MetricRow
+          label={t("weeklyReport.goal.currentWeight")}
+          value={
+            goal.currentWeightKg === null
+              ? t("weeklyReport.missing")
+              : t("weeklyReport.goal.currentWeight", {
+                  weight: goal.currentWeightKg.toFixed(1),
+                })
+          }
+        />
+
+        <MetricRow
+          label={t("weeklyReport.body.completeness", {
+            percent: Math.round(body.dataCompleteness * 100),
+          })}
+          value={`${Math.round(body.dataCompleteness * 100)}%`}
+        />
+      </Section>
+
+      <Section title={t("weeklyReport.section.TRAINING")}>
+        <MetricRow
+          label={t("weeklyReport.metric.workout.sessions")}
+          value={t("weeklyReport.workout.sessions", {
+            completed: workout.completedSessions,
+            planned: workout.plannedSessions ?? "—",
+          })}
+        />
+
+        <MetricRow
+          label={t("weeklyReport.metric.workout.minutes")}
+          value={t("weeklyReport.workout.duration", {
+            minutes: workout.durationMinutes,
+          })}
+        />
+
+        <MetricRow
+          label={t("weeklyReport.workout.missed", { count: 0 })}
+          value={
+            workout.missedSessions === null
+              ? t("weeklyReport.missing")
+              : t("weeklyReport.workout.missed", {
+                  count: workout.missedSessions,
+                })
+          }
+        />
+      </Section>
+
+      <Section title={t("weeklyReport.section.NUTRITION")}>
+        <MetricRow
+          label={t("weeklyReport.metric.nutrition.calories")}
+          value={
+            nutrition.averageCalories === null
+              ? t("weeklyReport.missing")
+              : `${Math.round(nutrition.averageCalories)} kcal`
+          }
+        />
+
+        <MetricRow
+          label={t("weeklyReport.metric.nutrition.protein")}
+          value={
+            nutrition.averageProteinGrams === null
+              ? t("weeklyReport.missing")
+              : `${Math.round(nutrition.averageProteinGrams)} g`
+          }
+        />
+
+        <MetricRow
+          label={t("weeklyReport.nutrition.logged", {
+            logged: nutrition.loggedDays,
+            expected: nutrition.expectedDays,
+          })}
+          value={`${nutrition.loggedDays}/${nutrition.expectedDays}`}
+        />
+
+        <MetricRow
+          label={t("weeklyReport.nutrition.daysWithinTarget", { count: 0 })}
+          value={
+            nutrition.calorieAdherence === null
+              ? t("weeklyReport.missing")
+              : `${Math.round(nutrition.calorieAdherence * 100)}%`
+          }
+        />
+      </Section>
+
+      <Section title={t("weeklyReport.section.ACTIVITY")}>
+        <MetricRow
+          label={t("weeklyReport.metric.activity.steps")}
+          value={
+            activity.steps === null
+              ? t("weeklyReport.missing")
+              : activity.steps.toLocaleString()
+          }
+        />
+
+        <MetricRow
+          label={t("weeklyReport.section.ACTIVITY")}
+          value={
+            activity.averageDailySteps === null
+              ? t("weeklyReport.missing")
+              : activity.averageDailySteps.toLocaleString()
+          }
+        />
+      </Section>
+
+      <Section title={t("weeklyReport.section.RECOVERY")}>
+        <Text style={[styles.body, { color: colors.ink }]}>
+          {t(weeklyRecoveryStateKey(recovery.state))}
+        </Text>
+
+        <MetricRow
+          label={t("weeklyReport.unit.min")}
+          value={
+            recovery.averageSleepMinutes === null
+              ? t("weeklyReport.missing")
+              : `${Math.round(recovery.averageSleepMinutes)} ${t("weeklyReport.unit.min")}`
+          }
+        />
+
+        {recovery.missingInputs.length > 0 ? (
+          <Text style={[styles.muted, { color: colors.muted }]}>
+            {t("weeklyReport.recovery.missingInputs", {
+              inputs: recovery.missingInputs
+                .map((input) => t(weeklyRecoveryInputKey(input)))
+                .join(", "),
+            })}
+          </Text>
+        ) : null}
+      </Section>
+
+      <Section title={t("weeklyReport.section.MISSIONS")}>
+        <MetricRow
+          label={t("weeklyReport.missions.completed", {
+            completed: missions.completedMissions,
+            total: missions.totalMissions,
+          })}
+          value={`${missions.completedMissions}/${missions.totalMissions}`}
+        />
+
+        <MetricRow
+          label={t("weeklyReport.missions.perfectDays", { count: missions.perfectDays })}
+          value={`${missions.perfectDays}`}
+        />
+
+        <MetricRow
+          label={t("weeklyReport.metric.streak.days")}
+          value={t("weeklyReport.missions.streak", {
+            days: missions.currentStreak,
+          })}
+        />
+      </Section>
+
+      {content.highlight ? (
+        <Section title={t("weeklyReport.section.ACHIEVEMENTS")}>
+          <Text style={[styles.body, { color: colors.ink }]}>
+            {content.highlight.message}
+          </Text>
+        </Section>
+      ) : null}
+
+      {content.improvementArea ? (
+        <Section title={t("weeklyReport.section.INSIGHTS")}>
+          <Text style={[styles.body, { color: colors.ink }]}>
+            {content.improvementArea.title}
+          </Text>
+
+          <Text style={[styles.muted, { color: colors.muted }]}>
+            {content.improvementArea.message}
+          </Text>
+
+          <Text style={[styles.body, { color: colors.ink }]}>
+            {content.improvementArea.suggestion}
+          </Text>
+        </Section>
+      ) : null}
+
+      <Section title={t("weeklyReport.section.INSIGHTS")}>
+        {content.insights.length === 0 ? (
+          <Text style={[styles.muted, { color: colors.muted }]}>
+            {t("weeklyReport.emptyDetail")}
+          </Text>
+        ) : (
+          content.insights.map((insight, index) => (
+            <View
+              key={`${insight.kind}-${index}`}
+              style={[styles.insight, { borderColor: colors.line }]}
+              testID="weekly-report-insight"
+            >
+              <Text style={[styles.eyebrow, { color: colors.brand }]}>
+                {t(weeklyInsightKindKey(insight.kind))}
+              </Text>
+
+              <Text style={[styles.body, { color: colors.ink }]}>
+                {insight.title}
+              </Text>
+
+              <Text style={[styles.muted, { color: colors.muted }]}>
+                {insight.message}
+              </Text>
+            </View>
+          ))
+        )}
+      </Section>
+
+      {content.nextWeekFocus.length > 0 ? (
+        <Section title={t("weeklyReport.section.NEXT_WEEK")}>
+          {content.nextWeekFocus.map((focus) => (
+            <Text
+              key={focus.kind}
+              style={[styles.body, { color: colors.ink }]}
+              testID="weekly-report-focus"
+            >
+              {t(weeklyFocusKindKey(focus.kind), { target: focus.target })}
+            </Text>
+          ))}
+        </Section>
+      ) : null}
+    </ScrollView>
+  );
+}
+
+/**
+ * One section of the report.
+ */
+function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  const { mode } = useThemeMode();
+  const colors = paletteFor(mode);
+
+  return (
+    <View
+      style={[
+        styles.section,
+        { backgroundColor: colors.surface, borderColor: colors.line },
+      ]}
+    >
+      <Text style={[styles.eyebrow, { color: colors.brand }]}>{title}</Text>
+
+      {children}
+    </View>
+  );
+}
+
+/**
+ * One metric of a section of the report.
+ */
+function MetricRow({
+  label,
+  value,
+  sublabel,
+}: {
+  label: string;
+  value: string;
+  sublabel?: string | null;
+}) {
+  const { mode } = useThemeMode();
+  const colors = paletteFor(mode);
+
+  return (
+    <View style={[styles.metric, { borderTopColor: colors.line }]}>
+      <View style={styles.metricLabel}>
+        <Text style={[styles.muted, { color: colors.muted }]}>{label}</Text>
+
+        {sublabel ? (
+          <Text style={[styles.sublabel, { color: colors.muted }]}>
+            {sublabel}
+          </Text>
+        ) : null}
+      </View>
+
+      <Text style={[styles.metricValue, { color: colors.ink }]}>{value}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  content: {
+    paddingHorizontal: 20,
+    paddingTop: 24,
+    gap: 16,
+  },
+  centered: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 20,
+    gap: 16,
+  },
+  section: {
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 20,
+    gap: 10,
+  },
+  insight: {
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 14,
+    gap: 4,
+  },
+  eyebrow: {
+    fontSize: 12,
+    fontWeight: "600",
+    letterSpacing: 1,
+  },
+  title: {
+    fontSize: 20,
+    fontWeight: "700",
+  },
+  headline: {
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: "800",
+    letterSpacing: -0.8,
+  },
+  body: {
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  score: {
+    fontSize: 44,
+    fontWeight: "800",
+    letterSpacing: -1.5,
+  },
+  scoreMax: {
+    fontSize: 18,
+    fontWeight: "600",
+  },
+  muted: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  sublabel: {
+    fontSize: 12,
+  },
+  metric: {
+    borderTopWidth: 1,
+    paddingTop: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  metricLabel: {
+    flex: 1,
+    gap: 2,
+  },
+  metricValue: {
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  retry: {
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    alignSelf: "flex-start",
+    minHeight: 44,
+    justifyContent: "center",
+  },
+  retryText: {
+    fontSize: 14,
+    fontWeight: "600",
+  },
+});

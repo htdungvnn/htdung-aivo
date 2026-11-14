@@ -10,11 +10,20 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import type { ExerciseId } from "@aivo/types";
-import { EXERCISE_PROFILES } from "@aivo/coach-content";
+import type { TranslationKey } from "@aivo/i18n";
+import {
+  cameraFacingOfExercise,
+  cameraFacingWarning,
+  EXERCISE_PROFILES,
+  type CameraFacingWarningId,
+  type CoachCameraFacing,
+} from "@aivo/coach-content";
 
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useLocale } from "@/features/settings/locale-provider";
 import { uploadWorkoutSession } from "../api";
+import { CameraSwitch } from "../components/camera-switch-control";
+import { nextCameraFacing } from "../components/camera-switch";
 import {
   detectorSkeletonOptions,
   type DetectorOverlayTheme,
@@ -58,6 +67,15 @@ export function WorkoutSessionScreen() {
     "idle" | "recording" | "saving" | "ready" | "failed"
   >("idle");
   const [recordingStartedAt, setRecordingStartedAt] = useState<string | null>(null);
+  /**
+   * The camera that looks at the user.
+   *
+   * The camera opens on the angle the exercise was calibrated with, and the
+   * user may turn the phone around at any moment.
+   */
+  const [cameraFacing, setCameraFacing] = useState<CoachCameraFacing>(() =>
+    cameraFacingOfExercise(exerciseId),
+  );
   const engineRef = useRef<PoseTrackingEngine | null>(null);
   const isTrackingRef = useRef(false);
 
@@ -178,15 +196,19 @@ export function WorkoutSessionScreen() {
     [recorder, recordingStartedAt],
   );
 
+  const handleToggleCamera = useCallback(() => {
+    setCameraFacing((current) => nextCameraFacing(current));
+  }, []);
+
   const overlayTheme = useMemo<DetectorOverlayTheme>(
     () => ({
-      good: colors.lime,
-      focus: colors.limeSoft,
+      good: colors.accent,
+      focus: colors.accentHover,
       warning: colors.danger,
       lineWidth: 4,
       jointRadius: 5,
     }),
-    [colors.danger, colors.lime, colors.limeSoft],
+    [colors.danger, colors.accent, colors.accentHover],
   );
 
   const skeleton = useMemo(
@@ -206,11 +228,39 @@ export function WorkoutSessionScreen() {
   const isRecording = recordingState === "recording";
   const isSavingRecording = recordingState === "saving";
 
+  /**
+   * The guidance of the camera.
+   *
+   * The hint follows the camera that is open: the user is told where to put
+   * the phone, not where the exercise would have preferred it.
+   */
+  const cameraHint =
+    cameraFacing === "front"
+      ? t("mobile.coach.cameraFrontHint")
+      : t("mobile.coach.cameraSideHint");
+
+  /**
+   * The warning of a camera the exercise was not calibrated with.
+   *
+   * The user may always use the camera they want, but the coach says so
+   * rather than correcting the user about something the angle made up.
+   */
+  const cameraWarningId = cameraFacingWarning(exerciseId, cameraFacing);
+  const cameraWarning = cameraWarningId
+    ? t(CAMERA_WARNING_KEYS[cameraWarningId])
+    : null;
+
+  const cameraSwitchLabel =
+    cameraFacing === "front"
+      ? t("mobile.coach.backCamera")
+      : t("mobile.coach.frontCamera");
+
   return (
     <View style={[styles.root, { backgroundColor: colors.canvas }]}>
       <Stack.Screen options={{ title: profile.exerciseId, headerShown: false }} />
 
       <PoseCamera
+        cameraFacing={cameraFacing}
         onDetection={handleDetection}
         skeleton={skeleton}
         isRecording={isRecording}
@@ -239,23 +289,50 @@ export function WorkoutSessionScreen() {
               {exerciseLabel(exerciseId)}
             </Text>
             <Text style={[styles.hint, { color: "rgba(255,255,255,0.72)" }]}>
-              {profile.preferredCameraView === "FRONT"
-                ? "Đặt camera chính diện"
-                : "Đặt camera sang bên hông"}
+              {cameraHint}
             </Text>
           </View>
 
-          <RecordControl
-            isRecording={isRecording}
-            isSaving={isSavingRecording}
-            isEnabled={state.isTracking && !isSavingRecording}
-            label={t("mobile.coach.record")}
-            stopLabel={t("mobile.coach.stopRecording")}
-            startedAt={recordingStartedAt}
-            onPress={handleToggleRecording}
-            colors={{ danger: colors.danger, muted: "rgba(255,255,255,0.72)" }}
-          />
+          <View style={styles.headerActions}>
+            <CameraSwitch
+              facing={cameraFacing}
+              isEnabled={!isRecording && !isSavingRecording}
+              label={cameraSwitchLabel}
+              onPress={handleToggleCamera}
+              colors={{
+                muted: "rgba(255,255,255,0.72)",
+                surface: "rgba(0,0,0,0.42)",
+              }}
+            />
+
+            <RecordControl
+              isRecording={isRecording}
+              isSaving={isSavingRecording}
+              isEnabled={state.isTracking && !isSavingRecording}
+              label={t("mobile.coach.record")}
+              stopLabel={t("mobile.coach.stopRecording")}
+              startedAt={recordingStartedAt}
+              onPress={handleToggleRecording}
+              colors={{
+                danger: colors.danger,
+                muted: "rgba(255,255,255,0.72)",
+              }}
+            />
+          </View>
         </View>
+
+        {cameraWarning ? (
+          <View style={styles.notice}>
+            <Ionicons
+              name="information-circle"
+              size={14}
+              color="rgba(255,255,255,0.72)"
+            />
+            <Text style={[styles.noticeText, { color: "rgba(255,255,255,0.72)" }]}>
+              {cameraWarning}
+            </Text>
+          </View>
+        ) : null}
 
         <View style={styles.disclosure}>
           <Ionicons name="lock-closed" size={12} color="rgba(255,255,255,0.6)" />
@@ -311,15 +388,15 @@ export function WorkoutSessionScreen() {
               onPress={() => void handleStart()}
               style={({ pressed }) => [
                 styles.startButton,
-                { backgroundColor: colors.lime, opacity: pressed ? 0.85 : 1 },
+                { backgroundColor: colors.accent, opacity: pressed ? 0.85 : 1 },
               ]}
             >
               {isPreparing ? (
-                <ActivityIndicator color={colors.limeInk} />
+                <ActivityIndicator color={colors.accentInk} />
               ) : (
                 <>
-                  <Ionicons name="play" size={28} color={colors.limeInk} />
-                  <Text style={[styles.startButtonText, { color: colors.limeInk }]}>
+                  <Ionicons name="play" size={28} color={colors.accentInk} />
+                  <Text style={[styles.startButtonText, { color: colors.accentInk }]}>
                     Bắt đầu
                   </Text>
                 </>
@@ -331,6 +408,17 @@ export function WorkoutSessionScreen() {
     </View>
   );
 }
+
+/**
+ * The copy of every warning of the camera.
+ *
+ * The domain owns the id of the warning and the app owns its words, so the
+ * two languages stay in the dictionary of AIVO.
+ */
+const CAMERA_WARNING_KEYS: Record<CameraFacingWarningId, TranslationKey> = {
+  cameraSideViewExpected: "mobile.coach.cameraSideViewExpected",
+  cameraFrontViewExpected: "mobile.coach.cameraFrontViewExpected",
+};
 
 /**
  * The label of an exercise.
@@ -371,6 +459,11 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: CoachSpacing.xs,
   },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: CoachSpacing.md,
+  },
   exerciseName: {
     fontSize: 22,
     fontWeight: "700",
@@ -388,6 +481,17 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 11,
     lineHeight: 16,
+  },
+  notice: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: CoachSpacing.xs,
+    marginTop: CoachSpacing.sm,
+  },
+  noticeText: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 17,
   },
   spacer: {
     flex: 1,

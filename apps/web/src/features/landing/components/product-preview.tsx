@@ -111,12 +111,12 @@ function CoachCard() {
           >
             <path
               d="M3.5 12.5c2.6 0 3.4-3.4 5.2-4.9 1.5-1.2 3.4-1.3 5.3-1.4"
-              stroke="var(--color-lime-ink)"
+              stroke="var(--color-on-brand)"
               strokeLinecap="round"
               strokeWidth="2"
             />
-            <circle cx="3.5" cy="12.5" fill="var(--color-lime-ink)" r="1.6" />
-            <circle cx="14" cy="6.2" fill="var(--color-lime-ink)" r="1.6" />
+            <circle cx="3.5" cy="12.5" fill="var(--color-on-brand)" r="1.6" />
+            <circle cx="14" cy="6.2" fill="var(--color-on-brand)" r="1.6" />
           </svg>
         </span>
         <p className="text-[0.8125rem] font-semibold text-brand/70">
@@ -127,7 +127,7 @@ function CoachCard() {
         {t("landing.aiCoachCardBody")}
       </p>
       <div className="mt-4 flex items-center gap-2 text-[0.8125rem] font-semibold text-brand">
-        <span className="h-1.5 w-1.5 rounded-full bg-lime" />
+        <span className="h-1.5 w-1.5 rounded-full bg-accent" />
         {t("landing.planAdjusted")}
       </div>
     </div>
@@ -141,16 +141,16 @@ function ProgressCard() {
   const { t } = useLocale();
 
   return (
-    <div className="w-full rounded-[var(--radius-card)] border border-white/12 bg-brand-surface p-5 text-white shadow-[var(--shadow-panel)]">
+    <div className="w-full rounded-[var(--radius-card)] border border-white/12 bg-brand-deep p-5 text-white shadow-[var(--shadow-panel)]">
       <p className="text-[0.8125rem] font-semibold text-white/60">
         {t("landing.weeklyProgress")}
       </p>
-      <TrendLine className="mt-3 h-16 w-full text-lime" />
+      <TrendLine className="mt-3 h-16 w-full text-accent" />
       <div className="mt-2 flex items-baseline justify-between">
         <span className="text-[0.9375rem] font-semibold">
           {t("landing.consistency")}
         </span>
-        <span className="text-sm font-bold text-lime tabular-nums">+12%</span>
+        <span className="text-sm font-bold text-accent tabular-nums">+12%</span>
       </div>
     </div>
   );

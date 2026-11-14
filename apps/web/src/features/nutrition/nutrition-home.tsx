@@ -115,25 +115,25 @@ export function NutritionHome() {
         <nav aria-label={t("nutrition.sections")} className="flex flex-wrap gap-2">
           <Link
             className="rounded-full bg-brand-surface px-4 py-2 text-sm font-semibold text-white"
-            href="/nutrition"
+            href="/plan/nutrition"
           >
             {t("common.today")}
           </Link>
           <Link
             className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted hover:text-brand"
-            href="/nutrition/scan"
+            href="/plan/nutrition/scan"
           >
             {t("nav.scan")}
           </Link>
           <Link
             className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted hover:text-brand"
-            href="/nutrition/recommendations"
+            href="/plan/nutrition/recommendations"
           >
             {t("nav.recommendations")}
           </Link>
           <Link
             className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted hover:text-brand"
-            href="/nutrition/meal-plan"
+            href="/plan/nutrition/meal-plan"
           >
             {t("nav.mealPlan")}
           </Link>
@@ -179,9 +179,9 @@ export function NutritionHome() {
         </section>
 
         <Link
-          className="block rounded-[1.75rem] bg-lime px-7 py-5 text-center text-[1.0625rem] font-semibold text-lime-ink transition-colors hover:bg-lime-soft"
+          className="block rounded-[1.75rem] bg-accent px-7 py-5 text-center text-[1.0625rem] font-semibold text-accent-ink transition-colors hover:bg-accent-soft"
           data-testid="nutrition-scan-cta"
-          href="/nutrition/scan"
+          href="/plan/nutrition/scan"
         >
           📷 {t("nutrition.scanMyFood")}
         </Link>

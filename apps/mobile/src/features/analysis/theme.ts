@@ -1,9 +1,3 @@
-import { useMemo } from "react";
-
-import { paletteFor, type ThemeMode } from "@aivo/theme";
-
-import { useThemeMode } from "@/features/settings/theme-provider";
-
 /**
  * The AIVO analysis design tokens.
  *
@@ -12,14 +6,22 @@ import { useThemeMode } from "@/features/settings/theme-provider";
  * value the visitor came for. The colors follow the theme of the app.
  */
 
+import { useMemo } from "react";
+
+import { paletteFor, type ThemeMode } from "@aivo/theme";
+
+import { useThemeMode } from "@/features/settings/theme-provider";
+
 /** The color roles of the analysis screens. */
 export type AnalysisColorRoles = {
   canvas: string;
   surface: string;
   brand: string;
   brandSurface: string;
-  lime: string;
-  limeInk: string;
+  brandDeep: string;
+  accent: string;
+  accentInk: string;
+  series: string;
   ink: string;
   muted: string;
   mist: string;
@@ -39,14 +41,16 @@ export function analysisColors(mode: ThemeMode): AnalysisColorRoles {
     surface: palette.surface,
     brand: palette.brand,
     brandSurface: palette.brandSurface,
-    lime: palette.lime,
-    limeInk: palette.limeInk,
+    brandDeep: palette.brandDeep,
+    accent: palette.accent,
+    accentInk: palette.accentInk,
+    series: palette.series,
     ink: palette.ink,
     muted: palette.muted,
     mist: palette.mist,
     line: palette.line,
     danger: palette.danger,
-    onBrand: palette.onBrandSurface,
+    onBrand: palette.onBrand,
   };
 }
 

@@ -1,8 +1,11 @@
-import { AnalysisDashboard } from "@/src/features/analysis/analysis-dashboard";
+import { permanentRedirect } from "next/navigation";
 
 /**
- * The analysis dashboard.
+ * The old path of the analysis dashboard.
+ *
+ * The analysis moved under the Progress destination when the navigation of
+ * the app was built. The old path answers with a permanent redirect.
  */
-export default function AnalysisPage() {
-  return <AnalysisDashboard />;
+export default function LegacyAnalysisRoute() {
+  permanentRedirect("/progress");
 }

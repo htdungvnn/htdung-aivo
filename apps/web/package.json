@@ -5,6 +5,7 @@
   "packageManager": "pnpm@11.25.0",
   "dependencies": {
     "@aivo/i18n": "workspace:*",
+    "@aivo/navigation": "workspace:*",
     "@aivo/nutrition-content": "workspace:*",
     "@aivo/onboarding-content": "workspace:*",
     "@aivo/theme": "workspace:*",
@@ -12,6 +13,7 @@
     "@aivo/units": "workspace:*",
     "@aivo/validation": "workspace:*",
     "@vinext/cloudflare": "latest",
+    "lucide-react": "^1.72.0",
     "next": "16.4.6",
     "react": "latest",
     "react-dom": "latest",

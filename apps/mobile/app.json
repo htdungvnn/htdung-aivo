@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "mobile",
+    "name": "AIVO",
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,7 +8,11 @@
     "scheme": "aivo",
     "userInterfaceStyle": "dark",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": {
+        "dark": "./assets/images/ios-icon-dark.png",
+        "light": "./assets/images/ios-icon-light.png",
+        "tinted": "./assets/images/ios-icon-tinted.png"
+      },
       "bundleIdentifier": "htdung-aivo.mobile",
       "infoPlist": {
         "NSLocalNetworkUsageDescription": "Allow $(PRODUCT_NAME) to connect to the local development server (Metro) on your network.",
@@ -19,7 +23,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0A1F36",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -35,9 +39,14 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0B1411",
+          "backgroundColor": "#0A1F36",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 96,
+          "dark": {
+            "backgroundColor": "#0A1F36",
+            "image": "./assets/images/splash-icon.png",
+            "imageWidth": 96
+          }
         }
       ]
     ],

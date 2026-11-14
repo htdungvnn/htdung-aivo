@@ -80,7 +80,7 @@ describe("VerifyOtpPage", () => {
     await waitFor(() => {
       // The sign-in replaces the verification screen, so the back button
       // never returns to a spent code.
-      expect(replace).toHaveBeenCalledWith("/app");
+      expect(replace).toHaveBeenCalledWith("/home");
     });
   });
 
@@ -95,7 +95,7 @@ describe("VerifyOtpPage", () => {
     // The dashboard owns the decision between the dashboard and the
     // onboarding, so the sign-in only moves to the signed-in area.
     await waitFor(() => {
-      expect(replace).toHaveBeenCalledWith("/app");
+      expect(replace).toHaveBeenCalledWith("/home");
     });
   });
 

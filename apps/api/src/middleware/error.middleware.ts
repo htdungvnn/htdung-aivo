@@ -3,8 +3,10 @@ import type { ApiErrorCode } from "@aivo/types";
 import { AuthError } from "../features/auth/auth.errors";
 import { AnalysisError } from "../features/analysis/analysis.errors";
 import { CoachError } from "../features/coach/coach.errors";
+import { MissionsError } from "../features/missions/missions.errors";
 import { OnboardingError } from "../features/onboarding/onboarding.errors";
 import { NutritionError } from "../features/nutrition/nutrition.errors";
+import { WeeklyReportError } from "../features/weekly-report/weekly-report.errors";
 
 /**
  * The public shape of an error response.
@@ -51,6 +53,12 @@ export function toErrorResponse(error: unknown): Response {
     return errorResponse(error.code, error.message, error.status);
   }
   if (error instanceof AnalysisError) {
+    return errorResponse(error.code, error.message, error.status);
+  }
+  if (error instanceof MissionsError) {
+    return errorResponse(error.code, error.message, error.status);
+  }
+  if (error instanceof WeeklyReportError) {
     return errorResponse(error.code, error.message, error.status);
   }
   return errorResponse(

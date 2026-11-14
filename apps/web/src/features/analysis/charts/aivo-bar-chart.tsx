@@ -81,7 +81,7 @@ export function AivoBarChart({
             <Bar
               dataKey={entry.id}
               key={entry.id}
-              fill={index === 0 ? CHART_TOKENS.brand : CHART_TOKENS.lime}
+              fill={index === 0 ? CHART_TOKENS.brand : CHART_TOKENS.series}
               radius={[4, 4, 0, 0]}
               isAnimationActive={false}
               name={entry.label}

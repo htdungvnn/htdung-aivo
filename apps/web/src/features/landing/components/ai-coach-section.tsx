@@ -35,7 +35,7 @@ export function AiCoachSection() {
   ];
 
   return (
-    <section className="bg-brand-surface py-16 lg:py-24" id="ai-coach">
+    <section className="bg-brand-deep py-16 lg:py-24" id="ai-coach">
       <Container>
         <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] lg:gap-16">
           <div className="lg:sticky lg:top-28">
@@ -56,8 +56,8 @@ export function AiCoachSection() {
                     {t("landing.genericAssistantQuote")}
                   </dd>
                 </div>
-                <div className="rounded-[var(--radius-card)] border border-lime/35 bg-lime/10 p-5">
-                  <dt className="text-[0.9375rem] font-semibold text-lime-soft">
+                <div className="rounded-[var(--radius-card)] border border-accent/35 bg-accent/10 p-5">
+                  <dt className="text-[0.9375rem] font-semibold text-accent-soft">
                     AIVO
                   </dt>
                   <dd className="mt-2 text-[0.9375rem] leading-[1.6] font-medium text-white">
@@ -71,7 +71,7 @@ export function AiCoachSection() {
           <Reveal delay={120}>
             <div className="rounded-[var(--radius-panel)] border border-white/12 bg-white/[0.06] p-5 shadow-[var(--shadow-panel)] sm:p-7">
               <div className="flex items-center gap-2.5 border-b border-white/10 pb-5">
-                <span className="grid h-8 w-8 place-items-center rounded-xl bg-lime">
+                <span className="grid h-8 w-8 place-items-center rounded-xl bg-accent">
                   <svg
                     aria-hidden="true"
                     fill="none"
@@ -81,20 +81,20 @@ export function AiCoachSection() {
                   >
                     <path
                       d="M3.5 12.5c2.6 0 3.4-3.4 5.2-4.9 1.5-1.2 3.4-1.3 5.3-1.4"
-                      stroke="var(--color-lime-ink)"
+                      stroke="var(--color-accent-ink)"
                       strokeLinecap="round"
                       strokeWidth="2"
                     />
                     <circle
                       cx="3.5"
                       cy="12.5"
-                      fill="var(--color-lime-ink)"
+                      fill="var(--color-accent-ink)"
                       r="1.6"
                     />
                     <circle
                       cx="14"
                       cy="6.2"
-                      fill="var(--color-lime-ink)"
+                      fill="var(--color-accent-ink)"
                       r="1.6"
                     />
                   </svg>
@@ -115,10 +115,10 @@ export function AiCoachSection() {
                 </div>
 
                 <div className="ml-auto max-w-[92%]">
-                  <p className="text-right text-[0.8125rem] font-semibold text-lime">
+                  <p className="text-right text-[0.8125rem] font-semibold text-accent">
                     AIVO
                   </p>
-                  <p className="mt-2 rounded-2xl rounded-tr-sm bg-lime px-4 py-3 text-[0.9375rem] leading-[1.6] font-medium text-lime-ink">
+                  <p className="mt-2 rounded-2xl rounded-tr-sm bg-accent px-4 py-3 text-[0.9375rem] leading-[1.6] font-medium text-accent-ink">
                     {t("landing.aivoMessage")}
                   </p>
                 </div>
@@ -147,10 +147,10 @@ export function AiCoachSection() {
                         >
                           {adjustment.before}
                         </span>
-                        <span aria-hidden="true" className="text-lime-soft">
+                        <span aria-hidden="true" className="text-accent-soft">
                           &rarr;
                         </span>
-                        <span className="font-bold text-lime-soft">
+                        <span className="font-bold text-accent-soft">
                           {adjustment.after}
                         </span>
                       </dd>

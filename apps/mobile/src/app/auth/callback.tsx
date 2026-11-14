@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
@@ -7,6 +7,7 @@ import { ThemedView } from "@/components/themed-view";
 import { Spacing } from "@/constants/theme";
 import { parseExchangeCode } from "@/features/auth/exchange";
 import { useAuth } from "@/features/auth/hooks/use-auth";
+import { useReturnPath } from "@/features/auth/hooks/use-return-path";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useTheme } from "@/hooks/use-theme";
 
@@ -19,8 +20,8 @@ import { useTheme } from "@/hooks/use-theme";
  * browser session, so the exchange runner deduplicates the two redemptions.
  */
 export default function AuthCallbackScreen() {
-  const router = useRouter();
   const { completeExchange } = useAuth();
+  const { goToReturnPath } = useReturnPath();
   const { t } = useLocale();
   const colors = useTheme();
   const params = useLocalSearchParams<{ code?: string }>();
@@ -45,7 +46,7 @@ export default function AuthCallbackScreen() {
     void completeExchange(code)
       .then(() => {
         if (!cancelled) {
-          router.replace("/");
+          void goToReturnPath();
         }
       })
       .catch(() => {
@@ -57,7 +58,7 @@ export default function AuthCallbackScreen() {
     return () => {
       cancelled = true;
     };
-  }, [code, completeExchange, router]);
+  }, [code, completeExchange, goToReturnPath]);
 
   const hasError = failure || !code;
 

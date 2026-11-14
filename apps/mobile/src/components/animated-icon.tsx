@@ -27,7 +27,7 @@ export function AnimatedSplashOverlay({ ready = true }: { ready?: boolean }) {
       StyleSheet.create({
         image: {
           width: 76,
-          height: 71,
+          height: 61,
         },
         splashOverlay: {
           ...StyleSheet.absoluteFill,
@@ -64,7 +64,14 @@ export function AnimatedSplashOverlay({ ready = true }: { ready?: boolean }) {
   const image = (
     <Image
       style={styles.image}
-      source={require("@/assets/images/expo-logo.png")}
+      source={
+        // The mark keeps its contrast on both canvases: the mint on the
+        // navy of the dark theme, the green on the off-white of the light
+        // theme.
+        colors.mode === "dark"
+          ? require("@/assets/images/brand-mark-mint.png")
+          : require("@/assets/images/brand-mark.png")
+      }
     />
   );
 
@@ -131,21 +138,20 @@ const glowKeyframe = new Keyframe({
 });
 
 export function AnimatedIcon() {
+  const colors = useTheme();
+
   return (
     <View style={styles.iconContainer}>
       <Animated.View
         entering={glowKeyframe.duration(60 * 1000 * 4)}
         style={styles.glow}
       >
-        <Image
-          style={styles.glow}
-          source={require("@/assets/images/logo-glow.png")}
-        />
+        <View style={[styles.glowRing, { borderColor: colors.accent }]} />
       </Animated.View>
 
       <Animated.View
         entering={keyframe.duration(DURATION)}
-        style={styles.background}
+        style={[styles.background, { backgroundColor: colors.brandDeep }]}
       />
       <Animated.View
         style={styles.imageContainer}
@@ -153,7 +159,7 @@ export function AnimatedIcon() {
       >
         <Image
           style={styles.image}
-          source={require("@/assets/images/expo-logo.png")}
+          source={require("@/assets/images/brand-mark-mint.png")}
         />
       </Animated.View>
     </View>
@@ -170,6 +176,14 @@ const styles = StyleSheet.create({
     height: 201,
     position: "absolute",
   },
+  glowRing: {
+    width: 160,
+    height: 160,
+    borderRadius: 80,
+    borderWidth: 2,
+    borderStyle: "dashed",
+    opacity: 0.4,
+  },
   iconContainer: {
     justifyContent: "center",
     alignItems: "center",
@@ -179,11 +193,10 @@ const styles = StyleSheet.create({
   },
   image: {
     width: 76,
-    height: 71,
+    height: 61,
   },
   background: {
     borderRadius: 40,
-    experimental_backgroundImage: `linear-gradient(180deg, #3C9FFE, #0274DF)`,
     width: 128,
     height: 128,
     position: "absolute",

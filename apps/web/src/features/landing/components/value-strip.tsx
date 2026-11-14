@@ -51,14 +51,14 @@ export function ValueStrip() {
               aria-hidden="true"
             >
               <span className="h-px w-10 bg-line lg:h-10 lg:w-px" />
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-brand text-xs font-bold text-lime-ink">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-brand text-xs font-bold text-on-brand">
                 &#8595;
               </span>
               <span className="h-px w-10 bg-line lg:h-10 lg:w-px" />
             </div>
 
-            <div className="rounded-[var(--radius-card)] bg-brand-surface px-6 py-7 text-center lg:text-left">
-              <p className="text-[0.9375rem] font-semibold text-lime-soft">
+            <div className="rounded-[var(--radius-card)] bg-brand-deep px-6 py-7 text-center lg:text-left">
+              <p className="text-[0.9375rem] font-semibold text-accent-soft">
                 {t("landing.theResult")}
               </p>
               <p className="mt-2 text-xl font-extrabold tracking-[-0.02em] text-white sm:text-2xl">

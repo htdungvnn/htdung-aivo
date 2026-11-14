@@ -304,7 +304,7 @@ test.describe("onboarding flow", () => {
 
     await page.goto("/onboarding");
 
-    await expect(page).toHaveURL(/\/app/);
+    await expect(page).toHaveURL(/\/home/);
   });
 
   test("can be operated with the keyboard alone", async ({ page }) => {

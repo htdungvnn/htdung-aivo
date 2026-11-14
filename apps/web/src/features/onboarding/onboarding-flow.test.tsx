@@ -101,7 +101,7 @@ describe("OnboardingFlow", () => {
     render(<OnboardingFlow />);
 
     await waitFor(() => {
-      expect(replace).toHaveBeenCalledWith("/app");
+      expect(replace).toHaveBeenCalledWith("/home");
     });
   });
 
@@ -162,7 +162,7 @@ describe("OnboardingFlow", () => {
 
     await waitFor(() => {
       expect(dismissOnboarding).toHaveBeenCalled();
-      expect(replace).toHaveBeenCalledWith("/app");
+      expect(replace).toHaveBeenCalledWith("/home");
     });
   });
 

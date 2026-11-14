@@ -125,7 +125,7 @@ export function CoachDashboard() {
 
             {bodyState ? (
               <span
-                className="rounded-full bg-lime px-4 py-2 text-sm font-bold text-lime-ink"
+                className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-accent-ink"
                 data-testid="coach-readiness"
               >
                 {t(`coach.readiness.${bodyState.readiness}`)}

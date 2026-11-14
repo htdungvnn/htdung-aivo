@@ -7,10 +7,13 @@ import { common } from "./common";
 import { dashboard } from "./dashboard";
 import { landing } from "./landing";
 import { mobile } from "./mobile";
+import { missions } from "./missions";
 import { nav } from "./nav";
+import { navigation } from "./navigation";
 import { nutrition } from "./nutrition";
 import { onboarding } from "./onboarding";
 import { settings } from "./settings";
+import { weeklyReport } from "./weekly-report";
 
 /**
  * The Vietnamese dictionary.
@@ -23,6 +26,7 @@ export const vi = {
   ...auth.vi,
   ...app.vi,
   ...nav.vi,
+  ...navigation.vi,
   ...settings.vi,
   ...a11y.vi,
   ...landing.vi,
@@ -32,6 +36,8 @@ export const vi = {
   ...coach.vi,
   ...analysis.vi,
   ...dashboard.vi,
+  ...missions.vi,
+  ...weeklyReport.vi,
 };
 
 /** Every translation key of AIVO. */
@@ -49,6 +55,7 @@ export const en: Record<TranslationKey, string> = {
   ...auth.en,
   ...app.en,
   ...nav.en,
+  ...navigation.en,
   ...settings.en,
   ...a11y.en,
   ...landing.en,
@@ -58,6 +65,8 @@ export const en: Record<TranslationKey, string> = {
   ...coach.en,
   ...analysis.en,
   ...dashboard.en,
+  ...missions.en,
+  ...weeklyReport.en,
 };
 
 /**

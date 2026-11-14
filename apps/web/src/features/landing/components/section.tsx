@@ -40,7 +40,7 @@ export function Eyebrow({
     <p className="flex items-center gap-2.5 text-[0.9375rem] font-semibold">
       <span
         aria-hidden="true"
-        className="h-2 w-2 shrink-0 rounded-full bg-lime"
+        className="h-2 w-2 shrink-0 rounded-full bg-accent"
       />
       <span className={tone === "dark" ? "text-white/80" : "text-brand/70"}>
         {children}

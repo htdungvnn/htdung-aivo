@@ -30,7 +30,7 @@ export function PrimaryCta({
     <Link
       className={className}
       data-testid={testId}
-      href={authenticated ? "/app" : "/login"}
+      href={authenticated ? "/home" : "/login"}
     >
       {label ?? (authenticated ? t("nav.openApp") : t("nav.startFree"))}
     </Link>

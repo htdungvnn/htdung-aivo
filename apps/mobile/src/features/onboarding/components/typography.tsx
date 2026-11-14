@@ -107,13 +107,13 @@ function useStyles() {
           marginTop: OnboardingSpacing.lg,
         },
         contextLabel: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 13,
           fontWeight: "700",
           opacity: 0.7,
         },
         contextText: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 15,
           lineHeight: 23,
           marginTop: OnboardingSpacing.xs,

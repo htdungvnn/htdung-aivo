@@ -93,7 +93,7 @@ export function ExercisePickerScreen() {
               <View
                 style={[styles.icon, { backgroundColor: colors.mist }]}
               >
-                <Ionicons name="body" size={22} color={colors.forest} />
+                <Ionicons name="body" size={22} color={colors.brand} />
               </View>
 
               <View style={styles.cardBody}>

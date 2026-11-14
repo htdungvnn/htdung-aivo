@@ -18,6 +18,8 @@ import type {
   CreateSessionInput,
   CreateUserInput,
   CreateWorkoutSessionInput,
+  DailyMissionRow,
+  DailyProgressRow,
   ExchangeCodeRow,
   FoodPreferenceRow,
   FoodScanCandidateRow,
@@ -28,6 +30,7 @@ import type {
   MealPlanMealRow,
   MealPlanRow,
   MealRow,
+  MissionRepository,
   NutritionRepository,
   OAuthStateRow,
   OnboardingProfileRow,
@@ -38,6 +41,10 @@ import type {
   SaveMealInput,
   SessionRow,
   UserRow,
+  UserStreakRow,
+  WeeklyReportPreferenceRow,
+  WeeklyReportRepository,
+  WeeklyReportRow,
   WorkoutExerciseRow,
   WorkoutSessionRow,
 } from "../../src/db/types";
@@ -793,6 +800,254 @@ export function createMemoryCoachRepository(): CoachRepository {
       return rows.sort((left, right) =>
         right.createdAt.localeCompare(left.createdAt),
       )[0]!;
+    },
+  };
+}
+
+/**
+ * An in-memory mission repository.
+ *
+ * The fake reproduces the primary key of the mission table, so a bug that
+ * stores two missions with the same identifier fails the tests instead of
+ * failing against the real database.
+ */
+export function createMemoryMissionRepository(): MissionRepository {
+  const missions = new Map<string, DailyMissionRow>();
+  const progress = new Map<string, DailyProgressRow>();
+  const streaks = new Map<string, UserStreakRow>();
+
+  const progressKey = (userId: string, date: string) => `${userId}:${date}`;
+
+  return {
+    async listMissions(userId: string, date: string) {
+      return [...missions.values()]
+        .filter((row) => row.userId === userId && row.date === date)
+        .sort((left, right) => left.id.localeCompare(right.id));
+    },
+    async listMissionsBetween(userId: string, from: string, to: string) {
+      return [...missions.values()]
+        .filter((row) => row.userId === userId)
+        .filter((row) => row.date >= from && row.date <= to)
+        .sort((left, right) =>
+          left.date === right.date
+            ? left.id.localeCompare(right.id)
+            : left.date.localeCompare(right.date),
+        );
+    },
+    async findMission(userId: string, missionId: string) {
+      const row = missions.get(missionId);
+      return row && row.userId === userId ? row : null;
+    },
+    async saveMissions(input) {
+      for (const mission of input) {
+        const existing = missions.get(mission.id);
+
+        missions.set(mission.id, {
+          ...mission,
+          createdAt: existing?.createdAt ?? mission.now,
+        });
+      }
+    },
+    async updateMission(input) {
+      const existing = missions.get(input.id);
+
+      if (!existing || existing.userId !== input.userId) {
+        throw new Error("The mission could not be read after updating it.");
+      }
+
+      const row: DailyMissionRow = {
+        ...existing,
+        currentValue: input.currentValue,
+        status: input.status,
+        completedAt: input.completedAt,
+      };
+
+      missions.set(row.id, row);
+
+      return row;
+    },
+    async findProgress(userId: string, date: string) {
+      return progress.get(progressKey(userId, date)) ?? null;
+    },
+    async listProgressBetween(userId: string, from: string, to: string) {
+      return [...progress.values()]
+        .filter((row) => row.userId === userId)
+        .filter((row) => row.date >= from && row.date <= to)
+        .sort((left, right) => left.date.localeCompare(right.date));
+    },
+    async saveProgress(input) {
+      const key = progressKey(input.userId, input.date);
+      const existing = progress.get(key);
+
+      const row: DailyProgressRow = {
+        userId: input.userId,
+        date: input.date,
+        earnedXp: input.earnedXp,
+        requiredXp: input.requiredXp,
+        totalAvailableXp: input.totalAvailableXp,
+        goalCompleted: input.goalCompleted,
+        perfectDay: input.perfectDay,
+        protected: input.protected,
+        completedMissionCount: input.completedMissionCount,
+        totalMissionCount: input.totalMissionCount,
+        createdAt: existing?.createdAt ?? input.now,
+        updatedAt: input.now,
+      };
+
+      progress.set(key, row);
+
+      return row;
+    },
+    async findStreak(userId: string) {
+      return streaks.get(userId) ?? null;
+    },
+    async saveStreak(input) {
+      const existing = streaks.get(input.userId);
+
+      const row: UserStreakRow = {
+        userId: input.userId,
+        currentStreak: input.currentStreak,
+        longestStreak: input.longestStreak,
+        lastSuccessfulDate: input.lastSuccessfulDate,
+        streakFreezeCount: input.streakFreezeCount,
+        totalSuccessfulDays: input.totalSuccessfulDays,
+        totalPerfectDays: input.totalPerfectDays,
+        lifetimeXp: input.lifetimeXp,
+        lastEvaluatedDate: input.lastEvaluatedDate,
+        createdAt: existing?.createdAt ?? input.now,
+        updatedAt: input.now,
+      };
+
+      streaks.set(input.userId, row);
+
+      return row;
+    },
+  };
+}
+
+/**
+ * An in-memory weekly report repository.
+ *
+ * The fake reproduces the unique constraint of the period, so a bug that
+ * stores two reports of the same week fails the tests instead of failing
+ * against the real database.
+ */
+export function createMemoryWeeklyReportRepository(): WeeklyReportRepository {
+  const reports = new Map<string, WeeklyReportRow>();
+  const reportIdByPeriod = new Map<string, string>();
+  const preferences = new Map<string, WeeklyReportPreferenceRow>();
+
+  const periodKey = (userId: string, periodStart: string, periodEnd: string) =>
+    `${userId}:${periodStart}:${periodEnd}`;
+
+  return {
+    async listReports(userId: string, limit: number) {
+      return [...reports.values()]
+        .filter((row) => row.userId === userId)
+        .sort((left, right) => right.periodEnd.localeCompare(left.periodEnd))
+        .slice(0, limit);
+    },
+    async findReportByPeriod(
+      userId: string,
+      periodStart: string,
+      periodEnd: string,
+    ) {
+      const reportId = reportIdByPeriod.get(
+        periodKey(userId, periodStart, periodEnd),
+      );
+
+      return reportId ? (reports.get(reportId) ?? null) : null;
+    },
+    async findLatestReport(userId: string) {
+      return (
+        [...reports.values()]
+          .filter((row) => row.userId === userId)
+          .sort((left, right) => right.periodEnd.localeCompare(left.periodEnd))[0] ??
+        null
+      );
+    },
+    async findReport(userId: string, reportId: string) {
+      const row = reports.get(reportId);
+      return row && row.userId === userId ? row : null;
+    },
+    async saveReport(input) {
+      const key = periodKey(input.userId, input.periodStart, input.periodEnd);
+      const existingId = reportIdByPeriod.get(key);
+      const existing = existingId ? reports.get(existingId) : undefined;
+
+      const row: WeeklyReportRow = {
+        id: existing?.id ?? input.id,
+        userId: input.userId,
+        periodStart: input.periodStart,
+        periodEnd: input.periodEnd,
+        timezone: input.timezone,
+        status: input.status,
+        emailStatus: input.emailStatus,
+        isFirstReport: input.isFirstReport,
+        overview: input.overview,
+        goal: input.goal,
+        workout: input.workout,
+        nutrition: input.nutrition,
+        activity: input.activity,
+        recovery: input.recovery,
+        missions: input.missions,
+        body: input.body,
+        trends: input.trends,
+        content: input.content,
+        score: input.score,
+        generatedAt: input.generatedAt,
+        aiGeneratedAt: input.aiGeneratedAt,
+        emailedAt: input.emailedAt,
+        createdAt: existing?.createdAt ?? input.now,
+        updatedAt: input.now,
+      };
+
+      reports.set(row.id, row);
+      reportIdByPeriod.set(key, row.id);
+
+      return row;
+    },
+    async updateEmailStatus(input) {
+      const existing = reports.get(input.reportId);
+
+      if (!existing || existing.userId !== input.userId) {
+        throw new Error(
+          "The weekly report could not be read after updating its delivery.",
+        );
+      }
+
+      const row: WeeklyReportRow = {
+        ...existing,
+        emailStatus: input.emailStatus,
+        emailedAt: input.emailedAt,
+        updatedAt: input.now,
+      };
+
+      reports.set(input.reportId, row);
+
+      return row;
+    },
+    async findPreferences(userId: string) {
+      return preferences.get(userId) ?? null;
+    },
+    async savePreferences(input) {
+      const existing = preferences.get(input.userId);
+
+      const row: WeeklyReportPreferenceRow = {
+        userId: input.userId,
+        enabled: input.enabled,
+        deliveryDay: input.deliveryDay,
+        deliveryHour: input.deliveryHour,
+        timezone: input.timezone,
+        detailLevel: input.detailLevel,
+        emailEnabled: input.emailEnabled,
+        createdAt: existing?.createdAt ?? input.now,
+        updatedAt: input.now,
+      };
+
+      preferences.set(input.userId, row);
+
+      return row;
     },
   };
 }

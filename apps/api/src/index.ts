@@ -5,9 +5,11 @@ import { Scalar } from "@scalar/hono-api-reference";
 import { createD1AuthRepository } from "./db/repositories/auth.repository";
 import { createD1BodyRepository } from "./db/repositories/body.repository";
 import { createD1CoachRepository } from "./db/repositories/coach.repository";
+import { createD1MissionRepository } from "./db/repositories/mission.repository";
 import { createD1NutritionRepository } from "./db/repositories/nutrition.repository";
 import { createD1OnboardingRepository } from "./db/repositories/onboarding.repository";
 import { createD1RateLimitRepository } from "./db/repositories/rate-limit.repository";
+import { createD1WeeklyReportRepository } from "./db/repositories/weekly-report.repository";
 import { resolveAuthConfig } from "./features/auth/auth.config";
 import {
   createAuthRoutes,
@@ -27,6 +29,11 @@ import { createAnalysisRoutes } from "./features/analysis/analysis.routes";
 import { resolveAnalysisConfig } from "./features/analysis/analysis.config";
 import { createDashboardRoutes } from "./features/dashboard/dashboard.routes";
 import { resolveDashboardConfig } from "./features/dashboard/dashboard.config";
+import { createMissionsRoutes } from "./features/missions/missions.routes";
+import { resolveMissionsConfig } from "./features/missions/missions.config";
+import { createWeeklyReportRoutes } from "./features/weekly-report/weekly-report.routes";
+import { resolveWeeklyReportConfig } from "./features/weekly-report/weekly-report.config";
+import { CloudflareWeeklyReportAiProvider } from "./features/weekly-report/weekly-report.ai.provider";
 import { toErrorResponse } from "./middleware/error.middleware";
 import { buildOpenApiDocument, withServer } from "./openapi/document";
 
@@ -253,11 +260,66 @@ function buildDashboardRoutes(env: CloudflareBindings) {
 }
 
 /**
+ * Build the missions routes for the current environment.
+ *
+ * The missions read the data of the owning domains, so they never store a
+ * second copy of it.
+ */
+function buildMissionsRoutes(env: CloudflareBindings) {
+  const config = resolveAuthConfig(env as unknown as Record<string, unknown>);
+
+  return createMissionsRoutes({
+    config,
+    authRepository: createD1AuthRepository(env.DB),
+    repository: createD1MissionRepository(env.DB),
+    onboardingRepository: createD1OnboardingRepository(env.DB),
+    nutritionRepository: createD1NutritionRepository(env.DB),
+    coachRepository: createD1CoachRepository(env.DB),
+    bodyRepository: createD1BodyRepository(env.DB),
+    missionsConfig: resolveMissionsConfig(
+      env as unknown as Record<string, unknown>,
+    ),
+    now: () => new Date(),
+  });
+}
+
+/**
+ * Build the weekly report routes for the current environment.
+ *
+ * The weekly report reads the data of the owning domains, so it never stores
+ * a second copy of it.
+ */
+function buildWeeklyReportRoutes(env: CloudflareBindings) {
+  const config = resolveAuthConfig(env as unknown as Record<string, unknown>);
+  const weeklyReportConfig = resolveWeeklyReportConfig(
+    env as unknown as Record<string, unknown>,
+  );
+
+  return createWeeklyReportRoutes({
+    config,
+    authRepository: createD1AuthRepository(env.DB),
+    repository: createD1WeeklyReportRepository(env.DB),
+    missionRepository: createD1MissionRepository(env.DB),
+    onboardingRepository: createD1OnboardingRepository(env.DB),
+    nutritionRepository: createD1NutritionRepository(env.DB),
+    coachRepository: createD1CoachRepository(env.DB),
+    bodyRepository: createD1BodyRepository(env.DB),
+    aiProvider: env.AI
+      ? new CloudflareWeeklyReportAiProvider(
+          env.AI,
+          weeklyReportConfig.summaryModel,
+        )
+      : null,
+    weeklyReportConfig,
+    now: () => new Date(),
+  });
+}
+
+/**
  * CORS is restricted to the allowlisted web origins.
  *
  * Credentials are allowed so that the web client can send the session cookie.
- */
-function createCors(allowedMethods: string[]): MiddlewareHandler<{
+ */function createCors(allowedMethods: string[]): MiddlewareHandler<{
   Bindings: CloudflareBindings;
 }> {
   return async (c, next) => {
@@ -333,6 +395,21 @@ app.use("/analysis/*", createCors(["GET", "OPTIONS"]));
  */
 app.use("/dashboard", createCors(["GET", "OPTIONS"]));
 app.use("/dashboard/*", createCors(["GET", "OPTIONS"]));
+
+/**
+ * The missions routes use the same origin allowlist as the authentication
+ * routes, because the web client authenticates with the session cookie.
+ */
+app.use("/missions", createCors(["GET", "POST", "OPTIONS"]));
+app.use("/missions/*", createCors(["GET", "POST", "OPTIONS"]));
+
+/**
+ * The weekly report routes use the same origin allowlist as the
+ * authentication routes, because the web client authenticates with the
+ * session cookie.
+ */
+app.use("/reports", createCors(["GET", "PUT", "OPTIONS"]));
+app.use("/reports/*", createCors(["GET", "PUT", "OPTIONS"]));
 
 /**
  * The authentication routes are mounted behind a delegating handler because
@@ -458,6 +535,44 @@ app.all("/dashboard/*", (c) => {
   url.pathname = url.pathname.replace(/^\/dashboard/, "") || "/";
   const request = new Request(url, c.req.raw);
   return dashboardApp.fetch(request, c.env, c.executionCtx);
+});
+
+/**
+ * The missions routes are mounted the same way.
+ */
+app.all("/missions", (c) => {
+  const missionsApp = buildMissionsRoutes(c.env);
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.replace(/^\/missions/, "") || "/";
+  const request = new Request(url, c.req.raw);
+  return missionsApp.fetch(request, c.env, c.executionCtx);
+});
+
+app.all("/missions/*", (c) => {
+  const missionsApp = buildMissionsRoutes(c.env);
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.replace(/^\/missions/, "") || "/";
+  const request = new Request(url, c.req.raw);
+  return missionsApp.fetch(request, c.env, c.executionCtx);
+});
+
+/**
+ * The weekly report routes are mounted the same way.
+ */
+app.all("/reports", (c) => {
+  const reportsApp = buildWeeklyReportRoutes(c.env);
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.replace(/^\/reports/, "") || "/";
+  const request = new Request(url, c.req.raw);
+  return reportsApp.fetch(request, c.env, c.executionCtx);
+});
+
+app.all("/reports/*", (c) => {
+  const reportsApp = buildWeeklyReportRoutes(c.env);
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.replace(/^\/reports/, "") || "/";
+  const request = new Request(url, c.req.raw);
+  return reportsApp.fetch(request, c.env, c.executionCtx);
 });
 
 export default app;

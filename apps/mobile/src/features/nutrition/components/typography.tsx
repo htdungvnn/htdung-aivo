@@ -87,7 +87,7 @@ export function NutritionBar({
             styles.barFill,
             {
               width: `${percent}%`,
-              backgroundColor: ratio > 1 ? colors.lime : colors.forest,
+              backgroundColor: ratio > 1 ? colors.accent : colors.brand,
             },
           ]}
         />
@@ -122,7 +122,7 @@ function useStyles() {
           marginTop: NutritionSpacing.sm,
         },
         label: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 13,
           fontWeight: "700",
           opacity: 0.7,

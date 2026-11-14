@@ -1,5 +1,5 @@
 /**
- * The color tokens of AIVO.
+ * The AIVO color tokens.
  *
  * The Web app consumes these tokens through CSS variables (see
  * `apps/web/app/globals.css`), the Mobile app through the `Colors` table of
@@ -8,16 +8,25 @@
  *
  * The tokens have roles, not just names:
  *
- * - `brand` is the accent. It is used for text, borders, icons and the focus
- *   ring, so it has to be readable *on* the canvas.
- * - `brandSurface` is the solid brand background, used for the primary
- *   button. It carries `onBrandSurface` as its text color.
+ * - `brand` is the readable green. It carries text, borders, icons and the
+ *   focus ring, so it has to be readable *on* every surface of the theme.
+ *   The interface draws it at 70% and 80% opacity in many places, so it
+ *   passes WCAG AA even at those opacities.
+ * - `brandSurface` is the solid green background of the primary button. It
+ *   carries `onBrandSurface` as its text color.
  * - `brandHover` is the pressed / hovered variant of the solid background.
+ * - `brandDeep` is the navy. It is the full-bleed band and the dark cards,
+ *   so it carries white text at every opacity the interface uses.
+ * - `accent` is the loud block: the final call to action, the chat bubble
+ *   and the accent fills. It carries `accentInk`.
+ * - `accentSoft` is the light green, used for a label on a navy band.
+ * - `accentSoftInk` is the ink on top of the `accentSoft` surface.
+ * - `mark` is the logo green, the color of the mark on the navy field.
+ * - `series` is the second series of a chart. It comes from the navy family
+ *   so it never collides with the brand green.
  *
- * The accent and the solid background are different in the dark theme. The
- * light-theme forest (`#173b32`) is unreadable as text on a dark canvas, so
- * the dark theme lifts the accent to a mint green while the solid button
- * keeps its own deep green.
+ * Every value was checked against WCAG 2.1 with the real foreground and
+ * background pairs of the codebase, including the translucent ones.
  */
 
 /** The color tokens of a single theme mode. */
@@ -28,18 +37,30 @@ export type ThemePalette = {
   surface: string;
   /** A secondary surface, used for insets and highlighted rows. */
   surfaceAlt: string;
-  /** The accent: text, borders, icons and the focus ring. */
+  /** The readable green: text, borders, icons and the focus ring. */
   brand: string;
-  /** The solid brand background, used for the primary button. */
+  /** The ink on top of the brand surface. */
+  onBrand: string;
+  /** The solid green background, used for the primary button. */
   brandSurface: string;
   /** The hover / pressed variant of the solid brand background. */
   brandHover: string;
-  /** The accent color, used sparingly for the most important action. */
-  lime: string;
-  /** The hover variant of the accent color. */
-  limeSoft: string;
-  /** The text color on top of the `lime` surface. */
-  limeInk: string;
+  /** The navy: the full-bleed band and the dark cards. */
+  brandDeep: string;
+  /** The loud accent block, used sparingly for the most important action. */
+  accent: string;
+  /** The hover variant of the accent block. */
+  accentHover: string;
+  /** The light green, used for a label on a navy band. */
+  accentSoft: string;
+  /** The ink on top of the `accentSoft` surface. */
+  accentSoftInk: string;
+  /** The text color on top of the `accent` surface. */
+  accentInk: string;
+  /** The logo green: the mark on the navy field. */
+  mark: string;
+  /** The second series of a chart. */
+  series: string;
   /** The primary text color. */
   ink: string;
   /** The secondary text color. */
@@ -59,49 +80,61 @@ export type ThemePalette = {
 /**
  * The dark palette.
  *
- * Dark is the default theme of AIVO. The canvas is a deep green ink rather
- * than a neutral black so the brand keeps its character.
+ * Dark is the default theme of AIVO. The canvas is a deep navy rather than
+ * a neutral black, so the brand keeps its character.
  */
 export const darkPalette: ThemePalette = {
-  canvas: "#0B1411",
-  surface: "#122019",
-  surfaceAlt: "#17281F",
-  brand: "#8FD44E",
-  brandSurface: "#163A2E",
-  brandHover: "#10251D",
-  lime: "#B7F34A",
-  limeSoft: "#D4F794",
-  limeInk: "#102E27",
-  ink: "#EAF3EE",
-  muted: "#9BAAA3",
-  line: "#25362E",
-  mist: "#1B2B23",
+  canvas: "#0A1F36",
+  surface: "#102B45",
+  surfaceAlt: "#163A57",
+  brand: "#5CE5A4",
+  onBrand: "#06281D",
+  brandSurface: "#05874B",
+  brandHover: "#046B3B",
+  brandDeep: "#0C2136",
+  accent: "#7FE3B0",
+  accentHover: "#8CE6B5",
+  accentSoft: "#9BE9B8",
+  accentSoftInk: "#06281D",
+  accentInk: "#06281D",
+  mark: "#05874B",
+  series: "#6FA5CE",
+  ink: "#E6EDF2",
+  muted: "#A8BCC6",
+  line: "#24425C",
+  mist: "#12303F",
   lavender: "#221F33",
-  danger: "#F2726F",
+  danger: "#F08A8A",
   onBrandSurface: "#FFFFFF",
 };
 
 /**
  * The light palette.
  *
- * These are the values the Web app shipped with before the dark theme
- * existed, so the light theme stays pixel-identical to the original design.
+ * The canvas is a soft off-white and the brand is a deep green, so the
+ * label text stays readable at every opacity the interface uses.
  */
 export const lightPalette: ThemePalette = {
-  canvas: "#F7F8F3",
+  canvas: "#F6F9F7",
   surface: "#FFFFFF",
-  surfaceAlt: "#FAFBF7",
-  brand: "#173B32",
-  brandSurface: "#173B32",
-  brandHover: "#102E27",
-  lime: "#B7F34A",
-  limeSoft: "#D4F794",
-  limeInk: "#102E27",
-  ink: "#14201C",
-  muted: "#66736D",
-  line: "#DDE3DF",
-  mist: "#E7F3E6",
+  surfaceAlt: "#EEF4F1",
+  brand: "#024124",
+  onBrand: "#FFFFFF",
+  brandSurface: "#05874B",
+  brandHover: "#046B3B",
+  brandDeep: "#0C2136",
+  accent: "#7FE3B0",
+  accentHover: "#8CE6B5",
+  accentSoft: "#9BE9B8",
+  accentSoftInk: "#06281D",
+  accentInk: "#06281D",
+  mark: "#05874B",
+  series: "#35607C",
+  ink: "#0F1D28",
+  muted: "#5A6B76",
+  line: "#DCE6E1",
+  mist: "#E3F4EC",
   lavender: "#EEEAFB",
-  danger: "#D84A4A",
+  danger: "#C93A3A",
   onBrandSurface: "#FFFFFF",
 };

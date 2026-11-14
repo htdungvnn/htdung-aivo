@@ -10,7 +10,7 @@ import type { ChartSeries } from "@aivo/types";
  */
 export const CHART_TOKENS = {
   brand: "var(--aivo-brand)",
-  lime: "var(--aivo-lime)",
+  series: "var(--aivo-series)",
   muted: "var(--aivo-muted)",
   line: "var(--aivo-line)",
   ink: "var(--aivo-ink)",

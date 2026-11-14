@@ -148,7 +148,7 @@ export function CaptureStep({
       </div>
 
       <button
-        className="mt-6 w-full rounded-full bg-lime px-7 py-4 text-center text-base font-semibold text-lime-ink transition-colors hover:bg-lime-soft disabled:opacity-60"
+        className="mt-6 w-full rounded-full bg-accent px-7 py-4 text-center text-base font-semibold text-accent-ink transition-colors hover:bg-accent-soft disabled:opacity-60"
         data-testid="nutrition-analyze"
         disabled={!file || isAnalyzing}
         onClick={() => {

@@ -1,6 +1,8 @@
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
+import { signIn } from "./helpers";
+
 /**
  * The nutrition flow.
  *
@@ -287,11 +289,15 @@ const PHOTO = Buffer.from(
 
 test.describe("nutrition flow", () => {
   test.beforeEach(async ({ page }) => {
+    await signIn(page);
+  });
+
+  test.beforeEach(async ({ page }) => {
     await mockNutrition(page);
   });
 
   test("shows the progress of the day", async ({ page }) => {
-    await page.goto("/nutrition");
+    await page.goto("/plan/nutrition");
 
     await expect(page.getByTestId("nutrition-calorie-headline")).toContainText(
       "1.840",
@@ -303,14 +309,14 @@ test.describe("nutrition flow", () => {
   });
 
   test("asks for a photo before analysing anything", async ({ page }) => {
-    await page.goto("/nutrition/scan");
+    await page.goto("/plan/nutrition/scan");
 
     await expect(page.getByTestId("nutrition-photo-picker")).toBeVisible();
     await expect(page.getByTestId("nutrition-analyze")).toBeDisabled();
   });
 
   test("confirms a scanned meal before it is logged", async ({ page }) => {
-    await page.goto("/nutrition/scan");
+    await page.goto("/plan/nutrition/scan");
 
     await page.getByTestId("nutrition-photo-input").setInputFiles({
       name: "meal.jpg",
@@ -335,7 +341,7 @@ test.describe("nutrition flow", () => {
   });
 
   test("explains why a recommendation fits", async ({ page }) => {
-    await page.goto("/nutrition/recommendations");
+    await page.goto("/plan/nutrition/recommendations");
 
     await expect(
       page.getByTestId("nutrition-recommendation-meal-com-ga-xe"),
@@ -346,7 +352,7 @@ test.describe("nutrition flow", () => {
   });
 
   test("builds a meal plan", async ({ page }) => {
-    await page.goto("/nutrition/meal-plan");
+    await page.goto("/plan/nutrition/meal-plan");
 
     await page.getByTestId("nutrition-plan-build").click();
 
@@ -356,7 +362,7 @@ test.describe("nutrition flow", () => {
   });
 
   test("can be operated with the keyboard alone", async ({ page }) => {
-    await page.goto("/nutrition/recommendations");
+    await page.goto("/plan/nutrition/recommendations");
 
     await page.getByTestId("nutrition-recommendation-slot-dinner").focus();
     await page.keyboard.press("Enter");

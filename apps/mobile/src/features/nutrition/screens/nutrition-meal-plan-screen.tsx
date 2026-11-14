@@ -318,7 +318,7 @@ export function NutritionMealPlanScreen() {
 
       <Pressable
         accessibilityRole="button"
-        onPress={() => router.replace("/nutrition")}
+        onPress={() => router.replace("/plan/nutrition")}
         style={({ pressed }) => [
           styles.outlineButton,
           pressed && styles.pressed,
@@ -371,7 +371,7 @@ function useStyles() {
           backgroundColor: colors.surface,
         },
         chipSelected: {
-          borderColor: colors.forest,
+          borderColor: colors.brand,
           backgroundColor: colors.mist,
         },
         chipText: {
@@ -380,10 +380,10 @@ function useStyles() {
           fontWeight: "700",
         },
         chipTextSelected: {
-          color: colors.forest,
+          color: colors.brand,
         },
         primaryButton: {
-          backgroundColor: colors.forestDeep,
+          backgroundColor: colors.brandSurface,
           borderRadius: NutritionRadius.pill,
           minHeight: MIN_TOUCH_TARGET + 8,
           alignItems: "center",
@@ -397,13 +397,13 @@ function useStyles() {
         outlineButton: {
           borderRadius: NutritionRadius.pill,
           borderWidth: 1,
-          borderColor: colors.forest,
+          borderColor: colors.brand,
           minHeight: MIN_TOUCH_TARGET,
           alignItems: "center",
           justifyContent: "center",
         },
         outlineButtonText: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 15,
           fontWeight: "700",
         },
@@ -435,7 +435,7 @@ function useStyles() {
           gap: NutritionSpacing.xs,
         },
         mealSlot: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 11,
           fontWeight: "700",
           letterSpacing: 0.6,
@@ -473,7 +473,7 @@ function useStyles() {
           justifyContent: "center",
           paddingHorizontal: NutritionSpacing.lg,
           borderRadius: NutritionRadius.pill,
-          backgroundColor: colors.forestDeep,
+          backgroundColor: colors.brandSurface,
         },
         completeButtonText: {
           color: colors.surface,
@@ -481,7 +481,7 @@ function useStyles() {
           fontWeight: "700",
         },
         completed: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 14,
           fontWeight: "700",
           marginTop: NutritionSpacing.sm,

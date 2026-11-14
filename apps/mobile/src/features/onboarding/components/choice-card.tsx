@@ -133,7 +133,7 @@ function useStyles() {
           backgroundColor: colors.surface,
         },
         cardSelected: {
-          borderColor: colors.forest,
+          borderColor: colors.brand,
           backgroundColor: colors.mist,
         },
         pressed: {
@@ -149,13 +149,13 @@ function useStyles() {
           justifyContent: "center",
         },
         indicatorSelected: {
-          borderColor: colors.forest,
+          borderColor: colors.brand,
         },
         indicatorDot: {
           width: 10,
           height: 10,
           borderRadius: 999,
-          backgroundColor: colors.forest,
+          backgroundColor: colors.brand,
         },
         content: {
           flex: 1,
@@ -166,7 +166,7 @@ function useStyles() {
           fontWeight: "600",
         },
         labelSelected: {
-          color: colors.forest,
+          color: colors.brand,
         },
         description: {
           color: colors.muted,
@@ -184,7 +184,7 @@ function useStyles() {
           backgroundColor: colors.surface,
         },
         chipSelected: {
-          borderColor: colors.forest,
+          borderColor: colors.brand,
           backgroundColor: colors.mist,
         },
         chipLabel: {
@@ -193,7 +193,7 @@ function useStyles() {
           fontWeight: "600",
         },
         chipLabelSelected: {
-          color: colors.forest,
+          color: colors.brand,
         },
       }),
     [colors],

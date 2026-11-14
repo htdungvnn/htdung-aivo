@@ -119,7 +119,7 @@ export function NutritionHomeScreen() {
 
       <Pressable
         accessibilityRole="button"
-        onPress={() => router.push("/nutrition/scan")}
+        onPress={() => router.push("/plan/nutrition/scan")}
         style={({ pressed }) => [styles.scanButton, pressed && styles.pressed]}
         testID="nutrition-scan-cta"
       >
@@ -130,7 +130,7 @@ export function NutritionHomeScreen() {
 
       <Pressable
         accessibilityRole="button"
-        onPress={() => router.push("/nutrition/recommendations")}
+        onPress={() => router.push("/plan/nutrition/recommendations")}
         style={({ pressed }) => [
           styles.secondaryButton,
           pressed && styles.pressed,
@@ -144,7 +144,7 @@ export function NutritionHomeScreen() {
 
       <Pressable
         accessibilityRole="button"
-        onPress={() => router.push("/nutrition/meal-plan")}
+        onPress={() => router.push("/plan/nutrition/meal-plan")}
         style={({ pressed }) => [
           styles.secondaryButton,
           pressed && styles.pressed,
@@ -255,7 +255,7 @@ function useStyles() {
           marginTop: NutritionSpacing.sm,
         },
         scanButton: {
-          backgroundColor: colors.lime,
+          backgroundColor: colors.accent,
           borderRadius: NutritionRadius.pill,
           minHeight: MIN_TOUCH_TARGET + 8,
           alignItems: "center",
@@ -263,7 +263,7 @@ function useStyles() {
           paddingHorizontal: NutritionSpacing.xl,
         },
         scanButtonText: {
-          color: colors.limeInk,
+          color: colors.accentInk,
           fontSize: 16,
           fontWeight: "700",
         },
@@ -278,7 +278,7 @@ function useStyles() {
           paddingHorizontal: NutritionSpacing.xl,
         },
         secondaryButtonText: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 15,
           fontWeight: "700",
         },
@@ -302,7 +302,7 @@ function useStyles() {
           gap: 2,
         },
         mealSlot: {
-          color: colors.forest,
+          color: colors.brand,
           fontSize: 11,
           fontWeight: "700",
           letterSpacing: 0.6,

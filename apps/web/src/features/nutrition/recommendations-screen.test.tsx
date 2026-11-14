@@ -137,7 +137,7 @@ describe("RecommendationsScreen", () => {
     await waitFor(() => {
       expect(createMeal).toHaveBeenCalled();
     });
-    expect(push).toHaveBeenCalledWith("/nutrition");
+    expect(push).toHaveBeenCalledWith("/plan/nutrition");
   });
 
   it("sends an unauthenticated visitor to the login screen", async () => {

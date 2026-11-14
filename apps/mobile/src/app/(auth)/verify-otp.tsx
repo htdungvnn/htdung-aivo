@@ -18,6 +18,7 @@ import { OtpInput } from "@/features/auth/components/otp-input";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { RESEND_COOLDOWN_SECONDS } from "@/features/auth/constants";
 import { validateOtpCode } from "@/features/auth/otp";
+import { useReturnPath } from "@/features/auth/hooks/use-return-path";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useTheme } from "@/hooks/use-theme";
 
@@ -32,6 +33,7 @@ export default function VerifyOtpScreen() {
   const insets = useSafeAreaInsets();
   const { locale, t } = useLocale();
   const { state, error, requestCode, verifyCode } = useAuth();
+  const { goToReturnPath } = useReturnPath();
   const colors = useTheme();
 
   const params = useLocalSearchParams<{ email?: string }>();
@@ -85,7 +87,7 @@ export default function VerifyOtpScreen() {
     setIsSubmitting(true);
     try {
       await verifyCode(email, value);
-      router.replace("/");
+      await goToReturnPath();
     } catch {
       // The error is exposed through the auth context.
     } finally {

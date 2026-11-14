@@ -109,7 +109,7 @@ export function ScanFlow() {
           grams: candidate.grams,
         })),
       });
-      router.push("/nutrition");
+      router.push("/plan/nutrition");
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === "SESSION_INVALID") {
         router.replace("/login");
