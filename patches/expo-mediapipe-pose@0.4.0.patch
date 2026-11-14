@@ -21,7 +21,7 @@ index 60818c1e83484cce5075fb55dd9116a2f7322aef..ac6223795d089442ec81575e9515e1ce
                  view.options = view.options.copy(facing = facing)
              }
 diff --git a/android/src/main/java/expo/modules/mediapipepose/ExpoMediaPipePoseView.kt b/android/src/main/java/expo/modules/mediapipepose/ExpoMediaPipePoseView.kt
-index c18d5b78fa99f820e3ca85551d7b344c6dce7cba..3c2acbef124e66767aa7d3457cc60b39d4b9045a 100644
+index c18d5b78fa99f820e3ca85551d7b344c6dce7cba..9666659f78d23472f1380203207bf09f69ae0fa6 100644
 --- a/android/src/main/java/expo/modules/mediapipepose/ExpoMediaPipePoseView.kt
 +++ b/android/src/main/java/expo/modules/mediapipepose/ExpoMediaPipePoseView.kt
 @@ -5,6 +5,7 @@ import android.content.Context
@@ -73,7 +73,7 @@ index c18d5b78fa99f820e3ca85551d7b344c6dce7cba..3c2acbef124e66767aa7d3457cc60b39
      private var observedCamera: CameraInfo? = null
      private var cameraObserver: Observer<CameraState>? = null
      private var destroyed = false
-@@ -158,6 +172,44 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
+@@ -158,6 +172,45 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
          }
      }
  
@@ -111,26 +111,31 @@ index c18d5b78fa99f820e3ca85551d7b344c6dce7cba..3c2acbef124e66767aa7d3457cc60b39
 +    }
 +
 +    private fun stopRecording() {
++        // The recording is cleared by the finalize event, so a new recording
++        // never starts while the previous file is still being written.
 +        recording?.stop()
-+        recording = null
 +    }
 +
      private fun stopCapture() {
          generation.incrementAndGet()
          requestedOptions = null
-@@ -167,8 +219,11 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
+@@ -165,10 +218,15 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
+         cameraObserver = null
+         observedCamera = null
          analysis?.clearAnalyzer()
++        // The recording is closed before the use case leaves the camera, so the
++        // file is written instead of being cut short.
++        stopRecording()
          preview?.let { provider?.unbind(it) }
          analysis?.let { provider?.unbind(it) }
 +        videoCapture?.let { provider?.unbind(it) }
          preview = null
          analysis = null
 +        videoCapture = null
-+        stopRecording()
          if (!destroyed)
              worker.execute {
                  detector?.close()
-@@ -217,8 +272,18 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
+@@ -217,8 +275,18 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
                              .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                              .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                              .build()
@@ -149,7 +154,7 @@ index c18d5b78fa99f820e3ca85551d7b344c6dce7cba..3c2acbef124e66767aa7d3457cc60b39
                      cameraPreview.setSurfaceProvider(previewView.surfaceProvider)
                      val viewport = requireNotNull(previewView.viewPort)
                      val useCases =
-@@ -226,6 +291,7 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
+@@ -226,6 +294,7 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
                              .setViewPort(viewport)
                              .addUseCase(cameraPreview)
                              .addUseCase(cameraAnalysis)
@@ -157,7 +162,7 @@ index c18d5b78fa99f820e3ca85551d7b344c6dce7cba..3c2acbef124e66767aa7d3457cc60b39
                              .build()
                      val camera = activeProvider.bindToLifecycle(owner, selector, useCases)
                      val zoomState = requireNotNull(camera.cameraInfo.zoomState.value)
-@@ -239,6 +305,9 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
+@@ -239,6 +308,9 @@ class ExpoMediaPipePoseView(context: Context, appContext: AppContext) :
                              try {
                                  zoomChange.get()
                                  attachAnalyzer(cameraAnalysis, requested, token, appliedZoom)
@@ -260,7 +265,7 @@ index 96e599ca2b776933089a9bde34a4e74e1e5869cf..70efd35e2a305406e7dd35d0dc15c46a
          view.options.facing = facing
        }
 diff --git a/ios/ExpoMediaPipePoseView.swift b/ios/ExpoMediaPipePoseView.swift
-index af5c6f7bab01de0efb86dfcbe73413267a5ac88f..6ae254ec73590a347f84b3fac00e0637b3e1d0c7 100644
+index af5c6f7bab01de0efb86dfcbe73413267a5ac88f..8c2154b1f887bd68570fd3bb817b2b5195a1cfa7 100644
 --- a/ios/ExpoMediaPipePoseView.swift
 +++ b/ios/ExpoMediaPipePoseView.swift
 @@ -10,6 +10,7 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
@@ -271,18 +276,20 @@ index af5c6f7bab01de0efb86dfcbe73413267a5ac88f..6ae254ec73590a347f84b3fac00e0637
  
    private let session = AVCaptureSession()
    private var maskStore: PoseMaskStore?
-@@ -21,6 +22,10 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
+@@ -21,6 +22,12 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
    // Capture, model creation, inference, and teardown all run on worker.
    private var detector: PoseLandmarker?
    private var videoOutput: AVCaptureVideoDataOutput?
 +  // The movie output records the very frames the detector sees.
 +  private var movieOutput: AVCaptureMovieFileOutput?
-+  private var recordingURL: URL?
 +  private var wantsRecording = false
++  private var isFinishingRecording = false
++  private var pendingTeardown = false
++  private var pendingStart: (options: PoseCameraOptions, token: Int)?
    private var captureOptions: PoseCameraOptions?
    private var captureGeneration = 0
    private var effectiveLens = "wide"
-@@ -94,6 +99,50 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
+@@ -94,6 +101,49 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
      worker.async { self.maskStore = store }
    }
  
@@ -305,10 +312,9 @@ index af5c6f7bab01de0efb86dfcbe73413267a5ac88f..6ae254ec73590a347f84b3fac00e0637
 +
 +  private func startRecordingIfPossible() {
 +    guard wantsRecording, let output = movieOutput, !output.isRecording,
-+      session.isRunning, recordingURL == nil
++      !isFinishingRecording, session.isRunning
 +    else { return }
 +    let url = Self.nextRecordingURL()
-+    recordingURL = url
 +    output.startRecording(to: url, recordingDelegate: self)
 +  }
 +
@@ -333,17 +339,49 @@ index af5c6f7bab01de0efb86dfcbe73413267a5ac88f..6ae254ec73590a347f84b3fac00e0637
    func applyChanges() {
      let applicationIsActive = UIApplication.shared.applicationState == .active
      let viewIsVisible = window != nil && !bounds.isEmpty
-@@ -122,6 +171,9 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
-   private func stopCapture() {
+@@ -113,15 +163,39 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
+     let token = generation
+     worker.async { [weak self] in
+       guard let self else { return }
+-      self.stopCapture()
++      let didStop = self.stopCapture()
+       guard let desired else { return }
++      guard didStop else {
++        // The teardown waits for the recording file to be closed, so the
++        // capture starts once the file is done.
++        self.pendingStart = (desired, token)
++        return
++      }
+       self.startCapture(desired, token: token)
+     }
+   }
+ 
+-  private func stopCapture() {
++  /// Stop the capture.
++  ///
++  /// @returns Whether the session was torn down. A recording that is still
++  /// writing its file delays the teardown, because the movie output cannot
++  /// leave the session while it is recording.
++  @discardableResult
++  private func stopCapture() -> Bool {
      videoOutput?.setSampleBufferDelegate(nil, queue: nil)
      videoOutput = nil
-+    stopRecording()
++    if let output = movieOutput, output.isRecording {
++      isFinishingRecording = true
++      pendingTeardown = true
++      output.stopRecording()
++      return false
++    }
++    tearDownSession()
++    return true
++  }
++
++  private func tearDownSession() {
 +    movieOutput = nil
-+    recordingURL = nil
      session.stopRunning()
      session.beginConfiguration()
      session.inputs.forEach { session.removeInput($0) }
-@@ -160,6 +212,9 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
+@@ -160,6 +234,9 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
        lastTimestamp = -1
        frameTiming = PoseFrameTiming()
        session.startRunning()
@@ -353,7 +391,7 @@ index af5c6f7bab01de0efb86dfcbe73413267a5ac88f..6ae254ec73590a347f84b3fac00e0637
      } catch {
        stopCapture()
        emitFailure("cameraConfiguration", token: token)
-@@ -201,6 +256,14 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
+@@ -201,6 +278,14 @@ final class ExpoMediaPipePoseView: ExpoView, AVCaptureVideoDataOutputSampleBuffe
      session.addInput(input)
      session.addOutput(output)
      videoOutput = output
@@ -368,7 +406,7 @@ index af5c6f7bab01de0efb86dfcbe73413267a5ac88f..6ae254ec73590a347f84b3fac00e0637
      try camera.lockForConfiguration()
      defer { camera.unlockForConfiguration() }
      guard let format = PoseCameraCapabilities.format(camera: camera, fps: requested.previewFps)
-@@ -350,3 +413,23 @@ private enum CameraFailure: Error {
+@@ -350,3 +435,36 @@ private enum CameraFailure: Error {
    case unavailableCamera
    case unavailablePixels
  }
@@ -383,11 +421,24 @@ index af5c6f7bab01de0efb86dfcbe73413267a5ac88f..6ae254ec73590a347f84b3fac00e0637
 +  ) {
 +    worker.async { [weak self] in
 +      guard let self else { return }
-+      let url = self.recordingURL
-+      self.recordingURL = nil
-+      guard error == nil, let url else { return }
++      self.isFinishingRecording = false
++
++      // The teardown waited for the file to be closed.
++      if self.pendingTeardown {
++        self.pendingTeardown = false
++        self.tearDownSession()
++
++        if let pending = self.pendingStart {
++          self.pendingStart = nil
++          self.startCapture(pending.options, token: pending.token)
++        }
++
++        return
++      }
++
++      guard error == nil else { return }
 +      DispatchQueue.main.async { [weak self] in
-+        self?.onRecordingFinished(["uri": url.absoluteString])
++        self?.onRecordingFinished(["uri": outputFileURL.absoluteString])
 +      }
 +    }
 +  }
