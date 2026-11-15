@@ -64,7 +64,7 @@ export function PersonalizationSection() {
           <Reveal delay={120} className="relative">
             <div
               aria-hidden="true"
-              className="absolute -inset-6 -z-10 rounded-[3rem] bg-[radial-gradient(55%_55%_at_50%_50%,rgba(183,243,74,0.25),transparent_70%)]"
+              className="absolute -inset-6 -z-10 rounded-[3rem] bg-[radial-gradient(55%_55%_at_50%_50%,rgba(127,227,176,0.25),transparent_70%)]"
             />
             <div className="rounded-[var(--radius-panel)] border border-brand/20 bg-surface p-8 text-center shadow-[var(--shadow-panel)] sm:p-10">
               <p className="text-[0.9375rem] font-semibold text-brand/70">

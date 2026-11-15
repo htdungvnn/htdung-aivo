@@ -151,15 +151,15 @@ export function ScheduleTodayScreen() {
 
   if (loadState === "loading") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-canvas">
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
         <p className="text-sm text-muted">{t("schedule.loading")}</p>
-      </main>
+      </div>
     );
   }
 
   if (loadState === "error" || !day) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-canvas px-6">
+      <div className="flex min-h-screen items-center justify-center bg-canvas px-6">
         <div className="max-w-md text-center">
           <h1 className="text-2xl font-bold text-ink">
             {t("schedule.loadFailed")}
@@ -177,7 +177,7 @@ export function ScheduleTodayScreen() {
             {t("common.tryAgain")}
           </button>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -187,7 +187,7 @@ export function ScheduleTodayScreen() {
   );
 
   return (
-    <main className="min-h-screen bg-canvas px-6 py-10 text-ink">
+    <div className="min-h-screen bg-canvas px-6 py-10 text-ink">
       <div className="mx-auto flex max-w-3xl flex-col gap-8">
         <header className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -300,7 +300,7 @@ export function ScheduleTodayScreen() {
           </p>
         ) : null}
       </div>
-    </main>
+    </div>
   );
 }
 

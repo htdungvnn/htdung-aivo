@@ -67,15 +67,15 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
 
   if (loadState === "loading") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-canvas">
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
         <p className="text-sm text-muted">{t("weeklyReport.loading")}</p>
-      </main>
+      </div>
     );
   }
 
   if (loadState === "error") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-canvas px-6">
+      <div className="flex min-h-screen items-center justify-center bg-canvas px-6">
         <div className="max-w-md text-center">
           <h1 className="text-2xl font-bold text-ink">
             {t("weeklyReport.loadFailed")}
@@ -93,7 +93,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
             {t("common.tryAgain")}
           </button>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -116,7 +116,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
   } = report;
 
   return (
-    <main className="min-h-screen bg-canvas px-6 py-10 text-ink">
+    <div className="min-h-screen bg-canvas px-6 py-10 text-ink">
       <div className="mx-auto flex max-w-4xl flex-col gap-8">
         <header className="flex flex-col gap-2">
           <p className="text-sm font-semibold tracking-wide text-brand/70">
@@ -558,7 +558,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
           </section>
         ) : null}
       </div>
-    </main>
+    </div>
   );
 }
 

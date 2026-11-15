@@ -169,7 +169,7 @@ export function ProductPreview() {
     <div className="relative" data-testid="product-preview">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-10 -z-10 rounded-[3rem] bg-[radial-gradient(60%_60%_at_50%_35%,rgba(183,243,74,0.22),transparent_70%)]"
+        className="pointer-events-none absolute -inset-10 -z-10 rounded-[3rem] bg-[radial-gradient(60%_60%_at_50%_35%,rgba(127,227,176,0.22),transparent_70%)]"
       />
 
       <div className="relative mx-auto w-full max-w-[30rem] lg:max-w-[34rem]">

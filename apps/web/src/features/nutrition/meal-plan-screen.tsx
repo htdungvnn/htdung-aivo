@@ -138,7 +138,7 @@ export function MealPlanScreen() {
   const mealLabels = mealTypeLabels(locale);
 
   return (
-    <main className="min-h-screen bg-canvas px-6 py-10 text-ink">
+    <div className="min-h-screen bg-canvas px-6 py-10 text-ink">
       <div className="mx-auto flex max-w-3xl flex-col gap-8">
         <h1 className="text-[2.25rem] leading-[1.1] font-extrabold tracking-[-0.035em] text-ink">
           {t("nutrition.mealPlan")}
@@ -246,6 +246,6 @@ export function MealPlanScreen() {
           </p>
         ) : null}
       </div>
-    </main>
+    </div>
   );
 }

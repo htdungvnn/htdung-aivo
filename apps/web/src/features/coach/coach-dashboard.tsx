@@ -74,15 +74,15 @@ export function CoachDashboard() {
 
   if (loadState === "loading") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-canvas">
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
         <p className="text-sm text-muted">{t("coach.loading")}</p>
-      </main>
+      </div>
     );
   }
 
   if (loadState === "error") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-canvas px-6">
+      <div className="flex min-h-screen items-center justify-center bg-canvas px-6">
         <div className="max-w-md text-center">
           <h1 className="text-2xl font-bold text-ink">
             {t("coach.loadFailed")}
@@ -100,12 +100,12 @@ export function CoachDashboard() {
             {t("common.tryAgain")}
           </button>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-canvas px-6 py-10 text-ink">
+    <div className="min-h-screen bg-canvas px-6 py-10 text-ink">
       <div className="mx-auto flex max-w-4xl flex-col gap-8">
         <h1 className="text-[2.25rem] leading-[1.1] font-extrabold tracking-[-0.035em] text-ink">
           {t("coach.title")}
@@ -235,7 +235,7 @@ export function CoachDashboard() {
           )}
         </section>
       </div>
-    </main>
+    </div>
   );
 }
 
