@@ -41,12 +41,16 @@ export function Dashboard() {
   const [period, setPeriod] = useState<DashboardResponse["period"]>("30d");
   const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const load = useCallback(
     (requestedPeriod: DashboardResponse["period"]) => {
       let active = true;
 
-      setLoadState("loading");
+      // The previous period stays on the screen while the new one loads, so
+      // the user never loses the context of what they were reading.
+      setIsRefreshing(true);
+      setErrorMessage(null);
 
       void getDashboard(requestedPeriod)
         .then((result) => {
@@ -64,6 +68,13 @@ export function Dashboard() {
 
           setErrorMessage(failureMessage(caught, "dashboard.loadFailed"));
           setLoadState("error");
+        })
+        .finally(() => {
+          if (!active) {
+            return;
+          }
+
+          setIsRefreshing(false);
         });
 
       return () => {
@@ -83,7 +94,7 @@ export function Dashboard() {
     );
   }
 
-  if (loadState === "error") {
+  if (loadState === "error" && !dashboard) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas px-6">
         <div className="max-w-md text-center">
@@ -115,7 +126,11 @@ export function Dashboard() {
     dashboard;
 
   return (
-    <div className="min-h-screen bg-canvas px-6 py-10 text-ink">
+    <div
+      aria-busy={isRefreshing}
+      className="min-h-screen bg-canvas px-6 py-10 text-ink"
+      data-testid={isRefreshing ? "dashboard-busy" : undefined}
+    >
       <div className="mx-auto flex max-w-4xl flex-col gap-8">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-[2.25rem] leading-[1.1] font-extrabold tracking-[-0.035em] text-ink">
@@ -144,6 +159,21 @@ export function Dashboard() {
             ))}
           </div>
         </header>
+
+        {/*
+          A failure that happens while the screen already shows a period is
+          a notice, not a takeover: the user keeps the data they were reading
+          and sees that it may be out of date.
+        */}
+        {loadState === "error" && errorMessage ? (
+          <p
+            className="rounded-[var(--radius-control)] border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger"
+            data-testid="dashboard-error-notice"
+            role="status"
+          >
+            {errorMessage}
+          </p>
+        ) : null}
 
         {/*
           The daily missions come first: the streak and the goal of the day

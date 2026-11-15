@@ -326,4 +326,47 @@ describe("the dashboard", () => {
       expect(screen.getByText("Không tải được bảng điều khiển")).toBeTruthy();
     });
   });
+
+  it("keeps the dashboard visible while a new period loads", async () => {
+    const user = userEvent.setup();
+
+    render(<Dashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dashboard-today")).toBeTruthy();
+    });
+
+    // The request of the new period never settles, so the screen stays in
+    // the loading state.
+    getDashboard.mockReturnValue(new Promise(() => {}));
+
+    await user.click(screen.getByRole("button", { name: "7 ngày" }));
+
+    await waitFor(() => {
+      expect(getDashboard).toHaveBeenCalledWith("7d");
+    });
+
+    // The previous period stays on the screen instead of a full-page
+    // spinner, so the user does not lose the context.
+    expect(screen.getByTestId("dashboard-today")).toBeTruthy();
+    expect(screen.queryByText("Đang tải bảng điều khiển...")).toBeNull();
+  });
+
+  it("marks the dashboard as busy while a new period loads", async () => {
+    const user = userEvent.setup();
+
+    render(<Dashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dashboard-today")).toBeTruthy();
+    });
+
+    getDashboard.mockReturnValue(new Promise(() => {}));
+
+    await user.click(screen.getByRole("button", { name: "7 ngày" }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dashboard-busy")).toBeTruthy();
+    });
+  });
 });
