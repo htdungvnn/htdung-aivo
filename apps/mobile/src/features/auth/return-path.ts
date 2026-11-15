@@ -18,6 +18,7 @@ const ALLOWED_PREFIXES = [
   "/home",
   "/plan",
   "/coach",
+  "/meals",
   "/progress",
   "/profile",
 ] as const;

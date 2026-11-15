@@ -26,6 +26,7 @@ export const DESTINATION_ICON_NAMES: Record<
 > = {
   home: "home",
   plan: "calendar",
+  meals: "coffee",
   progress: "bar-chart-2",
   profile: "user",
 };

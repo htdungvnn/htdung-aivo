@@ -11,6 +11,8 @@ import type { WeeklyReportListItem } from "@aivo/types";
 import { paletteFor } from "@aivo/theme";
 
 import { AivoText } from "@/components/aivo-text";
+import { ErrorState } from "@/components/error-state";
+import { ScreenHeader } from "@/components/screen-header";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
@@ -55,20 +57,12 @@ export function WeeklyReportListScreen({
         style={[styles.screen, styles.centered, { backgroundColor: colors.canvas }]}
         testID="weekly-report-list"
       >
-        <AivoText style={[styles.title, { color: colors.ink }]}>
-          {t("weeklyReport.loadFailed")}
-        </AivoText>
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={reload}
-          style={[styles.retry, { borderColor: colors.line }]}
-          testID="weekly-report-retry"
-        >
-          <AivoText style={[styles.retryText, { color: colors.ink }]}>
-            {t("common.tryAgain")}
-          </AivoText>
-        </Pressable>
+        <ErrorState
+          onRetry={reload}
+          retryLabel={t("common.tryAgain")}
+          testID="weekly-report-error"
+          title={t("weeklyReport.loadFailed")}
+        />
       </View>
     );
   }
@@ -78,9 +72,10 @@ export function WeeklyReportListScreen({
       style={[styles.screen, { backgroundColor: colors.canvas }]}
       testID="weekly-report-list"
     >
-      <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
-        {t("weeklyReport.history.title")}
-      </AivoText>
+      <ScreenHeader
+        eyebrow={t("navigation.progress")}
+        title={t("weeklyReport.history.title")}
+      />
 
       <FlatList
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}

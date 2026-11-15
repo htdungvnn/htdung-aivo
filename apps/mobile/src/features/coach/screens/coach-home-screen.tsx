@@ -120,7 +120,7 @@ export function CoachHomeScreen() {
             <Button
               icon={<Ionicons name="play" size={20} color={colors.accentInk} />}
               label={t("mobile.coach.startSession")}
-              onPress={() => router.push("/coach/exercise")}
+              onPress={() => router.push("/plan/workout/exercise")}
               size="lg"
               testID="coach-start-session"
               variant="accent"

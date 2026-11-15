@@ -187,7 +187,7 @@ export function WorkoutSessionScreen() {
     }
 
     await stop();
-    router.replace("/coach/summary");
+    router.replace("/plan/workout/summary");
   }, [recorder, recordingStartedAt, router, stop]);
 
   const handleToggleRecording = useCallback(() => {
@@ -485,7 +485,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   hint: {
-    fontSize: 13,
+    fontSize: 14,
   },
   disclosure: {
     flexDirection: "row",

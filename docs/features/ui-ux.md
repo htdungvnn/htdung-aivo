@@ -1025,6 +1025,28 @@ every page of the product. The difference is the expected one — the script is
 the authority of the theme — and the attribute `suppressHydrationWarning`
 now says so.
 
+### 18.0.2 The Gaps Of The Mobile Audit
+
+The third pass looked only at the Mobile client, on the physical iPhone and
+in the source of the app. The Web client had been audited twice; the Mobile
+client had only been read. It found twelve gaps. Every one of them is
+closed.
+
+| # | Gap | Impact | Owner |
+| --- | --- | --- | --- |
+| **U-21** | Every layout of the signed-in area sets `headerShown: false` and no screen renders a back affordance of its own, so a user who opens the settings or the subscription from the profile has no way back except the tab bar or the edge swipe | High — a dead end on every sub-screen of a destination | Mobile |
+| **U-22** | The home screen renders the title of the dashboard and the dashboard renders the very same title again, under a large animated mark | Medium — the user reads the same title twice before any number | Mobile |
+| **U-23** | The Plan destination is an empty shell: it renders a title and a sentence while the six sections of the plan are implemented and reachable only through a deep link | High — the destination that answers "what should I do?" shows nothing | Mobile |
+| **U-24** | The Mobile client has no shared button. The sign-in screen owns one (`AuthButton`) and every other screen builds its own `Pressable`, so a button of the schedule does not look like a button of the dashboard and neither matches the Web | High — the interaction of the app has no system | Mobile |
+| **U-25** | The radius of a surface is chosen per screen: `ScheduleRadius.xl`, `CoachRadius.md`, `DashboardRadius.lg`, `FeatureRadius.xl` and a hand-written `borderRadius: 40` on the mark | Medium — the surfaces do not read as one system | Mobile |
+| **U-26** | The type scale of the app is not the type scale of the product: it uses 48, 40, 34, 30, 28, 22, 20, 18, 17, 16, 15, 14, 13, 12, 11 and 10 px, and 41 of the usages are below the 14 px of the specification | Medium — the screen never names a role, so every screen picks its own size | Mobile |
+| **U-27** | Six places hardcode a color: `#F08A8A` for the sign-out of the profile, `#FFFFFF` for the text of a button, `#000000` for the video of a summary | Medium — the sign-out keeps the dark-theme red in the light theme | Mobile |
+| **U-28** | The accent marks more than one action: the coach home paints both the badge of the readiness and the button that starts the session with the accent | Medium — it breaks the accent rule of section 3.2 | Mobile |
+| **U-29** | `ThemedText` carries the type scale of the Turbo template: a `title` at 48 px and a `subtitle` at 32 px. The home screen and the profile both open with a 48 px title | Medium — the display size of the Web on a phone | Mobile |
+| **U-30** | The empty state has no action and the error state is a centered title: an empty screen is a dead end | Medium — it breaks the rule that no dead end exists | Mobile |
+| **U-31** | The rows of the profile are bare `Pressable`s with a label and a `→` written as a text arrow: they read as a list of links and not as a settings list | Low — the destination that configures the app looks unfinished | Mobile |
+| **U-32** | The numbers of the dashboard are formatted with a template literal, so a Vietnamese reader gets `1234` where the Web gives `1.234`. The gap U-06 was closed on the Web and left open on Mobile | Medium — the separator ignores the active locale | Mobile |
+
 ## 18.1 How The Gaps Were Found
 
 The audit read the whole Web and Mobile source, and it verified the findings
@@ -1061,8 +1083,15 @@ The follow-up audit of section 18.0.1 ran in the same order of principle:
 the failures that reach the screen first (U-20), then the structure of the
 titles (U-18 and U-19), then the console.
 
+The Mobile audit of section 18.0.2 ran in the same order of principle: the
+dead end of the navigation first (U-21), then the screens that show nothing
+(U-23) and the screens that show the same thing twice (U-22), then the
+system of the interface (U-24 to U-29), then the details (U-30 to U-32).
+
 The plan of the whole run lives in
 [`docs/plans/2026-11-15-ui-ux-gap-fixes.md`](../plans/2026-11-15-ui-ux-gap-fixes.md),
+the plan of the Mobile run lives in
+[`docs/plans/2026-11-15-mobile-ui-ux-optimization.md`](../plans/2026-11-15-mobile-ui-ux-optimization.md),
 and the record of the changes lives in
 [`ui-ux-implementation.md`](./ui-ux-implementation.md).
 

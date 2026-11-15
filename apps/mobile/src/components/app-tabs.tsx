@@ -50,6 +50,13 @@ export default function AppTabs({ hidden = false }: { hidden?: boolean }) {
         <NativeTabs.Trigger.Icon src={AIVO_MARK} renderingMode="template" />
       </NativeTabs.Trigger>
 
+      <NativeTabs.Trigger name="meals">
+        <NativeTabs.Trigger.Label>
+          {t("navigation.meals")}
+        </NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={TAB_ICONS.meals.sf} md={TAB_ICONS.meals.md} />
+      </NativeTabs.Trigger>
+
       <NativeTabs.Trigger name="progress">
         <NativeTabs.Trigger.Label>
           {t("navigation.progress")}

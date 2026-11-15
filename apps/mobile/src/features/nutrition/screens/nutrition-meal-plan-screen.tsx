@@ -411,6 +411,7 @@ function useStyles() {
           alignItems: "baseline",
           justifyContent: "space-between",
           gap: NutritionSpacing.md,
+          flexWrap: "wrap",
         },
         dayTitle: {
           color: colors.ink,
@@ -420,6 +421,7 @@ function useStyles() {
         dayMeta: {
           color: colors.muted,
           fontSize: 14,
+          flexShrink: 1,
         },
         mealRow: {
           backgroundColor: colors.canvas,
@@ -445,6 +447,7 @@ function useStyles() {
         },
         mealActions: {
           flexDirection: "row",
+          flexWrap: "wrap",
           gap: NutritionSpacing.sm,
           marginTop: NutritionSpacing.sm,
         },

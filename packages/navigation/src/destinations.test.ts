@@ -11,11 +11,12 @@ import {
 } from "./destinations";
 
 describe("the primary destinations", () => {
-  it("are the five destinations of the specification, in order", () => {
+  it("are the six destinations of the specification, in order", () => {
     expect(PRIMARY_DESTINATIONS).toEqual([
       "home",
       "plan",
       "coach",
+      "meals",
       "progress",
       "profile",
     ]);
@@ -43,6 +44,7 @@ describe("resolveDestination", () => {
     expect(resolveDestination("/home")).toBe("home");
     expect(resolveDestination("/plan/nutrition")).toBe("plan");
     expect(resolveDestination("/coach")).toBe("coach");
+    expect(resolveDestination("/meals")).toBe("meals");
     expect(resolveDestination("/progress/analysis")).toBe("progress");
     expect(resolveDestination("/profile/privacy")).toBe("profile");
   });

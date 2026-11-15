@@ -11,6 +11,7 @@ import { AivoInput } from "@/components/aivo-input";
 import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useTheme } from "@/hooks/use-theme";
+import { useScreenLayout } from "@/hooks/use-screen-layout";
 
 import { OTP_LENGTH } from "../constants";
 import { sanitizeOtpInput, splitPastedCode } from "../otp";
@@ -40,6 +41,7 @@ export function OtpInput({
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const { t } = useLocale();
   const colors = useTheme();
+  const { isCompact } = useScreenLayout();
 
   const digits = sanitizeOtpInput(value).split("");
   const filled = Array.from(
@@ -103,7 +105,10 @@ export function OtpInput({
   };
 
   return (
-    <View style={styles.container} testID={testID}>
+    <View
+      style={[styles.container, isCompact ? styles.containerCompact : null]}
+      testID={testID}
+    >
       {filled.map((digit, index) => (
         <AivoInput
           key={index}
@@ -128,6 +133,7 @@ export function OtpInput({
           testID={`otp-input-${index}`}
           style={[
             styles.input,
+            isCompact ? styles.inputCompact : null,
             {
               borderColor: focusedIndex === index ? colors.brand : colors.line,
               color: colors.ink,
@@ -162,6 +168,14 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 8,
   },
+  /*
+    A phone narrower than 390 points cannot hold six boxes of 40 points and
+    their gaps, so the boxes shrink and the gap shrinks with them. The code
+    always fits the screen.
+  */
+  containerCompact: {
+    gap: 4,
+  },
   input: {
     flex: 1,
     aspectRatio: 1,
@@ -172,6 +186,11 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 22,
     fontWeight: "600",
+  },
+  inputCompact: {
+    minWidth: 0,
+    borderRadius: 10,
+    fontSize: 20,
   },
   badge: {
     paddingHorizontal: 10,

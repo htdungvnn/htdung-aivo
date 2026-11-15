@@ -12,6 +12,8 @@ import { paletteFor } from "@aivo/theme";
 import { subscriptionFeatureKey, subscriptionPlanTaglineKey } from "@aivo/i18n";
 
 import { AivoText } from "@/components/aivo-text";
+import { ErrorState } from "@/components/error-state";
+import { ScreenHeader } from "@/components/screen-header";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
@@ -66,20 +68,12 @@ export function SubscriptionScreen() {
         style={[styles.screen, styles.centered, { backgroundColor: colors.canvas }]}
         testID="subscription-screen"
       >
-        <AivoText style={[styles.title, { color: colors.ink }]}>
-          {t("subscription.loadFailed")}
-        </AivoText>
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={reload}
-          style={[styles.retry, { borderColor: colors.line }]}
-          testID="subscription-retry"
-        >
-          <AivoText style={[styles.retryText, { color: colors.ink }]}>
-            {t("subscription.retry")}
-          </AivoText>
-        </Pressable>
+        <ErrorState
+          onRetry={reload}
+          retryLabel={t("subscription.retry")}
+          testID="subscription-error"
+          title={t("subscription.loadFailed")}
+        />
       </View>
     );
   }
@@ -101,13 +95,11 @@ export function SubscriptionScreen() {
       style={[styles.screen, { backgroundColor: colors.canvas }]}
       testID="subscription-screen"
     >
-      <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
-        {t("subscription.title")}
-      </AivoText>
-
-      <AivoText style={[styles.muted, { color: colors.muted }]}>
-        {t("subscription.subtitle")}
-      </AivoText>
+      <ScreenHeader
+        description={t("subscription.subtitle")}
+        eyebrow={t("navigation.profile")}
+        title={t("subscription.title")}
+      />
 
       {subscription?.trial.active ? (
         <View

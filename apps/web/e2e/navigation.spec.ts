@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
  *
  * The API is not running during the end-to-end suite, so the requests of the
  * signed-in area are intercepted and answered with a small in-memory session.
- * The tests therefore verify the navigation itself: the five destinations,
+ * The tests therefore verify the navigation itself: the six destinations,
  * the active state, the redirect of the old paths and the return to the
  * screen a visitor was on.
  */
@@ -285,7 +285,7 @@ test.describe("the navigation", () => {
     await signIn(page);
   });
 
-  test("offers the five primary destinations", async ({ page }) => {
+  test("offers the six primary destinations", async ({ page }) => {
     await page.goto("/home");
 
     const navigation = page.getByRole("navigation", {
@@ -298,6 +298,7 @@ test.describe("the navigation", () => {
       "Trang chủ",
       "Kế hoạch",
       "Trợ lý AI",
+      "Bữa ăn",
       "Tiến độ",
       "Cài đặt",
     ]) {

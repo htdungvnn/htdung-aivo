@@ -19,7 +19,7 @@ import { ThemedText } from "./themed-text";
  * The tab bar of the signed-in area on the web.
  *
  * The web build of the app uses the tabs of Expo Router instead of the native
- * tab bar, which does not exist in a browser. The bar carries the same five
+ * tab bar, which does not exist in a browser. The bar carries the same six
  * destinations as the native one, so the information architecture is the same
  * on every platform.
  */
@@ -39,6 +39,9 @@ export default function AppTabs() {
           </TabTrigger>
           <TabTrigger name="coach" href="/coach" asChild>
             <TabButton>{t("navigation.coach")}</TabButton>
+          </TabTrigger>
+          <TabTrigger name="meals" href="/meals" asChild>
+            <TabButton>{t("navigation.meals")}</TabButton>
           </TabTrigger>
           <TabTrigger name="progress" href="/progress" asChild>
             <TabButton>{t("navigation.progress")}</TabButton>

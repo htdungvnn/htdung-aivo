@@ -7,6 +7,7 @@ import {
   ChartNoAxesCombined,
   House,
   type LucideIcon,
+  UtensilsCrossed,
   UserRound,
 } from "lucide-react";
 
@@ -30,6 +31,7 @@ import { useNavigationEvents } from "./navigation-events";
 const ICONS: Record<Exclude<PrimaryDestination, "coach">, LucideIcon> = {
   home: House,
   plan: CalendarDays,
+  meals: UtensilsCrossed,
   progress: ChartNoAxesCombined,
   profile: UserRound,
 };

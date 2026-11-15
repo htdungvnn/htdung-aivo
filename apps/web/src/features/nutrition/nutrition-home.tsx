@@ -131,7 +131,7 @@ export function NutritionHome() {
           </Link>
           <Link
             className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted hover:text-brand"
-            href="/plan/nutrition/meal-plan"
+            href="/meals"
           >
             {t("nav.mealPlan")}
           </Link>

@@ -2,11 +2,34 @@ import { Image } from "expo-image";
 import { StyleSheet, View } from "react-native";
 import Animated, { Keyframe, Easing } from "react-native-reanimated";
 
-import classes from "./animated-icon.module.css";
 const DURATION = 300;
 
-export function AnimatedSplashOverlay() {
-  return null;
+/**
+ * The mark of AIVO.
+ *
+ * The mark is the logo of the product: it opens the home screen, where it
+ * welcomes the user. The app does not paint the mark over the whole screen
+ * while it loads, because the native splash screen already carries it.
+ */
+export function AnimatedIcon() {
+  return (
+    <View style={styles.iconContainer}>
+      <Animated.View
+        style={styles.background}
+        entering={keyframe.duration(DURATION)}
+      />
+
+      <Animated.View
+        style={styles.imageContainer}
+        entering={logoKeyframe.duration(DURATION)}
+      >
+        <Image
+          style={styles.image}
+          source={require("@/assets/images/brand-mark-mint.png")}
+        />
+      </Animated.View>
+    </View>
+  );
 }
 
 const keyframe = new Keyframe({
@@ -39,67 +62,10 @@ const logoKeyframe = new Keyframe({
   },
 });
 
-const glowKeyframe = new Keyframe({
-  0: {
-    transform: [{ rotateZ: "-180deg" }, { scale: 0.8 }],
-    opacity: 0,
-  },
-  [DURATION / 1000]: {
-    transform: [{ rotateZ: "0deg" }, { scale: 1 }],
-    opacity: 1,
-    easing: Easing.elastic(0.7),
-  },
-  100: {
-    transform: [{ rotateZ: "7200deg" }],
-  },
-});
-
-export function AnimatedIcon() {
-  return (
-    <View style={styles.iconContainer}>
-      <Animated.View
-        entering={glowKeyframe.duration(60 * 1000 * 4)}
-        style={styles.glow}
-      >
-        <div className={classes.glowRing} />
-      </Animated.View>
-
-      <Animated.View
-        style={styles.background}
-        entering={keyframe.duration(DURATION)}
-      >
-        <div className={classes.brandBackground} />
-      </Animated.View>
-
-      <Animated.View
-        style={styles.imageContainer}
-        entering={logoKeyframe.duration(DURATION)}
-      >
-        <Image
-          style={styles.image}
-          source={require("@/assets/images/brand-mark-mint.png")}
-        />
-      </Animated.View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  container: {
-    alignItems: "center",
-    width: "100%",
-    zIndex: 1000,
-    position: "absolute",
-    top: 128 / 2 + 138,
-  },
   imageContainer: {
     justifyContent: "center",
     alignItems: "center",
-  },
-  glow: {
-    width: 201,
-    height: 201,
-    position: "absolute",
   },
   iconContainer: {
     justifyContent: "center",
@@ -116,5 +82,6 @@ const styles = StyleSheet.create({
     width: 128,
     height: 128,
     position: "absolute",
+    borderRadius: 40,
   },
 });

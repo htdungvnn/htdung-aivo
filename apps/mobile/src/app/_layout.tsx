@@ -4,7 +4,6 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
 import { View } from "react-native";
 
-import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { AuthProvider, useAuth } from "@/features/auth/hooks/use-auth";
 import { useReturnPath } from "@/features/auth/hooks/use-return-path";
 import { isAllowedReturnPath } from "@/features/auth/return-path";
@@ -43,6 +42,16 @@ function RootNavigator() {
   const { remember } = useReturnPath();
   const pathname = usePathname();
   const deepLink = useRef<string | null>(null);
+
+  // The native splash screen stays up until the app knows its theme, so the
+  // first painted frame already uses the right background color. The app does
+  // not paint a logo of its own on top of it: the native splash is already
+  // the mark of AIVO, and a second overlay only delayed the interface.
+  useEffect(() => {
+    if (isThemeReady && isBrandFontReady) {
+      void SplashScreen.hideAsync();
+    }
+  }, [isBrandFontReady, isThemeReady]);
 
   const isResolved = state !== "unknown";
   const isAuthenticated = state === "authenticated";
@@ -102,11 +111,6 @@ function RootNavigator() {
           <Stack.Screen name="auth/callback" />
         </Stack>
       ) : null}
-
-      {/* The overlay stays mounted until the theme and the typeface are
-          known, so the app never paints a frame with the wrong background
-          color and never paints a frame with the wrong typeface. */}
-      <AnimatedSplashOverlay ready={isThemeReady && isBrandFontReady} />
     </View>
   );
 }

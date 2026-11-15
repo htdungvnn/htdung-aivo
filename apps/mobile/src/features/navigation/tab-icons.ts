@@ -48,6 +48,10 @@ export const TAB_ICONS = {
     sf: { default: "calendar", selected: "calendar" },
     md: { default: "calendar_month", selected: "calendar_month" },
   },
+  meals: {
+    sf: { default: "fork.knife", selected: "fork.knife" },
+    md: { default: "restaurant", selected: "restaurant" },
+  },
   progress: {
     sf: { default: "chart.bar.xaxis", selected: "chart.bar.fill" },
     md: { default: "monitoring", selected: "monitoring" },

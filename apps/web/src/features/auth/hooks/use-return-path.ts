@@ -28,6 +28,7 @@ const ALLOWED_RETURN_PATHS = [
   "/home",
   "/plan",
   "/coach",
+  "/meals",
   "/progress",
   "/profile",
 ] as const;
@@ -35,7 +36,7 @@ const ALLOWED_RETURN_PATHS = [
 /**
  * Check whether a path may be used as a return path.
  *
- * The check is a prefix match on the five destinations, so a nested screen
+ * The check is a prefix match on the six destinations, so a nested screen
  * such as `/progress/reports/weekly/report-42` is allowed, while a path that
  * leaves the app is not.
  *

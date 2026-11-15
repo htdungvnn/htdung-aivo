@@ -2,10 +2,13 @@ import { useMemo } from "react";
 import { useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 import { formatNumber } from "@aivo/i18n";
 import { emptyDiaryNotice, mealTypeLabels } from "@aivo/nutrition-content";
 
 import { AivoText } from "@/components/aivo-text";
+import { Button } from "@/components/button";
+import { ScreenHeader } from "@/components/screen-header";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { useNutritionDiary } from "../hooks/use-nutrition-diary";
@@ -35,6 +38,7 @@ export function NutritionHomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const styles = useStyles();
+  const colors = useNutritionColors();
   const { locale, t } = useLocale();
   const { loadState, today, meals, errorMessage, removeMeal } =
     useNutritionDiary();
@@ -77,7 +81,11 @@ export function NutritionHomeScreen() {
       ]}
       style={styles.screen}
     >
-      <NutritionTitle>{t("nutrition.title")}</NutritionTitle>
+      <ScreenHeader
+        description={t("navigation.question.plan")}
+        eyebrow={t("navigation.plan")}
+        title={t("nutrition.title")}
+      />
 
       <View style={styles.card}>
         <NutritionLabel>{t("common.today").toUpperCase()}</NutritionLabel>
@@ -120,42 +128,30 @@ export function NutritionHomeScreen() {
         )}
       </View>
 
-      <Pressable
-        accessibilityRole="button"
+      <Button
+        icon={<Ionicons name="camera" size={20} color={colors.onBrandSurface} />}
+        label={t("nutrition.scanMyFood")}
         onPress={() => router.push("/plan/nutrition/scan")}
-        style={({ pressed }) => [styles.scanButton, pressed && styles.pressed]}
         testID="nutrition-scan-cta"
-      >
-        <AivoText style={styles.scanButtonText}>
-          📷 {t("nutrition.scanMyFood")}
-        </AivoText>
-      </Pressable>
+      />
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push("/plan/nutrition/recommendations")}
-        style={({ pressed }) => [
-          styles.secondaryButton,
-          pressed && styles.pressed,
-        ]}
-        testID="nutrition-recommendations-cta"
-      >
-        <AivoText style={styles.secondaryButtonText}>
-          {t("nutrition.whatShouldIEat")}
-        </AivoText>
-      </Pressable>
+      <View style={styles.secondaryRow}>
+        <Button
+          label={t("nutrition.whatShouldIEat")}
+          onPress={() => router.push("/plan/nutrition/recommendations")}
+          size="sm"
+          testID="nutrition-recommendations-cta"
+          variant="secondary"
+        />
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push("/plan/nutrition/meal-plan")}
-        style={({ pressed }) => [
-          styles.secondaryButton,
-          pressed && styles.pressed,
-        ]}
-        testID="nutrition-meal-plan-cta"
-      >
-        <AivoText style={styles.secondaryButtonText}>{t("nutrition.mealPlan")}</AivoText>
-      </Pressable>
+        <Button
+          label={t("nutrition.mealPlan")}
+          onPress={() => router.push("/meals")}
+          size="sm"
+          testID="nutrition-meal-plan-cta"
+          variant="secondary"
+        />
+      </View>
 
       <View style={styles.section}>
         <NutritionLabel>{t("nutrition.todaysMeals")}</NutritionLabel>
@@ -257,33 +253,10 @@ function useStyles() {
           gap: NutritionSpacing.md,
           marginTop: NutritionSpacing.sm,
         },
-        scanButton: {
-          backgroundColor: colors.accent,
-          borderRadius: NutritionRadius.pill,
-          minHeight: MIN_TOUCH_TARGET + 8,
-          alignItems: "center",
-          justifyContent: "center",
-          paddingHorizontal: NutritionSpacing.xl,
-        },
-        scanButtonText: {
-          color: colors.accentInk,
-          fontSize: 16,
-          fontWeight: "700",
-        },
-        secondaryButton: {
-          backgroundColor: colors.surface,
-          borderRadius: NutritionRadius.pill,
-          borderWidth: 1,
-          borderColor: colors.line,
-          minHeight: MIN_TOUCH_TARGET,
-          alignItems: "center",
-          justifyContent: "center",
-          paddingHorizontal: NutritionSpacing.xl,
-        },
-        secondaryButtonText: {
-          color: colors.brand,
-          fontSize: 15,
-          fontWeight: "700",
+        secondaryRow: {
+          flexDirection: "row",
+          flexWrap: "wrap",
+          gap: NutritionSpacing.sm,
         },
         pressed: {
           opacity: 0.7,
@@ -306,7 +279,7 @@ function useStyles() {
         },
         mealSlot: {
           color: colors.brand,
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: "700",
           letterSpacing: 0.6,
           opacity: 0.7,
@@ -318,7 +291,7 @@ function useStyles() {
         },
         mealMeta: {
           color: colors.muted,
-          fontSize: 13,
+          fontSize: 14,
         },
         removeButton: {
           minHeight: MIN_TOUCH_TARGET,
@@ -327,7 +300,7 @@ function useStyles() {
         },
         removeButtonText: {
           color: colors.muted,
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: "600",
         },
       }),

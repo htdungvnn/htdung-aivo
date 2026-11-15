@@ -53,11 +53,12 @@ Good:
 Home
 Plan
 Coach
+Meals
 Progress
 Profile
 ```
 
-Features live inside these five user-intent areas.
+Features live inside these six user-intent areas.
 
 ---
 
@@ -285,17 +286,17 @@ AIVO
 
 # 4. Mobile Navigation
 
-Mobile uses five primary bottom-navigation destinations.
+Mobile uses six primary bottom-navigation destinations.
 
 ```text
-┌───────────────────────────────────────────────┐
-│                                               │
-│                 PAGE CONTENT                  │
-│                                               │
-├────────┬────────┬─────────┬─────────┬─────────┤
-│   ●    │   ◉    │    ✦    │    ↗    │    ○    │
-│ Home   │ Plan   │  Coach  │Progress │ Profile │
-└────────┴────────┴─────────┴─────────┴─────────┘
+┌────────────────────────────────────────────────────┐
+│                                                    │
+│                  PAGE CONTENT                      │
+│                                                    │
+├────────┬─────────┬─────────┬────────┬─────────┬─────────┤
+│   ●    │    ◉    │    ✦    │   🍽    │    ↗    │    ○    │
+│ Home   │  Plan   │  Coach  │ Meals  │Progress │ Profile │
+└────────┴─────────┴─────────┴────────┴─────────┴─────────┘
 ```
 
 Recommended icons:
@@ -309,6 +310,9 @@ Plan
 
 Coach
 → AIVO Symbol
+
+Meals
+→ UtensilsCrossed
 
 Progress
 → ChartNoAxesCombined

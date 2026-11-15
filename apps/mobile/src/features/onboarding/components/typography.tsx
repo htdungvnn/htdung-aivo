@@ -112,7 +112,7 @@ function useStyles() {
         },
         contextLabel: {
           color: colors.brand,
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: "700",
           opacity: 0.7,
         },
@@ -129,7 +129,7 @@ function useStyles() {
         },
         hint: {
           color: colors.muted,
-          fontSize: 13,
+          fontSize: 14,
           lineHeight: 20,
           marginTop: 2,
         },
