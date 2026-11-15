@@ -53,3 +53,6 @@ skills-lock.json
 # The `docs/` directory is intentionally tracked: it holds the feature
 # specifications that AGENTS.md treats as the source of truth, plus the CI/CD
 # runbook.
+
+# Isolated worktrees
+.worktrees/
