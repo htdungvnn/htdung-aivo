@@ -50,6 +50,53 @@ export const coach = {
     "coach.exercise.pickerQuestion": "Bạn muốn tập gì?",
     "coach.exercise.pickerEyebrow": "BUỔI TẬP",
     "coach.exercise.pickerAccessibility": "Chọn {name}",
+    "coach.guide.cameraTitle": "ĐẶT CAMERA",
+    "coach.guide.camera.side":
+      "Đặt camera sang bên hông của bạn, cách bạn khoảng 1,5 mét.",
+    "coach.guide.camera.front":
+      "Đặt camera chính diện trước mặt bạn, cách bạn khoảng 1,5 mét.",
+    "coach.guide.camera.step.distance":
+      "Lùi lại cho tới khi toàn bộ cơ thể nằm trong khung hình.",
+    "coach.guide.camera.step.light":
+      "Chọn chỗ sáng đều, không có ánh sáng ngược trực tiếp vào camera.",
+    "coach.guide.camera.step.framing":
+      "Đưa toàn bộ cơ thể vào khung hình, từ đầu tới giày.",
+    "coach.guide.camera.step.steady":
+      "Dựng điện thoại ở chỗ chắc chắn, không cầm tay trong lúc tập.",
+    "coach.guide.formTitle": "ĐỘNG TÁC",
+    "coach.guide.startTitle": "TƯ THẾ BẮT ĐẦU",
+    "coach.guide.bottomTitle": "TƯ THẾ THẤP NHẤT",
+    "coach.guide.mistakesTitle": "TRÁNH NHỮNG LỖI SAU",
+    "coach.guide.SQUAT.start": "Đứng thẳng, chân rộng bằng vai, ngón chân hơi xoay ra.",
+    "coach.guide.SQUAT.bottom": "Hạ hông xuống, đầu gối thẳng hướng ngón chân.",
+    "coach.guide.LUNGE.start": "Đứng thẳng, hai chân cùng rộng vai.",
+    "coach.guide.LUNGE.bottom": "Một chân bước trước, hạ hông xuống đến khi đầu gối sau chạm sàn.",
+    "coach.guide.PUSH_UP.start":
+      "Nằm sấp, tay rộng hơn vai, thân thân thẳng từ đầu tới gót.",
+    "coach.guide.PUSH_UP.bottom":
+      "Hạ ngực xuống gần sàn, khuỷu tay chếch 45 độ so với thân.",
+    "coach.guide.BICEP_CURL.start":
+      "Đứng thẳng, hai tay trước ngực, khuỷu tay sát hông.",
+    "coach.guide.BICEP_CURL.bottom":
+      "Cuốn tay lên đến khi cẳng tay gần nằm ngang, giữ khuỷu tay đứng yên.",
+    "coach.guide.SHOULDER_PRESS.start":
+      "Đứng thẳng, hai tay ngang vai, khuỷu tay hơi chếch về trước.",
+    "coach.guide.SHOULDER_PRESS.bottom":
+      "Đẩy hai tay lên trên đầu, thân thân thẳng và không cong lưng.",
+    "coach.guide.PLANK.start":
+      "Chống tay dưới vai, thân thân thẳng từ đầu tới gót chân.",
+    "coach.guide.PLANK.bottom":
+      "Giữ hông ngang với vai và gót chân, thân thân thẳng như một thanh.",
+    "coach.guide.squat_excessive_lean": "Ngả người về phía trước quá nhiều.",
+    "coach.guide.squat_heel_lift": "Gót chân bị nhấc lên khỏi sàn.",
+    "coach.guide.squat_knee_alignment": "Đầu gối lệch vào trong.",
+    "coach.guide.squat_incomplete_lockout": "Không đứng thẳng hẳn lên ở cuối.",
+    "coach.guide.push_up_sagging_hip": "Hông bị chùng xuống.",
+    "coach.guide.bicep_curl_swinging": "Cánh tay đung đưa theo.",
+    "coach.guide.lunge_knee_alignment": "Đầu gối lệch vào trong.",
+    "coach.guide.shoulder_press_asymmetry": "Hai tay không đều nhau.",
+    "coach.guide.plank_hip_sagging": "Hông bị chùng xuống.",
+    "coach.guide.open": "Xem hướng dẫn",
     "coach.session.saved":
       "Buổi tập đã được ghi nhận. Trạng thái của bạn đang được cập nhật.",
     "coach.session.savedOffline":
@@ -62,6 +109,15 @@ export const coach = {
     "coach.chat.suggestion.train": "Hôm nay nên tập gì?",
     "coach.chat.suggestion.eat": "Tối nay nên ăn gì?",
     "coach.chat.suggestion.recover": "Làm sao để hồi phục nhanh hơn?",
+    "coach.chat.samples.title": "CÓ THỂ HỎI NGAY",
+    "coach.chat.sample.planDay": "Lập kế hoạch tập và ăn cho hôm nay",
+    "coach.chat.sample.mealBudget":
+      "Gợi ý món ăn dưới 30 nghìn, nấu trong 20 phút",
+    "coach.chat.sample.mealProtein": "Hôm nay tôi cần ăn bao nhiêu protein?",
+    "coach.chat.sample.workoutBeginner": "Tập gì để bắt đầu cho người mới?",
+    "coach.chat.sample.weightGoal": "Tôi đang ở đâu so với mục tiêu cân nặng?",
+    "coach.chat.sample.recovery": "Cơ tôi mệt, hôm nay nên nghỉ hay tập nhẹ?",
+    "coach.chat.sample.exerciseForm": "Squat của tôi sai ở chỗ nào?",
     "coach.session.start": "Bắt đầu buổi tập",
     "coach.session.end": "Kết thúc buổi tập",
     "coach.camera.unavailable":
@@ -160,6 +216,56 @@ export const coach = {
     "coach.exercise.pickerQuestion": "What do you want to train?",
     "coach.exercise.pickerEyebrow": "SESSION",
     "coach.exercise.pickerAccessibility": "Choose {name}",
+    "coach.guide.cameraTitle": "SET UP THE CAMERA",
+    "coach.guide.camera.side":
+      "Put the camera at your side, about 1.5 metres away from you.",
+    "coach.guide.camera.front":
+      "Put the camera in front of you, about 1.5 metres away from you.",
+    "coach.guide.camera.step.distance":
+      "Step back until your whole body is inside the frame.",
+    "coach.guide.camera.step.light":
+      "Pick an evenly lit spot, with no light shining straight into the camera.",
+    "coach.guide.camera.step.framing":
+      "Bring your whole body into the frame, from your head to your shoes.",
+    "coach.guide.camera.step.steady":
+      "Stand the phone somewhere solid, and do not hold it while you train.",
+    "coach.guide.formTitle": "THE MOVEMENT",
+    "coach.guide.startTitle": "START POSITION",
+    "coach.guide.bottomTitle": "BOTTOM POSITION",
+    "coach.guide.mistakesTitle": "AVOID THESE MISTAKES",
+    "coach.guide.SQUAT.start":
+      "Stand tall, feet as wide as your shoulders, toes turned slightly out.",
+    "coach.guide.SQUAT.bottom":
+      "Send your hips down, knees tracking over your toes.",
+    "coach.guide.LUNGE.start": "Stand tall, both feet as wide as your shoulders.",
+    "coach.guide.LUNGE.bottom":
+      "Step one foot forward and lower until your back knee touches the floor.",
+    "coach.guide.PUSH_UP.start":
+      "Lie face down, hands wider than your shoulders, body straight from head to heels.",
+    "coach.guide.PUSH_UP.bottom":
+      "Lower your chest close to the floor, elbows at about 45 degrees to your body.",
+    "coach.guide.BICEP_CURL.start":
+      "Stand tall, both hands in front of your chest, elbows close to your sides.",
+    "coach.guide.BICEP_CURL.bottom":
+      "Curl your hands up until your forearms are nearly horizontal, and keep your elbows still.",
+    "coach.guide.SHOULDER_PRESS.start":
+      "Stand tall, both hands at shoulder height, elbows slightly forward.",
+    "coach.guide.SHOULDER_PRESS.bottom":
+      "Press both hands over your head, body straight and back never arched.",
+    "coach.guide.PLANK.start":
+      "Set your hands under your shoulders, body straight from head to heels.",
+    "coach.guide.PLANK.bottom":
+      "Keep your hips level with your shoulders and heels, your body straight like a plank.",
+    "coach.guide.squat_excessive_lean": "Leaning forward too much.",
+    "coach.guide.squat_heel_lift": "Your heels lift off the floor.",
+    "coach.guide.squat_knee_alignment": "Your knees cave inwards.",
+    "coach.guide.squat_incomplete_lockout": "Not standing all the way up at the end.",
+    "coach.guide.push_up_sagging_hip": "Your hips sag.",
+    "coach.guide.bicep_curl_swinging": "Swinging your arms.",
+    "coach.guide.lunge_knee_alignment": "Your knees cave inwards.",
+    "coach.guide.shoulder_press_asymmetry": "Both arms are not equal.",
+    "coach.guide.plank_hip_sagging": "Your hips sag.",
+    "coach.guide.open": "See the guide",
     "coach.session.saved":
       "The session was recorded. Your state is being updated.",
     "coach.session.savedOffline":
@@ -172,6 +278,15 @@ export const coach = {
     "coach.chat.suggestion.train": "What should I train today?",
     "coach.chat.suggestion.eat": "What should I eat tonight?",
     "coach.chat.suggestion.recover": "How do I recover faster?",
+    "coach.chat.samples.title": "ASK ME ANYTHING",
+    "coach.chat.sample.planDay": "Plan my training and meals for today",
+    "coach.chat.sample.mealBudget":
+      "Suggest a dish under 30k that takes 20 minutes to cook",
+    "coach.chat.sample.mealProtein": "How much protein should I eat today?",
+    "coach.chat.sample.workoutBeginner": "What should a beginner train?",
+    "coach.chat.sample.weightGoal": "How far am I from my weight goal?",
+    "coach.chat.sample.recovery": "My muscles are tired, should I rest or train light?",
+    "coach.chat.sample.exerciseForm": "What am I doing wrong in my squat?",
     "coach.session.start": "Start a session",
     "coach.session.end": "End the session",
     "coach.camera.unavailable":

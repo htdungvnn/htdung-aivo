@@ -188,6 +188,34 @@ describe("the body analytics", () => {
     ]);
     expect(body.weightMovingAverageSeries.points).toHaveLength(2);
   });
+
+  it("builds the series of the body mass index", () => {
+    const body = calculateBodyAnalytics({
+      measurements: [
+        measurement("2026-11-01", 78.4),
+        measurement("2026-11-02", 78.2),
+      ],
+      heightCm: 175,
+      targetWeightKg: null,
+      expectedDays: 2,
+    });
+
+    expect(body.bmiSeries.id).toBe("body.bmi");
+    expect(body.bmiSeries.unit).toBe("kg/m²");
+    expect(body.bmiSeries.points).toHaveLength(2);
+    expect(body.bmiSeries.points[0]?.value).toBeCloseTo(25.6, 2);
+  });
+
+  it("leaves the series of the body mass index empty without a height", () => {
+    const body = calculateBodyAnalytics({
+      measurements: [measurement("2026-11-01", 78.4)],
+      heightCm: null,
+      targetWeightKg: null,
+      expectedDays: 1,
+    });
+
+    expect(body.bmiSeries.points).toEqual([]);
+  });
 });
 
 describe("the confidence of a body analysis", () => {

@@ -17,6 +17,14 @@ import { z } from "zod";
  */
 export const dashboardPeriodSchema = z.enum(["7d", "30d", "3m", "1y"]);
 
+/**
+ * The body metrics the dashboard can chart.
+ *
+ * The metric is a request, not a decision: the dashboard falls back to the
+ * metric the data supports when the user asks for one it cannot show.
+ */
+export const dashboardBodyMetricSchema = z.enum(["weight", "bmi"]);
+
 /** The default period of the dashboard. */
 export const DEFAULT_DASHBOARD_PERIOD = "30d" as const;
 
@@ -29,6 +37,14 @@ export const DEFAULT_DASHBOARD_PERIOD = "30d" as const;
  */
 export const dashboardQuerySchema = z.object({
   period: dashboardPeriodSchema.optional(),
+  /**
+   * The metric of the body the chart shows.
+   *
+   * The metric is optional: without it the dashboard shows the weight, and
+   * with it the dashboard falls back to the weight when the data does not
+   * support the metric the user asked for.
+   */
+  bodyMetric: dashboardBodyMetricSchema.optional(),
   tz: z
     .string()
     .trim()

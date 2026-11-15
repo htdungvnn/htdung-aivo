@@ -42,6 +42,7 @@ function makeInput(
     heightCm: 175,
     weightSeries: series("weight", [72.5, 72.4, 72.2, 72]),
     weightMovingAverageSeries: series("weight.ma", [72.5, 72.45, 72.3, 72.2]),
+    bmiSeries: series("bmi", [23.6, 23.5, 23.4, 23.5]),
     weightChangeKg: -0.5,
     weightChangePercent: -0.7,
     weightTrend: "down",
@@ -383,5 +384,30 @@ describe("buildDashboard", () => {
 
     expect(dashboard.body.currentValue).toBeNull();
     expect(dashboard.goal.currentWeightKg).toBeNull();
+  });
+
+  it("charts the weight by default", () => {
+    const dashboard = buildDashboard(makeInput());
+
+    expect(dashboard.body.metric).toBe("weight");
+    expect(dashboard.body.series.id).toBe("weight");
+  });
+
+  it("charts the body mass index when the user asks for it", () => {
+    const dashboard = buildDashboard(makeInput({ requestedMetric: "bmi" }));
+
+    expect(dashboard.body.metric).toBe("bmi");
+    expect(dashboard.body.series.id).toBe("bmi");
+    expect(dashboard.body.unit).toBe("kg/m²");
+    expect(dashboard.body.availableMetrics).toEqual(["weight", "bmi"]);
+  });
+
+  it("falls back to the weight when the data has no body mass index", () => {
+    const dashboard = buildDashboard(
+      makeInput({ requestedMetric: "bmi", heightCm: null }),
+    );
+
+    expect(dashboard.body.metric).toBe("weight");
+    expect(dashboard.body.availableMetrics).toEqual(["weight"]);
   });
 });

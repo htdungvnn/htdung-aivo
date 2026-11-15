@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import type { DashboardResponse } from "@aivo/types";
+import type { DashboardBodyMetric, DashboardResponse } from "@aivo/types";
 
 import { useAuth } from "@/features/auth/hooks/use-auth";
 
@@ -20,6 +20,15 @@ export type DashboardState = {
   period: DashboardResponse["period"];
   /** Change the period and load it again. */
   setPeriod: (period: DashboardResponse["period"]) => void;
+  /**
+   * The metric of the body the chart shows.
+   *
+   * The metric is a choice of the user, so the hook keeps it and sends it
+   * with every load.
+   */
+  bodyMetric: DashboardBodyMetric | null;
+  /** Change the metric of the body and load the dashboard again. */
+  setBodyMetric: (metric: DashboardBodyMetric) => void;
   /** Load the dashboard again. */
   reload: () => void;
 };
@@ -38,6 +47,7 @@ export function useDashboard(): DashboardState {
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [period, setPeriod] = useState<DashboardResponse["period"]>("30d");
+  const [bodyMetric, setBodyMetric] = useState<DashboardBodyMetric | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
   const load = useCallback(async () => {
@@ -54,13 +64,15 @@ export function useDashboard(): DashboardState {
     setHasError(false);
 
     try {
-      setDashboard(await getDashboard(token, period));
+      setDashboard(
+        await getDashboard(token, period, bodyMetric ?? undefined),
+      );
     } catch {
       setHasError(true);
     } finally {
       setIsLoading(false);
     }
-  }, [getToken, period]);
+  }, [getToken, period, bodyMetric]);
 
   useEffect(() => {
     // The load is kicked off from the effect on purpose: the screen reads
@@ -78,6 +90,8 @@ export function useDashboard(): DashboardState {
     hasError,
     period,
     setPeriod,
+    bodyMetric,
+    setBodyMetric,
     reload: () => setReloadToken((token) => token + 1),
   };
 }

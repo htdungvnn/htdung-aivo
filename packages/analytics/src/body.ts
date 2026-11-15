@@ -52,6 +52,14 @@ export type BodyAnalyticsResult = {
   confidence: MetricConfidence;
   weightSeries: ChartSeries;
   weightMovingAverageSeries: ChartSeries;
+  /**
+   * The body mass index of every measured day, as a chart series.
+   *
+   * The series is empty when the height of the user is unknown: a body mass
+   * index without a height is not a number, and a chart of empty points
+   * would read as "the user did not move".
+   */
+  bmiSeries: ChartSeries;
 };
 
 /**
@@ -236,6 +244,21 @@ export function calculateBodyAnalytics(
       ? (weightChangeKg / startingWeightKg) * 100
       : null;
 
+  const bmiSeries: ChartSeries = {
+    id: "body.bmi",
+    label: "Body mass index",
+    unit: "kg/m²",
+    points: daily
+      .map((measurement) => ({
+        timestamp: measurement.date,
+        value: calculateBmi(measurement.weightKg, input.heightCm),
+      }))
+      .filter(
+        (point): point is { timestamp: string; value: number } =>
+          point.value !== null,
+      ),
+  };
+
   const dataCompleteness = calculateDataCompleteness(
     daily.length,
     input.expectedDays,
@@ -254,6 +277,7 @@ export function calculateBodyAnalytics(
     confidence: confidenceForCompleteness(dataCompleteness, daily.length),
     weightSeries,
     weightMovingAverageSeries,
+    bmiSeries,
   };
 }
 

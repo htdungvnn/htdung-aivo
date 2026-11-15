@@ -225,6 +225,10 @@ export async function searchFoods(
 
 /**
  * Create a meal plan.
+ *
+ * The plan is built by the server from the curated library and the
+ * constraints of the user: the budget, the time the user has and the meals
+ * the plan should carry.
  */
 export async function createMealPlan(
   token: string,
@@ -232,6 +236,7 @@ export async function createMealPlan(
     period: "DAY" | "WEEK";
     meals: MealType[];
     budgetAmount?: number;
+    maxPreparationMinutes?: number;
     weekdayMaxPreparationMinutes?: number;
     weekendMaxPreparationMinutes?: number;
   },

@@ -12,6 +12,9 @@ import { Typography } from "@/constants/typography";
 import { paletteFor } from "@aivo/theme";
 import { StreakCard } from "@/features/missions/components/streak-card";
 import { PLAN_SECTIONS } from "@/features/navigation/plan-sections";
+import { GoalOfDay } from "@/features/plan/components/goal-of-day";
+import { MealPlanOfDay } from "@/features/plan/components/meal-plan-of-day";
+import { PlanOfDay } from "@/features/plan/components/plan-of-day";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
@@ -19,8 +22,12 @@ import { useThemeMode } from "@/features/settings/theme-provider";
  * The Plan destination.
  *
  * The Plan answers the question "what should I do?". The destination opens
- * with the sections of the plan, and the plan of the day is the first of
- * them, because it is what the user came for.
+ * with the goal of the day and the plan of the day, because that is what the
+ * user came for, and the streak follows, because the plan of the day is
+ * decided by how the streak stands.
+ *
+ * The plan of the day is built by the server from the profile of the user:
+ * the meal and the exercise of the day are the ones the engine planned.
  */
 export default function PlanScreen() {
   const insets = useSafeAreaInsets();
@@ -42,10 +49,16 @@ export default function PlanScreen() {
       >
         <ScreenHeader
           canGoBack={false}
-          description={t("navigation.question.plan")}
+          description={t("plan.question")}
           eyebrow={t("navigation.plan")}
-          title={t("navigation.plan")}
+          title={t("plan.title")}
         />
+
+        <GoalOfDay />
+
+        <PlanOfDay />
+
+        <MealPlanOfDay />
 
         <StreakCard />
 

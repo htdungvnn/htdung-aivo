@@ -28,6 +28,7 @@ import {
 import type {
   AnalysisInsight,
   ChartSeries,
+  DashboardBodyMetric,
   DashboardResponse,
   Goal,
 } from "@aivo/types";
@@ -73,6 +74,13 @@ export type DashboardServiceDependencies = {
 export type DashboardRequest = {
   period: DashboardResponse["period"];
   timeZone: string;
+  /**
+   * The metric of the body the chart shows.
+   *
+   * The request is a wish: the service falls back to the metric the data of
+   * the user supports.
+   */
+  bodyMetric?: DashboardBodyMetric | undefined;
 };
 
 /**
@@ -125,6 +133,7 @@ export class DashboardService {
     return {
       period: input.period ?? DEFAULT_DASHBOARD_PERIOD,
       timeZone: input.tz ?? this.config.defaultTimeZone,
+      bodyMetric: input.bodyMetric,
     };
   }
 
@@ -440,6 +449,8 @@ export class DashboardService {
         body.weightMovingAverageSeries,
         request.period,
       ),
+      bmiSeries: prepareSeries(body.bmiSeries, request.period),
+      requestedMetric: request.bodyMetric,
       weightChangeKg: body.weightChangeKg,
       weightChangePercent: body.weightChangePercent,
       weightTrend,

@@ -2,6 +2,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Stack, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { cameraFacingOfExercise, guideOf } from "@aivo/coach-content";
 import type { ExerciseId } from "@aivo/types";
 import type { TranslationKey } from "@aivo/i18n";
 
@@ -9,6 +10,7 @@ import { AivoText } from "@/components/aivo-text";
 import { ScreenHeader } from "@/components/screen-header";
 import { useLocale } from "@/features/settings/locale-provider";
 
+import { cameraCueKey } from "../guide-view-model";
 import { useCoachColors } from "../theme";
 import { CoachSpacing, CoachRadius } from "../scale";
 
@@ -24,42 +26,21 @@ import { CoachSpacing, CoachRadius } from "../scale";
 const EXERCISES: {
   id: ExerciseId;
   nameKey: TranslationKey;
-  hintKey: TranslationKey;
 }[] = [
-  {
-    id: "SQUAT",
-    nameKey: "coach.exercise.SQUAT.name",
-    hintKey: "coach.exercise.hint.side",
-  },
-  {
-    id: "LUNGE",
-    nameKey: "coach.exercise.LUNGE.name",
-    hintKey: "coach.exercise.hint.side",
-  },
-  {
-    id: "PUSH_UP",
-    nameKey: "coach.exercise.PUSH_UP.name",
-    hintKey: "coach.exercise.hint.side",
-  },
-  {
-    id: "BICEP_CURL",
-    nameKey: "coach.exercise.BICEP_CURL.name",
-    hintKey: "coach.exercise.hint.front",
-  },
-  {
-    id: "SHOULDER_PRESS",
-    nameKey: "coach.exercise.SHOULDER_PRESS.name",
-    hintKey: "coach.exercise.hint.front",
-  },
-  {
-    id: "PLANK",
-    nameKey: "coach.exercise.PLANK.name",
-    hintKey: "coach.exercise.hint.side",
-  },
+  { id: "SQUAT", nameKey: "coach.exercise.SQUAT.name" },
+  { id: "LUNGE", nameKey: "coach.exercise.LUNGE.name" },
+  { id: "PUSH_UP", nameKey: "coach.exercise.PUSH_UP.name" },
+  { id: "BICEP_CURL", nameKey: "coach.exercise.BICEP_CURL.name" },
+  { id: "SHOULDER_PRESS", nameKey: "coach.exercise.SHOULDER_PRESS.name" },
+  { id: "PLANK", nameKey: "coach.exercise.PLANK.name" },
 ];
 
 /**
  * The screen that lets the user choose the exercise.
+ *
+ * Every exercise carries the camera it needs, so the user knows where to put
+ * the phone before the session starts. The guide of the exercise is one tap
+ * away: it shows the setup of the camera and the movement itself.
  */
 export function ExercisePickerScreen() {
   const colors = useCoachColors();
@@ -77,56 +58,105 @@ export function ExercisePickerScreen() {
           { paddingBottom: insets.bottom + CoachSpacing.xxl },
         ]}
       >
-      <ScreenHeader
-        description={t("coach.exercise.pickerEyebrow")}
-        eyebrow={t("mobile.coach.title")}
-        title={t("coach.exercise.pickerQuestion")}
-      />
+        <ScreenHeader
+          description={t("coach.exercise.pickerEyebrow")}
+          eyebrow={t("mobile.coach.title")}
+          title={t("coach.exercise.pickerQuestion")}
+        />
 
         {EXERCISES.map((exercise) => {
           const name = t(exercise.nameKey);
-          const hint = t(exercise.hintKey);
+          const guide = guideOf(exercise.id);
+          const camera = cameraFacingOfExercise(exercise.id);
+          const cameraHint = guide ? t(cameraCueKey(guide)) : "";
 
           return (
-            <Pressable
+            <View
               key={exercise.id}
-              accessibilityRole="button"
-              accessibilityLabel={t("coach.exercise.pickerAccessibility", {
-                name,
-              })}
-              accessibilityHint={hint}
-              onPress={() =>
-                router.push({
-                  pathname: "/plan/workout/session",
-                  params: { exercise: exercise.id },
-                })
-              }
-              style={({ pressed }) => [
+              style={[
                 styles.card,
                 {
                   backgroundColor: colors.surface,
                   borderColor: colors.line,
-                  opacity: pressed ? 0.85 : 1,
                 },
               ]}
             >
-              <View
-                style={[styles.icon, { backgroundColor: colors.mist }]}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("coach.exercise.pickerAccessibility", {
+                  name,
+                })}
+                accessibilityHint={cameraHint}
+                onPress={() =>
+                  router.push({
+                    pathname: "/plan/workout/session",
+                    params: { exercise: exercise.id },
+                  })
+                }
+                style={({ pressed }) => [
+                  styles.row,
+                  pressed ? styles.pressed : null,
+                ]}
+                testID={`exercise-picker-${exercise.id}`}
               >
-                <Ionicons name="body" size={22} color={colors.brand} />
-              </View>
+                <View style={[styles.icon, { backgroundColor: colors.mist }]}>
+                  <Ionicons name="body" size={22} color={colors.brand} />
+                </View>
 
-              <View style={styles.cardBody}>
-                <AivoText style={[styles.cardTitle, { color: colors.ink }]}>
-                  {name}
-                </AivoText>
-                <AivoText style={[styles.cardHint, { color: colors.muted }]}>
-                  {hint}
-                </AivoText>
-              </View>
+                <View style={styles.cardBody}>
+                  <AivoText style={[styles.cardTitle, { color: colors.ink }]}>
+                    {name}
+                  </AivoText>
 
-              <Ionicons name="chevron-forward" size={20} color={colors.muted} />
-            </Pressable>
+                  {/*
+                    The camera the exercise needs. The hint comes from the
+                    profile of the exercise, so it can never contradict the
+                    camera the session opens.
+                  */}
+                  <View style={styles.cameraRow}>
+                    <Ionicons
+                      color={colors.muted}
+                      name={
+                        camera === "front"
+                          ? "videocam-outline"
+                          : "phone-portrait-outline"
+                      }
+                      size={14}
+                    />
+                    <AivoText style={[styles.cardHint, { color: colors.muted }]}>
+                      {cameraHint}
+                    </AivoText>
+                  </View>
+                </View>
+
+                <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+              </Pressable>
+
+              {/*
+                The guide of the movement: the setup of the camera and the
+                form of the exercise.
+              */}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  router.push({
+                    pathname: "/plan/workout/exercise/guide",
+                    params: { exercise: exercise.id },
+                  })
+                }
+                style={({ pressed }) => [
+                  styles.guide,
+                  { borderTopColor: colors.line },
+                  pressed ? styles.pressed : null,
+                ]}
+                testID={`exercise-picker-guide-${exercise.id}`}
+              >
+                <Ionicons color={colors.brand} name="book-outline" size={16} />
+                <AivoText style={[styles.guideText, { color: colors.brand }]}>
+                  {t("coach.guide.open")}
+                </AivoText>
+              </Pressable>
+            </View>
           );
         })}
       </ScrollView>
@@ -142,24 +172,16 @@ const styles = StyleSheet.create({
     padding: CoachSpacing.xl,
     gap: CoachSpacing.md,
   },
-  eyebrow: {
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 1.6,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    letterSpacing: -0.6,
-    marginBottom: CoachSpacing.sm,
-  },
   card: {
+    borderRadius: CoachRadius.md,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  row: {
     flexDirection: "row",
     alignItems: "center",
     gap: CoachSpacing.md,
     padding: CoachSpacing.lg,
-    borderRadius: CoachRadius.md,
-    borderWidth: 1,
     minHeight: 72,
   },
   icon: {
@@ -177,7 +199,28 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
   },
+  cameraRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
   cardHint: {
+    fontSize: 13,
+    flex: 1,
+  },
+  guide: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    minHeight: 44,
+    borderTopWidth: 1,
+  },
+  guideText: {
     fontSize: 14,
+    fontWeight: "700",
+  },
+  pressed: {
+    opacity: 0.6,
   },
 });

@@ -361,6 +361,14 @@ the Worker answers.
 | ------ | ------------ | -------------------------------- |
 | `GET`  | `/dashboard` | The summary of the day           |
 
+The query of the dashboard takes:
+
+| Parameter   | Values          | Purpose                                   |
+| ----------- | --------------- | ----------------------------------------- |
+| `period`    | `7d`, `30d`, `3m`, `1y` | The window of the report            |
+| `tz`        | IANA time zone  | The time zone of the user                 |
+| `bodyMetric`| `weight`, `bmi` | The metric of the body the chart shows. The request is a wish: the dashboard falls back to the weight when the data of the user does not support the metric. |
+
 ### Missions — `/missions`
 
 | Method | Path                    | Purpose                        |

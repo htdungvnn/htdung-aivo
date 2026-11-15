@@ -168,6 +168,19 @@ export type DashboardBody = {
   availableMetrics: DashboardBodyMetric[];
   /** The current value of the metric. */
   currentValue: number | null;
+  /**
+   * The current value of every metric of the body.
+   *
+   * The card of the body shows the weight and the body mass index at the
+   * same time, so the screen never has to ask the server twice to know
+   * both.
+   */
+  values: {
+    /** The current weight, in kilograms. */
+    weight: number | null;
+    /** The current body mass index. */
+    bmi: number | null;
+  };
   /** The unit of the metric. */
   unit: string;
   /** The change of the metric over the period. */

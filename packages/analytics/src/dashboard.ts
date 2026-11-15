@@ -64,6 +64,15 @@ export type DashboardEngineInput = {
   weightSeries: ChartSeries;
   /** The seven day moving average of the weight, as a chart series. */
   weightMovingAverageSeries: ChartSeries;
+  /** The body mass index of every measured day, as a chart series. */
+  bmiSeries: ChartSeries;
+  /**
+   * The metric the user asked to see.
+   *
+   * The request is a wish, not a decision: when the data does not support
+   * the metric, the engine falls back to the metric it can show.
+   */
+  requestedMetric?: DashboardBodyMetric;
   /** The change of the weight over the period, in kilograms. */
   weightChangeKg: number | null;
   /** The change of the weight over the period, in percent. */
@@ -231,10 +240,11 @@ export function buildMacro(
 /**
  * The body progress of the user.
  *
- * The metric is the weight when the user measured it, and the body mass index
- * when the user measured the weight but never told the app their height: the
- * chart always shows a metric the data supports, and never a metric the user
- * did not provide.
+ * The metric is the one the user asked for, when the data supports it. The
+ * weight is the default, and the body mass index is the fallback when the
+ * user measured the weight but never told the app their height: the chart
+ * always shows a metric the data supports, and never a metric the user did
+ * not provide.
  */
 export function buildBody(input: DashboardEngineInput): DashboardBody {
   const availableMetrics: DashboardBodyMetric[] = [];
@@ -247,26 +257,42 @@ export function buildBody(input: DashboardEngineInput): DashboardBody {
     availableMetrics.push("bmi");
   }
 
-  const metric: DashboardBodyMetric = availableMetrics.includes("weight")
-    ? "weight"
-    : "bmi";
+  const requested = input.requestedMetric ?? null;
+
+  const metric: DashboardBodyMetric =
+    requested && availableMetrics.includes(requested)
+      ? requested
+      : availableMetrics.includes("weight")
+        ? "weight"
+        : "bmi";
+
+  /**
+   * The current value of every metric of the body.
+   *
+   * The card of the body shows the weight and the body mass index at the
+   * same time, so the engine computes both once.
+   */
+  const heightMeters = (input.heightCm ?? 0) / 100;
+  const bmi =
+    input.currentWeightKg !== null && heightMeters > 0
+      ? input.currentWeightKg / (heightMeters * heightMeters)
+      : null;
+  const values = {
+    weight: input.currentWeightKg,
+    bmi,
+  };
 
   if (metric === "bmi") {
-    const heightMeters = (input.heightCm ?? 0) / 100;
-    const bmi =
-      input.currentWeightKg !== null && heightMeters > 0
-        ? input.currentWeightKg / (heightMeters * heightMeters)
-        : null;
-
     return {
       metric,
       availableMetrics,
       currentValue: bmi,
+      values,
       unit: "kg/m²",
       change: null,
       changePercent: null,
       trend: input.weightTrend,
-      series: input.weightSeries,
+      series: input.bmiSeries,
       movingAverageSeries: input.weightMovingAverageSeries,
       sampleCount: input.sampleCount,
       dataCompleteness: input.dataCompleteness,
@@ -278,6 +304,7 @@ export function buildBody(input: DashboardEngineInput): DashboardBody {
     metric,
     availableMetrics,
     currentValue: input.currentWeightKg,
+    values,
     unit: "kg",
     change: input.weightChangeKg,
     changePercent: input.weightChangePercent,

@@ -21,6 +21,7 @@ import { AivoLineChart } from "@/features/analysis/charts/aivo-line-chart";
 import { MissionsWidget } from "@/features/missions/components/missions-widget";
 
 import { DASHBOARD_PERIODS } from "../api";
+import { BodyMetricSwitch } from "../components/body-metric-switch";
 import { useDashboard } from "../hooks/use-dashboard";
 import {
   actionKey,
@@ -78,8 +79,15 @@ export function DashboardContent() {
   const { mode } = useThemeMode();
   const colors = useDashboardColors();
   const styles = useStyles();
-  const { dashboard, isLoading, hasError, period, setPeriod, reload } =
-    useDashboard();
+  const {
+    dashboard,
+    isLoading,
+    hasError,
+    period,
+    setPeriod,
+    setBodyMetric,
+    reload,
+  } = useDashboard();
 
   /**
    * A number of the dashboard.
@@ -193,6 +201,29 @@ export function DashboardContent() {
           />
         </View>
 
+        {/*
+          The body of the user: the weight and the body mass index. A value
+          the data does not support stays missing instead of showing a zero.
+        */}
+        <View style={styles.metricGrid}>
+          <Metric
+            label={t("dashboard.body.metric.weight")}
+            value={
+              body.values.weight === null
+                ? t("dashboard.missing")
+                : `${number(Math.round(body.values.weight * 10) / 10)} kg`
+            }
+          />
+          <Metric
+            label={t("dashboard.body.metric.bmi")}
+            value={
+              body.values.bmi === null
+                ? t("dashboard.missing")
+                : number(Math.round(body.values.bmi * 10) / 10)
+            }
+          />
+        </View>
+
         {today.activity.state !== "ready" ? (
           <AivoText style={styles.emptyText} testID="dashboard-steps-note">
             {today.activity.stepsTracked
@@ -247,11 +278,26 @@ export function DashboardContent() {
           />
         </View>
 
+        {/*
+          The switch lets the user read the weight or the body mass index.
+          The server decides which one the chart shows, so the switch only
+          offers a metric the data of the user supports.
+        */}
+        <BodyMetricSwitch
+          available={body.availableMetrics}
+          onSelect={setBodyMetric}
+          selected={body.metric}
+        />
+
         {body.series.points.length === 0 ? (
           <AivoText style={styles.emptyText}>{t("dashboard.empty")}</AivoText>
         ) : (
           <AivoLineChart
-            label={t("dashboard.body.title")}
+            label={
+              body.metric === "bmi"
+                ? t("dashboard.body.metric.bmi")
+                : t("dashboard.body.title")
+            }
             mode={mode}
             series={[body.series, body.movingAverageSeries]}
             target={goal.targetWeightKg}

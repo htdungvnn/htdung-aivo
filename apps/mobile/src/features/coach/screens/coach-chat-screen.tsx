@@ -20,6 +20,8 @@ import { paletteFor } from "@aivo/theme";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
+import { COACH_CHAT_SAMPLES } from "../chat-samples";
+
 /**
  * The suggestions of the coach.
  *
@@ -151,6 +153,37 @@ export function CoachChatScreen() {
             </Pressable>
           ))}
         </View>
+
+        {/*
+          The sample messages: the questions the user can send with a single
+          tap. They are a second door into the same coach, so a user who does
+          not know what to write still has something to press.
+        */}
+        <View style={styles.samples}>
+          <AivoText style={[styles.label, { color: colors.muted }]}>
+            {t("coach.chat.samples.title")}
+          </AivoText>
+
+          {COACH_CHAT_SAMPLES.map((sample) => (
+            <Pressable
+              accessibilityRole="button"
+              key={sample}
+              onPress={() => ask(t(sample))}
+              style={({ pressed }) => [
+                styles.sample,
+                { backgroundColor: colors.mist },
+                pressed ? styles.pressed : null,
+              ]}
+              testID={`coach-chat-sample-${sample}`}
+            >
+              <Ionicons color={colors.brand} name="sparkles" size={16} />
+
+              <AivoText style={[styles.sampleText, { color: colors.ink }]}>
+                {t(sample)}
+              </AivoText>
+            </Pressable>
+          ))}
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -188,6 +221,22 @@ const styles = StyleSheet.create({
   },
   suggestions: {
     gap: FeatureSpacing.sm,
+  },
+  samples: {
+    gap: FeatureSpacing.sm,
+  },
+  sample: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: FeatureSpacing.sm,
+    minHeight: 48,
+    borderRadius: FeatureRadius.lg,
+    paddingHorizontal: FeatureSpacing.lg,
+    paddingVertical: FeatureSpacing.sm,
+  },
+  sampleText: {
+    ...Typography.body,
+    flex: 1,
   },
   label: {
     ...Typography.eyebrow,

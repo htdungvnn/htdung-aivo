@@ -66,6 +66,14 @@ export {
 } from "./camera";
 
 export {
+  CAMERA_SETUP_STEPS,
+  EXERCISE_GUIDES,
+  guideOf,
+  type CameraSetupStepId,
+  type ExerciseGuide,
+} from "./guide";
+
+export {
   createTracker,
   measureProgress,
   type ExerciseTracker,

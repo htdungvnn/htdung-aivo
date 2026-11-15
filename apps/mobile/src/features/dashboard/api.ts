@@ -1,4 +1,4 @@
-import type { DashboardResponse } from "@aivo/types";
+import type { DashboardBodyMetric, DashboardResponse } from "@aivo/types";
 
 import { API_BASE_URL } from "@/features/auth/constants";
 
@@ -70,15 +70,23 @@ export function deviceTimeZone(): string {
 
 /**
  * Read the dashboard.
+ *
+ * The body metric is a request: the server falls back to the weight when the
+ * data of the user does not support the metric the app asked for.
  */
 export async function getDashboard(
   token: string,
   period: DashboardResponse["period"],
+  bodyMetric?: DashboardBodyMetric,
 ): Promise<DashboardResponse> {
   const parameters = new URLSearchParams({
     period,
     tz: deviceTimeZone(),
   });
+
+  if (bodyMetric) {
+    parameters.set("bodyMetric", bodyMetric);
+  }
 
   const response = await fetch(`${API_BASE_URL}/dashboard?${parameters}`, {
     headers: { authorization: `Bearer ${token}` },
