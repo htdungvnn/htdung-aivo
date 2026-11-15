@@ -1,6 +1,9 @@
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
 import { AivoText } from "@/components/aivo-text";
+import { EmptyState } from "@/components/empty-state";
+import { ErrorState } from "@/components/error-state";
+import { Panel } from "@/components/panel";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 import { paletteFor } from "@aivo/theme";
@@ -29,37 +32,25 @@ export function MissionsWidget() {
 
   if (isLoading && !missions) {
     return (
-      <View style={styles.card} testID="missions-widget">
+      <Panel testID="missions-widget">
         <ActivityIndicator color={colors.accent} />
         <AivoText style={[styles.muted, { color: colors.muted }]}>
           {t("missions.loading")}
         </AivoText>
-      </View>
+      </Panel>
     );
   }
 
   if (hasError && !missions) {
     return (
-      <View style={styles.card} testID="missions-widget">
-        <AivoText style={[styles.title, { color: colors.ink }]}>
-          {t("missions.title")}
-        </AivoText>
-
-        <AivoText style={[styles.muted, { color: colors.muted }]}>
-          {t("missions.loadFailed")}
-        </AivoText>
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={reload}
-          style={[styles.retry, { borderColor: colors.line }]}
-          testID="missions-retry"
-        >
-          <AivoText style={[styles.retryText, { color: colors.ink }]}>
-            {t("common.tryAgain")}
-          </AivoText>
-        </Pressable>
-      </View>
+      <Panel title={t("missions.title")} testID="missions-widget">
+        <ErrorState
+          onRetry={reload}
+          retryLabel={t("common.tryAgain")}
+          testID="missions-error"
+          title={t("missions.loadFailed")}
+        />
+      </Panel>
     );
   }
 
@@ -74,16 +65,8 @@ export function MissionsWidget() {
   );
 
   return (
-    <View
-      style={[styles.card, { borderColor: colors.line, backgroundColor: colors.surface }]}
-      testID="missions-widget"
-    >
-      <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
-        {t("missions.title").toUpperCase()}
-      </AivoText>
-
-      <AivoText
-        style={[styles.streak, { color: colors.ink }]}
+    <Panel title={t("missions.title")} testID="missions-widget">
+      <AivoText style={[styles.streak, { color: colors.ink }]}
         testID="missions-streak"
       >
         {streak.streak.currentStreak > 0
@@ -162,12 +145,11 @@ export function MissionsWidget() {
       </View>
 
       {missions.missions.length === 0 ? (
-        <AivoText
-          style={[styles.muted, { color: colors.muted }]}
+        <EmptyState
+          description={t("missions.empty")}
           testID="missions-empty"
-        >
-          {t("missions.empty")}
-        </AivoText>
+          title=""
+        />
       ) : (
         <View testID="missions-list">
           {missions.missions.map((mission) => {
@@ -235,25 +217,15 @@ export function MissionsWidget() {
           })}
         </View>
       )}
-    </View>
+    </Panel>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: 24,
-    borderWidth: 1,
-    padding: 24,
-    gap: 12,
-  },
   eyebrow: {
     fontSize: 12,
     fontWeight: "600",
     letterSpacing: 1,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: "700",
   },
   streak: {
     fontSize: 34,
@@ -326,17 +298,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   completeText: {
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  retry: {
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingVertical: 10,
-    paddingHorizontal: 18,
-    alignSelf: "flex-start",
-  },
-  retryText: {
     fontSize: 14,
     fontWeight: "600",
   },

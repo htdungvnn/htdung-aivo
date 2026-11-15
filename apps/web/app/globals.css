@@ -1,6 +1,13 @@
 @import "tailwindcss";
 
 /*
+ * The shared primitives of `packages/ui` live outside the app, so Tailwind
+ * has to be told to scan them. Without this line the utility classes of the
+ * shared package would never reach the stylesheet.
+ */
+@source "../../../packages/ui/src";
+
+/*
  * AIVO design tokens — "Calm Intelligence".
  *
  * The palette is defined once here and consumed by every landing section.

@@ -10,6 +10,7 @@
     "@aivo/onboarding-content": "workspace:*",
     "@aivo/theme": "workspace:*",
     "@aivo/types": "workspace:*",
+    "@aivo/ui": "workspace:*",
     "@aivo/units": "workspace:*",
     "@aivo/validation": "workspace:*",
     "@vinext/cloudflare": "latest",

@@ -7,6 +7,8 @@ import type { DailyMission, DailyMissionsResponse } from "@aivo/types";
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
+import { Button, ErrorState, Panel } from "@aivo/ui";
+
 import { completeMission, getMissions } from "./api";
 
 /**
@@ -90,37 +92,21 @@ export function MissionsWidget() {
 
   if (loadState === "loading") {
     return (
-      <section
-        className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
-        data-testid="missions-widget"
-      >
+      <Panel data-testid="missions-widget">
         <p className="text-sm text-muted">{t("missions.loading")}</p>
-      </section>
+      </Panel>
     );
   }
 
   if (loadState === "error" || !missions) {
     return (
-      <section
-        className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
-        data-testid="missions-widget"
-      >
-        <h2 className="text-sm font-semibold tracking-wide text-brand/70">
-          {t("missions.title")}
-        </h2>
-
-        <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
-          {errorMessage ?? t("missions.loadFailed")}
-        </p>
-
-        <button
-          className="mt-6 rounded-full bg-brand-surface px-6 py-3 text-sm font-semibold text-white"
-          onClick={load}
-          type="button"
-        >
-          {t("common.tryAgain")}
-        </button>
-      </section>
+      <Panel title={t("missions.title")} data-testid="missions-widget">
+        <ErrorState
+          title={errorMessage ?? t("missions.loadFailed")}
+          onRetry={load}
+          retryLabel={t("common.tryAgain")}
+        />
+      </Panel>
     );
   }
 
@@ -131,10 +117,7 @@ export function MissionsWidget() {
   );
 
   return (
-    <section
-      className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
-      data-testid="missions-widget"
-    >
+    <Panel data-testid="missions-widget">
       <div className="flex flex-wrap items-start justify-between gap-6">
         <div>
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -275,15 +258,15 @@ export function MissionsWidget() {
                   </span>
 
                   {!completed && mission.manual ? (
-                    <button
-                      className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50"
+                    <Button
+                      className="px-4 py-2 text-sm"
                       data-testid={`missions-complete-${mission.kind}`}
                       disabled={pendingId === mission.id}
                       onClick={() => void complete(mission)}
-                      type="button"
+                      variant="secondary"
                     >
                       {t("missions.mission.manual")}
-                    </button>
+                    </Button>
                   ) : null}
                 </span>
               </li>
@@ -291,6 +274,6 @@ export function MissionsWidget() {
           })}
         </ul>
       )}
-    </section>
+    </Panel>
   );
 }

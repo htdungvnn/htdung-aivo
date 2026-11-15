@@ -10,6 +10,8 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AivoText } from "@/components/aivo-text";
+import { ErrorState } from "@/components/error-state";
+import { Panel } from "@/components/panel";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 import { AivoBarChart } from "@/features/analysis/charts/aivo-bar-chart";
@@ -89,15 +91,12 @@ export function DashboardContent() {
   if (hasError && !dashboard) {
     return (
       <View style={[styles.screen, styles.centered]}>
-        <AivoText style={styles.title}>{t("dashboard.loadFailed")}</AivoText>
-        <Pressable
-          accessibilityRole="button"
-          onPress={reload}
-          style={styles.retryButton}
-          testID="dashboard-retry"
-        >
-          <AivoText style={styles.retryButtonText}>{t("common.tryAgain")}</AivoText>
-        </Pressable>
+        <ErrorState
+          onRetry={reload}
+          retryLabel={t("common.tryAgain")}
+          testID="dashboard-error"
+          title={t("dashboard.loadFailed")}
+        />
       </View>
     );
   }
@@ -415,13 +414,10 @@ function routeOf(route: "coach" | "nutrition" | "analysis"): string {
  * One section of the dashboard.
  */
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  const styles = useStyles();
-
   return (
-    <View style={styles.section}>
-      <AivoText style={styles.sectionTitle}>{title}</AivoText>
+    <Panel title={title}>
       {children}
-    </View>
+    </Panel>
   );
 }
 
@@ -544,34 +540,6 @@ function useStyles() {
         noticeText: {
           color: colors.muted,
           fontSize: 14,
-        },
-        retryButton: {
-          minHeight: MIN_TOUCH_TARGET,
-          alignItems: "center",
-          justifyContent: "center",
-          paddingHorizontal: DashboardSpacing.xl,
-          borderRadius: DashboardRadius.pill,
-          backgroundColor: colors.accent,
-        },
-        retryButtonText: {
-          color: colors.accentInk,
-          fontSize: 15,
-          fontWeight: "700",
-        },
-        section: {
-          backgroundColor: colors.surface,
-          borderRadius: DashboardRadius.xl,
-          borderWidth: 1,
-          borderColor: colors.line,
-          padding: DashboardSpacing.lg,
-          gap: DashboardSpacing.md,
-        },
-        sectionTitle: {
-          color: colors.brand,
-          fontSize: 12,
-          fontWeight: "700",
-          letterSpacing: 1.2,
-          opacity: 0.8,
         },
         metricGrid: {
           flexDirection: "row",

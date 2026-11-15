@@ -1,27 +1,27 @@
-import { type JSX } from "react";
+import type { ReactNode } from "react";
 
-export function Card({
-  className,
-  title,
-  children,
-  href,
-}: {
+export type CardProps = {
+  children: ReactNode;
   className?: string;
-  title: string;
-  children: React.ReactNode;
-  href: string;
-}): JSX.Element {
+};
+
+/**
+ * The surface of a panel.
+ *
+ * The card draws the border, the surface and the radius of the theme, so
+ * every surface of the product reads as one system.
+ */
+export function Card({ children, className }: CardProps) {
   return (
-    <a
-      className={className}
-      href={`${href}?utm_source=create-turbo&utm_medium=basic&utm_campaign=create-turbo"`}
-      rel="noopener noreferrer"
-      target="_blank"
+    <div
+      className={[
+        "rounded-[var(--radius-card)] border border-line bg-surface",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
-      <h2>
-        {title} <span>-&gt;</span>
-      </h2>
-      <p>{children}</p>
-    </a>
+      {children}
+    </div>
   );
 }

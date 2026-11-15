@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import type { DashboardResponse } from "@aivo/types";
 import { formatNumber, formatWeight } from "@aivo/i18n";
+import { Card, ErrorState, Panel } from "@aivo/ui";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
@@ -97,22 +98,17 @@ export function Dashboard() {
   if (loadState === "error" && !dashboard) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas px-6">
-        <div className="max-w-md text-center">
-          <h1 className="text-2xl font-bold text-ink">
-            {t("dashboard.loadFailed")}
-          </h1>
-          {errorMessage !== t("dashboard.loadFailed") ? (
-            <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
-              {errorMessage}
-            </p>
-          ) : null}
-          <button
-            className="mt-8 rounded-full bg-brand-surface px-7 py-4 text-base font-semibold text-white"
-            onClick={() => load(period)}
-            type="button"
-          >
-            {t("common.tryAgain")}
-          </button>
+        <div className="max-w-md">
+          <ErrorState
+            title={t("dashboard.loadFailed")}
+            description={
+              errorMessage && errorMessage !== t("dashboard.loadFailed")
+                ? errorMessage
+                : undefined
+            }
+            onRetry={() => load(period)}
+            retryLabel={t("common.tryAgain")}
+          />
         </div>
       </div>
     );
@@ -181,15 +177,12 @@ export function Dashboard() {
         */}
         <MissionsWidget />
 
-        <section
-          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
+        <Panel
           data-testid="dashboard-today"
-        >          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
-            {t("dashboard.section.today")}
-          </h2>
-
+          title={t("dashboard.section.today")}
+        >
           <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <Card
+            <MetricTile
               label={t("dashboard.card.activity")}
               state={today.activity.state}
               testId="dashboard-card-activity"
@@ -199,7 +192,7 @@ export function Dashboard() {
                   : formatNumber(locale, today.activity.steps)
               }
             />
-            <Card
+            <MetricTile
               label={t("dashboard.card.calories")}
               state={today.calories.state}
               testId="dashboard-card-calories"
@@ -209,7 +202,7 @@ export function Dashboard() {
                   : `${formatNumber(locale, Math.round(today.calories.consumedCalories))} kcal`
               }
             />
-            <Card
+            <MetricTile
               label={t("dashboard.card.workout")}
               state={today.workout.state}
               testId="dashboard-card-workout"
@@ -219,7 +212,7 @@ export function Dashboard() {
                   : `${formatNumber(locale, Math.round(today.workout.minutes))} ${t("dashboard.card.minutes")}`
               }
             />
-            <Card
+            <MetricTile
               label={t("dashboard.card.nutrition")}
               state={today.nutrition.state}
               testId="dashboard-card-nutrition"
@@ -246,16 +239,12 @@ export function Dashboard() {
                   })}
             </p>
           ) : null}
-        </section>
+        </Panel>
 
-        <section
-          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
+        <Panel
           data-testid="dashboard-score"
+          title={t("dashboard.score.title")}
         >
-          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
-            {t("dashboard.score.title")}
-          </h2>
-
           <p className="mt-3 text-5xl font-extrabold tracking-[-0.04em] text-ink">
             {dashboard.score.score === null
               ? t("dashboard.missing")
@@ -263,16 +252,12 @@ export function Dashboard() {
           </p>
 
           <p className="mt-2 text-sm text-muted">{t("dashboard.score.hint")}</p>
-        </section>
+        </Panel>
 
-        <section
-          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
+        <Panel
           data-testid="dashboard-progress"
+          title={t("dashboard.section.progress")}
         >
-          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
-            {t("dashboard.section.progress")}
-          </h2>
-
           <div className="mt-6 flex flex-col gap-6">
             <AivoProgressChart
               label={t("dashboard.goal.progress")}
@@ -314,16 +299,12 @@ export function Dashboard() {
               />
             )}
           </div>
-        </section>
+        </Panel>
 
-        <section
-          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
+        <Panel
           data-testid="dashboard-activity"
+          title={t("dashboard.section.activity")}
         >
-          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
-            {t("dashboard.section.activity")}
-          </h2>
-
           <div className="mt-7">
             {activity.sessionsSeries.points.length === 0 ? (
               <p className="text-[1.0625rem] leading-relaxed text-muted">
@@ -336,16 +317,12 @@ export function Dashboard() {
               />
             )}
           </div>
-        </section>
+        </Panel>
 
-        <section
-          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
+        <Panel
           data-testid="dashboard-workout"
+          title={t("dashboard.section.workout")}
         >
-          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
-            {t("dashboard.section.workout")}
-          </h2>
-
           <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
             <Metric
               label={t("dashboard.card.sessions")}
@@ -385,16 +362,12 @@ export function Dashboard() {
               />
             )}
           </div>
-        </section>
+        </Panel>
 
-        <section
-          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
+        <Panel
           data-testid="dashboard-nutrition"
+          title={t("dashboard.section.nutrition")}
         >
-          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
-            {t("dashboard.section.nutrition")}
-          </h2>
-
           <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
             {nutrition.macros.map((macro) => (
               <Metric
@@ -436,16 +409,12 @@ export function Dashboard() {
               />
             )}
           </div>
-        </section>
+        </Panel>
 
-        <section
-          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
+        <Panel
           data-testid="dashboard-brief"
+          title={t("dashboard.section.brief")}
         >
-          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
-            {t("dashboard.section.brief")}
-          </h2>
-
           <ul className="mt-4 flex flex-col gap-3">
             {brief.map((item, index) => (
               <li
@@ -457,7 +426,7 @@ export function Dashboard() {
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
 
         <section data-testid="dashboard-insights">
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -471,31 +440,25 @@ export function Dashboard() {
           ) : (
             <ul className="mt-4 flex flex-col gap-3">
               {insights.map((insight) => (
-                <li
-                  className="rounded-[var(--radius-card)] border border-line bg-surface p-5"
-                  data-testid="dashboard-insight"
-                  key={insight.id}
-                >
-                  <p className="text-[1.0625rem] font-semibold text-ink">
-                    {insight.title}
-                  </p>
-                  <p className="mt-1 text-sm leading-relaxed text-muted">
-                    {insight.message}
-                  </p>
+                <li data-testid="dashboard-insight" key={insight.id}>
+                  <Card className="p-5">
+                    <p className="text-[1.0625rem] font-semibold text-ink">
+                      {insight.title}
+                    </p>
+                    <p className="mt-1 text-sm leading-relaxed text-muted">
+                      {insight.message}
+                    </p>
+                  </Card>
                 </li>
               ))}
             </ul>
           )}
         </section>
 
-        <section
-          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
+        <Panel
           data-testid="dashboard-recommendations"
+          title={t("dashboard.section.recommendations")}
         >
-          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
-            {t("dashboard.section.recommendations")}
-          </h2>
-
           <ul className="mt-5 flex flex-col gap-4">
             {dashboard.recommendations.map((action) => (
               <li
@@ -518,7 +481,7 @@ export function Dashboard() {
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       </div>
     </div>
   );
@@ -547,7 +510,7 @@ function routeOf(route: "coach" | "nutrition" | "analysis"): string {
  * The card shows the state of its widget: a card without data says so, so
  * the screen never shows a zero that reads like a measurement.
  */
-function Card({
+function MetricTile({
   label,
   value,
   state,
