@@ -21,6 +21,7 @@ import {
 } from "../../openapi/route-spec";
 
 import type { AuthConfig } from "../auth/auth.config";
+import type { FeatureGuard } from "../billing/billing.guard";
 import type { AuthRepository } from "../../db/types";
 import type { AnalysisConfig } from "./analysis.config";
 import { resolveAnalysisConfig } from "./analysis.config";
@@ -405,6 +406,13 @@ export type AnalysisRoutesOptions = {
   coachRepository: CoachRepository;
   now: () => Date;
   analysisConfig?: AnalysisConfig;
+  /**
+   * The guard of the paid features.
+   *
+   * The guard bounds the history a plan may read. It is optional so that the
+   * routes stay usable without billing.
+   */
+  guard?: FeatureGuard | null;
 };
 
 /**
@@ -425,6 +433,7 @@ export function createAnalysisRoutes(options: AnalysisRoutesOptions) {
         options.analysisConfig ??
         resolveAnalysisConfig({}),
       now: options.now,
+      guard: options.guard ?? null,
     }),
     authOptions: {
       repository: options.authRepository,

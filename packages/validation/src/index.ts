@@ -61,5 +61,6 @@ export * from "./coach";
 export * from "./dashboard";
 export * from "./missions";
 export * from "./schedule";
+export * from "./subscription";
 export * from "./weekly-report";
 export * from "./responses";

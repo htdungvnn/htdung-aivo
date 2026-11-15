@@ -1,0 +1,297 @@
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+
+import { createMemoryAiUsageRepository } from "../../../test/fakes/memory";
+import { resolveAiConfig } from "./ai.config";
+import { createAiRouter, stripJsonFence } from "./ai.router";
+import type { AiRouterRequest } from "./ai.router";
+
+/**
+ * The schema of the answer of the tests.
+ */
+const answerSchema = z.object({
+  message: z.string().trim().min(1),
+});
+
+/**
+ * A fake Workers AI binding.
+ *
+ * The fake answers with the responses it was given, one per call, and it
+ * records every call so that a test can assert which model was used.
+ */
+function createAi(responses: unknown[]) {
+  const calls: { model: string; input: unknown; options: unknown }[] = [];
+  let index = 0;
+
+  const ai = {
+    async run(
+      model: string,
+      input: unknown,
+      options?: unknown,
+    ): Promise<unknown> {
+      calls.push({ model, input, options });
+
+      const response = responses[Math.min(index, responses.length - 1)];
+      index += 1;
+
+      if (response instanceof Error) {
+        throw response;
+      }
+
+      return response;
+    },
+  };
+
+  return { ai, calls };
+}
+
+/**
+ * A request of the router.
+ */
+function request(
+  overrides: Partial<AiRouterRequest<{ message: string }>> = {},
+): AiRouterRequest<{ message: string }> {
+  return {
+    feature: "COACH",
+    task: "SIMPLE_ANSWER",
+    messages: [{ role: "user", content: "Explain this state." }],
+    schema: answerSchema,
+    ...overrides,
+  };
+}
+
+/**
+ * Build a router over a fake binding.
+ */
+function createRouter(
+  responses: unknown[],
+  overrides: Record<string, unknown> = {},
+) {
+  const { ai, calls } = createAi(responses);
+  const usage = createMemoryAiUsageRepository();
+
+  const router = createAiRouter({
+    ai: ai as unknown as Ai,
+    config: resolveAiConfig(overrides),
+    usageRepository: usage,
+    now: () => new Date("2026-11-15T03:00:00.000Z"),
+    createId: () => "usage-1",
+  });
+
+  return { router, calls, usage };
+}
+
+describe("the AI router", () => {
+  it("returns the answer of the model when it is valid", async () => {
+    const { router } = createRouter([
+      { response: JSON.stringify({ message: "Buổi tập tốt." }) },
+    ]);
+
+    const result = await router.run(request());
+
+    expect(result.success).toBe(true);
+    expect(result.data).toEqual({ message: "Buổi tập tốt." });
+    expect(result.attempts).toBe(1);
+    expect(result.fallbackUsed).toBe(false);
+  });
+
+  it("uses the cheapest model of the tier of the task", async () => {
+    const { router, calls } = createRouter([
+      { response: JSON.stringify({ message: "ok" }) },
+    ]);
+
+    await router.run(request());
+
+    expect(calls[0]?.model).toBe("@cf/ibm-granite/granite-4.0-h-micro");
+  });
+
+  it("never names a model in the result of a feature", async () => {
+    const { router } = createRouter([
+      { response: JSON.stringify({ message: "ok" }) },
+    ]);
+
+    const result = await router.run(request());
+
+    expect(result.tier).toBe("CHEAP_TEXT");
+  });
+
+  it("escalates to a stronger model when the answer is invalid", async () => {
+    const { router, calls } = createRouter([
+      { response: JSON.stringify({ message: "" }) },
+      { response: JSON.stringify({ message: "ok" }) },
+    ]);
+
+    const result = await router.run(request());
+
+    expect(result.success).toBe(true);
+    expect(result.fallbackUsed).toBe(true);
+    expect(result.attempts).toBeGreaterThan(1);
+    expect(calls[0]?.model).not.toBe(calls[1]?.model);
+  });
+
+  it("retries the format once before it escalates", async () => {
+    const { router, calls } = createRouter([
+      { response: "not json" },
+      { response: JSON.stringify({ message: "ok" }) },
+    ]);
+
+    const result = await router.run(request());
+
+    expect(result.success).toBe(true);
+    expect(calls[0]?.model).toBe(calls[1]?.model);
+    expect(result.attempts).toBe(2);
+  });
+
+  it("stops after the number of attempts of the policy", async () => {
+    const { router, calls } = createRouter([{ response: "not json" }]);
+
+    const result = await router.run(request());
+
+    expect(result.success).toBe(false);
+    expect(result.failureReason).toBe("INVALID_JSON");
+    expect(calls.length).toBeLessThanOrEqual(3);
+  });
+
+  it("fails cleanly when the feature has no policy for the task", async () => {
+    const { router, calls } = createRouter([
+      { response: JSON.stringify({ message: "ok" }) },
+    ]);
+
+    const result = await router.run(request({ task: "UNKNOWN_TASK" }));
+
+    expect(result.success).toBe(false);
+    expect(result.failureReason).toBe("NO_POLICY");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("fails cleanly when no model satisfies the request", async () => {
+    const { router, calls } = createRouter([
+      { response: JSON.stringify({ message: "ok" }) },
+    ]);
+
+    const result = await router.run(
+      request({ capabilities: ["EMBEDDING"], task: "SIMPLE_ANSWER" }),
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.failureReason).toBe("NO_CANDIDATE");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("never throws when the model is unavailable", async () => {
+    const { router } = createRouter([new Error("The model is unavailable.")]);
+
+    const result = await router.run(request());
+
+    expect(result.success).toBe(false);
+    expect(result.failureReason).toBe("MODEL_UNAVAILABLE");
+  });
+
+  it("rejects an answer that the condition of the task refuses", async () => {
+    const { router } = createRouter([
+      { response: JSON.stringify({ message: "ok" }) },
+    ]);
+
+    const result = await router.run(
+      request({ accept: () => false }),
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.failureReason).toBe("VALIDATION_FAILED");
+  });
+
+  it("records the usage of a successful request", async () => {
+    const { router, usage } = createRouter([
+      { response: JSON.stringify({ message: "ok" }) },
+    ]);
+
+    await router.run(request({ userId: "user-1", promptVersion: "v1" }));
+
+    expect(usage.rows).toHaveLength(1);
+    expect(usage.rows[0]?.feature).toBe("COACH");
+    expect(usage.rows[0]?.task).toBe("SIMPLE_ANSWER");
+    expect(usage.rows[0]?.modelTier).toBe("CHEAP_TEXT");
+    expect(usage.rows[0]?.success).toBe(true);
+    expect(usage.rows[0]?.userId).toBe("user-1");
+    expect(usage.rows[0]?.promptVersion).toBe("v1");
+    expect(usage.rows[0]?.estimatedCost).toBeGreaterThan(0);
+  });
+
+  it("records the usage of a failed request", async () => {
+    const { router, usage } = createRouter([new Error("boom")]);
+
+    await router.run(request());
+
+    expect(usage.rows).toHaveLength(1);
+    expect(usage.rows[0]?.success).toBe(false);
+    expect(usage.rows[0]?.failureReason).toBe("MODEL_UNAVAILABLE");
+  });
+
+  it("never lets a failed usage write break the answer", async () => {
+    const { ai } = createAi([
+      { response: JSON.stringify({ message: "ok" }) },
+    ]);
+
+    const router = createAiRouter({
+      ai: ai as unknown as Ai,
+      config: resolveAiConfig({}),
+      usageRepository: {
+        createUsage: async () => {
+          throw new Error("The database is unavailable.");
+        },
+        listUsage: async () => [],
+        listUsageByFeature: async () => [],
+      },
+      now: () => new Date("2026-11-15T03:00:00.000Z"),
+    });
+
+    const result = await router.run(request());
+
+    expect(result.success).toBe(true);
+    expect(result.data).toEqual({ message: "ok" });
+  });
+
+  it("routes the request through the gateway when one is configured", async () => {
+    const { router, calls } = createRouter(
+      [{ response: JSON.stringify({ message: "ok" }) }],
+      { AI_GATEWAY_ID: "aivo-gateway" },
+    );
+
+    await router.run(request());
+
+    expect(calls[0]?.options).toEqual({ gateway: { id: "aivo-gateway" } });
+  });
+
+  it("never sends the gateway when none is configured", async () => {
+    const { router, calls } = createRouter([
+      { response: JSON.stringify({ message: "ok" }) },
+    ]);
+
+    await router.run(request());
+
+    expect(calls[0]?.options).toEqual({});
+  });
+
+  it("accepts a JSON answer wrapped in a markdown fence", async () => {
+    const { router } = createRouter([
+      {
+        response: "```json\n" + JSON.stringify({ message: "ok" }) + "\n```",
+      },
+    ]);
+
+    const result = await router.run(request());
+
+    expect(result.success).toBe(true);
+    expect(result.data).toEqual({ message: "ok" });
+  });
+});
+
+describe("stripJsonFence", () => {
+  it("keeps a plain JSON answer", () => {
+    expect(stripJsonFence('{"a":1}')).toBe('{"a":1}');
+  });
+
+  it("removes the fence of a fenced answer", () => {
+    expect(stripJsonFence('```json\n{"a":1}\n```')).toBe('{"a":1}');
+  });
+});

@@ -1,11 +1,17 @@
 import { z } from "zod";
 
+import type { AiModelRouter } from "../ai/ai.router";
+
 /**
  * The AI provider of the coach.
  *
  * The AI never produces the numbers of the coach. It receives the structured
  * state that the deterministic engine calculated and turns it into a short
  * explanation in the language of the user.
+ *
+ * The provider never names a model: it asks the router for the task
+ * `COACH.SIMPLE_ANSWER`, and the router resolves the cheapest model that
+ * can answer it.
  */
 
 /** The context the AI receives. */
@@ -79,20 +85,27 @@ const SYSTEM_PROMPT = [
 ].join("\n");
 
 /**
- * The Cloudflare Workers AI adapter.
+ * The JSON schema the model must answer with.
+ */
+const COACH_JSON_SCHEMA = {
+  type: "object",
+  properties: {
+    message: { type: "string" },
+    nextStep: { type: "string" },
+  },
+  required: ["message", "nextStep"],
+  additionalProperties: false,
+} as const;
+
+/**
+ * The provider of the coach explanation, backed by the router.
  *
- * The adapter only calls the model and validates its answer. It never sends
+ * The provider only calls the model and validates its answer. It never sends
  * landmarks, video or any other biometric data: the context carries the
  * numbers the deterministic engine calculated and nothing else.
  */
 export class CloudflareCoachAiProvider implements CoachAiProvider {
-  private readonly ai: Ai;
-  private readonly model: string;
-
-  constructor(ai: Ai, model: string) {
-    this.ai = ai;
-    this.model = model;
-  }
+  constructor(private readonly router: AiModelRouter) {}
 
   async summarize(
     context: CoachSummaryContext,
@@ -108,62 +121,24 @@ export class CloudflareCoachAiProvider implements CoachAiProvider {
       validReps: context.validReps,
     };
 
-    try {
-      const response = await this.ai.run(this.model, {
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          {
-            role: "user",
-            content: `Explain this workout state in ${context.locale}.\n${JSON.stringify(payload)}`,
-          },
-        ],
-        response_format: {
-          type: "json_schema",
-          json_schema: {
-            name: "coach_summary",
-            strict: true,
-            schema: {
-              type: "object",
-              properties: {
-                message: { type: "string" },
-                nextStep: { type: "string" },
-              },
-              required: ["message", "nextStep"],
-            },
-          },
+    const result = await this.router.run<CoachSummary>({
+      feature: "COACH",
+      task: "SIMPLE_ANSWER",
+      complexity: "LOW",
+      capabilities: ["TEXT", "JSON"],
+      latency: "NORMAL",
+      quality: "LOW",
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT },
+        {
+          role: "user",
+          content: `Explain this workout state in ${context.locale}.\n${JSON.stringify(payload)}`,
         },
-      });
+      ],
+      jsonSchema: COACH_JSON_SCHEMA,
+      schema: coachSummarySchema,
+    });
 
-      const text = readResponseText(response);
-      const parsed = coachSummarySchema.safeParse(JSON.parse(text));
-
-      return parsed.success ? parsed.data : null;
-    } catch {
-      // The model is unavailable or answered something invalid: the caller
-      // falls back to the deterministic explanation.
-      return null;
-    }
+    return result.success ? result.data : null;
   }
-}
-
-/**
- * Read the text of a Workers AI response.
- *
- * The shape of the response depends on the model, so every known shape is
- * tried and an unknown one is treated as an unusable answer.
- */
-function readResponseText(response: unknown): string {
-  const record = response as {
-    response?: string;
-    result?: { response?: string };
-  };
-
-  const text =
-    typeof record?.response === "string"
-      ? record.response
-      : typeof record?.result?.response === "string"
-        ? record.result.response
-        : "";
-
-  return text;
 }

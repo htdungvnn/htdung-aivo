@@ -14,6 +14,7 @@ import { nutrition } from "./nutrition";
 import { onboarding } from "./onboarding";
 import { schedule } from "./schedule";
 import { settings } from "./settings";
+import { subscription } from "./subscription";
 import { weeklyReport } from "./weekly-report";
 
 /**
@@ -40,6 +41,7 @@ export const vi = {
   ...missions.vi,
   ...weeklyReport.vi,
   ...schedule.vi,
+  ...subscription.vi,
 };
 
 /** Every translation key of AIVO. */
@@ -70,6 +72,7 @@ export const en: Record<TranslationKey, string> = {
   ...missions.en,
   ...weeklyReport.en,
   ...schedule.en,
+  ...subscription.en,
 };
 
 /**

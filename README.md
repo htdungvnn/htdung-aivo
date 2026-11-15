@@ -247,7 +247,7 @@ criteria and definition of done.
 | Branding               | [docs/features/branding.md](./docs/features/branding.md)           | Implemented        |
 | AI Coach               | [docs/features/coach-ai.md](./docs/features/coach-ai.md)           | Implemented (Phase 1) |
 | AI model routing       | [docs/features/ai-routing.md](./docs/features/ai-routing.md)       | In progress (Phase 1) |
-| Subscription           | [docs/features/subscription.md](./docs/features/subscription.md)   | Planned            |
+| Subscription           | [docs/features/subscription.md](./docs/features/subscription.md)   | In progress (Phase 1) |
 
 ### Authentication
 
@@ -390,6 +390,24 @@ GET /analysis/workouts
 GET /analysis/movement
 GET /analysis/recovery
 GET /analysis/insights
+```
+
+### Body
+
+The measurements of the weight of the user. They are the source of the body
+metrics of the analysis.
+
+```text
+POST /body/measurements
+GET  /body/measurements
+```
+
+### Dashboard
+
+The summary of the day. One request answers everything the screen shows.
+
+```text
+GET /dashboard
 ```
 
 ### Daily Missions & Streak
@@ -572,13 +590,8 @@ app in the development mode reaches the deployed Worker, lives in
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`     | Enable Google OAuth                                                       |
 | `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET` | Enable Facebook OAuth                                                     |
 | `EMAIL_FROM`                                    | Enable OTP email delivery                                                 |
-| `NUTRITION_VISION_MODEL_FAST`                   | The fast vision model of the food scan                                    |
-| `NUTRITION_VISION_MODEL_STANDARD`               | The standard vision model                                                 |
-| `NUTRITION_VISION_MODEL_FALLBACK`               | The fallback vision model                                                 |
 | `NUTRITION_VISION_CONFIDENCE_THRESHOLD`         | The confidence below which the analysis needs a review                    |
 | `NUTRITION_MAX_IMAGE_BYTES`                     | The largest accepted photo                                                |
-| `COACH_SUMMARY_MODEL`                           | The model that rewrites the wording of a session summary                  |
-| `COACH_RECOMMENDATION_MODEL`                    | The model that rewrites the wording of a recommendation                   |
 | `COACH_CONFIDENCE_THRESHOLD`                    | The confidence below which the coach asks for a review                    |
 | `ANALYSIS_DEFAULT_TIMEZONE`                     | The timezone of the analysis when the client sends none                   |
 | `ANALYSIS_OVERVIEW_INSIGHT_LIMIT`               | The number of insights the overview returns                               |
@@ -592,13 +605,14 @@ app in the development mode reaches the deployed Worker, lives in
 | `SCHEDULE_HORIZON_DAYS`                         | The number of days the schedule looks ahead                               |
 | `SCHEDULE_BUFFER_MINUTES`                       | The gap between two activities of the day                                 |
 | `SCHEDULE_SETTLEMENT_LOOKBACK_DAYS`             | The number of days the settlement looks back                              |
-| `SCHEDULE_EXPLANATION_MODEL`                    | The model that rewrites the wording of an explanation                     |
 | `SCHEDULE_EXPLANATION_LOCALE`                   | The language of the explanation, `vi` or `en`                            |
 | `WEEKLY_REPORT_DEFAULT_TIMEZONE`                | The timezone of the report when the client sends none                    |
 | `WEEKLY_REPORT_HISTORY_LIMIT`                   | The number of reports the history returns                                 |
-| `WEEKLY_REPORT_SUMMARY_MODEL`                   | The model that rewrites the wording of the report                         |
 | `DEPLOY_VERSION`                                | The commit the Worker runs, injected at deploy time                       |
 | `DEPLOY_ENVIRONMENT`                            | `production` or `preview`                                                |
+| `AI_GATEWAY_ID`                                 | The AI Gateway that logs, caches and rate limits the requests            |
+| `AI_MAX_ATTEMPTS`                               | The number of attempts of one request, including the fallback chain      |
+| `AI_MODEL_<TIER>_<POSITION>`                    | Overrides the model of that position of that tier                         |
 
 ### Client variables
 

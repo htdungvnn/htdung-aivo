@@ -1,8 +1,14 @@
 # AIVO Pricing, Subscription & Feature Limits
 
-> Status: Planned
-> This specification is not implemented. There is no billing code in the
-> repository and no subscription state on the user.
+> Status: Implemented (Phase 1)
+> The implementation is built from
+> [`docs/plans/2026-11-15-subscription.md`](../plans/2026-11-15-subscription.md)
+> and documented in
+> [`docs/features/subscription-implementation.md`](./subscription-implementation.md).
+> The plans, the entitlements, the trial, the usage metering, the `/billing/*`
+> endpoints and the subscription screens are on the request path. The payment
+> provider, the annual purchase, the AI cost metering and the analytics of the
+> trial are the remaining items of the specification.
 
 ## 1. Overview
 

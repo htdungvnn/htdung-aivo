@@ -99,6 +99,7 @@ export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
   { pattern: "/profile/email", destination: "profile", placeholder: true },
   { pattern: "/profile/privacy", destination: "profile", placeholder: true },
   { pattern: "/profile/support", destination: "profile", placeholder: true },
+  { pattern: "/profile/subscription", destination: "profile", placeholder: false },
 ] as const;
 
 /**

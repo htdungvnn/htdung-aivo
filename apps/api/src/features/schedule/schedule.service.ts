@@ -48,6 +48,7 @@ import type {
   ScheduleRepository,
 } from "../../db/types";
 
+import type { FeatureGuard } from "../billing/billing.guard";
 import type { ScheduleAiProvider } from "./schedule.ai.provider";
 import type { ScheduleConfig } from "./schedule.config";
 import { ScheduleError } from "./schedule.errors";
@@ -71,6 +72,13 @@ export type ScheduleServiceDependencies = {
   config: ScheduleConfig;
   /** The moment the service considers to be now. */
   now: () => Date;
+  /**
+   * The guard of the paid features.
+   *
+   * The wording of an activity costs an inference, so it is metered. The
+   * guard is optional so that the service stays usable without billing.
+   */
+  guard?: FeatureGuard | null;
 };
 
 /** The request of the endpoints of the schedule. */
@@ -115,6 +123,7 @@ export class ScheduleService {
   private readonly aiProvider: ScheduleAiProvider | null;
   private readonly config: ScheduleConfig;
   private readonly now: () => Date;
+  private readonly guard: FeatureGuard | null;
 
   constructor(dependencies: ScheduleServiceDependencies) {
     this.repository = dependencies.repository;
@@ -125,6 +134,7 @@ export class ScheduleService {
     this.aiProvider = dependencies.aiProvider;
     this.config = dependencies.config;
     this.now = dependencies.now;
+    this.guard = dependencies.guard ?? null;
   }
 
   /**
@@ -647,7 +657,12 @@ export class ScheduleService {
       inputs.push({
         ...this.toSaveInputFromPlan(item),
         userId,
-        explanation: await this.explanationFor(item, preferences, recovery),
+        explanation: await this.explanationFor(
+          userId,
+          item,
+          preferences,
+          recovery,
+        ),
         now,
       });
     }
@@ -666,6 +681,7 @@ export class ScheduleService {
    * client renders the reason of the engine.
    */
   private async explanationFor(
+    userId: string,
     item: SchedulePlanItem,
     preferences: SchedulePreferences,
     recovery: ScheduleRecoveryState,
@@ -674,19 +690,32 @@ export class ScheduleService {
       return null;
     }
 
-    const content = await this.aiProvider.rewrite({
-      date: item.date,
-      type: item.type,
-      startTime: item.startTime,
-      durationMinutes: item.durationMinutes,
-      reason: item.reason,
-      workoutsPerWeek: preferences.workoutsPerWeek,
-      recovery,
-      preferredWorkoutTime: preferences.preferredWorkoutTime,
-      locale: this.config.explanationLocale,
-    });
+    // The wording costs an inference, so the quota is reserved before it runs
+    // and released when it fails.
+    const reservation = this.guard
+      ? await this.guard.reserve(userId, "AI_SCHEDULE")
+      : null;
 
-    return content?.explanation ?? null;
+    try {
+      const content = await this.aiProvider.rewrite({
+        date: item.date,
+        type: item.type,
+        startTime: item.startTime,
+        durationMinutes: item.durationMinutes,
+        reason: item.reason,
+        workoutsPerWeek: preferences.workoutsPerWeek,
+        recovery,
+        preferredWorkoutTime: preferences.preferredWorkoutTime,
+        locale: this.config.explanationLocale,
+      });
+
+      await reservation?.commit();
+
+      return content?.explanation ?? null;
+    } catch (error) {
+      await reservation?.release();
+      throw error;
+    }
   }
 
   /**

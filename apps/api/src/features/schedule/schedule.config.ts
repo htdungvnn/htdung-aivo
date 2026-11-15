@@ -36,13 +36,6 @@ export type ScheduleConfig = {
    */
   settlementLookbackDays: number;
   /**
-   * The model that rewrites the wording of an explanation.
-   *
-   * The model never produces a time, a duration or a day: it only rewrites
-   * the wording of the reason the deterministic engine calculated.
-   */
-  explanationModel: string;
-  /**
    * The language the explanation is written in.
    *
    * AIVO is a Vietnam-first product, so the explanation is written in
@@ -57,7 +50,6 @@ const DEFAULT_CONFIG: ScheduleConfig = {
   horizonDays: 7,
   bufferMinutes: 5,
   settlementLookbackDays: 14,
-  explanationModel: "@cf/meta/llama-3.1-8b-instruct",
   explanationLocale: "vi",
 };
 
@@ -97,10 +89,6 @@ export function resolveScheduleConfig(
     settlementLookbackDays: number(
       "SCHEDULE_SETTLEMENT_LOOKBACK_DAYS",
       DEFAULT_CONFIG.settlementLookbackDays,
-    ),
-    explanationModel: text(
-      "SCHEDULE_EXPLANATION_MODEL",
-      DEFAULT_CONFIG.explanationModel,
     ),
     explanationLocale: text(
       "SCHEDULE_EXPLANATION_LOCALE",

@@ -69,7 +69,7 @@ feature is implemented, both files are updated together.
 | `branding.md`                                | Implemented         |
 | `coach-ai.md`                                | Implemented (Phase 1) |
 | `ai-routing.md`                              | In progress (Phase 1) |
-| `subscription.md`                            | Planned             |
+| `subscription.md`                            | In progress (Phase 1) |
 
 Before implementing any feature:
 

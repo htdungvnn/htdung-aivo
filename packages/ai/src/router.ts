@@ -132,7 +132,7 @@ export function candidateTiers(tier: AiModelTier): AiModelTier[] {
 }
 
 /**
- * Select the candidates of a request inside one tier, cheapest first.
+ * Select the candidates of a request, cheapest first.
  *
  * A model is a candidate only when it satisfies every requirement of the
  * request: the capabilities, the modality, the context, the quality, the
@@ -141,7 +141,7 @@ export function candidateTiers(tier: AiModelTier): AiModelTier[] {
  *
  * @param request The request, with the tier the policy resolved.
  * @param registry The registry of the models.
- * @param tier The tier the candidates are selected in.
+ * @param tiers The tiers the candidates are selected in.
  * @param estimatedInputTokens The estimated number of the tokens of the input.
  * @param estimatedOutputTokens The estimated number of the tokens of the answer.
  * @returns The candidates, cheapest first.
@@ -149,44 +149,46 @@ export function candidateTiers(tier: AiModelTier): AiModelTier[] {
 export function selectAiCandidates(
   request: AiRouteRequest,
   registry: AiModelRegistry,
-  tier: AiModelTier,
+  tiers: AiModelTier[],
   estimatedInputTokens: number,
   estimatedOutputTokens: number,
 ): AiCandidate[] {
   const candidates: AiCandidate[] = [];
 
-  for (const model of registry.byTier(tier)) {
-    if (!model.enabled) {
-      continue;
-    }
-    if (
-      !request.capabilities.every((capability) =>
-        supportsCapability(model, capability),
-      )
-    ) {
-      continue;
-    }
-    if (!supportsContext(model, estimatedInputTokens)) {
-      continue;
-    }
-    if (!meetsQuality(model, request.quality)) {
-      continue;
-    }
-    if (request.latency === "REALTIME" && model.latency !== "REALTIME") {
-      continue;
-    }
+  for (const tier of tiers) {
+    for (const model of registry.byTier(tier)) {
+      if (!model.enabled) {
+        continue;
+      }
+      if (
+        !request.capabilities.every((capability) =>
+          supportsCapability(model, capability),
+        )
+      ) {
+        continue;
+      }
+      if (!supportsContext(model, estimatedInputTokens)) {
+        continue;
+      }
+      if (!meetsQuality(model, request.quality)) {
+        continue;
+      }
+      if (request.latency === "REALTIME" && model.latency !== "REALTIME") {
+        continue;
+      }
 
-    const estimatedCost = estimateAiCost(
-      model,
-      estimatedInputTokens,
-      estimatedOutputTokens,
-    );
+      const estimatedCost = estimateAiCost(
+        model,
+        estimatedInputTokens,
+        estimatedOutputTokens,
+      );
 
-    if (request.maxCost !== undefined && estimatedCost > request.maxCost) {
-      continue;
+      if (request.maxCost !== undefined && estimatedCost > request.maxCost) {
+        continue;
+      }
+
+      candidates.push({ model, estimatedCost });
     }
-
-    candidates.push({ model, estimatedCost });
   }
 
   return candidates.sort((left, right) => {

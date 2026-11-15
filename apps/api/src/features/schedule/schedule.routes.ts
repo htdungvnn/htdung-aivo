@@ -29,6 +29,7 @@ import {
 } from "../../openapi/route-spec";
 
 import type { AuthConfig } from "../auth/auth.config";
+import type { FeatureGuard } from "../billing/billing.guard";
 import type { ScheduleConfig } from "./schedule.config";
 import { resolveScheduleConfig } from "./schedule.config";
 import { ScheduleError } from "./schedule.errors";
@@ -656,6 +657,13 @@ export type ScheduleRoutesOptions = {
   now: () => Date;
   scheduleConfig?: ScheduleConfig;
   aiProvider?: ScheduleServiceDependencies["aiProvider"];
+  /**
+   * The guard of the paid features.
+   *
+   * The guard meters the AI wording of the schedule. It is optional so that
+   * the routes stay usable without billing.
+   */
+  guard?: FeatureGuard | null;
 };
 
 /**
@@ -676,6 +684,7 @@ export function createScheduleRoutes(options: ScheduleRoutesOptions) {
       aiProvider: options.aiProvider ?? null,
       config: options.scheduleConfig ?? resolveScheduleConfig({}),
       now: options.now,
+      guard: options.guard ?? null,
     }),
     authOptions: {
       repository: options.authRepository,

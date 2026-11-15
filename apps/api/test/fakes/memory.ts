@@ -1,4 +1,6 @@
 import type {
+  AiUsageRepository,
+  AiUsageRow,
   AuthRepository,
   BodyRepository,
   BodyStateRow,
@@ -6,6 +8,7 @@ import type {
   CoachRecommendationRow,
   CompleteMealPlanMealInput,
   CoachRepository,
+  CreateAiUsageInput,
   CreateBodyStateInput,
   CreateCoachRecommendationInput,
   CreateExchangeCodeInput,
@@ -21,6 +24,7 @@ import type {
   DailyMissionRow,
   DailyProgressRow,
   ExchangeCodeRow,
+  FeatureUsageRow,
   FoodPreferenceRow,
   FoodScanCandidateRow,
   FoodScanRow,
@@ -43,6 +47,9 @@ import type {
   SchedulePreferenceRow,
   ScheduleRepository,
   SessionRow,
+  SubscriptionEventRow,
+  SubscriptionRepository,
+  SubscriptionRow,
   UserRow,
   UserStreakRow,
   WeeklyReportPreferenceRow,
@@ -1155,6 +1162,239 @@ export function createMemoryScheduleRepository(): ScheduleRepository {
       preferences.set(input.userId, row);
 
       return row;
+    },
+  };
+}
+
+/**
+ * An in-memory AI usage repository.
+ *
+ * It records the measurements of the inferences, so a test can assert what
+ * the router spent without a database.
+ */
+export function createMemoryAiUsageRepository(): AiUsageRepository & {
+  /** Every recorded usage, the oldest first. */
+  rows: AiUsageRow[];
+} {
+  const rows: AiUsageRow[] = [];
+
+  return {
+    rows,
+    async createUsage(input: CreateAiUsageInput) {
+      const row: AiUsageRow = {
+        id: input.id,
+        userId: input.userId,
+        feature: input.feature,
+        task: input.task,
+        modelTier: input.modelTier,
+        model: input.model,
+        attempts: input.attempts,
+        fallbackUsed: input.fallbackUsed,
+        inputTokens: input.inputTokens,
+        outputTokens: input.outputTokens,
+        estimatedCost: input.estimatedCost,
+        actualCost: input.actualCost,
+        latencyMs: input.latencyMs,
+        success: input.success,
+        failureReason: input.failureReason,
+        promptVersion: input.promptVersion,
+        createdAt: input.now,
+      };
+
+      rows.push(row);
+
+      return row;
+    },
+    async listUsage(userId: string, limit: number) {
+      return rows
+        .filter((row) => row.userId === userId)
+        .slice()
+        .reverse()
+        .slice(0, limit);
+    },
+    async listUsageByFeature(
+      feature: string,
+      from: string,
+      to: string,
+      limit: number,
+    ) {
+      return rows
+        .filter(
+          (row) =>
+            row.feature === feature &&
+            row.createdAt >= from &&
+            row.createdAt <= to,
+        )
+        .slice()
+        .reverse()
+        .slice(0, limit);
+    },
+  };
+}
+
+/**
+ * An in-memory subscription repository.
+ *
+ * The fake reproduces the unique constraints of the database, so a bug that
+ * stores two subscriptions for the same user or that applies the same
+ * provider event twice fails the tests instead of failing against the real
+ * database.
+ */
+export function createMemorySubscriptionRepository(): SubscriptionRepository {
+  const subscriptions = new Map<string, SubscriptionRow>();
+  const events = new Map<string, SubscriptionEventRow>();
+  const usages = new Map<string, FeatureUsageRow>();
+
+  const usageKey = (userId: string, feature: string, windowStart: string) =>
+    `${userId}:${feature}:${windowStart}`;
+
+  return {
+    async findSubscription(userId: string) {
+      return subscriptions.get(userId) ?? null;
+    },
+    async saveSubscription(input) {
+      const existing = subscriptions.get(input.userId);
+
+      const row: SubscriptionRow = {
+        id: existing?.id ?? input.id,
+        userId: input.userId,
+        plan: input.plan,
+        status: input.status,
+        billingInterval: input.billingInterval,
+        trialStartedAt: input.trialStartedAt,
+        trialEndsAt: input.trialEndsAt,
+        currentPeriodStartedAt: input.currentPeriodStartedAt,
+        currentPeriodEndsAt: input.currentPeriodEndsAt,
+        cancelAtPeriodEnd: input.cancelAtPeriodEnd,
+        priceVersion: input.priceVersion,
+        provider: input.provider,
+        providerCustomerId: input.providerCustomerId,
+        providerSubscriptionId: input.providerSubscriptionId,
+        createdAt: existing?.createdAt ?? input.now,
+        updatedAt: input.now,
+      };
+
+      subscriptions.set(input.userId, row);
+
+      return row;
+    },
+    async listEvents(userId: string, limit: number) {
+      return [...events.values()]
+        .filter((row) => row.userId === userId)
+        .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+        .slice(0, limit);
+    },
+    async saveEvent(input) {
+      if (input.providerEventId) {
+        const existing = [...events.values()].find(
+          (row) =>
+            row.providerEventId === input.providerEventId &&
+            row.type === input.type,
+        );
+
+        if (existing) {
+          // The database refuses a second event of the same provider.
+          return existing;
+        }
+      }
+
+      const row: SubscriptionEventRow = {
+        id: input.id,
+        userId: input.userId,
+        type: input.type,
+        providerEventId: input.providerEventId,
+        plan: input.plan,
+        status: input.status,
+        payload: input.payload,
+        createdAt: input.now,
+      };
+
+      events.set(row.id, row);
+
+      return row;
+    },
+    async findUsage(userId: string, feature: string, windowStart: string) {
+      return usages.get(usageKey(userId, feature, windowStart)) ?? null;
+    },
+    async listUsage(userId: string) {
+      return [...usages.values()]
+        .filter((row) => row.userId === userId)
+        .sort((left, right) =>
+          right.windowStart.localeCompare(left.windowStart),
+        );
+    },
+    async reserveUsage(input) {
+      const key = usageKey(input.userId, input.feature, input.windowStart);
+      const existing = usages.get(key);
+
+      const row: FeatureUsageRow = existing ?? {
+        id: input.id,
+        userId: input.userId,
+        feature: input.feature,
+        window: input.window,
+        windowStart: input.windowStart,
+        windowEnd: input.windowEnd,
+        used: 0,
+        reserved: 0,
+        createdAt: input.now,
+        updatedAt: input.now,
+      };
+
+      const total = row.used + row.reserved;
+
+      if (input.limit !== null && total >= input.limit) {
+        usages.set(key, row);
+
+        return {
+          granted: false,
+          used: row.used,
+          remaining: Math.max(0, input.limit - row.used),
+        };
+      }
+
+      const next: FeatureUsageRow = {
+        ...row,
+        reserved: row.reserved + 1,
+        updatedAt: input.now,
+      };
+
+      usages.set(key, next);
+
+      return {
+        granted: true,
+        used: next.used,
+        remaining:
+          input.limit === null ? null : Math.max(0, input.limit - next.used),
+      };
+    },
+    async commitUsage(input) {
+      const key = usageKey(input.userId, input.feature, input.windowStart);
+      const row = usages.get(key);
+
+      if (!row) {
+        return;
+      }
+
+      usages.set(key, {
+        ...row,
+        used: row.used + row.reserved,
+        reserved: 0,
+        updatedAt: input.now,
+      });
+    },
+    async releaseUsage(input) {
+      const key = usageKey(input.userId, input.feature, input.windowStart);
+      const row = usages.get(key);
+
+      if (!row) {
+        return;
+      }
+
+      usages.set(key, {
+        ...row,
+        reserved: Math.max(0, row.reserved - 1),
+        updatedAt: input.now,
+      });
     },
   };
 }

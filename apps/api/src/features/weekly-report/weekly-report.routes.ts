@@ -25,6 +25,7 @@ import {
 } from "../../openapi/route-spec";
 
 import type { AuthConfig } from "../auth/auth.config";
+import type { FeatureGuard } from "../billing/billing.guard";
 import type { WeeklyReportAiProvider } from "./weekly-report.ai.provider";
 import type { WeeklyReportConfig } from "./weekly-report.config";
 import { resolveWeeklyReportConfig } from "./weekly-report.config";
@@ -374,6 +375,13 @@ export type WeeklyReportRoutesOptions = {
   aiProvider?: WeeklyReportAiProvider | null;
   now: () => Date;
   weeklyReportConfig?: WeeklyReportConfig;
+  /**
+   * The guard of the paid features.
+   *
+   * The guard meters the AI wording of the report. It is optional so that the
+   * routes stay usable without billing.
+   */
+  guard?: FeatureGuard | null;
 };
 
 /**
@@ -395,6 +403,7 @@ export function createWeeklyReportRoutes(options: WeeklyReportRoutesOptions) {
       aiProvider: options.aiProvider ?? null,
       config: options.weeklyReportConfig ?? resolveWeeklyReportConfig({}),
       now: options.now,
+      guard: options.guard ?? null,
     }),
     authOptions: {
       repository: options.authRepository,

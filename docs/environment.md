@@ -545,13 +545,8 @@ environment that is actually serving the request.
 | `AUTH_WEB_ALLOWED_REDIRECTS`            | `https://web.aivo.website,https://web.htdung-aivo.workers.dev,http://localhost:5173,http://localhost:3000` | The web redirect allowlist, and the CORS allowlist.     |
 | `AUTH_MOBILE_ALLOWED_REDIRECTS`         | `aivo://auth/callback`                                                                                     | The mobile deep-link allowlist.                         |
 | `AUTH_FACEBOOK_SCOPES`                  | `public_profile`                                                                                           | The scopes of the Facebook consent screen.              |
-| `NUTRITION_VISION_MODEL_FAST`           | `@cf/meta/llama-3.2-11b-vision-instruct`                                                                   | The fast vision model.                                  |
-| `NUTRITION_VISION_MODEL_STANDARD`       | `@cf/zai-org/glm-5.3-flash`                                                                                | The standard vision model.                              |
-| `NUTRITION_VISION_MODEL_FALLBACK`       | `@cf/meta/llama-4-scout-17b-16e-instruct`                                                                  | The fallback vision model.                              |
 | `NUTRITION_VISION_CONFIDENCE_THRESHOLD` | `0.75`                                                                                                     | The confidence below which the user reviews the result. |
 | `NUTRITION_MAX_IMAGE_BYTES`             | `5242880`                                                                                                  | The largest accepted photo.                             |
-| `COACH_SUMMARY_MODEL`                   | `@cf/meta/llama-3.1-8b-instruct`                                                                            | The model that rewrites the wording of a session summary. |
-| `COACH_RECOMMENDATION_MODEL`            | `@cf/meta/llama-3.1-8b-instruct`                                                                            | The model that rewrites the wording of a recommendation.  |
 | `COACH_CONFIDENCE_THRESHOLD`            | `0.6`                                                                                                       | The confidence below which the coach asks for a review.  |
 | `ANALYSIS_DEFAULT_TIMEZONE`             | `Asia/Ho_Chi_Minh`                                                                                          | The timezone of the analysis when the client sends none. |
 | `ANALYSIS_OVERVIEW_INSIGHT_LIMIT`       | `5`                                                                                                         | The number of insights the overview returns.             |
@@ -565,17 +560,69 @@ environment that is actually serving the request.
 | `SCHEDULE_HORIZON_DAYS`                 | `7`                                                                                                         | The number of days the schedule looks ahead.             |
 | `SCHEDULE_BUFFER_MINUTES`               | `5`                                                                                                         | The gap between two activities of the day.               |
 | `SCHEDULE_SETTLEMENT_LOOKBACK_DAYS`     | `14`                                                                                                        | The number of days the settlement looks back.            |
-| `SCHEDULE_EXPLANATION_MODEL`            | `@cf/meta/llama-3.1-8b-instruct`                                                                            | The model that rewrites the wording of an explanation.   |
 | `SCHEDULE_EXPLANATION_LOCALE`           | `vi`                                                                                                        | The language of the explanation, `vi` or `en`.          |
 | `WEEKLY_REPORT_DEFAULT_TIMEZONE`        | `Asia/Ho_Chi_Minh`                                                                                          | The timezone of the report when the client sends none.  |
 | `WEEKLY_REPORT_HISTORY_LIMIT`           | `52`                                                                                                        | The number of reports the history returns.               |
-| `WEEKLY_REPORT_SUMMARY_MODEL`           | `@cf/meta/llama-3.1-8b-instruct`                                                                            | The model that rewrites the wording of the report.       |
 | `DEPLOY_VERSION`                        | `local`                                                                                                     | The commit the Worker runs. Injected at deploy time.     |
 | `DEPLOY_ENVIRONMENT`                    | `production`                                                                                                | `production` or `preview`.                               |
+| `AI_GATEWAY_ID`                         | —                                                                                                           | The AI Gateway that logs, caches and rate limits the requests. Optional. |
+| `AI_MAX_ATTEMPTS`                       | `3`                                                                                                         | The number of attempts of one request, including the fallback chain. |
+| `AI_MODEL_<TIER>_<POSITION>`            | the model of the configuration                                                                             | Overrides the model of that position of that tier. The position starts at one. |
 
 Every one of these variables has a fallback in the code, so a missing value
 never breaks the Worker. The timezone fallbacks are the timezone of Vietnam,
 never the timezone of the server.
+
+---
+
+## The AI routing
+
+The models of AIVO are not named by the features. The features ask the router
+for a logical tier, and the router resolves the cheapest model of that tier
+from the model registry.
+
+### Where the models live
+
+The identifiers and the prices live in one file:
+
+```text
+apps/api/src/features/ai/ai-models.config.ts
+```
+
+Replacing a model is a change of that file and of the bindings of the Worker,
+and never a change of a feature.
+
+### The bindings of the routing
+
+| Binding               | Effect                                                            |
+| --------------------- | ----------------------------------------------------------------- |
+| `AI_GATEWAY_ID`       | Routes every inference through an AI Gateway. Optional.            |
+| `AI_MAX_ATTEMPTS`     | Caps the number of model calls of one request. Defaults to `3`.    |
+| `AI_MODEL_<TIER>_<N>` | Overrides the model of the position `N` of the tier. Manual override. |
+
+The override is the manual escape hatch of the pricing refresh: a model that
+becomes expensive or unavailable is replaced by a binding, without a change of
+the source code.
+
+### The gateway
+
+`AI_GATEWAY_ID` accepts `default`, which lets Cloudflare create the gateway of
+the account on the first request, or the name of an existing gateway. The
+gateway adds the logging, the caching and the rate limiting of the requests.
+
+```bash
+pnpm exec wrangler secret put AI_GATEWAY_ID
+```
+
+A deployment without a gateway still works: the router calls Workers AI
+directly.
+
+### The usage of the models
+
+Every inference is recorded in the `ai_usage` table of D1, with the feature,
+the task, the tier, the model, the tokens, the cost, the latency and whether
+a fallback was used. The table never holds a prompt and never holds an
+answer.
 
 ---
 

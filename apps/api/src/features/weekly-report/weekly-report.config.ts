@@ -2,16 +2,15 @@
  * The configuration of the weekly report.
  *
  * The thresholds and the limits live in configuration and never inside a
- * formula, so they can be tuned without touching the engine.
+ * formula, so they can be tuned without touching the engine. The model
+ * identifiers do not live here at all: they live in the model registry, and
+ * the router resolves them from the tier of the task.
  */
 
 /** The configuration of the weekly report. */
 export type WeeklyReportConfig = {
   /**
    * The timezone used when the client does not send one.
-   *
-   * AIVO is a Vietnam-first product, so the fallback is the timezone of
-   * Vietnam and never the timezone of the server.
    */
   defaultTimeZone: string;
   /**
@@ -21,20 +20,12 @@ export type WeeklyReportConfig = {
    * 52 reports cover a year.
    */
   historyLimit: number;
-  /**
-   * The model that rewrites the wording of the report.
-   *
-   * The model never produces a number of the report: it only rewrites the
-   * wording of the content the deterministic engine already calculated.
-   */
-  summaryModel: string;
 };
 
 /** The configuration used when nothing is configured. */
 const DEFAULT_CONFIG: WeeklyReportConfig = {
   defaultTimeZone: "Asia/Ho_Chi_Minh",
   historyLimit: 52,
-  summaryModel: "@cf/meta/llama-3.1-8b-instruct",
 };
 
 /**
@@ -65,9 +56,5 @@ export function resolveWeeklyReportConfig(
       Number.isInteger(limit) && limit > 0 && limit <= 52
         ? limit
         : DEFAULT_CONFIG.historyLimit,
-    summaryModel: text(
-      "WEEKLY_REPORT_SUMMARY_MODEL",
-      DEFAULT_CONFIG.summaryModel,
-    ),
   };
 }

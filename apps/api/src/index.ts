@@ -3,6 +3,7 @@ import type { MiddlewareHandler } from "hono";
 import { Scalar } from "@scalar/hono-api-reference";
 
 import { createD1AuthRepository } from "./db/repositories/auth.repository";
+import { createD1AiUsageRepository } from "./db/repositories/ai-usage.repository";
 import { createD1BodyRepository } from "./db/repositories/body.repository";
 import { createD1CoachRepository } from "./db/repositories/coach.repository";
 import { createD1MissionRepository } from "./db/repositories/mission.repository";
@@ -10,6 +11,7 @@ import { createD1NutritionRepository } from "./db/repositories/nutrition.reposit
 import { createD1OnboardingRepository } from "./db/repositories/onboarding.repository";
 import { createD1RateLimitRepository } from "./db/repositories/rate-limit.repository";
 import { createD1ScheduleRepository } from "./db/repositories/schedule.repository";
+import { createD1SubscriptionRepository } from "./db/repositories/subscription.repository";
 import { createD1WeeklyReportRepository } from "./db/repositories/weekly-report.repository";
 import { resolveAuthConfig } from "./features/auth/auth.config";
 import {
@@ -38,6 +40,12 @@ import { CloudflareScheduleAiProvider } from "./features/schedule/schedule.ai.pr
 import { createWeeklyReportRoutes } from "./features/weekly-report/weekly-report.routes";
 import { resolveWeeklyReportConfig } from "./features/weekly-report/weekly-report.config";
 import { CloudflareWeeklyReportAiProvider } from "./features/weekly-report/weekly-report.ai.provider";
+import { createBillingRoutes } from "./features/billing/billing.routes";
+import { resolveBillingConfig } from "./features/billing/billing.config";
+import { BillingService } from "./features/billing/billing.service";
+import { FeatureGuard } from "./features/billing/billing.guard";
+import { resolveAiConfig } from "./features/ai/ai.config";
+import { createAiRouter } from "./features/ai/ai.router";
 import { toErrorResponse } from "./middleware/error.middleware";
 import { buildOpenApiDocument, withServer } from "./openapi/document";
 
@@ -137,6 +145,25 @@ function buildAuthRoutes(env: CloudflareBindings) {
 }
 
 /**
+ * Build the router of the AI models for the current environment.
+ *
+ * The router is the only component that talks to Workers AI. It resolves the
+ * cheapest model of the tier of the task, escalates when the answer is
+ * unusable and records what every inference cost.
+ *
+ * The router is created per request so that the bindings and the secrets are
+ * always resolved from the active environment.
+ */
+function buildAiRouter(env: CloudflareBindings) {
+  return createAiRouter({
+    ai: env.AI,
+    config: resolveAiConfig(env as unknown as Record<string, unknown>),
+    usageRepository: createD1AiUsageRepository(env.DB),
+    now: () => new Date(),
+  });
+}
+
+/**
  * Build the onboarding routes for the current environment.
  *
  * The onboarding routes read the session of the caller, so they share the
@@ -145,12 +172,37 @@ function buildAuthRoutes(env: CloudflareBindings) {
 function buildOnboardingRoutes(env: CloudflareBindings) {
   const config = resolveAuthConfig(env as unknown as Record<string, unknown>);
 
+  const billingService = new BillingService({
+    repository: createD1SubscriptionRepository(env.DB),
+    config: resolveBillingConfig(env as unknown as Record<string, unknown>),
+    now: () => new Date(),
+  });
+
   return createOnboardingRoutes({
     config,
     authRepository: createD1AuthRepository(env.DB),
     repository: createD1OnboardingRepository(env.DB),
     now: () => new Date(),
+    startTrial: async (userId: string) => {
+      await billingService.startTrial(userId);
+    },
   });
+}
+
+/**
+ * Build the guard of the paid features.
+ *
+ * The guard is the only place where a paid access is decided, so every route
+ * that runs an AI feature shares the same instance and the same repository.
+ */
+function buildFeatureGuard(env: CloudflareBindings): FeatureGuard {
+  return new FeatureGuard(
+    new BillingService({
+      repository: createD1SubscriptionRepository(env.DB),
+      config: resolveBillingConfig(env as unknown as Record<string, unknown>),
+      now: () => new Date(),
+    }),
+  );
 }
 
 /**
@@ -170,10 +222,14 @@ function buildNutritionRoutes(env: CloudflareBindings) {
     authRepository: createD1AuthRepository(env.DB),
     repository: createD1NutritionRepository(env.DB),
     onboardingRepository: createD1OnboardingRepository(env.DB),
-    provider: new CloudflareNutritionVisionProvider(env.AI, nutritionConfig),
+    provider: new CloudflareNutritionVisionProvider(
+      buildAiRouter(env),
+      nutritionConfig,
+    ),
     maxImageBytes: nutritionConfig.maxImageBytes,
     confidenceThreshold: nutritionConfig.visionConfidenceThreshold,
     now: () => new Date(),
+    guard: buildFeatureGuard(env),
   });
 }
 
@@ -194,9 +250,10 @@ function buildCoachRoutes(env: CloudflareBindings) {
     authRepository: createD1AuthRepository(env.DB),
     repository: createD1CoachRepository(env.DB),
     aiProvider: env.AI
-      ? new CloudflareCoachAiProvider(env.AI, coachConfig.summaryModel)
+      ? new CloudflareCoachAiProvider(buildAiRouter(env))
       : null,
     now: () => new Date(),
+    guard: buildFeatureGuard(env),
   });
 }
 
@@ -237,6 +294,7 @@ function buildAnalysisRoutes(env: CloudflareBindings) {
       env as unknown as Record<string, unknown>,
     ),
     now: () => new Date(),
+    guard: buildFeatureGuard(env),
   });
 }
 
@@ -308,10 +366,11 @@ function buildScheduleRoutes(env: CloudflareBindings) {
     coachRepository: createD1CoachRepository(env.DB),
     bodyRepository: createD1BodyRepository(env.DB),
     aiProvider: env.AI
-      ? new CloudflareScheduleAiProvider(env.AI, scheduleConfig.explanationModel)
+      ? new CloudflareScheduleAiProvider(buildAiRouter(env))
       : null,
     scheduleConfig,
     now: () => new Date(),
+    guard: buildFeatureGuard(env),
   });
 }
 
@@ -337,12 +396,30 @@ function buildWeeklyReportRoutes(env: CloudflareBindings) {
     coachRepository: createD1CoachRepository(env.DB),
     bodyRepository: createD1BodyRepository(env.DB),
     aiProvider: env.AI
-      ? new CloudflareWeeklyReportAiProvider(
-          env.AI,
-          weeklyReportConfig.summaryModel,
-        )
+      ? new CloudflareWeeklyReportAiProvider(buildAiRouter(env))
       : null,
     weeklyReportConfig,
+    now: () => new Date(),
+    guard: buildFeatureGuard(env),
+  });
+}
+
+/**
+ * Build the subscription routes for the current environment.
+ *
+ * The subscription routes read the session of the caller, so they share the
+ * authentication repository with the authentication routes.
+ */
+function buildBillingRoutes(env: CloudflareBindings) {
+  const config = resolveAuthConfig(env as unknown as Record<string, unknown>);
+
+  return createBillingRoutes({
+    config,
+    authRepository: createD1AuthRepository(env.DB),
+    repository: createD1SubscriptionRepository(env.DB),
+    billingConfig: resolveBillingConfig(
+      env as unknown as Record<string, unknown>,
+    ),
     now: () => new Date(),
   });
 }
@@ -449,6 +526,14 @@ app.use("/schedule/*", createCors(["GET", "POST", "PUT", "OPTIONS"]));
  */
 app.use("/reports", createCors(["GET", "PUT", "OPTIONS"]));
 app.use("/reports/*", createCors(["GET", "PUT", "OPTIONS"]));
+
+/**
+ * The subscription routes use the same origin allowlist as the
+ * authentication routes, because the web client authenticates with the
+ * session cookie.
+ */
+app.use("/billing", createCors(["GET", "POST", "OPTIONS"]));
+app.use("/billing/*", createCors(["GET", "POST", "OPTIONS"]));
 
 /**
  * The authentication routes are mounted behind a delegating handler because
@@ -631,6 +716,25 @@ app.all("/reports/*", (c) => {
   url.pathname = url.pathname.replace(/^\/reports/, "") || "/";
   const request = new Request(url, c.req.raw);
   return reportsApp.fetch(request, c.env, c.executionCtx);
+});
+
+/**
+ * The subscription routes are mounted the same way.
+ */
+app.all("/billing", (c) => {
+  const billingApp = buildBillingRoutes(c.env);
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.replace(/^\/billing/, "") || "/";
+  const request = new Request(url, c.req.raw);
+  return billingApp.fetch(request, c.env, c.executionCtx);
+});
+
+app.all("/billing/*", (c) => {
+  const billingApp = buildBillingRoutes(c.env);
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.replace(/^\/billing/, "") || "/";
+  const request = new Request(url, c.req.raw);
+  return billingApp.fetch(request, c.env, c.executionCtx);
 });
 
 export default app;

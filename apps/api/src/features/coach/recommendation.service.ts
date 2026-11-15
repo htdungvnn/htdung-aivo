@@ -7,6 +7,7 @@ import type {
 import { MUSCLE_GROUP_FAMILY } from "@aivo/coach-content";
 
 import type { CoachRepository, CoachRecommendationRow } from "../../db/types";
+import type { FeatureGuard } from "../billing/billing.guard";
 import type { CoachAiProvider } from "./ai.provider";
 import { coachErrors } from "./coach.errors";
 
@@ -21,6 +22,13 @@ export type RecommendationServiceDependencies = {
   now: () => Date;
   /** The generator of the identifiers of the server. */
   generateId: () => string;
+  /**
+   * The guard of the paid features.
+   *
+   * The explanation of the coach costs an inference, so it is metered. The
+   * guard is optional so that the service stays usable without billing.
+   */
+  guard?: FeatureGuard | null;
 };
 
 /**
@@ -108,12 +116,14 @@ export class RecommendationService {
   private readonly aiProvider: CoachAiProvider | null;
   private readonly now: () => Date;
   private readonly generateId: () => string;
+  private readonly guard: FeatureGuard | null;
 
   constructor(dependencies: RecommendationServiceDependencies) {
     this.repository = dependencies.repository;
     this.aiProvider = dependencies.aiProvider;
     this.now = dependencies.now;
     this.generateId = dependencies.generateId;
+    this.guard = dependencies.guard ?? null;
   }
 
   /**
@@ -334,21 +344,34 @@ export class RecommendationService {
       return false;
     }
 
-    const summary = await this.aiProvider.summarize({
-      readiness: bodyState.readiness,
-      readinessScore: bodyState.readinessScore,
-      factors: bodyState.factors,
-      missingInputs: bodyState.missingInputs,
-      movementQualityScore: bodyState.movementQualityScore,
-      trainedMuscleGroups: bodyState.muscleGroups.map(
-        (group) => group.muscleGroup,
-      ),
-      totalReps: 0,
-      validReps: 0,
-      locale: "vi",
-    });
+    // The explanation of the coach costs an inference, so the quota is
+    // reserved before it runs and released when it fails.
+    const reservation = this.guard
+      ? await this.guard.reserve(userId, "AI_COACH")
+      : null;
 
-    return summary !== null;
+    try {
+      const summary = await this.aiProvider.summarize({
+        readiness: bodyState.readiness,
+        readinessScore: bodyState.readinessScore,
+        factors: bodyState.factors,
+        missingInputs: bodyState.missingInputs,
+        movementQualityScore: bodyState.movementQualityScore,
+        trainedMuscleGroups: bodyState.muscleGroups.map(
+          (group) => group.muscleGroup,
+        ),
+        totalReps: 0,
+        validReps: 0,
+        locale: "vi",
+      });
+
+      await reservation?.commit();
+
+      return summary !== null;
+    } catch (error) {
+      await reservation?.release();
+      throw error;
+    }
   }
 }
 

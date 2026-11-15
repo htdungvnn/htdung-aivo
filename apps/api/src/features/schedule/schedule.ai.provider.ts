@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { AiModelRouter } from "../ai/ai.router";
+
 /**
  * The AI provider of the schedule.
  *
@@ -8,6 +10,10 @@ import { z } from "zod";
  * rewrites the wording of the explanations only: the reason why an activity
  * sits where it sits. It never adds an activity, never removes one and
  * never changes a time.
+ *
+ * The provider never names a model: it asks the router for the task
+ * `SCHEDULE.EXPLANATION`, and the router resolves the cheapest model that
+ * can answer it.
  */
 
 /** The context the AI receives. */
@@ -79,20 +85,26 @@ const SYSTEM_PROMPT = [
 ].join("\n");
 
 /**
- * The Cloudflare Workers AI adapter.
+ * The JSON schema the model must answer with.
+ */
+const SCHEDULE_JSON_SCHEMA = {
+  type: "object",
+  properties: {
+    explanation: { type: "string" },
+  },
+  required: ["explanation"],
+  additionalProperties: false,
+} as const;
+
+/**
+ * The provider of the wording of the schedule, backed by the router.
  *
- * The adapter only calls the model and validates its answer. It never sends a
- * measurement, a weight or any other sensitive datum: the context carries
+ * The provider only calls the model and validates its answer. It never sends
+ * a measurement, a weight or any other sensitive datum: the context carries
  * the numbers the deterministic engine calculated and nothing else.
  */
 export class CloudflareScheduleAiProvider implements ScheduleAiProvider {
-  private readonly ai: Ai;
-  private readonly model: string;
-
-  constructor(ai: Ai, model: string) {
-    this.ai = ai;
-    this.model = model;
-  }
+  constructor(private readonly router: AiModelRouter) {}
 
   async rewrite(
     context: ScheduleAiContext,
@@ -108,61 +120,24 @@ export class CloudflareScheduleAiProvider implements ScheduleAiProvider {
       preferredWorkoutTime: context.preferredWorkoutTime,
     };
 
-    try {
-      const response = await this.ai.run(this.model, {
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          {
-            role: "user",
-            content: `Explain this activity in ${context.locale}.\n${JSON.stringify(payload)}`,
-          },
-        ],
-        response_format: {
-          type: "json_schema",
-          json_schema: {
-            name: "schedule_explanation",
-            strict: true,
-            schema: {
-              type: "object",
-              properties: {
-                explanation: { type: "string" },
-              },
-              required: ["explanation"],
-            },
-          },
+    const result = await this.router.run<ScheduleAiContent>({
+      feature: "SCHEDULE",
+      task: "EXPLANATION",
+      complexity: "LOW",
+      capabilities: ["TEXT", "JSON"],
+      latency: "NORMAL",
+      quality: "LOW",
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT },
+        {
+          role: "user",
+          content: `Explain this activity in ${context.locale}.\n${JSON.stringify(payload)}`,
         },
-      });
+      ],
+      jsonSchema: SCHEDULE_JSON_SCHEMA,
+      schema: scheduleAiContentSchema,
+    });
 
-      const text = readResponseText(response);
-      const parsed = scheduleAiContentSchema.safeParse(JSON.parse(text));
-
-      return parsed.success ? parsed.data : null;
-    } catch {
-      // The model is unavailable or answered something invalid: the caller
-      // keeps the deterministic explanation.
-      return null;
-    }
+    return result.success ? result.data : null;
   }
-}
-
-/**
- * Read the text of a Workers AI response.
- *
- * The shape of the response depends on the model, so every known shape is
- * tried and an unknown one is treated as an unusable answer.
- */
-function readResponseText(response: unknown): string {
-  const record = response as {
-    response?: string;
-    result?: { response?: string };
-  };
-
-  const text =
-    typeof record?.response === "string"
-      ? record.response
-      : typeof record?.result?.response === "string"
-        ? record.result.response
-        : "";
-
-  return text;
 }

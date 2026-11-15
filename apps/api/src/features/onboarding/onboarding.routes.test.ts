@@ -16,6 +16,7 @@ function createApp() {
   const repository = createMemoryOnboardingRepository();
   const emailService = createRecordingEmailService();
   const config = createTestConfig();
+  const startedTrials: string[] = [];
 
   const authApp = createAuthRoutes({
     config,
@@ -34,9 +35,20 @@ function createApp() {
     authRepository,
     repository,
     now: clock.now,
+    startTrial: async (userId: string) => {
+      startedTrials.push(userId);
+    },
   });
 
-  return { app, authApp, clock, repository, emailService, config };
+  return {
+    app,
+    authApp,
+    clock,
+    repository,
+    emailService,
+    config,
+    startedTrials,
+  };
 }
 
 /**
@@ -290,6 +302,54 @@ describe("POST /onboarding/complete", () => {
       workoutsPerWeek: 4,
       averageSessionMinutes: 45,
     });
+  });
+
+  it("starts the trial of AIVO Pro when the onboarding completes", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    await context.app.request("/", {
+      method: "PUT",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ profile: answers }),
+    });
+
+    const response = await context.app.request("/complete", {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    expect(response.status).toBe(200);
+    expect(context.startedTrials).toHaveLength(1);
+  });
+
+  it("does not start a second trial when the completion is retried", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    await context.app.request("/", {
+      method: "PUT",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ profile: answers }),
+    });
+
+    await context.app.request("/complete", {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    await context.app.request("/complete", {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    expect(context.startedTrials).toHaveLength(1);
   });
 
   it("is idempotent when the completion is retried", async () => {

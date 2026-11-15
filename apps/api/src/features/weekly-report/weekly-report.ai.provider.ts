@@ -5,6 +5,8 @@ import type {
   WeeklyInsightKind,
 } from "@aivo/types";
 
+import type { AiModelRouter } from "../ai/ai.router";
+
 /**
  * The AI provider of the weekly report.
  *
@@ -13,6 +15,10 @@ import type {
  * the content only: the headline, the summary, the explanations and the
  * suggestion. It never adds an insight, never removes one and never changes
  * a figure.
+ *
+ * The provider never names a model: it asks the router for the task
+ * `REPORT.WEEKLY_SUMMARY`, and the router resolves the cheapest model that
+ * can answer it.
  */
 
 /** The context the AI receives. */
@@ -137,20 +143,61 @@ const SYSTEM_PROMPT = [
 ].join("\n");
 
 /**
- * The Cloudflare Workers AI adapter.
+ * The JSON schema the model must answer with.
+ */
+const WEEKLY_REPORT_JSON_SCHEMA = {
+  type: "object",
+  properties: {
+    headline: { type: "string" },
+    summary: { type: "string" },
+    insights: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          kind: {
+            type: "string",
+            enum: [
+              "TRAINING",
+              "NUTRITION",
+              "RECOVERY",
+              "ACTIVITY",
+              "BODY",
+              "GOAL",
+              "MISSIONS",
+            ],
+          },
+          title: { type: "string" },
+          message: { type: "string" },
+        },
+        required: ["kind", "title", "message"],
+        additionalProperties: false,
+      },
+    },
+    improvement: {
+      type: ["object", "null"],
+      properties: {
+        title: { type: "string" },
+        message: { type: "string" },
+        suggestion: { type: "string" },
+      },
+      required: ["title", "message", "suggestion"],
+      additionalProperties: false,
+    },
+  },
+  required: ["headline", "summary", "insights", "improvement"],
+  additionalProperties: false,
+} as const;
+
+/**
+ * The provider of the wording of the weekly report, backed by the router.
  *
- * The adapter only calls the model and validates its answer. It never sends
+ * The provider only calls the model and validates its answer. It never sends
  * a measurement, a weight or any other sensitive datum: the context carries
  * the numbers the deterministic engine calculated and nothing else.
  */
 export class CloudflareWeeklyReportAiProvider implements WeeklyReportAiProvider {
-  private readonly ai: Ai;
-  private readonly model: string;
-
-  constructor(ai: Ai, model: string) {
-    this.ai = ai;
-    this.model = model;
-  }
+  constructor(private readonly router: AiModelRouter) {}
 
   async rewrite(
     context: WeeklyReportAiContext,
@@ -180,94 +227,24 @@ export class CloudflareWeeklyReportAiProvider implements WeeklyReportAiProvider 
       improvementKind: context.improvementKind,
     };
 
-    try {
-      const response = await this.ai.run(this.model, {
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          {
-            role: "user",
-            content: `Rewrite this weekly report in ${context.locale}.\n${JSON.stringify(payload)}`,
-          },
-        ],
-        response_format: {
-          type: "json_schema",
-          json_schema: {
-            name: "weekly_report_content",
-            strict: true,
-            schema: {
-              type: "object",
-              properties: {
-                headline: { type: "string" },
-                summary: { type: "string" },
-                insights: {
-                  type: "array",
-                  items: {
-                    type: "object",
-                    properties: {
-                      kind: {
-                        type: "string",
-                        enum: [
-                          "TRAINING",
-                          "NUTRITION",
-                          "RECOVERY",
-                          "ACTIVITY",
-                          "BODY",
-                          "GOAL",
-                          "MISSIONS",
-                        ],
-                      },
-                      title: { type: "string" },
-                      message: { type: "string" },
-                    },
-                    required: ["kind", "title", "message"],
-                  },
-                },
-                improvement: {
-                  type: ["object", "null"],
-                  properties: {
-                    title: { type: "string" },
-                    message: { type: "string" },
-                    suggestion: { type: "string" },
-                  },
-                  required: ["title", "message", "suggestion"],
-                },
-              },
-              required: ["headline", "summary", "insights", "improvement"],
-            },
-          },
+    const result = await this.router.run<WeeklyReportAiContent>({
+      feature: "REPORT",
+      task: "WEEKLY_SUMMARY",
+      complexity: "LOW",
+      capabilities: ["TEXT", "JSON"],
+      latency: "BACKGROUND",
+      quality: "LOW",
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT },
+        {
+          role: "user",
+          content: `Rewrite this weekly report in ${context.locale}.\n${JSON.stringify(payload)}`,
         },
-      });
+      ],
+      jsonSchema: WEEKLY_REPORT_JSON_SCHEMA,
+      schema: weeklyReportAiContentSchema,
+    });
 
-      const text = readResponseText(response);
-      const parsed = weeklyReportAiContentSchema.safeParse(JSON.parse(text));
-
-      return parsed.success ? parsed.data : null;
-    } catch {
-      // The model is unavailable or answered something invalid: the caller
-      // keeps the deterministic wording.
-      return null;
-    }
+    return result.success ? result.data : null;
   }
-}
-
-/**
- * Read the text of a Workers AI response.
- *
- * The shape of the response depends on the model, so every known shape is
- * tried and an unknown one is treated as an unusable answer.
- */
-function readResponseText(response: unknown): string {
-  const record = response as {
-    response?: string;
-    result?: { response?: string };
-  };
-
-  const text =
-    typeof record?.response === "string"
-      ? record.response
-      : typeof record?.result?.response === "string"
-        ? record.result.response
-        : "";
-
-  return text;
 }

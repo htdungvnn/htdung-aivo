@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { resolveAiConfig } from "../../ai/ai.config";
+import { createAiRouter } from "../../ai/ai.router";
 import { resolveNutritionConfig } from "../nutrition.config";
 import {
   CloudflareNutritionVisionProvider,
@@ -18,6 +20,18 @@ const validAnswer = JSON.stringify({
     },
   ],
   mealConfidence: 0.88,
+});
+
+const lowConfidenceAnswer = JSON.stringify({
+  foods: [
+    {
+      name: "rice",
+      localName: "Cơm trắng",
+      estimatedAmount: { value: 180, unit: "GRAM" },
+      confidence: 0.3,
+    },
+  ],
+  mealConfidence: 0.3,
 });
 
 /**
@@ -40,7 +54,14 @@ function createProvider(script: (model: string) => unknown, overrides = {}) {
     ...resolveNutritionConfig({}),
     ...overrides,
   };
-  const provider = new CloudflareNutritionVisionProvider(ai, config);
+  const provider = new CloudflareNutritionVisionProvider(
+    createAiRouter({
+      ai,
+      config: resolveAiConfig({}),
+      now: () => new Date("2026-11-15T03:00:00.000Z"),
+    }),
+    config,
+  );
   return { provider, calls };
 }
 
@@ -88,7 +109,7 @@ describe("parseVisionAnswer", () => {
 });
 
 describe("CloudflareNutritionVisionProvider", () => {
-  it("uses the fast model first", async () => {
+  it("uses the cheapest vision model first", async () => {
     const { provider, calls } = createProvider(() => ({
       response: validAnswer,
     }));
@@ -102,21 +123,10 @@ describe("CloudflareNutritionVisionProvider", () => {
     expect(provider.lastModel).toBe("@cf/meta/llama-3.2-11b-vision-instruct");
   });
 
-  it("falls back to the standard model when the fast model is not confident", async () => {
-    const lowConfidence = JSON.stringify({
-      foods: [
-        {
-          name: "rice",
-          localName: "Cơm trắng",
-          estimatedAmount: { value: 180, unit: "GRAM" },
-          confidence: 0.3,
-        },
-      ],
-      mealConfidence: 0.3,
-    });
+  it("escalates to the stronger model when the answer is not confident", async () => {
     const { provider, calls } = createProvider((model) =>
       model === "@cf/meta/llama-3.2-11b-vision-instruct"
-        ? { response: lowConfidence }
+        ? { response: lowConfidenceAnswer }
         : { response: validAnswer },
     );
 
@@ -127,44 +137,6 @@ describe("CloudflareNutritionVisionProvider", () => {
 
     expect(calls).toEqual([
       "@cf/meta/llama-3.2-11b-vision-instruct",
-      "@cf/zai-org/glm-5.3-flash",
-    ]);
-    expect(provider.lastModel).toBe("@cf/zai-org/glm-5.3-flash");
-  });
-
-  it("uses the fallback model when the standard model fails", async () => {
-    const lowConfidence = JSON.stringify({
-      foods: [
-        {
-          name: "rice",
-          localName: "Cơm trắng",
-          estimatedAmount: { value: 180, unit: "GRAM" },
-          confidence: 0.3,
-        },
-      ],
-      mealConfidence: 0.3,
-    });
-    const { provider, calls } = createProvider(
-      (model) => {
-        if (model === "@cf/meta/llama-3.2-11b-vision-instruct") {
-          return { response: lowConfidence };
-        }
-        if (model === "@cf/zai-org/glm-5.3-flash") {
-          throw new Error("model unavailable");
-        }
-        return { response: validAnswer };
-      },
-      { visionFallbackModel: "@cf/meta/llama-4-scout-17b-16e-instruct" },
-    );
-
-    await provider.analyzeFoodImage({
-      imageBase64: IMAGE,
-      mediaType: "image/jpeg",
-    });
-
-    expect(calls).toEqual([
-      "@cf/meta/llama-3.2-11b-vision-instruct",
-      "@cf/zai-org/glm-5.3-flash",
       "@cf/meta/llama-4-scout-17b-16e-instruct",
     ]);
     expect(provider.lastModel).toBe("@cf/meta/llama-4-scout-17b-16e-instruct");
@@ -203,7 +175,11 @@ describe("CloudflareNutritionVisionProvider", () => {
       },
     };
     const provider = new CloudflareNutritionVisionProvider(
-      ai as unknown as Ai,
+      createAiRouter({
+        ai: ai as unknown as Ai,
+        config: resolveAiConfig({}),
+        now: () => new Date("2026-11-15T03:00:00.000Z"),
+      }),
       resolveNutritionConfig({}),
     );
 

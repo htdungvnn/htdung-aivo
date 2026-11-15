@@ -18,6 +18,14 @@ export type OnboardingServiceContext = {
   repository: OnboardingRepository;
   planService: PlanService;
   now: () => Date;
+  /**
+   * The start of the trial of AIVO Pro.
+   *
+   * The onboarding owns the moment the trial starts, but it never decides
+   * what a trial is: the billing domain does. The dependency is therefore a
+   * narrow callback instead of a direct dependency on the billing service.
+   */
+  startTrial?: (userId: string) => Promise<void>;
 };
 
 /**
@@ -165,10 +173,34 @@ export class OnboardingService {
 
     await this.ctx.repository.completeProfile(userId, now.toISOString());
 
+    // The onboarding is the moment the trial of AIVO Pro starts. The trial
+    // never fails the onboarding: a user without a trial is better than a
+    // user without an initial plan.
+    await this.startTrial(userId);
+
     return {
       status: "COMPLETED",
       plan: this.ctx.planService.summarize(stored.data),
     };
+  }
+
+  /**
+   * Start the trial of AIVO Pro.
+   *
+   * The trial is best effort: a failure never breaks the onboarding, because
+   * the onboarding is what matters for the user. The trial is granted exactly
+   * once, so a retry of the onboarding never extends it.
+   */
+  private async startTrial(userId: string): Promise<void> {
+    if (!this.ctx.startTrial) {
+      return;
+    }
+
+    try {
+      await this.ctx.startTrial(userId);
+    } catch {
+      // The trial is a gift, not a requirement: the onboarding stays valid.
+    }
   }
 }
 

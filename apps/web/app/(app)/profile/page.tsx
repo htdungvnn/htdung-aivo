@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useLocale } from "@/src/features/settings/locale-provider";
 
 import { NavigationPlaceholder } from "@/src/features/navigation/navigation-placeholder";
@@ -23,6 +25,18 @@ export default function ProfilePage() {
           {t("navigation.question.profile")}
         </p>
       </header>
+
+      <Link
+        className="flex items-center justify-between rounded-[1.75rem] border border-line bg-surface px-6 py-5 transition-colors hover:bg-mist"
+        href="/profile/subscription"
+      >
+        <span className="text-[1.0625rem] font-semibold text-ink">
+          {t("subscription.title")}
+        </span>
+        <span aria-hidden="true" className="text-muted">
+          &rarr;
+        </span>
+      </Link>
 
       <NavigationPlaceholder />
     </div>

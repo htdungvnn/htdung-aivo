@@ -38,6 +38,7 @@ import type {
   WorkoutSessionRow,
 } from "../../db/types";
 
+import type { FeatureGuard } from "../billing/billing.guard";
 import type { WeeklyReportAiProvider } from "./weekly-report.ai.provider";
 import type { WeeklyReportConfig } from "./weekly-report.config";
 import { WeeklyReportError } from "./weekly-report.errors";
@@ -62,6 +63,13 @@ export type WeeklyReportServiceDependencies = {
   config: WeeklyReportConfig;
   /** The moment the service considers to be now. */
   now: () => Date;
+  /**
+   * The guard of the paid features.
+   *
+   * The AI wording of a report costs an inference, so it is metered. The
+   * guard is optional so that the service stays usable without billing.
+   */
+  guard?: FeatureGuard | null;
 };
 
 /** The request of the endpoints of the weekly report. */
@@ -107,6 +115,7 @@ export class WeeklyReportService {
   private readonly aiProvider: WeeklyReportAiProvider | null;
   private readonly config: WeeklyReportConfig;
   private readonly now: () => Date;
+  private readonly guard: FeatureGuard | null;
 
   constructor(dependencies: WeeklyReportServiceDependencies) {
     this.repository = dependencies.repository;
@@ -118,6 +127,7 @@ export class WeeklyReportService {
     this.aiProvider = dependencies.aiProvider;
     this.config = dependencies.config;
     this.now = dependencies.now;
+    this.guard = dependencies.guard ?? null;
   }
 
   /**
@@ -407,6 +417,18 @@ export class WeeklyReportService {
       return { ...deterministic, aiGeneratedAt: null };
     }
 
+    // The Free plan gets the deterministic report. The AI wording is a paid
+    // feature, so a user without it keeps the report of the engine.
+    if (this.guard && !(await this.guard.isEnabled(userId, "AI_WEEKLY_REPORT"))) {
+      return { ...deterministic, aiGeneratedAt: null };
+    }
+
+    // The wording costs an inference, so the quota is reserved before it runs
+    // and released when it fails.
+    const reservation = this.guard
+      ? await this.guard.reserve(userId, "AI_WEEKLY_REPORT")
+      : null;
+
     try {
       const rewritten = await this.aiProvider.rewrite({
         periodStart: period.from,
@@ -430,6 +452,7 @@ export class WeeklyReportService {
       });
 
       if (!rewritten) {
+        await reservation?.release();
         return { ...deterministic, aiGeneratedAt: null };
       }
 
@@ -464,6 +487,8 @@ export class WeeklyReportService {
                 deterministic.improvementArea.suggestion,
             };
 
+      await reservation?.commit();
+
       return {
         headline: rewritten.headline,
         summary: rewritten.summary,
@@ -475,10 +500,10 @@ export class WeeklyReportService {
       };
     } catch {
       // The model failed: the deterministic wording is the report.
+      await reservation?.release();
       return { ...deterministic, aiGeneratedAt: null };
     }
   }
-
   /**
    * The language of the report of a user.
    *

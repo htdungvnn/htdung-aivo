@@ -28,6 +28,13 @@ export type OnboardingRoutesOptions = {
   authRepository: AuthRepository;
   repository: OnboardingRepository;
   now: () => Date;
+  /**
+   * The start of the trial of AIVO Pro.
+   *
+   * The onboarding starts the trial when it completes, so the option is
+   * optional: a deployment without billing keeps the onboarding untouched.
+   */
+  startTrial?: (userId: string) => Promise<void>;
 };
 
 /** The environment of the onboarding routes. */
@@ -280,6 +287,7 @@ export function createOnboardingRoutes(options: OnboardingRoutesOptions) {
       repository: options.repository,
       planService: new PlanService(),
       now: options.now,
+      startTrial: options.startTrial,
     }),
     authOptions: {
       repository: options.authRepository,

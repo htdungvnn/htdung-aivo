@@ -4,6 +4,7 @@ import { describeRoute, generateSpecs, resolver } from "hono-openapi";
 
 import { AUTH_ROUTES } from "../features/auth/auth.routes";
 import { ANALYSIS_ROUTES } from "../features/analysis/analysis.routes";
+import { BILLING_ROUTES } from "../features/billing/billing.routes";
 import { BODY_ROUTES } from "../features/body/body.routes";
 import { COACH_ROUTES } from "../features/coach/coach.routes";
 import { DASHBOARD_ROUTES } from "../features/dashboard/dashboard.routes";
@@ -36,6 +37,7 @@ const FEATURE_MOUNTS = [
   { mount: "/missions", routes: MISSIONS_ROUTES },
   { mount: "/schedule", routes: SCHEDULE_ROUTES },
   { mount: "/reports", routes: WEEKLY_REPORT_ROUTES },
+  { mount: "/billing", routes: BILLING_ROUTES },
 ] as const;
 
 /**
@@ -116,6 +118,11 @@ const DOCUMENTATION = {
       name: "Weekly Report",
       description:
         "The weekly report of the user: the metrics of the week, the comparison with the week before, the insights and the preferences of the delivery.",
+    },
+    {
+      name: "Billing",
+      description:
+        "The subscription of the user: the catalogue of the plans, the entitlements, the usage, the trial and the lifecycle of the subscription.",
     },
     {
       name: "System",

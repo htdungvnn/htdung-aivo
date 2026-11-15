@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { AUTH_ROUTES } from "../features/auth/auth.routes";
 import { ANALYSIS_ROUTES } from "../features/analysis/analysis.routes";
+import { BILLING_ROUTES } from "../features/billing/billing.routes";
 import { BODY_ROUTES } from "../features/body/body.routes";
 import { COACH_ROUTES } from "../features/coach/coach.routes";
 import { DASHBOARD_ROUTES } from "../features/dashboard/dashboard.routes";
@@ -117,6 +118,9 @@ describe("the OpenAPI document", () => {
       ...WEEKLY_REPORT_ROUTES.map((route) =>
         toOpenApiPath(`/reports${route.path}`),
       ),
+      ...BILLING_ROUTES.map((route) =>
+        toOpenApiPath(`/billing${route.path}`),
+      ),
     ];
 
     for (const path of declared) {
@@ -151,6 +155,9 @@ describe("the OpenAPI document", () => {
       ),
       ...WEEKLY_REPORT_ROUTES.map((route) =>
         toOpenApiPath(`/reports${route.path}`),
+      ),
+      ...BILLING_ROUTES.map((route) =>
+        toOpenApiPath(`/billing${route.path}`),
       ),
       "/health",
     ]);

@@ -96,7 +96,7 @@ describe("selectAiCandidates", () => {
     const candidates = selectAiCandidates(
       request({ capabilities: ["VISION", "JSON"] }),
       registry,
-      "VISION",
+      ["VISION"],
       100,
       100,
     );
@@ -114,7 +114,7 @@ describe("selectAiCandidates", () => {
     const candidates = selectAiCandidates(
       request(),
       registry,
-      "CHEAP_TEXT",
+      ["CHEAP_TEXT"],
       5000,
       100,
     );
@@ -130,7 +130,7 @@ describe("selectAiCandidates", () => {
     const candidates = selectAiCandidates(
       request({ quality: "HIGH" }),
       registry,
-      "CHEAP_TEXT",
+      ["CHEAP_TEXT"],
       100,
       100,
     );
@@ -146,7 +146,7 @@ describe("selectAiCandidates", () => {
     const candidates = selectAiCandidates(
       request(),
       registry,
-      "CHEAP_TEXT",
+      ["CHEAP_TEXT"],
       100,
       100,
     );
@@ -165,7 +165,7 @@ describe("selectAiCandidates", () => {
     const candidates = selectAiCandidates(
       request(),
       registry,
-      "CHEAP_TEXT",
+      ["CHEAP_TEXT"],
       100,
       100,
     );
@@ -187,7 +187,7 @@ describe("selectAiCandidates", () => {
     const candidates = selectAiCandidates(
       request(),
       registry,
-      "CHEAP_TEXT",
+      ["CHEAP_TEXT"],
       100,
       100,
     );
@@ -206,7 +206,7 @@ describe("selectAiCandidates", () => {
     const candidates = selectAiCandidates(
       request({ maxCost: 0.0001 }),
       registry,
-      "CHEAP_TEXT",
+      ["CHEAP_TEXT"],
       1000,
       1000,
     );
@@ -222,7 +222,7 @@ describe("selectAiCandidates", () => {
     const candidates = selectAiCandidates(
       request({ latency: "REALTIME" }),
       registry,
-      "CHEAP_TEXT",
+      ["CHEAP_TEXT"],
       100,
       100,
     );
@@ -244,7 +244,7 @@ describe("selectAiCandidates", () => {
     const candidates = selectAiCandidates(
       request(),
       registry,
-      "CHEAP_TEXT",
+      ["CHEAP_TEXT"],
       1_000_000,
       1_000_000,
     );
@@ -260,7 +260,7 @@ describe("selectAiCandidates", () => {
     const candidates = selectAiCandidates(
       request(),
       registry,
-      "CHEAP_TEXT",
+      ["CHEAP_TEXT"],
       1_000_000,
       1_000_000,
     );

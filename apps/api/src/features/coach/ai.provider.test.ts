@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { resolveAiConfig } from "../ai/ai.config";
+import { createAiRouter } from "../ai/ai.router";
 import { CloudflareCoachAiProvider } from "./ai.provider";
 import type { CoachSummaryContext } from "./ai.provider";
 
@@ -41,19 +43,31 @@ function createAi(response: unknown) {
   return { ai, calls };
 }
 
+/**
+ * Build the provider over a fake binding.
+ */
+function createProvider(response: unknown) {
+  const { ai, calls } = createAi(response);
+
+  const provider = new CloudflareCoachAiProvider(
+    createAiRouter({
+      ai: ai as unknown as Ai,
+      config: resolveAiConfig({}),
+      now: () => new Date("2026-11-15T03:00:00.000Z"),
+    }),
+  );
+
+  return { provider, calls };
+}
+
 describe("the coach AI provider", () => {
   it("returns the summary of a valid answer", async () => {
-    const { ai } = createAi({
+    const { provider } = createProvider({
       response: JSON.stringify({
         message: "Buổi tập tốt.",
         nextStep: "Nghỉ 1 ngày.",
       }),
     });
-
-    const provider = new CloudflareCoachAiProvider(
-      ai as unknown as Ai,
-      "@cf/meta/llama-3.1-8b-instruct",
-    );
 
     const summary = await provider.summarize(context());
 
@@ -64,14 +78,9 @@ describe("the coach AI provider", () => {
   });
 
   it("rejects an answer that does not match the schema", async () => {
-    const { ai } = createAi({
+    const { provider } = createProvider({
       response: JSON.stringify({ message: "Buổi tập tốt." }),
     });
-
-    const provider = new CloudflareCoachAiProvider(
-      ai as unknown as Ai,
-      "@cf/meta/llama-3.1-8b-instruct",
-    );
 
     const summary = await provider.summarize(context());
 
@@ -79,12 +88,7 @@ describe("the coach AI provider", () => {
   });
 
   it("returns nothing when the model is unavailable", async () => {
-    const { ai } = createAi(new Error("The model is unavailable."));
-
-    const provider = new CloudflareCoachAiProvider(
-      ai as unknown as Ai,
-      "@cf/meta/llama-3.1-8b-instruct",
-    );
+    const { provider } = createProvider(new Error("The model is unavailable."));
 
     const summary = await provider.summarize(context());
 
@@ -92,12 +96,7 @@ describe("the coach AI provider", () => {
   });
 
   it("returns nothing when the answer is not JSON", async () => {
-    const { ai } = createAi({ response: "not json" });
-
-    const provider = new CloudflareCoachAiProvider(
-      ai as unknown as Ai,
-      "@cf/meta/llama-3.1-8b-instruct",
-    );
+    const { provider } = createProvider({ response: "not json" });
 
     const summary = await provider.summarize(context());
 
@@ -105,14 +104,9 @@ describe("the coach AI provider", () => {
   });
 
   it("never sends the landmarks or the video to the model", async () => {
-    const { ai, calls } = createAi({
+    const { provider, calls } = createProvider({
       response: JSON.stringify({ message: "ok", nextStep: "ok" }),
     });
-
-    const provider = new CloudflareCoachAiProvider(
-      ai as unknown as Ai,
-      "@cf/meta/llama-3.1-8b-instruct",
-    );
 
     await provider.summarize(context());
 
@@ -124,14 +118,9 @@ describe("the coach AI provider", () => {
   });
 
   it("sends the numbers the deterministic engine calculated", async () => {
-    const { ai, calls } = createAi({
+    const { provider, calls } = createProvider({
       response: JSON.stringify({ message: "ok", nextStep: "ok" }),
     });
-
-    const provider = new CloudflareCoachAiProvider(
-      ai as unknown as Ai,
-      "@cf/meta/llama-3.1-8b-instruct",
-    );
 
     await provider.summarize(context());
 
@@ -139,5 +128,15 @@ describe("the coach AI provider", () => {
 
     expect(serialized).toContain("READY");
     expect(serialized).toContain("88");
+  });
+
+  it("never names a model in the request it sends", async () => {
+    const { provider, calls } = createProvider({
+      response: JSON.stringify({ message: "ok", nextStep: "ok" }),
+    });
+
+    await provider.summarize(context());
+
+    expect(calls[0]?.model).toBe("@cf/ibm-granite/granite-4.0-h-micro");
   });
 });

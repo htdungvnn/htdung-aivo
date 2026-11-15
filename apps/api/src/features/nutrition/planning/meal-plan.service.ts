@@ -15,6 +15,7 @@ import type {
   OnboardingRepository,
 } from "../../../db/types";
 import { generateToken } from "../../auth/crypto";
+import type { FeatureGuard } from "../../billing/billing.guard";
 import { nutritionErrors } from "../nutrition.errors";
 import { NutritionTargetService } from "../target.service";
 import { buildPlan } from "./meal-plan.optimizer";
@@ -34,6 +35,13 @@ export type MealPlanServiceContext = {
   onboardingRepository: OnboardingRepository;
   targetService: NutritionTargetService;
   now: () => Date;
+  /**
+   * The guard of the paid features.
+   *
+   * A meal plan costs an inference, so it is metered. The guard is optional
+   * so that the service stays usable without billing.
+   */
+  guard?: FeatureGuard | null;
 };
 
 /** The request of a plan, as it comes from the client. */
@@ -59,6 +67,31 @@ export class MealPlanService {
    * already exists instead of building a second one.
    */
   async create(userId: string, request: MealPlanRequest): Promise<MealPlan> {
+    // A meal plan costs an inference, so the quota is reserved before it
+    // runs and released when it fails.
+    const reservation = this.ctx.guard
+      ? await this.ctx.guard.reserve(userId, "MEAL_PLAN")
+      : null;
+
+    try {
+      const plan = await this.build(userId, request);
+
+      await reservation?.commit();
+
+      return plan;
+    } catch (error) {
+      await reservation?.release();
+      throw error;
+    }
+  }
+
+  /**
+   * Build the meal plan of the user.
+   */
+  private async build(
+    userId: string,
+    request: MealPlanRequest,
+  ): Promise<MealPlan> {
     const target = await this.ctx.targetService.getTarget(
       userId,
       new Date(this.ctx.now()).toISOString().slice(0, 10),
@@ -172,6 +205,33 @@ export class MealPlanService {
    * their restrictions.
    */
   async replace(
+    userId: string,
+    planId: string,
+    mealId: string,
+    reason: MealPlanReplaceReason,
+  ): Promise<MealPlan> {
+    // A replacement costs an inference, so the quota is reserved before it
+    // runs and released when it fails.
+    const reservation = this.ctx.guard
+      ? await this.ctx.guard.reserve(userId, "MEAL_REPLACEMENT")
+      : null;
+
+    try {
+      const plan = await this.applyReplacement(userId, planId, mealId, reason);
+
+      await reservation?.commit();
+
+      return plan;
+    } catch (error) {
+      await reservation?.release();
+      throw error;
+    }
+  }
+
+  /**
+   * Replace a planned meal of a plan.
+   */
+  private async applyReplacement(
     userId: string,
     planId: string,
     mealId: string,

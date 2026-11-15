@@ -61,29 +61,28 @@ AUTH_FACEBOOK_SCOPES=public_profile
 # Email Service, otherwise the delivery fails.
 EMAIL_FROM=
 
-# Optional. The vision models of the food scan.
-#
-# The model identifiers live in the environment rather than in the source code,
-# so a model can be replaced without touching the domain logic.
-#
-# The fast model handles the common case, the standard model handles the
-# harder photos and the fallback model is used when both others fail.
-NUTRITION_VISION_MODEL_FAST=@cf/meta/llama-3.2-11b-vision-instruct
-NUTRITION_VISION_MODEL_STANDARD=@cf/zai-org/glm-5.3-flash
-NUTRITION_VISION_MODEL_FALLBACK=@cf/meta/llama-4-scout-17b-16e-instruct
-
-# Optional. The confidence below which the analysis needs a review by the user.
+# Optional. The confidence below which the analysis of a photo needs a review
+# by the user.
 NUTRITION_VISION_CONFIDENCE_THRESHOLD=0.75
 
 # Optional. The largest accepted photo, in bytes.
 NUTRITION_MAX_IMAGE_BYTES=5242880
 
-# Optional. The models of the coach.
-#
-# The coach only uses a model to explain the state the deterministic engine
-# calculated. It never produces a number.
-COACH_SUMMARY_MODEL=@cf/meta/llama-3.1-8b-instruct
-COACH_RECOMMENDATION_MODEL=@cf/meta/llama-3.1-8b-instruct
-
 # Optional. The confidence below which the coach asks the user for a review.
 COACH_CONFIDENCE_THRESHOLD=0.6
+
+# Optional. The AI Gateway every inference goes through.
+#
+# The gateway adds the logging, the caching and the rate limiting of the
+# requests. Use `default` to let Cloudflare create the gateway of the
+# account on the first request, or the name of an existing gateway.
+#
+# The deployed Worker reads this value from its `vars`, so it is set in
+# `wrangler.jsonc` and not here.
+AI_GATEWAY_ID=
+
+# Optional. The largest number of model calls of one request.
+#
+# The chain of the fallback is finite: a request never runs more than three
+# attempts, whatever the policy of the feature says.
+AI_MAX_ATTEMPTS=3

@@ -13,6 +13,7 @@ import type {
   NutritionRepository,
   OnboardingRepository,
 } from "../../../db/types";
+import type { FeatureGuard } from "../../billing/billing.guard";
 import { nutritionErrors } from "../nutrition.errors";
 import { NutritionTargetService } from "../target.service";
 import { MealService } from "../diary/meal.service";
@@ -36,6 +37,13 @@ export type RecommendationServiceContext = {
   targetService: NutritionTargetService;
   mealService: MealService;
   now: () => Date;
+  /**
+   * The guard of the paid features.
+   *
+   * A recommendation costs an inference, so it is metered. The guard is
+   * optional so that the service stays usable without billing.
+   */
+  guard?: FeatureGuard | null;
 };
 
 /** The request of a recommendation. */
@@ -70,6 +78,31 @@ export class RecommendationService {
    * The meal recommendations for the next meal.
    */
   async recommend(
+    userId: string,
+    request: RecommendationRequest,
+  ): Promise<RecommendationResponse> {
+    // A recommendation costs an inference, so the quota is reserved before it
+    // runs and released when it fails.
+    const reservation = this.ctx.guard
+      ? await this.ctx.guard.reserve(userId, "MEAL_RECOMMENDATION")
+      : null;
+
+    try {
+      const response = await this.rank(userId, request);
+
+      await reservation?.commit();
+
+      return response;
+    } catch (error) {
+      await reservation?.release();
+      throw error;
+    }
+  }
+
+  /**
+   * Rank the meals of the library for the user.
+   */
+  private async rank(
     userId: string,
     request: RecommendationRequest,
   ): Promise<RecommendationResponse> {

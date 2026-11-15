@@ -1,5 +1,6 @@
-import { ScrollView, StyleSheet } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -15,6 +16,7 @@ import { useLocale } from "@/features/settings/locale-provider";
  */
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { t } = useLocale();
 
   return (
@@ -32,6 +34,16 @@ export default function ProfileScreen() {
         <ThemedText type="subtitle" themeColor="textSecondary">
           {t("navigation.question.profile")}
         </ThemedText>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/profile/subscription")}
+          style={styles.row}
+          testID="profile-subscription-link"
+        >
+          <Text style={styles.rowLabel}>{t("subscription.title")}</Text>
+          <Text style={styles.rowChevron}>→</Text>
+        </Pressable>
       </ScrollView>
     </ThemedView>
   );
@@ -47,5 +59,19 @@ const styles = StyleSheet.create({
     maxWidth: MaxContentWidth,
     alignSelf: "center",
     gap: Spacing.three,
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    minHeight: 56,
+    gap: 12,
+  },
+  rowLabel: {
+    fontSize: 17,
+    fontWeight: "600",
+  },
+  rowChevron: {
+    fontSize: 17,
   },
 });

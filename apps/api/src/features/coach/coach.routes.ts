@@ -20,6 +20,7 @@ import {
 
 import type { AuthConfig } from "../auth/auth.config";
 import type { AuthRepository } from "../../db/types";
+import type { FeatureGuard } from "../billing/billing.guard";
 import type { CoachAiProvider } from "./ai.provider";
 import { BodyStateService } from "./body-state.service";
 import { CoachError } from "./coach.errors";
@@ -58,6 +59,13 @@ export type CoachRouteDependencies = {
   aiProvider: CoachAiProvider | null;
   now: () => Date;
   generateId: () => string;
+  /**
+   * The guard of the paid features.
+   *
+   * The guard meters the explanation of the coach. It is optional so that the
+   * routes stay usable without billing.
+   */
+  guard?: FeatureGuard | null;
 };
 
 /**
@@ -310,6 +318,7 @@ export const COACH_ROUTES: RouteSpecification<
         aiProvider: deps.aiProvider,
         now: deps.now,
         generateId: deps.generateId,
+        guard: deps.guard,
       });
 
       const { recommendations, aiUnavailable } = await service.getLatest(
@@ -332,6 +341,13 @@ export type CoachRoutesOptions = {
   aiProvider?: CoachAiProvider | null;
   now: () => Date;
   generateId?: () => string;
+  /**
+   * The guard of the paid features.
+   *
+   * The guard meters the explanation of the coach. It is optional so that the
+   * routes stay usable without billing.
+   */
+  guard?: FeatureGuard | null;
 };
 
 /**
@@ -366,6 +382,7 @@ export function createCoachRoutes(options: CoachRoutesOptions) {
     aiProvider: options.aiProvider ?? null,
     now: options.now,
     generateId: options.generateId ?? (() => crypto.randomUUID()),
+    guard: options.guard ?? null,
   };
 
   registerRoutes(app, COACH_ROUTES, dependencies);

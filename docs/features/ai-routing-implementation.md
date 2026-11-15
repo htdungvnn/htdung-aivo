@@ -1,0 +1,227 @@
+# AI Model Routing — Implementation
+
+> Status: Implemented (Phase 1)
+> The specification lives in
+> [`docs/features/ai-routing.md`](./ai-routing.md). The plan lives in
+> [`docs/plans/2026-11-15-ai-routing.md`](../plans/2026-11-15-ai-routing.md).
+
+## What was built
+
+The AI of AIVO goes through one router. A feature describes what it needs, the
+router resolves the cheapest model that satisfies the description, runs it,
+validates the answer, escalates to a stronger model when the answer is
+unusable and records what the inference cost.
+
+No feature names a model any more.
+
+## The pieces
+
+### The shared routing package (`packages/ai`)
+
+The pure logic of the routing, with no clock, no database and no network:
+
+| File                | What it holds                                                    |
+| ------------------- | ---------------------------------------------------------------- |
+| `src/types.ts`      | The contracts: the tiers, the capabilities, the request.          |
+| `src/registry.ts`   | The registry of the models.                                        |
+| `src/cost.ts`       | The estimation of the tokens and of the cost.                     |
+| `src/policy.ts`     | The policies of the features, the budgets and the ladder.        |
+| `src/router.ts`     | The selection of the candidates, cheapest first.                  |
+
+The package is the only place that knows what a tier is. The API owns the
+execution, the fallback chain and the usage logging.
+
+### The model configuration (`apps/api/src/features/ai/`)
+
+| File                  | What it holds                                                |
+| --------------------- | ------------------------------------------------------------ |
+| `ai-models.config.ts` | The identifiers and the prices of the models.                |
+| `ai.config.ts`        | The resolution of the configuration from the Worker bindings. |
+| `ai.router.ts`        | The router: the execution, the fallback and the usage.       |
+
+The identifiers and the prices live in `ai-models.config.ts` and nowhere else.
+The bindings can override them without a change of the source code:
+
+```text
+AI_MODEL_CHEAP_TEXT_1=@cf/some/other-model
+```
+
+### The usage persistence
+
+The migration `apps/api/migrations/0009_aivo_ai_usage.sql` creates the table
+`ai_usage`. The repository
+`apps/api/src/db/repositories/ai-usage.repository.ts` writes to it.
+
+The table holds the metadata of an inference and never its content: no
+prompt, no answer, no measurement. The health and the nutrition data of the
+users never reach it.
+
+### The features go through the router
+
+Four features used to call a model directly. They now ask the router for a
+task:
+
+| Feature       | Task                              | Tier            |
+| ------------- | --------------------------------- | --------------- |
+| Nutrition     | `NUTRITION.FOOD_IMAGE_RECOGNITION` | `VISION`        |
+| Coach         | `COACH.SIMPLE_ANSWER`             | `CHEAP_TEXT`    |
+| Schedule      | `SCHEDULE.EXPLANATION`            | `CHEAP_TEXT`    |
+| Weekly report | `REPORT.WEEKLY_SUMMARY`           | `CHEAP_TEXT`    |
+
+The configuration of these features lost their model identifiers: a feature
+never knew a model, and now it does not even know where to look for one.
+
+## The flow of a request
+
+```text
+Feature
+  ↓
+Task
+  ↓
+Policy of the feature        packages/ai/src/policy.ts
+  ↓
+Tier of the complexity
+  ↓
+Candidates                   packages/ai/src/router.ts
+  ↓
+Budget of the task           a multiple of the cheapest candidate
+  ↓
+Cheapest candidate that fits
+  ↓
+Call
+  ↓
+Valid JSON ?
+  ├─ yes → Validate → Usable ? → Answer
+  └─ no  → Retry the format once → Next candidate
+  ↓
+Usage recorded in D1
+```
+
+## The rules the router follows
+
+### The chain is finite
+
+A request never runs more than `AI_MAX_ATTEMPTS` model calls, and never more
+than the number of attempts of the policy of its feature. The ladder of the
+escalation is finite too:
+
+```text
+CHEAP_TEXT → BALANCED_TEXT → STRONG_REASONING
+```
+
+The specialized tiers never climb: a vision request never runs on a text
+model.
+
+### The budget is relative
+
+The budget of a task is a multiple of the cost of the cheapest candidate of
+the request, so a change of the prices of the providers never invalidates it.
+
+| Budget     | Multiple |
+| ---------- | -------- |
+| `VERY_LOW` | 2        |
+| `LOW`      | 6        |
+| `MEDIUM`   | 30       |
+| `HIGH`     | 120      |
+
+A model above the budget never runs, whatever the policy of the feature says.
+
+### An invalid answer is no answer
+
+The output of a model is never an application contract. It is parsed against
+the schema of the task, and an answer that does not fit is treated as no
+answer: the router escalates.
+
+A feature can add a business condition with `accept`, for example a
+confidence threshold. An answer that satisfies the schema but not the
+condition is also unusable. A feature can accept a degraded answer with
+`acceptDegraded`: the router keeps it, but only after the ladder is
+exhausted.
+
+### A failure never breaks the feature
+
+The router never throws. A failure is a result, and the feature keeps its
+deterministic fallback:
+
+- The nutrition scan asks the user to check the food.
+- The schedule keeps the wording of the deterministic engine.
+- The coach keeps the explanation of the deterministic engine.
+- The weekly report keeps the wording of the deterministic engine.
+
+### The usage never breaks the inference
+
+The write of the usage row is wrapped: a failed write never fails the answer
+the user asked for. The usage is an observation, not a contract.
+
+## The models
+
+The prices are the estimated prices of a million tokens, and they change over
+time. They are refreshed from the catalog of Cloudflare, never hardcoded in a
+feature.
+
+| Tier              | Model                             | Input    | Output   |
+| ----------------- | --------------------------------- | -------- | -------- |
+| `CHEAP_TEXT`      | `@cf/ibm-granite/granite-4.0-h-micro` | $0.017 | $0.112   |
+| `CHEAP_TEXT`      | `@cf/qwen/qwen3-30b-a3b-fp8`       | $0.051   | $0.335   |
+| `BALANCED_TEXT`   | `@cf/zai-org/glm-4.7-flash`        | $0.060   | $0.400   |
+| `BALANCED_TEXT`   | `@cf/google/gemma-4-26b-a4b-it`   | $0.100   | $0.300   |
+| `STRONG_REASONING`| `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | $0.293 | $2.253 |
+| `VISION`          | `@cf/meta/llama-3.2-11b-vision-instruct` | $0.049 | $0.676 |
+| `VISION`          | `@cf/meta/llama-4-scout-17b-16e-instruct` | $0.270 | $0.850 |
+| `EMBEDDING`       | `@cf/baai/bge-m3`                 | $0.012   | —        |
+| `SAFETY`          | `@cf/meta/llama-guard-3-8b`       | $0.484   | $0.030   |
+
+The deprecated Llama 3.2 1B and 3B are not used: Cloudflare deprecates them
+on the 20th of November 2026.
+
+## The AI Gateway
+
+The router routes every inference through an AI Gateway when
+`AI_GATEWAY_ID` is set:
+
+```text
+AIVO → AI Gateway → Workers AI
+```
+
+The gateway adds the logging, the caching and the rate limiting of the
+requests. `default` lets Cloudflare create the gateway of the account on the
+first request.
+
+A deployment without a gateway still works: the router calls Workers AI
+directly.
+
+## The configuration
+
+| Binding               | Effect                                                            |
+| --------------------- | ----------------------------------------------------------------- |
+| `AI_GATEWAY_ID`       | Routes every inference through an AI Gateway. Optional.            |
+| `AI_MAX_ATTEMPTS`     | Caps the number of model calls of one request. Defaults to `3`.    |
+| `AI_MODEL_<TIER>_<N>` | Overrides the model of the position `N` of the tier. Manual override. |
+
+The complete reference lives in [`docs/environment.md`](../environment.md).
+
+## What is not built yet
+
+Phase 1 does not include:
+
+- the automatic refresh of the prices;
+- the benchmarks of the models;
+- the cost per successful request;
+- the automatic replacement of a model that became expensive;
+- the budget of a user;
+- the dashboard of the cost;
+- the advanced caching;
+- the adaptive routing.
+
+The foundation is in place: the registry holds the prices, the usage table
+holds the measurements, and the router is the only path to a model. The next
+phases only have to read what is already recorded.
+
+## The verification
+
+```bash
+pnpm --filter @aivo/ai test
+pnpm --filter api test
+pnpm --filter api check-types
+pnpm --filter api lint
+```

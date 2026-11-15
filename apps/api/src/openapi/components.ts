@@ -29,6 +29,14 @@ export const errorResponses = {
     description: "Authentication is required.",
     content: { "application/json": { schema: errorBody } },
   },
+  402: {
+    description: "The quota of the plan is exhausted.",
+    content: { "application/json": { schema: errorBody } },
+  },
+  403: {
+    description: "The feature is not part of the plan.",
+    content: { "application/json": { schema: errorBody } },
+  },
   404: {
     description: "The resource does not exist.",
     content: { "application/json": { schema: errorBody } },
@@ -55,6 +63,10 @@ export const errorResponses = {
   },
   500: {
     description: "Something went wrong on the server.",
+    content: { "application/json": { schema: errorBody } },
+  },
+  501: {
+    description: "The feature is not available yet.",
     content: { "application/json": { schema: errorBody } },
   },
 } as const satisfies NonNullable<DescribeRouteOptions["responses"]>;

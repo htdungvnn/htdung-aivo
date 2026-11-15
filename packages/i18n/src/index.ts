@@ -23,6 +23,10 @@ import {
   scheduleSkipReasonKey,
 } from "./dictionaries/schedule";
 import {
+  subscriptionFeatureKey,
+  subscriptionPlanTaglineKey,
+} from "./dictionaries/subscription";
+import {
   weeklyDeliveryDayKey,
   weeklyDetailLevelKey,
   weeklyFocusKindKey,
@@ -67,6 +71,8 @@ export {
   schedulePriorityKey,
   scheduleReasonKey,
   scheduleSkipReasonKey,
+  subscriptionFeatureKey,
+  subscriptionPlanTaglineKey,
   vi,
   weeklyComparisonLabel,
   weeklyDeliveryDayKey,

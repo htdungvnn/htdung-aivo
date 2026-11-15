@@ -57,6 +57,7 @@ import type {
 } from "../../db/types";
 
 import type { AnalysisConfig } from "./analysis.config";
+import type { FeatureGuard } from "../billing/billing.guard";
 
 /**
  * The dependencies of the analysis service.
@@ -73,6 +74,13 @@ export type AnalysisServiceDependencies = {
   config: AnalysisConfig;
   /** The moment the service considers to be now. */
   now: () => Date;
+  /**
+   * The guard of the paid features.
+   *
+   * The guard bounds the history a plan may read. It is optional so that the
+   * service stays usable without billing.
+   */
+  guard?: FeatureGuard | null;
 };
 
 /**
@@ -100,6 +108,7 @@ export class AnalysisService {
   private readonly coachRepository: CoachRepository;
   private readonly config: AnalysisConfig;
   private readonly now: () => Date;
+  private readonly guard: FeatureGuard | null;
 
   constructor(dependencies: AnalysisServiceDependencies) {
     this.bodyRepository = dependencies.bodyRepository;
@@ -108,6 +117,7 @@ export class AnalysisService {
     this.coachRepository = dependencies.coachRepository;
     this.config = dependencies.config;
     this.now = dependencies.now;
+    this.guard = dependencies.guard ?? null;
   }
 
   /**
@@ -335,9 +345,8 @@ export class AnalysisService {
       ? toLocalDateKey(new Date(oldest.measuredAt), timeZone)
       : null;
 
-    const range = this.resolveRange(request, timeZone, now, firstDate);
+    const range = await this.resolveRange(userId, request, timeZone, now, firstDate);
     const previous = previousRange(range);
-
     const weightMeasurements = measurements
       .map((measurement) => this.toWeightMeasurement(measurement, timeZone))
       .filter((measurement): measurement is WeightMeasurement => measurement !== null)
@@ -432,20 +441,29 @@ export class AnalysisService {
   /**
    * The range of the period of the request.
    */
-  private resolveRange(
+  private async resolveRange(
+    userId: string,
     request: AnalysisRequest,
     timeZone: string,
     now: Date,
     firstDate: string | null,
-  ): { from: string; to: string } {
+  ): Promise<{ from: string; to: string }> {
+    const earliest = await this.earliestAllowedDate(userId, timeZone, now);
+
     if (request.from && request.to) {
-      return { from: request.from, to: request.to };
+      return {
+        from: request.from < earliest ? earliest : request.from,
+        to: request.to,
+      };
     }
 
     const resolved = resolvePeriod(request.period, now, timeZone);
 
     if (request.period !== "all") {
-      return resolved;
+      return {
+        from: resolved.from < earliest ? earliest : resolved.from,
+        to: resolved.to,
+      };
     }
 
     // The whole history starts on the first day the user has data for.
@@ -453,7 +471,47 @@ export class AnalysisService {
       return resolved;
     }
 
-    return rangeFromStart(resolved, firstDate);
+    const range = rangeFromStart(resolved, firstDate);
+
+    return {
+      from: range.from < earliest ? earliest : range.from,
+      to: range.to,
+    };
+  }
+
+  /**
+   * The first day a plan may read.
+   *
+   * The Free plan reads the last seven days, the Plus plan reads a year and
+   * the Pro plan reads the whole history. The bound is applied on the server,
+   * so a client never reads more than its plan allows.
+   */
+  private async earliestAllowedDate(
+    userId: string,
+    timeZone: string,
+    now: Date,
+  ): Promise<string> {
+    const today = toLocalDateKey(now, timeZone);
+    const historyDays = this.guard
+      ? await this.guard.historyDays(userId)
+      : null;
+
+    if (historyDays === null) {
+      // The Pro plan reads the whole history.
+      return "0001-01-01";
+    }
+
+    const start = new Date(
+      Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate(),
+      ) - (historyDays - 1) * 86_400_000,
+    );
+
+    const earliest = start.toISOString().slice(0, 10);
+
+    return earliest < today ? earliest : today;
   }
 
   /**

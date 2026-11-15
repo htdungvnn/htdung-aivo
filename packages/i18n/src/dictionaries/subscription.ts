@@ -1,0 +1,217 @@
+/**
+ * The subscription copy of AIVO.
+ *
+ * AIVO is a Vietnam-first product: the prices are in đồng and the copy never
+ * hides a price behind a currency the user has to convert. The paywall copy
+ * always says what the user already used and what the next plan gives, so
+ * the upgrade is an informed decision.
+ */
+
+/**
+ * A copy key of the subscription dictionary.
+ *
+ * The keys are listed one by one so that a client that reads a key of the
+ * catalogue gets a key the translator of the interface accepts.
+ */
+export type SubscriptionCopyKey =
+  | "subscription.feature.aiCoach"
+  | "subscription.feature.nutritionScan"
+  | "subscription.feature.mealRecommendation"
+  | "subscription.feature.mealPlan"
+  | "subscription.feature.mealReplacement"
+  | "subscription.feature.aiSchedule"
+  | "subscription.feature.adaptiveSchedule"
+  | "subscription.feature.advancedAnalytics"
+  | "subscription.feature.aiWeeklyReport"
+  | "subscription.feature.healthAi"
+  | "subscription.feature.aiExplanation"
+  | "subscription.feature.historyDays"
+  | "subscription.plan.free.tagline"
+  | "subscription.plan.plus.tagline"
+  | "subscription.plan.pro.tagline";
+export const subscription = {
+  vi: {
+    "subscription.title": "Gói của bạn",
+    "subscription.subtitle": "Chọn gói phù hợp với mục tiêu của bạn.",
+    "subscription.loading": "Đang tải thông tin gói...",
+    "subscription.loadFailed": "Không tải được thông tin gói",
+    "subscription.retry": "Thử lại",
+    "subscription.currentPlan": "Gói hiện tại",
+    "subscription.plan.free": "AIVO Free",
+    "subscription.plan.plus": "AIVO Plus",
+    "subscription.plan.pro": "AIVO Pro",
+    "subscription.plan.free.tagline": "Xây dựng thói quen lành mạnh",
+    "subscription.plan.plus.tagline": "Lập kế hoạch và theo dõi chuyên sâu",
+    "subscription.plan.pro.tagline": "Huấn luyện viên AI không giới hạn cho mọi mục tiêu",
+    "subscription.price.monthly": "{price} / tháng",
+    "subscription.price.annual": "{price} / năm",
+    "subscription.price.free": "Miễn phí",
+    "subscription.price.annualSaving": "Tiết kiệm {saving} mỗi năm",
+    "subscription.billing.monthly": "Tháng",
+    "subscription.billing.annual": "Năm",
+    "subscription.status.free": "Miễn phí",
+    "subscription.status.trialing": "Đang dùng thử Pro",
+    "subscription.status.active": "Đang hoạt động",
+    "subscription.status.past_due": "Cần cập nhật thanh toán",
+    "subscription.status.expired": "Đã hết hạn",
+    "subscription.status.canceled": "Đã hủy",
+    "subscription.trial.title": "Dùng thử AIVO Pro",
+    "subscription.trial.active": "Bạn đang dùng thử AIVO Pro, còn {days} ngày.",
+    "subscription.trial.expired": "Bạn đã dùng xong giai đoạn dùng thử AIVO Pro.",
+    "subscription.trial.available": "Bạn có {days} ngày dùng thử AIVO Pro miễn phí.",
+    "subscription.trial.startsAfterOnboarding": "Giai đoạn dùng thử bắt đầu ngay khi bạn hoàn thành kế hoạch.",
+    "subscription.usage.title": "Mức sử dụng",
+    "subscription.usage.subtitle": "Mức sử dụng được tính lại theo chu kỳ của từng tính năng.",
+    "subscription.usage.used": "Đã dùng",
+    "subscription.usage.remaining": "Còn lại",
+    "subscription.usage.resetsAt": "Tính lại {date}",
+    "subscription.usage.unlimited": "Không giới hạn",
+    "subscription.feature.aiCoach": "AI Coach",
+    "subscription.feature.nutritionScan": "Quét món ăn bằng AI",
+    "subscription.feature.mealRecommendation": "Gợi ý bữa ăn",
+    "subscription.feature.mealPlan": "Kế hoạch bữa ăn",
+    "subscription.feature.mealReplacement": "Đổi món trong kế hoạch",
+    "subscription.feature.aiSchedule": "Sinh lịch tập bằng AI",
+    "subscription.feature.adaptiveSchedule": "Lịch tự điều chỉnh",
+    "subscription.feature.advancedAnalytics": "Phân tích nâng cao",
+    "subscription.feature.aiWeeklyReport": "Báo cáo tuần bằng AI",
+    "subscription.feature.healthAi": "Trợ lý sức khỏe AI",
+    "subscription.feature.aiExplanation": "Giải thích bằng AI",
+    "subscription.feature.historyDays": "Lịch sử phân tích",
+    "subscription.action.upgrade": "Nâng cấp",
+    "subscription.action.choose": "Chọn gói này",
+    "subscription.action.current": "Gói hiện tại",
+    "subscription.action.cancel": "Hủy gói",
+    "subscription.action.resume": "Tiếp tục gói",
+    "subscription.action.manage": "Quản lý thanh toán",
+    "subscription.action.restore": "Khôi phục giao dịch",
+    "subscription.action.learnMore": "Tìm hiểu thêm",
+    "subscription.cancel.title": "Hủy gói của bạn?",
+    "subscription.cancel.body":
+      "Bạn vẫn dùng đầy đủ tính năng đến hết chu kỳ đã trả. Lịch sử của bạn không bị xóa.",
+    "subscription.cancel.confirm": "Hủy gói",
+    "subscription.cancel.keep": "Giữ gói",
+    "subscription.cancel.scheduled": "Gói của bạn sẽ hết hạn vào {date}.",
+    "subscription.provider.unavailable":
+      "Hiện chưa mở thanh toán trực tuyến. Dữ liệu của bạn vẫn an toàn.",
+    "subscription.error.featureLocked":
+      "Tính năng này cần một gói của AIVO. Bạn có thể nâng cấp bất cứ lúc nào.",
+    "subscription.error.quotaExceeded":
+      "Bạn đã dùng hết mức của tính năng này trong chu kỳ này. Nâng cấp để dùng tiếp.",
+    "subscription.error.internal": "Đã có lỗi xảy ra. Vui lòng thử lại.",
+  },
+  en: {
+    "subscription.title": "Your plan",
+    "subscription.subtitle": "Choose the plan that fits your goal.",
+    "subscription.loading": "Loading your plan...",
+    "subscription.loadFailed": "Could not load your plan",
+    "subscription.retry": "Try again",
+    "subscription.currentPlan": "Current plan",
+    "subscription.plan.free": "AIVO Free",
+    "subscription.plan.plus": "AIVO Plus",
+    "subscription.plan.pro": "AIVO Pro",
+    "subscription.plan.free.tagline": "Build healthy habits",
+    "subscription.plan.plus.tagline": "Plan and track in depth",
+    "subscription.plan.pro.tagline": "An unlimited AI coach for every goal",
+    "subscription.price.monthly": "{price} / month",
+    "subscription.price.annual": "{price} / year",
+    "subscription.price.free": "Free",
+    "subscription.price.annualSaving": "Save {saving} a year",
+    "subscription.billing.monthly": "Monthly",
+    "subscription.billing.annual": "Yearly",
+    "subscription.status.free": "Free",
+    "subscription.status.trialing": "Pro trial running",
+    "subscription.status.active": "Active",
+    "subscription.status.past_due": "Payment needs attention",
+    "subscription.status.expired": "Expired",
+    "subscription.status.canceled": "Canceled",
+    "subscription.trial.title": "AIVO Pro trial",
+    "subscription.trial.active": "You are trialing AIVO Pro, {days} days left.",
+    "subscription.trial.expired": "Your AIVO Pro trial is over.",
+    "subscription.trial.available": "You have {days} days of AIVO Pro for free.",
+    "subscription.trial.startsAfterOnboarding":
+      "The trial starts as soon as you complete your plan.",
+    "subscription.usage.title": "Usage",
+    "subscription.usage.subtitle":
+      "Every feature counts in its own period.",
+    "subscription.usage.used": "Used",
+    "subscription.usage.remaining": "Left",
+    "subscription.usage.resetsAt": "Resets {date}",
+    "subscription.usage.unlimited": "Unlimited",
+    "subscription.feature.aiCoach": "AI Coach",
+    "subscription.feature.nutritionScan": "AI food scan",
+    "subscription.feature.mealRecommendation": "Meal recommendations",
+    "subscription.feature.mealPlan": "Meal planning",
+    "subscription.feature.mealReplacement": "Meal replacement",
+    "subscription.feature.aiSchedule": "AI schedule generation",
+    "subscription.feature.adaptiveSchedule": "Adaptive schedule",
+    "subscription.feature.advancedAnalytics": "Advanced analytics",
+    "subscription.feature.aiWeeklyReport": "AI weekly report",
+    "subscription.feature.healthAi": "AI health assistant",
+    "subscription.feature.aiExplanation": "AI explanations",
+    "subscription.feature.historyDays": "Analysis history",
+    "subscription.action.upgrade": "Upgrade",
+    "subscription.action.choose": "Choose this plan",
+    "subscription.action.current": "Current plan",
+    "subscription.action.cancel": "Cancel plan",
+    "subscription.action.resume": "Resume plan",
+    "subscription.action.manage": "Manage payment",
+    "subscription.action.restore": "Restore purchases",
+    "subscription.action.learnMore": "Learn more",
+    "subscription.cancel.title": "Cancel your plan?",
+    "subscription.cancel.body":
+      "You keep every feature until the end of the period you paid for. Your history is never deleted.",
+    "subscription.cancel.confirm": "Cancel plan",
+    "subscription.cancel.keep": "Keep plan",
+    "subscription.cancel.scheduled": "Your plan ends on {date}.",
+    "subscription.provider.unavailable":
+      "Online payment is not available yet. Your data is safe.",
+    "subscription.error.featureLocked":
+      "This feature needs an AIVO plan. You can upgrade at any time.",
+    "subscription.error.quotaExceeded":
+      "You used up the limit of this feature for this period. Upgrade to keep going.",
+    "subscription.error.internal": "Something went wrong. Please try again.",
+  },
+} as const;
+
+/**
+ * The copy key of a feature of the catalogue.
+ *
+ * A feature that the dictionary does not mention falls back to its own name,
+ * so a new feature never breaks the interface.
+ */
+export function subscriptionFeatureKey(
+  feature: string,
+): SubscriptionCopyKey | null {
+  const known: Record<string, SubscriptionCopyKey> = {
+    AI_COACH: "subscription.feature.aiCoach",
+    NUTRITION_SCAN: "subscription.feature.nutritionScan",
+    MEAL_RECOMMENDATION: "subscription.feature.mealRecommendation",
+    MEAL_PLAN: "subscription.feature.mealPlan",
+    MEAL_REPLACEMENT: "subscription.feature.mealReplacement",
+    AI_SCHEDULE: "subscription.feature.aiSchedule",
+    ADAPTIVE_SCHEDULE: "subscription.feature.adaptiveSchedule",
+    ADVANCED_ANALYTICS: "subscription.feature.advancedAnalytics",
+    AI_WEEKLY_REPORT: "subscription.feature.aiWeeklyReport",
+    HEALTH_AI: "subscription.feature.healthAi",
+    AI_EXPLANATION: "subscription.feature.aiExplanation",
+    HISTORY_DAYS: "subscription.feature.historyDays",
+  };
+
+  return known[feature] ?? null;
+}
+
+/**
+ * The copy key of the tagline of a plan.
+ */
+export function subscriptionPlanTaglineKey(
+  plan: string,
+): SubscriptionCopyKey | null {
+  const known: Record<string, SubscriptionCopyKey> = {
+    FREE: "subscription.plan.free.tagline",
+    PLUS: "subscription.plan.plus.tagline",
+    PRO: "subscription.plan.pro.tagline",
+  };
+
+  return known[plan] ?? null;
+}

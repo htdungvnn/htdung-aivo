@@ -37,6 +37,7 @@ import {
 
 import type { AuthConfig } from "../auth/auth.config";
 import type { AuthRepository } from "../../db/types";
+import type { FeatureGuard } from "../billing/billing.guard";
 import { MealPlanService } from "./planning/meal-plan.service";
 import { MealService } from "./diary/meal.service";
 import { NutritionError, nutritionErrors } from "./nutrition.errors";
@@ -57,6 +58,13 @@ export type NutritionRoutesOptions = {
   /** The confidence below which the analysis needs a review. */
   confidenceThreshold: number;
   now: () => Date;
+  /**
+   * The guard of the paid features.
+   *
+   * The guard meters the AI features of the nutrition domain. It is optional
+   * so that the routes stay usable without billing.
+   */
+  guard?: FeatureGuard | null;
 };
 
 /** The environment of the nutrition routes. */
@@ -989,6 +997,7 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
       confidenceThreshold: options.confidenceThreshold,
       now: options.now,
       hashImage,
+      guard: options.guard ?? null,
     }),
     recommendationService: new RecommendationService({
       repository: options.repository,
@@ -996,12 +1005,14 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
       targetService,
       mealService,
       now: options.now,
+      guard: options.guard ?? null,
     }),
     planService: new MealPlanService({
       repository: options.repository,
       onboardingRepository: options.onboardingRepository,
       targetService,
       now: options.now,
+      guard: options.guard ?? null,
     }),
     authOptions: {
       repository: options.authRepository,

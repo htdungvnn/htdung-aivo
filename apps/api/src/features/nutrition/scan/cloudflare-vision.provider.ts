@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import type { AiModelRouter } from "../../ai/ai.router";
 import type { NutritionAIConfig } from "../nutrition.config";
 import type {
   FoodImage,
@@ -11,10 +12,14 @@ import type {
 /**
  * The Cloudflare Workers AI adapter of the nutrition vision provider.
  *
- * The adapter owns everything that is specific to the provider: the model
- * identifiers, the prompt and the shape of the request. The domain only sees
- * the `NutritionVisionProvider` interface, so a different model can be used
+ * The adapter owns everything that is specific to the task: the prompt and
+ * the shape of the request. The domain only sees the
+ * `NutritionVisionProvider` interface, so a different model can be used
  * without touching the business logic.
+ *
+ * The adapter never names a model: it asks the router for the task
+ * `NUTRITION.FOOD_IMAGE_RECOGNITION`, and the router resolves the cheapest
+ * vision model that can answer it.
  */
 
 /**
@@ -94,46 +99,6 @@ const VISION_JSON_SCHEMA = {
 } as const;
 
 /**
- * The shape of the answer of the Workers AI text generation endpoint.
- */
-const aiResponseSchema = z.object({
-  response: z.string().optional(),
-  result: z
-    .union([
-      z.string(),
-      z.object({
-        response: z.string().optional(),
-      }),
-    ])
-    .optional(),
-});
-
-/**
- * Read the JSON answer out of a Workers AI response.
- *
- * Depending on the model, the answer comes back either as a string or as an
- * object with a `response` field.
- */
-function readAnswer(payload: unknown): string {
-  const parsed = aiResponseSchema.safeParse(payload);
-  if (!parsed.success) {
-    throw new Error("The AI answer could not be read.");
-  }
-
-  const value = parsed.data;
-  if (typeof value.result === "string") {
-    return value.result;
-  }
-  if (value.result && typeof value.result.response === "string") {
-    return value.result.response;
-  }
-  if (typeof value.response === "string") {
-    return value.response;
-  }
-  throw new Error("The AI answer did not contain any content.");
-}
-
-/**
  * Parse the answer of the model into the domain shape.
  *
  * @throws When the answer does not match the schema.
@@ -168,7 +133,7 @@ export class CloudflareNutritionVisionProvider implements NutritionVisionProvide
   private model: string | null = null;
 
   constructor(
-    private readonly ai: Ai,
+    private readonly router: AiModelRouter,
     private readonly config: NutritionAIConfig,
   ) {}
 
@@ -179,52 +144,20 @@ export class CloudflareNutritionVisionProvider implements NutritionVisionProvide
   /**
    * Identify the foods in a photo.
    *
-   * The fast model is tried first. When it is not confident enough, the
-   * standard model is used. When the standard model fails, the fallback model
-   * is used. The cheapest model that produces a usable answer wins.
+   * The router tries the cheapest vision model first and escalates to the
+   * stronger one when the answer is not confident enough. The cheapest model
+   * that produces a usable answer wins.
    */
   async analyzeFoodImage(image: FoodImage): Promise<FoodVisionResult> {
-    const models = [
-      this.config.visionFastModel,
-      this.config.visionStandardModel,
-      this.config.visionFallbackModel,
-    ].filter((model): model is string => model !== null && model.length > 0);
+    const threshold = this.config.visionConfidenceThreshold;
 
-    let lastError: unknown = null;
-
-    for (const [index, model] of models.entries()) {
-      try {
-        const result = await this.runModel(model, image);
-        const confident =
-          result.mealConfidence >= this.config.visionConfidenceThreshold &&
-          result.foods.length > 0;
-
-        // The fast model is only accepted when it is confident enough.
-        // A later model always wins, even when it is less confident, because
-        // it is the stronger model.
-        if (confident || index > 0) {
-          this.model = model;
-          return result;
-        }
-        lastError = new Error("The AI answer was not confident enough.");
-      } catch (error) {
-        lastError = error;
-      }
-    }
-
-    throw lastError instanceof Error
-      ? lastError
-      : new Error("The AI provider could not analyse the image.");
-  }
-
-  /**
-   * Run a single model and parse its answer.
-   */
-  private async runModel(
-    model: string,
-    image: FoodImage,
-  ): Promise<FoodVisionResult> {
-    const payload = await this.ai.run(model, {
+    const result = await this.router.run<FoodVisionResult>({
+      feature: "NUTRITION",
+      task: "FOOD_IMAGE_RECOGNITION",
+      complexity: "MEDIUM",
+      capabilities: ["VISION", "JSON"],
+      latency: "NORMAL",
+      quality: "NORMAL",
       messages: [
         { role: "system", content: VISION_PROMPT },
         {
@@ -232,13 +165,25 @@ export class CloudflareNutritionVisionProvider implements NutritionVisionProvide
           content: "What food is on this plate? Answer with JSON only.",
         },
       ],
-      image: image.imageBase64,
-      response_format: {
-        type: "json_schema",
-        json_schema: VISION_JSON_SCHEMA,
+      image: {
+        base64: image.imageBase64,
+        mediaType: image.mediaType,
       },
-    } as unknown as Record<string, unknown>);
+      jsonSchema: VISION_JSON_SCHEMA,
+      schema: visionAnswerSchema,
+      accept: (answer) =>
+        answer.mealConfidence >= threshold && answer.foods.length > 0,
+      acceptDegraded: (answer) => answer.foods.length > 0,
+    });
 
-    return parseVisionAnswer(readAnswer(payload));
+    if (result.model) {
+      this.model = result.model;
+    }
+
+    if (!result.success || !result.data) {
+      throw new Error("The AI provider could not analyse the image.");
+    }
+
+    return result.data;
   }
 }

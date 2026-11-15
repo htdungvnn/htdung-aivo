@@ -31,6 +31,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@aivo/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@aivo/analytics':
         specifier: workspace:*
         version: link:../../packages/analytics

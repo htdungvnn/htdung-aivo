@@ -1,9 +1,11 @@
 # AIVO AI Model Routing & Cost Optimization Feature
 
-> Status: In progress (Phase 1)
-> The routing logic is being implemented in `packages/ai` and in
-> `apps/api/src/features/ai/`. The features still name their model through
-> their own configuration, so the router is not on the request path yet.
+> Status: Phase 1 implemented
+> The routing package and the registry exist (`packages/ai` and
+> `apps/api/src/features/ai/`), the model identifiers live in one file, and
+> every feature that needs an inference goes through the router. The usage
+> of the inferences is recorded in D1.
+> Implementation notes: [`docs/features/ai-routing-implementation.md`](./ai-routing-implementation.md)
 > Implementation plan: [`docs/plans/2026-11-15-ai-routing.md`](../plans/2026-11-15-ai-routing.md)
 
 ## 1. Overview

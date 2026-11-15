@@ -21,6 +21,7 @@ export default function ProfileLayout() {
       <Stack.Screen name="personal" />
       <Stack.Screen name="preferences" />
       <Stack.Screen name="privacy" />
+      <Stack.Screen name="subscription" />
       <Stack.Screen name="support" />
     </Stack>
   );

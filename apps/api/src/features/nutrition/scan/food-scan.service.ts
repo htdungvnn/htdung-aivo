@@ -9,6 +9,7 @@ import { sumNutrition } from "@aivo/nutrition-content";
 
 import type { NutritionRepository } from "../../../db/types";
 import { generateToken } from "../../auth/crypto";
+import type { FeatureGuard } from "../../billing/billing.guard";
 import { nutritionErrors } from "../nutrition.errors";
 import { resolveCandidate } from "../food.service";
 import { toDataUri } from "./image-hash";
@@ -31,6 +32,13 @@ export type FoodScanServiceContext = {
   now: () => Date;
   /** Hash the image so that the same photo is only analysed once. */
   hashImage: (image: string) => Promise<string>;
+  /**
+   * The guard of the paid features.
+   *
+   * A photo analysis costs an inference, so it is metered. The guard is
+   * optional so that the service stays usable without billing.
+   */
+  guard?: FeatureGuard | null;
 };
 
 /** The request of a scan. */
@@ -88,6 +96,12 @@ export class FoodScanService {
       return this.toFoodScan(existing);
     }
 
+    // The analysis costs an inference, so the quota is reserved before it
+    // runs and released when it fails.
+    const reservation = this.ctx.guard
+      ? await this.ctx.guard.reserve(request.userId, "NUTRITION_SCAN")
+      : null;
+
     let vision;
     try {
       vision = await this.ctx.provider.analyzeFoodImage({
@@ -97,8 +111,11 @@ export class FoodScanService {
     } catch {
       // The provider error is deliberately not propagated: it can contain the
       // image payload or the provider credentials.
+      await reservation?.release();
       throw nutritionErrors.scanFailed();
     }
+
+    await reservation?.commit();
 
     const candidates: FoodScanCandidate[] = vision.foods.map(
       (food, position) => {

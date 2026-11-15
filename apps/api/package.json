@@ -12,6 +12,7 @@
     "db:migrate": "wrangler d1 migrations apply aivo --remote"
   },
   "dependencies": {
+    "@aivo/ai": "workspace:*",
     "@aivo/analytics": "workspace:*",
     "@aivo/coach-content": "workspace:*",
     "@aivo/nutrition-content": "workspace:*",

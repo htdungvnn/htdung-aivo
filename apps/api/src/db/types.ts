@@ -27,6 +27,9 @@ import type {
   SchedulePreferences,
   SchedulePriority,
   ScheduleReason,
+  SubscriptionBillingInterval,
+  SubscriptionPlan,
+  SubscriptionStatus,
   WeeklyActivitySummary,
   WeeklyBodySummary,
   WeeklyGoalSummary,
@@ -1059,4 +1062,236 @@ export interface ScheduleRepository {
   savePreferences(
     input: SaveSchedulePreferenceInput,
   ): Promise<SchedulePreferenceRow>;
+}
+
+/** The subscription of a user, as stored in D1. */
+export type SubscriptionRow = {
+  id: string;
+  userId: string;
+  plan: SubscriptionPlan;
+  status: SubscriptionStatus;
+  billingInterval: SubscriptionBillingInterval | null;
+  trialStartedAt: string | null;
+  trialEndsAt: string | null;
+  currentPeriodStartedAt: string | null;
+  currentPeriodEndsAt: string | null;
+  cancelAtPeriodEnd: boolean;
+  /** The version of the price the subscriber agreed on. */
+  priceVersion: string | null;
+  provider: string | null;
+  providerCustomerId: string | null;
+  providerSubscriptionId: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** An event of the subscription of a user, as stored in D1. */
+export type SubscriptionEventRow = {
+  id: string;
+  userId: string;
+  type: string;
+  /** The identifier of the event at the provider, when it has one. */
+  providerEventId: string | null;
+  plan: SubscriptionPlan | null;
+  status: SubscriptionStatus | null;
+  payload: Record<string, unknown> | null;
+  createdAt: string;
+};
+
+/** The usage counter of a feature of a user, as stored in D1. */
+export type FeatureUsageRow = {
+  id: string;
+  userId: string;
+  feature: string;
+  window: string;
+  /** The moment the window starts, as an ISO timestamp. */
+  windowStart: string;
+  /** The moment the window ends, as an ISO timestamp. */
+  windowEnd: string;
+  used: number;
+  /** The number of operations that were reserved but not committed yet. */
+  reserved: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** The data required to store the subscription of a user. */
+export type SaveSubscriptionInput = {
+  id: string;
+  userId: string;
+  plan: SubscriptionPlan;
+  status: SubscriptionStatus;
+  billingInterval: SubscriptionBillingInterval | null;
+  trialStartedAt: string | null;
+  trialEndsAt: string | null;
+  currentPeriodStartedAt: string | null;
+  currentPeriodEndsAt: string | null;
+  cancelAtPeriodEnd: boolean;
+  priceVersion: string | null;
+  provider: string | null;
+  providerCustomerId: string | null;
+  providerSubscriptionId: string | null;
+  now: string;
+};
+
+/** The data required to store an event of the subscription. */
+export type SaveSubscriptionEventInput = {
+  id: string;
+  userId: string;
+  type: string;
+  providerEventId: string | null;
+  /** The provider that emitted the event, when there is one. */
+  provider?: string | null;
+  plan: SubscriptionPlan | null;
+  status: SubscriptionStatus | null;
+  payload: Record<string, unknown> | null;
+  now: string;
+};
+
+/**
+ * The result of a reservation of the quota.
+ *
+ * `granted` is false when the quota of the user is exhausted: the caller
+ * answers with an upgrade error and never runs the operation.
+ */
+export type UsageReservationResult = {
+  granted: boolean;
+  /** The number of operations the user consumed in the window. */
+  used: number;
+  /** The number of operations the user may still run. */
+  remaining: number | null;
+};
+
+/**
+ * The persistence contract of the subscription.
+ *
+ * The repository owns the atomicity of the usage counters: a reservation is
+ * a single statement, so two concurrent requests never exceed the limit of
+ * the plan.
+ */
+export interface SubscriptionRepository {  /** The subscription of a user, if it exists. */
+  findSubscription(userId: string): Promise<SubscriptionRow | null>;
+  /** Store the subscription of a user, replacing the one that exists. */
+  saveSubscription(input: SaveSubscriptionInput): Promise<SubscriptionRow>;
+
+  /** The events of the subscription of a user, most recent first. */
+  listEvents(userId: string, limit: number): Promise<SubscriptionEventRow[]>;
+  /**
+   * Store an event of the subscription.
+   *
+   * The repository ignores an event whose provider identifier is already
+   * recorded, so a repeated webhook never applies twice.
+   */
+  saveEvent(input: SaveSubscriptionEventInput): Promise<SubscriptionEventRow>;
+
+  /** The counter of a feature of a user in a window, if it exists. */
+  findUsage(
+    userId: string,
+    feature: string,
+    windowStart: string,
+  ): Promise<FeatureUsageRow | null>;
+  /** The counters of a user, most recent window first. */
+  listUsage(userId: string): Promise<FeatureUsageRow[]>;
+  /**
+   * Reserve one unit of the quota of a feature.
+   *
+   * The reservation is atomic: the counter is only incremented when the user
+   * is still below the limit.
+   */
+  reserveUsage(input: {
+    id: string;
+    userId: string;
+    feature: string;
+    window: string;
+    windowStart: string;
+    windowEnd: string;
+    limit: number | null;
+    now: string;
+  }): Promise<UsageReservationResult>;
+  /** Commit a reservation: the reserved unit becomes a used unit. */
+  commitUsage(input: {
+    userId: string;
+    feature: string;
+    windowStart: string;
+    now: string;
+  }): Promise<void>;
+  /** Release a reservation: the reserved unit is given back. */
+  releaseUsage(input: {
+    userId: string;
+    feature: string;
+    windowStart: string;
+    now: string;
+  }): Promise<void>;
+}
+
+/** One inference of the Worker, as stored in D1. */
+export type AiUsageRow = {
+  id: string;
+  /** The owner of the request, when the request belongs to a user. */
+  userId: string | null;
+  feature: string;
+  task: string;
+  /** The logical tier the request was routed to. */
+  modelTier: string;
+  /** The model that produced the answer. */
+  model: string;
+  /** The number of the attempts of the request. */
+  attempts: number;
+  /** True when one of the attempts used a fallback model. */
+  fallbackUsed: boolean;
+  inputTokens: number;
+  outputTokens: number;
+  /** The estimated cost of the request, in US dollars. */
+  estimatedCost: number;
+  /** The cost the provider reported, in US dollars. */
+  actualCost: number | null;
+  /** The duration of the request, in milliseconds. */
+  latencyMs: number;
+  success: boolean;
+  /** The reason of the failure, when the request failed. */
+  failureReason: string | null;
+  /** The version of the prompt of the request. */
+  promptVersion: string | null;
+  createdAt: string;
+};
+
+/** The data required to store the usage of one inference. */
+export type CreateAiUsageInput = {
+  id: string;
+  userId: string | null;
+  feature: string;
+  task: string;
+  modelTier: string;
+  model: string;
+  attempts: number;
+  fallbackUsed: boolean;
+  inputTokens: number;
+  outputTokens: number;
+  estimatedCost: number;
+  actualCost: number | null;
+  latencyMs: number;
+  success: boolean;
+  failureReason: string | null;
+  promptVersion: string | null;
+  now: string;
+};
+
+/**
+ * The persistence contract of the AI usage.
+ *
+ * The repository holds the measurements of the cost of AIVO. It never holds
+ * a prompt and never holds an answer.
+ */
+export interface AiUsageRepository {
+  /** Store the usage of one inference. */
+  createUsage(input: CreateAiUsageInput): Promise<AiUsageRow>;
+  /** The usage of a user, the most recent first. */
+  listUsage(userId: string, limit: number): Promise<AiUsageRow[]>;
+  /** The usage of a feature over a range of time. */
+  listUsageByFeature(
+    feature: string,
+    from: string,
+    to: string,
+    limit: number,
+  ): Promise<AiUsageRow[]>;
 }

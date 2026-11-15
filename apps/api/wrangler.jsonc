@@ -95,25 +95,30 @@
      */
     "AUTH_FACEBOOK_SCOPES": "public_profile",
     /**
-     * The vision models of the food scan.
-     *
-     * The identifiers live here rather than in the source code, so a model can
-     * be replaced without touching the domain logic.
+     * The confidence below which the analysis of a photo needs a review.
      */
-    "NUTRITION_VISION_MODEL_FAST": "@cf/meta/llama-3.2-11b-vision-instruct",
-    "NUTRITION_VISION_MODEL_STANDARD": "@cf/zai-org/glm-5.3-flash",
-    "NUTRITION_VISION_MODEL_FALLBACK": "@cf/meta/llama-4-scout-17b-16e-instruct",
     "NUTRITION_VISION_CONFIDENCE_THRESHOLD": "0.75",
     "NUTRITION_MAX_IMAGE_BYTES": "5242880",
     /**
-     * The models of the coach.
-     *
-     * The coach only uses a model to explain the state the deterministic
-     * engine calculated. It never produces a number.
+     * The confidence a body state needs before it is presented without the
+     * missing inputs listed.
      */
-    "COACH_SUMMARY_MODEL": "@cf/meta/llama-3.1-8b-instruct",
-    "COACH_RECOMMENDATION_MODEL": "@cf/meta/llama-3.1-8b-instruct",
     "COACH_CONFIDENCE_THRESHOLD": "0.6",
+    /**
+     * The AI Gateway every inference goes through.
+     *
+     * The gateway adds the logging, the caching and the rate limiting of the
+     * requests. The identifier is the name of the gateway of the account.
+     * Leave it empty to call Workers AI directly.
+     */
+    "AI_GATEWAY_ID": "",
+    /**
+     * The largest number of model calls of one request.
+     *
+     * The chain of the fallback is finite: a request never runs more than
+     * three attempts, whatever the policy of the feature says.
+     */
+    "AI_MAX_ATTEMPTS": "3",
     /**
      * Overridden at deploy time with `--var DEPLOY_VERSION:<git sha>` so the
      * `/health` endpoint can report which commit is live.
