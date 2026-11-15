@@ -1,5 +1,8 @@
 # AIVO Daily Missions & Streak
 
+> Status: Implemented (Phase 1 / MVP)
+> Implementation notes: [`docs/features/daily-missions-streak-implementation.md`](./daily-missions-streak-implementation.md)
+
 ## 1. Overview
 
 Daily Missions & Streak turns healthy behaviors into small daily objectives.

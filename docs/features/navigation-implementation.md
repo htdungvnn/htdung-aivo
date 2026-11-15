@@ -61,15 +61,61 @@ A route outside the app belongs to no destination.
 
 ```text
 /home
+/home/missions
+/home/streak
 /plan
+/plan/today
+/plan/calendar
+/plan/workout
+/plan/workout/:workoutId
+/plan/workout/:workoutId/start
+/plan/workout/session/:sessionId
 /plan/nutrition
-/plan/nutrition/scan
-/plan/nutrition/recommendations
-/plan/nutrition/meal-plan
+/plan/nutrition/today
+/plan/nutrition/meals
+/plan/nutrition/log
+/plan/nutrition/capture
+/plan/missions
+/plan/week
 /coach
+/coach/chat/:conversationId
+/coach/history
 /progress
+/progress/analysis
+/progress/analysis/:dimension
+/progress/goals
+/progress/streak
+/progress/achievements
+/progress/records
+/progress/reports
+/progress/reports/weekly/:reportId
 /profile
+/profile/personal
+/profile/goals
+/profile/preferences
+/profile/integrations
+/profile/notifications
+/profile/appearance
+/profile/language
+/profile/email
+/profile/privacy
+/profile/support
 ```
+
+Every route carries a `placeholder` flag. A route whose feature is not
+implemented yet keeps the flag `true`, and both clients answer it with the
+placeholder screen instead of a 404, so a deep link never leads nowhere.
+
+At the time of writing, 10 of the 40 routes are implemented and 30 are
+placeholders.
+
+| Destination | Implemented                                     |
+| ----------- | ----------------------------------------------- |
+| `home`      | `/home`                                        |
+| `plan`      | `/plan`, `/plan/today`, `/plan/week`, `/plan/nutrition` |
+| `coach`     | `/coach`                                       |
+| `progress`  | `/progress`, `/progress/reports`, `/progress/reports/weekly/:reportId` |
+| `profile`   | `/profile`                                     |
 
 `matchRoute(pathname)` answers with the route and the destination of a path.
 `resolveNavigationRoute(pathname)` is the function the apps use: it never

@@ -57,13 +57,19 @@ htdung-aivo/
 ├── apps/
 │   ├── api/            Hono on Cloudflare Workers
 │   ├── mobile/         Expo + React Native
-│   └── web/            Next.js
+│   └── web/            Next.js (via vinext, deployed to Cloudflare Workers)
 ├── packages/
 │   ├── types/          Shared TypeScript contracts
 │   ├── validation/     Shared Zod schemas
 │   ├── units/          Unit conversion and formatting
+│   ├── analytics/      The deterministic calculation engine
+│   ├── ai/             The model registry, the policies and the cost routing
+│   ├── navigation/     The destinations, the routes and the quick actions
+│   ├── i18n/           The locales, the dictionaries and the formatters
+│   ├── theme/          The color tokens of both themes
 │   ├── nutrition-content/  Nutrition domain logic and Vietnamese food data
 │   ├── onboarding-content/  Onboarding steps, options and copy
+│   ├── coach-content/  Exercise geometry, the tracker and the feedback rules
 │   ├── ui/             Shared React components
 │   ├── eslint-config/  Shared ESLint configuration
 │   └── typescript-config/  Shared tsconfig bases
@@ -103,6 +109,13 @@ Feature routes:
 | `/auth/*`       | Authentication: OAuth, Email OTP, session |
 | `/onboarding/*` | Onboarding state, saving and completion   |
 | `/nutrition/*`  | Scan, diary, recommendations, meal plans  |
+| `/coach/*`      | Workout sessions, body state, advice       |
+| `/body/*`       | The measurements of the weight             |
+| `/analysis/*`   | The metrics, the trends and the insights   |
+| `/dashboard/*`  | The summary of the day                     |
+| `/missions/*`   | The daily missions, the XP and the streak  |
+| `/schedule/*`   | The day and the week of the user           |
+| `/reports/*`    | The weekly report and its preferences      |
 
 ```bash
 pnpm --filter api dev              # local Worker on :8787
@@ -118,14 +131,21 @@ The iOS and Android client, built with Expo Router.
 src/app/
 ├── (auth)/        login, verify-otp
 ├── (onboarding)/  onboarding flow
-├── (tabs)/        home, explore
-├── auth/          OAuth deep-link callback
-└── nutrition/     scan, recommendations, meal plan
+├── (tabs)/        home, plan, coach, progress, profile
+└── auth/          OAuth deep-link callback
 
 src/features/
 ├── auth/          api client, hooks, OAuth exchange, secure storage
 ├── onboarding/    api client, guard, hooks, screens
-└── nutrition/    api client, hooks, scan, screens
+├── dashboard/     the screen of the day and its view model
+├── analysis/      the charts and the dimensions of the progress
+├── missions/      the daily missions and the streak
+├── schedule/      the day and the week
+├── nutrition/     api client, hooks, scan, screens
+├── coach/         the realtime tracking, the recording and the sessions
+├── weekly-report/ the history and the report
+├── navigation/    the shell, the destinations and the quick actions
+└── settings/      the theme, the locale and the voice preferences
 ```
 
 - The session token lives in `expo-secure-store` with
@@ -146,17 +166,26 @@ app/
 ├── login/                   the login screen
 ├── verify/                  the OTP verification screen
 ├── onboarding/              the onboarding flow
-└── nutrition/
-    ├── page.tsx             nutrition home
-    ├── scan/                the scan flow
-    ├── recommendations/     meal recommendations
-    └── meal-plan/           the weekly meal plan
+└── (app)/                   the signed-in area, behind the session guard
+    ├── home/                the dashboard of the day
+    ├── plan/                the day, the week and the nutrition
+    ├── coach/               the coach dashboard
+    ├── progress/            the analysis, the streak and the reports
+    └── profile/             the profile and the settings
 
 src/features/
 ├── auth/          session restore and the login screen
 ├── landing/       the landing page components
 ├── onboarding/    the onboarding flow
-└── nutrition/     scan flow, nutrition home, recommendations, meal plan
+├── nutrition/     scan flow, nutrition home, recommendations, meal plan
+├── dashboard/     the screen of the day and its view model
+├── analysis/      the charts and the dimensions of the progress
+├── missions/      the daily missions and the streak
+├── schedule/      the day and the week
+├── coach/         the coach dashboard
+├── weekly-report/ the history and the report
+├── navigation/    the shell, the destinations and the quick actions
+└── settings/      the theme, the locale and the settings menu
 ```
 
 - The session travels in an `HttpOnly` cookie, so the token never reaches
@@ -178,8 +207,14 @@ pnpm --filter web deploy   # deploy to Cloudflare Workers
 | `@aivo/types`              | Shared TypeScript contracts (`AuthUser`, `AuthErrorCode`, …) |
 | `@aivo/validation`         | Shared Zod request and domain schemas                        |
 | `@aivo/units`              | Metric and imperial unit conversion and formatting           |
+| `@aivo/analytics`          | The deterministic calculation engine of every metric        |
+| `@aivo/ai`                | The model registry, the feature policies and the cost routing |
+| `@aivo/navigation`         | The destinations, the route tree and the quick actions       |
+| `@aivo/i18n`               | The locales, the dictionaries and the formatters             |
+| `@aivo/theme`              | The color tokens of the dark and the light theme             |
 | `@aivo/nutrition-content`  | Nutrition calculation, Vietnamese food data, meal copy       |
 | `@aivo/onboarding-content` | Onboarding steps, option sets and copy                       |
+| `@aivo/coach-content`      | Exercise geometry, the rep tracker and the feedback rules    |
 | `@aivo/ui`                 | Shared React components                                      |
 | `@aivo/eslint-config`      | Shared ESLint configuration                                  |
 | `@aivo/typescript-config`  | Shared `tsconfig.json` bases                                 |
@@ -195,14 +230,24 @@ truth for product behavior. Each feature specification lists its own goals,
 flow, API design, data model, security requirements, UI states, acceptance
 criteria and definition of done.
 
-| Feature        | Specification                                                      | Status      |
-| -------------- | ------------------------------------------------------------------ | ----------- |
-| Authentication | [docs/features/auth.md](./docs/features/auth.md)                   | Implemented |
-| Onboarding     | [docs/features/onboarding.md](./docs/features/onboarding.md)       | Implemented |
-| Nutrition      | [docs/features/nutrion.md](./docs/features/nutrion.md)             | Implemented |
-| Landing page   | [docs/features/landing-page.md](./docs/features/landing-page.md)   | Implemented |
-| API reference  | [docs/features/api-reference.md](./docs/features/api-reference.md) | Implemented |
-| AI Coach       | [docs/features/coach.md](./docs/features/coach.md)                 | Planned     |
+| Feature                | Specification                                                      | Status             |
+| ---------------------- | ------------------------------------------------------------------ | ------------------ |
+| Authentication         | [docs/features/auth.md](./docs/features/auth.md)                   | Implemented        |
+| Onboarding             | [docs/features/onboarding.md](./docs/features/onboarding.md)       | Implemented        |
+| Nutrition              | [docs/features/nutrion.md](./docs/features/nutrion.md)             | Implemented        |
+| Landing page           | [docs/features/landing-page.md](./docs/features/landing-page.md)   | Implemented        |
+| API reference          | [docs/features/api-reference.md](./docs/features/api-reference.md) | Implemented        |
+| Navigation             | [docs/features/navigation.md](./docs/features/navigation.md)       | Implemented        |
+| Dashboard              | [docs/features/dashboard.md](./docs/features/dashboard.md)         | Implemented (MVP)  |
+| Analysis & Insights    | [docs/features/analysis.md](./docs/features/analysis.md)           | Implemented        |
+| Daily Missions & Streak| [docs/features/daily-missions-streak.md](./docs/features/daily-missions-streak.md) | Implemented (Phase 1) |
+| Schedule               | [docs/features/schedule.md](./docs/features/schedule.md)           | Implemented (Phase 1) |
+| Weekly Report          | [docs/features/weekly-report.md](./docs/features/weekly-report.md) | Implemented (Phase 1) |
+| Dark mode & i18n       | [docs/features/dark-mode-localization.md](./docs/features/dark-mode-localization.md) | Implemented |
+| Branding               | [docs/features/branding.md](./docs/features/branding.md)           | Implemented        |
+| AI Coach               | [docs/features/coach-ai.md](./docs/features/coach-ai.md)           | Implemented (Phase 1) |
+| AI model routing       | [docs/features/ai-routing.md](./docs/features/ai-routing.md)       | In progress (Phase 1) |
+| Subscription           | [docs/features/subscription.md](./docs/features/subscription.md)   | Planned            |
 
 ### Authentication
 
@@ -306,13 +351,105 @@ Both are served by the Worker in every environment:
 ```text
 local      http://localhost:8787/docs
 preview    https://<preview-host>/docs
-production https://api.aivo.vn/docs
+production https://api.aivo.website/docs
 ```
 
 ### AI Coach
 
-Planned. The specification file exists as a placeholder and is not yet
-written.
+Two deliberately separated loops.
+
+- The **realtime workout coach** runs entirely on the device: MediaPipe pose
+  detection, local feature extraction, an exercise state machine, formula-based
+  form analysis, a rule engine and on-device text-to-speech. The realtime loop
+  never depends on an LLM and keeps working offline.
+- The **post-workout coach** runs on the server: the session summary, the body
+  state, the load and recovery signals, the recommendations and the adaptation
+  of the future plan, using Workers AI.
+
+```text
+POST /coach/workout-sessions
+GET  /coach/workout-sessions
+GET  /coach/workout-sessions/:sessionId
+GET  /coach/body-state
+GET  /coach/recommendations
+```
+
+### Analysis & Insights
+
+The numerical intelligence layer. It turns the raw measurements into trends,
+goal progress, recovery estimates and insights.
+
+Every number is calculated by deterministic code in `@aivo/analytics`. The AI
+Coach may explain a number afterwards, but it never produces one.
+
+```text
+GET /analysis/overview
+GET /analysis/body
+GET /analysis/nutrition
+GET /analysis/workouts
+GET /analysis/movement
+GET /analysis/recovery
+GET /analysis/insights
+```
+
+### Daily Missions & Streak
+
+Turns healthy behaviors into small daily objectives: the missions of the day,
+the XP, the daily goal, the current and the longest streak, the streak
+calendar, the streak freeze and the levels.
+
+```text
+GET  /missions/today
+GET  /missions/calendar
+GET  /missions/streak
+POST /missions/:id/complete
+```
+
+### Schedule
+
+A planner that produces the day and the week of the user from the profile, the
+goals, the availability, the history and the preferences — not a calendar. It
+also detects the conflicts of a day, moves or skips an activity and explains
+why an activity sits where it sits.
+
+```text
+GET  /schedule/today
+GET  /schedule/week
+GET  /schedule/preferences
+PUT  /schedule/preferences
+POST /schedule/items
+PUT  /schedule/items/:id
+POST /schedule/items/:id/move
+POST /schedule/items/:id/skip
+```
+
+### Weekly Report
+
+The weekly summary of the training, the nutrition, the activity, the recovery,
+the missions and the goal, with a comparison with the week before, an AI
+narrative, the delivery by email and the in-app report.
+
+```text
+GET  /reports
+GET  /reports/latest
+GET  /reports/preferences
+PUT  /reports/preferences
+GET  /reports/:id
+```
+
+### Navigation
+
+The navigation is organized around **user intent**, not around features. Five
+destinations, each answering one question:
+
+```text
+Home (what matters today) | Plan (what should I do) | Coach (what and why)
+Progress (am I getting better) | Profile (how is AIVO configured for me)
+```
+
+The route tree lives in `@aivo/navigation` and is shared by both clients. A
+route whose feature is not implemented yet answers with a placeholder screen
+instead of a 404, so a deep link never leads nowhere.
 
 ---
 
@@ -431,6 +568,7 @@ app in the development mode reaches the deployed Worker, lives in
 | `AUTH_SESSION_COOKIE_NAME`                      | Web session cookie name                                                   |
 | `AUTH_WEB_ALLOWED_REDIRECTS`                    | Comma-separated web redirect allowlist                                    |
 | `AUTH_MOBILE_ALLOWED_REDIRECTS`                 | Comma-separated mobile deep-link allowlist                                |
+| `AUTH_FACEBOOK_SCOPES`                         | Comma-separated Facebook consent scopes                                   |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`     | Enable Google OAuth                                                       |
 | `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET` | Enable Facebook OAuth                                                     |
 | `EMAIL_FROM`                                    | Enable OTP email delivery                                                 |
@@ -439,6 +577,28 @@ app in the development mode reaches the deployed Worker, lives in
 | `NUTRITION_VISION_MODEL_FALLBACK`               | The fallback vision model                                                 |
 | `NUTRITION_VISION_CONFIDENCE_THRESHOLD`         | The confidence below which the analysis needs a review                    |
 | `NUTRITION_MAX_IMAGE_BYTES`                     | The largest accepted photo                                                |
+| `COACH_SUMMARY_MODEL`                           | The model that rewrites the wording of a session summary                  |
+| `COACH_RECOMMENDATION_MODEL`                    | The model that rewrites the wording of a recommendation                   |
+| `COACH_CONFIDENCE_THRESHOLD`                    | The confidence below which the coach asks for a review                    |
+| `ANALYSIS_DEFAULT_TIMEZONE`                     | The timezone of the analysis when the client sends none                   |
+| `ANALYSIS_OVERVIEW_INSIGHT_LIMIT`               | The number of insights the overview returns                               |
+| `ANALYSIS_COMPLETENESS_TARGET`                  | The share of a period a day must cover to count as complete               |
+| `DASHBOARD_DEFAULT_TIMEZONE`                    | The timezone of the dashboard when the client sends none                  |
+| `DASHBOARD_INSIGHT_LIMIT`                       | The number of insights the dashboard shows                                |
+| `MISSIONS_DEFAULT_TIMEZONE`                     | The timezone of the missions when the client sends none                   |
+| `MISSIONS_SETTLEMENT_LOOKBACK_DAYS`             | The number of days the settlement looks back                              |
+| `MISSIONS_CALENDAR_MONTHS_BACK`                 | The number of months the streak calendar shows                           |
+| `SCHEDULE_DEFAULT_TIMEZONE`                     | The timezone of the schedule when the client sends none                   |
+| `SCHEDULE_HORIZON_DAYS`                         | The number of days the schedule looks ahead                               |
+| `SCHEDULE_BUFFER_MINUTES`                       | The gap between two activities of the day                                 |
+| `SCHEDULE_SETTLEMENT_LOOKBACK_DAYS`             | The number of days the settlement looks back                              |
+| `SCHEDULE_EXPLANATION_MODEL`                    | The model that rewrites the wording of an explanation                     |
+| `SCHEDULE_EXPLANATION_LOCALE`                   | The language of the explanation, `vi` or `en`                            |
+| `WEEKLY_REPORT_DEFAULT_TIMEZONE`                | The timezone of the report when the client sends none                    |
+| `WEEKLY_REPORT_HISTORY_LIMIT`                   | The number of reports the history returns                                 |
+| `WEEKLY_REPORT_SUMMARY_MODEL`                   | The model that rewrites the wording of the report                         |
+| `DEPLOY_VERSION`                                | The commit the Worker runs, injected at deploy time                       |
+| `DEPLOY_ENVIRONMENT`                            | `production` or `preview`                                                |
 
 ### Client variables
 
@@ -469,6 +629,11 @@ pnpm --filter api db:migrate        # remote D1
 | `0001_aivo_auth.sql`       | `auth_user`, `auth_identity`, `auth_session`, `auth_otp_challenge`, `auth_exchange_code`, `auth_oauth_state`, `auth_rate_limit`                                       |
 | `0002_aivo_onboarding.sql` | `onboarding_profile`, `initial_plan`                                                                                                                                  |
 | `0003_aivo_nutrition.sql`  | `nutrition_scan`, `nutrition_scan_candidate`, `nutrition_meal`, `nutrition_meal_food`, `nutrition_meal_plan`, `nutrition_meal_plan_meal`, `nutrition_food_preference` |
+| `0004_aivo_coach.sql`      | `coach_workout_session`, `coach_workout_exercise`, `coach_body_state`, `coach_recommendation`                                                                       |
+| `0005_aivo_analysis.sql`   | `body_weight_measurement`                                                                                                                                             |
+| `0006_aivo_missions.sql`   | `daily_mission`, `daily_progress`, `user_streak`                                                                                                                     |
+| `0007_aivo_weekly_report.sql` | `weekly_report`, `weekly_report_preference`                                                                                                                         |
+| `0008_aivo_schedule.sql`   | `schedule_item`, `schedule_preference`                                                                                                                               |
 
 All access goes through the repositories in `apps/api/src/db/repositories`.
 
@@ -525,6 +690,11 @@ Before implementing a feature:
 2. Inspect the existing implementation.
 3. Reuse the existing packages and patterns.
 4. Do not add a dependency when an existing one solves the problem.
+
+A feature that is implemented also carries an implementation note, in
+`docs/features/<feature>-implementation.md`. The note records where the
+implementation lives and every place where it deviates from the
+specification, so the two never drift apart silently.
 
 ---
 

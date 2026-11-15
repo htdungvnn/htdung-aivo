@@ -1,5 +1,7 @@
 # AIVO Landing Page Design
 
+> Status: Implemented
+
 ## 1. Overview
 
 Design a premium, modern landing page for AIVO.

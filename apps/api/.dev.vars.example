@@ -77,3 +77,13 @@ NUTRITION_VISION_CONFIDENCE_THRESHOLD=0.75
 
 # Optional. The largest accepted photo, in bytes.
 NUTRITION_MAX_IMAGE_BYTES=5242880
+
+# Optional. The models of the coach.
+#
+# The coach only uses a model to explain the state the deterministic engine
+# calculated. It never produces a number.
+COACH_SUMMARY_MODEL=@cf/meta/llama-3.1-8b-instruct
+COACH_RECOMMENDATION_MODEL=@cf/meta/llama-3.1-8b-instruct
+
+# Optional. The confidence below which the coach asks the user for a review.
+COACH_CONFIDENCE_THRESHOLD=0.6

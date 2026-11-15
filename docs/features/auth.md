@@ -1,5 +1,8 @@
 # AIVO Authentication Feature
 
+> Status: Implemented
+> The endpoints the Worker serves: [`docs/features/api-reference.md`](./api-reference.md#61-the-endpoints-of-the-api)
+
 ## 1. Overview
 
 AIVO Authentication provides a unified authentication system for:

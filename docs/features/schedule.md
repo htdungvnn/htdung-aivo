@@ -1,5 +1,8 @@
 # AIVO Schedule Feature
 
+> Status: Implemented (Phase 1 / MVP)
+> Implementation notes: [`docs/features/schedule-implementation.md`](./schedule-implementation.md)
+
 ## 1. Overview
 
 The Schedule feature is an AI-powered daily and weekly planner that automatically creates a personalized wellness schedule based on:

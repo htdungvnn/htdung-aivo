@@ -1,6 +1,9 @@
 # AIVO Navigation & Information Architecture
 
 > **Better Every Day.**
+>
+> Status: Implemented
+> Implementation notes: [`docs/features/navigation-implementation.md`](./navigation-implementation.md)
 
 This document defines the global navigation, information architecture, routes,
 deep links, and feature entry points for AIVO Web and Mobile.

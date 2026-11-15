@@ -26,7 +26,7 @@ apps/mobile ─┐
 apps/web ────┘         │                  │
                         │                  └──> packages/validation
                         ├──> packages/i18n
-                        └──> packages/db (D1)
+                        └──> apps/api/src/db (D1)
 ```
 
 | Layer | Package | Responsibility |

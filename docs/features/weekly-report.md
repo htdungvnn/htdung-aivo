@@ -1,5 +1,8 @@
 # AIVO Weekly Report
 
+> Status: Implemented (Phase 1 / MVP)
+> Implementation notes: [`docs/features/weekly-report-implementation.md`](./weekly-report-implementation.md)
+
 ## 1. Overview
 
 AIVO Weekly Report automatically generates a personalized weekly health and fitness summary for each user.

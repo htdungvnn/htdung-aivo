@@ -1,5 +1,9 @@
 # AIVO Pricing, Subscription & Feature Limits
 
+> Status: Planned
+> This specification is not implemented. There is no billing code in the
+> repository and no subscription state on the user.
+
 ## 1. Overview
 
 AIVO should use a freemium subscription model designed around three goals:

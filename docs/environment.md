@@ -550,6 +550,32 @@ environment that is actually serving the request.
 | `NUTRITION_VISION_MODEL_FALLBACK`       | `@cf/meta/llama-4-scout-17b-16e-instruct`                                                                  | The fallback vision model.                              |
 | `NUTRITION_VISION_CONFIDENCE_THRESHOLD` | `0.75`                                                                                                     | The confidence below which the user reviews the result. |
 | `NUTRITION_MAX_IMAGE_BYTES`             | `5242880`                                                                                                  | The largest accepted photo.                             |
+| `COACH_SUMMARY_MODEL`                   | `@cf/meta/llama-3.1-8b-instruct`                                                                            | The model that rewrites the wording of a session summary. |
+| `COACH_RECOMMENDATION_MODEL`            | `@cf/meta/llama-3.1-8b-instruct`                                                                            | The model that rewrites the wording of a recommendation.  |
+| `COACH_CONFIDENCE_THRESHOLD`            | `0.6`                                                                                                       | The confidence below which the coach asks for a review.  |
+| `ANALYSIS_DEFAULT_TIMEZONE`             | `Asia/Ho_Chi_Minh`                                                                                          | The timezone of the analysis when the client sends none. |
+| `ANALYSIS_OVERVIEW_INSIGHT_LIMIT`       | `5`                                                                                                         | The number of insights the overview returns.             |
+| `ANALYSIS_COMPLETENESS_TARGET`          | `0.7`                                                                                                       | The share of a period a day must cover to count as complete. |
+| `DASHBOARD_DEFAULT_TIMEZONE`            | `Asia/Ho_Chi_Minh`                                                                                          | The timezone of the dashboard when the client sends none. |
+| `DASHBOARD_INSIGHT_LIMIT`               | `3`                                                                                                         | The number of insights the dashboard shows.              |
+| `MISSIONS_DEFAULT_TIMEZONE`             | `Asia/Ho_Chi_Minh`                                                                                          | The timezone of the missions when the client sends none. |
+| `MISSIONS_SETTLEMENT_LOOKBACK_DAYS`     | `60`                                                                                                        | The number of days the settlement looks back.            |
+| `MISSIONS_CALENDAR_MONTHS_BACK`         | `12`                                                                                                        | The number of months the streak calendar shows.         |
+| `SCHEDULE_DEFAULT_TIMEZONE`             | `Asia/Ho_Chi_Minh`                                                                                          | The timezone of the schedule when the client sends none. |
+| `SCHEDULE_HORIZON_DAYS`                 | `7`                                                                                                         | The number of days the schedule looks ahead.             |
+| `SCHEDULE_BUFFER_MINUTES`               | `5`                                                                                                         | The gap between two activities of the day.               |
+| `SCHEDULE_SETTLEMENT_LOOKBACK_DAYS`     | `14`                                                                                                        | The number of days the settlement looks back.            |
+| `SCHEDULE_EXPLANATION_MODEL`            | `@cf/meta/llama-3.1-8b-instruct`                                                                            | The model that rewrites the wording of an explanation.   |
+| `SCHEDULE_EXPLANATION_LOCALE`           | `vi`                                                                                                        | The language of the explanation, `vi` or `en`.          |
+| `WEEKLY_REPORT_DEFAULT_TIMEZONE`        | `Asia/Ho_Chi_Minh`                                                                                          | The timezone of the report when the client sends none.  |
+| `WEEKLY_REPORT_HISTORY_LIMIT`           | `52`                                                                                                        | The number of reports the history returns.               |
+| `WEEKLY_REPORT_SUMMARY_MODEL`           | `@cf/meta/llama-3.1-8b-instruct`                                                                            | The model that rewrites the wording of the report.       |
+| `DEPLOY_VERSION`                        | `local`                                                                                                     | The commit the Worker runs. Injected at deploy time.     |
+| `DEPLOY_ENVIRONMENT`                    | `production`                                                                                                | `production` or `preview`.                               |
+
+Every one of these variables has a fallback in the code, so a missing value
+never breaks the Worker. The timezone fallbacks are the timezone of Vietnam,
+never the timezone of the server.
 
 ---
 

@@ -1,5 +1,7 @@
 # Dark Mode & Localization (VN/EN)
 
+> Status: Implemented
+
 AIVO ships with a **dark theme** and **Vietnamese** as the default. Both
 preferences can be changed by the user and both are stored **on the device
 only**.
@@ -82,10 +84,15 @@ export const DEFAULT_LOCALE: Locale;              // "vi"
 export const SUPPORTED_LOCALES: readonly Locale[];
 export function resolveLocale(value: string | null | undefined): Locale;
 export function isLocale(value: unknown): value is Locale;
+export function localeTag(locale: Locale): string; // "vi-VN" | "en-US"
 export function translate(locale, key, vars?): string;
 export function formatNumber(locale, value, options?): string;
 export function formatDate(locale, value, options?): string;
 ```
+
+`@aivo/i18n` also owns the label helpers of the features that carry a code
+instead of a sentence: `authErrorMessage`, the `weekly*Key` helpers of the
+weekly report and the `schedule*Key` helpers of the schedule.
 
 The dictionary keys are inferred from the Vietnamese dictionary, and the
 English dictionary is constrained to exactly the same keys, so a missing key is
@@ -137,14 +144,19 @@ The same rule applies to the authentication errors: the API answers with
 
 | Client | Entry point                        |
 | ------ | ---------------------------------- |
-| Web    | the settings menu in the navbar and in the signed-in app |
-| Mobile | the settings screen, reachable from the home tab         |
+| Web    | `SettingsMenu` in the navbar of the landing page and in the shell of the signed-in area |
+| Mobile | `SettingsScreen` in `apps/mobile/src/features/settings/` |
 
-Both screens offer the same two switches:
+Both offer the same two switches:
 
 - the theme switch: `Dark` / `Light`;
 - the language switch: `Tiếng Việt` / `English`.
 
 The selected option is expressed with `aria-pressed` on the Web and with
-`accessibilityState={{ selected }}` on the Mobile, so the state is never
+`accessibilityState={{ checked }}` on the Mobile, so the state is never
 expressed through colour alone.
+
+> **Note.** At the time of writing the `SettingsScreen` of the Mobile app is
+> not mounted on a route. The theme and the language are reachable through the
+> providers of the app, and the screen is the place where they will be
+> exposed to the user.

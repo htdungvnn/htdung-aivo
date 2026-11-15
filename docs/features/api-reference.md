@@ -14,7 +14,7 @@ Both endpoints are served by the Worker in `apps/api` and are available in every
 ```text
 local      http://localhost:8787/docs
 preview    https://<preview-host>/docs
-production https://api.aivo.vn/docs
+production https://api.aivo.website/docs
 ```
 
 The reference lets a reader browse the endpoints, read the schemas of the request
@@ -117,9 +117,23 @@ apps/api/src/openapi/
 The features export their specifications:
 
 ```text
-apps/api/src/features/auth/auth.routes.ts          → AUTH_ROUTES
-apps/api/src/features/onboarding/onboarding.routes.ts → ONBOARDING_ROUTES
-apps/api/src/features/nutrition/nutrition.routes.ts → NUTRITION_ROUTES
+apps/api/src/features/auth/auth.routes.ts               → AUTH_ROUTES
+apps/api/src/features/onboarding/onboarding.routes.ts   → ONBOARDING_ROUTES
+apps/api/src/features/nutrition/nutrition.routes.ts     → NUTRITION_ROUTES
+apps/api/src/features/coach/coach.routes.ts             → COACH_ROUTES
+apps/api/src/features/body/body.routes.ts               → BODY_ROUTES
+apps/api/src/features/analysis/analysis.routes.ts       → ANALYSIS_ROUTES
+apps/api/src/features/dashboard/dashboard.routes.ts     → DASHBOARD_ROUTES
+apps/api/src/features/missions/missions.routes.ts       → MISSIONS_ROUTES
+apps/api/src/features/schedule/schedule.routes.ts       → SCHEDULE_ROUTES
+apps/api/src/features/weekly-report/weekly-report.routes.ts → WEEKLY_REPORT_ROUTES
+```
+
+The document builder mounts them at these prefixes:
+
+```text
+/auth  /onboarding  /nutrition  /coach  /body
+/analysis  /dashboard  /missions  /schedule  /reports
 ```
 
 ---
@@ -254,6 +268,133 @@ deployment the reader opened.
 
 The document is cached after the first build, because the routes never change
 while the Worker runs.
+
+---
+
+## 6.1 The endpoints of the API
+
+Every route the Worker serves, grouped by the feature that owns it. This
+listing is generated from the route specifications, so it always matches what
+the Worker answers.
+
+### System
+
+| Method | Path         | Purpose                                     |
+| ------ | ------------ | ------------------------------------------- |
+| `GET`  | `/health`    | The status and the commit of the deployment |
+| `GET`  | `/openapi.json` | The OpenAPI 3.1 document               |
+| `GET`  | `/docs`      | The interactive API reference               |
+
+### Authentication — `/auth`
+
+| Method | Path                            | Purpose                          |
+| ------ | ------------------------------- | -------------------------------- |
+| `POST` | `/auth/email/otp/request`       | Request an OTP                   |
+| `POST` | `/auth/email/otp/verify`        | Verify an OTP and open a session |
+| `GET`  | `/auth/oauth/:provider`          | Start an OAuth sign-in           |
+| `GET`  | `/auth/oauth/:provider/callback` | The OAuth callback               |
+| `POST` | `/auth/session/exchange`         | Exchange an OAuth code           |
+| `GET`  | `/auth/session`                  | Read the session of the caller   |
+| `POST` | `/auth/logout`                   | Revoke the session               |
+
+### Onboarding — `/onboarding`
+
+| Method | Path                     | Purpose                       |
+| ------ | ------------------------ | ----------------------------- |
+| `GET`  | `/onboarding`            | Read the onboarding profile   |
+| `PUT`  | `/onboarding`            | Save the onboarding draft     |
+| `POST` | `/onboarding/dismiss`    | Dismiss the onboarding        |
+| `POST` | `/onboarding/complete`   | Complete the onboarding       |
+
+### Nutrition — `/nutrition`
+
+| Method | Path                                              | Purpose                        |
+| ------ | ------------------------------------------------- | ------------------------------ |
+| `POST` | `/nutrition/scans`                                 | Scan a photo of a meal         |
+| `GET`  | `/nutrition/scans/:id`                             | Read a scan                    |
+| `POST` | `/nutrition/meals`                                 | Log a meal                     |
+| `PUT`  | `/nutrition/meals/:id`                             | Update a meal                  |
+| `DELETE` | `/nutrition/meals/:id`                          | Delete a meal                  |
+| `GET`  | `/nutrition/today`                                 | The diary of the day           |
+| `GET`  | `/nutrition/history`                               | The history of the diary       |
+| `GET`  | `/nutrition/foods`                                 | The food library               |
+| `POST` | `/nutrition/recommendations`                       | Recommend meals                |
+| `POST` | `/nutrition/meal-plans`                            | Plan the meals of a period     |
+| `GET`  | `/nutrition/meal-plans`                            | The meal plans of the user     |
+| `GET`  | `/nutrition/meal-plans/:id`                        | Read a meal plan               |
+| `POST` | `/nutrition/meal-plans/:id/meals/:mealId/replace`  | Replace a planned meal         |
+| `POST` | `/nutrition/meal-plans/:id/meals/:mealId/complete` | Complete a planned meal        |
+
+### Coach — `/coach`
+
+| Method | Path                             | Purpose                        |
+| ------ | -------------------------------- | ------------------------------ |
+| `POST` | `/coach/workout-sessions`        | Upload a workout session       |
+| `GET`  | `/coach/workout-sessions`        | List the workout sessions      |
+| `GET`  | `/coach/workout-sessions/:sessionId` | Read a workout session     |
+| `GET`  | `/coach/body-state`              | Read the body state            |
+| `GET`  | `/coach/recommendations`         | Read the recommendations       |
+
+### Body — `/body`
+
+| Method | Path                     | Purpose                       |
+| ------ | ------------------------ | ----------------------------- |
+| `POST` | `/body/measurements`     | Record a measurement          |
+| `GET`  | `/body/measurements`     | List the measurements         |
+
+### Analysis — `/analysis`
+
+| Method | Path                 | Purpose                      |
+| ------ | -------------------- | ---------------------------- |
+| `GET`  | `/analysis/overview` | The overview of the period   |
+| `GET`  | `/analysis/body`     | The body metrics             |
+| `GET`  | `/analysis/nutrition`| The nutrition metrics        |
+| `GET`  | `/analysis/workouts` | The workout metrics          |
+| `GET`  | `/analysis/movement` | The movement metrics         |
+| `GET`  | `/analysis/recovery` | The recovery estimates       |
+| `GET`  | `/analysis/insights` | The insights of the period   |
+
+### Dashboard — `/dashboard`
+
+| Method | Path         | Purpose                          |
+| ------ | ------------ | -------------------------------- |
+| `GET`  | `/dashboard` | The summary of the day           |
+
+### Missions — `/missions`
+
+| Method | Path                    | Purpose                        |
+| ------ | ----------------------- | ------------------------------ |
+| `GET`  | `/missions/today`       | The missions of the day        |
+| `GET`  | `/missions/calendar`    | The streak calendar            |
+| `GET`  | `/missions/streak`      | The current and the longest    |
+| `POST` | `/missions/:id/complete` | Complete a mission             |
+
+### Schedule — `/schedule`
+
+| Method | Path                       | Purpose                        |
+| ------ | -------------------------- | ------------------------------ |
+| `GET`  | `/schedule/today`          | The activities of the day      |
+| `GET`  | `/schedule/week`           | The activities of the week     |
+| `GET`  | `/schedule/preferences`    | The preferences of the user    |
+| `PUT`  | `/schedule/preferences`    | Save the preferences           |
+| `POST` | `/schedule/items`          | Add an activity                |
+| `PUT`  | `/schedule/items/:id`      | Update an activity             |
+| `POST` | `/schedule/items/:id/move` | Move an activity               |
+| `POST` | `/schedule/items/:id/skip` | Skip an activity               |
+
+### Weekly Report — `/reports`
+
+| Method | Path                  | Purpose                        |
+| ------ | --------------------- | ------------------------------ |
+| `GET`  | `/reports`            | The history of the reports     |
+| `GET`  | `/reports/latest`     | The most recent report         |
+| `GET`  | `/reports/preferences`| The delivery preferences       |
+| `PUT`  | `/reports/preferences`| Save the delivery preferences  |
+| `GET`  | `/reports/:id`        | Read a report                  |
+
+Every endpoint except the sign-in endpoints and `/health` requires a session.
+The web client sends the session as an HttpOnly cookie, the mobile client
+sends it as a bearer token.
 
 ---
 

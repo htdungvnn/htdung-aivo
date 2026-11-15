@@ -1,5 +1,8 @@
 # AIVO Nutrition Feature
 
+> Status: Implemented
+> The endpoints the Worker serves: [`docs/features/api-reference.md`](./api-reference.md#61-the-endpoints-of-the-api)
+
 ## 1. Overview
 
 AIVO Nutrition helps users understand what they eat and make better food decisions without requiring tedious manual calorie tracking.

@@ -1,5 +1,8 @@
 # AIVO Onboarding Feature
 
+> Status: Implemented
+> The endpoints the Worker serves: [`docs/features/api-reference.md`](./api-reference.md#61-the-endpoints-of-the-api)
+
 ## 1. Overview
 
 AIVO onboarding collects the minimum information required to understand the user and create an initial personalized wellness plan.

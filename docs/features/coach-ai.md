@@ -1,6 +1,6 @@
 # AIVO — AI Coach Feature Design
 
-> Status: Draft
+> Status: Implemented (Phase 1 / MVP)
 > Feature: AI Coach + Offline Workout Tracking
 > Platforms: Expo Mobile + Next.js Web
 > Backend: Hono on Cloudflare Workers
@@ -8,8 +8,8 @@
 > Realtime Correction: Local Formula and Rule Engine
 > Voice Feedback: On-device Text-to-Speech
 > AI: Cloudflare Workers AI
-> Storage: Cloudflare D1 + R2
-> Async Processing: Cloudflare Queues
+> Storage: Cloudflare D1
+> Implementation notes: [`docs/features/coach-ai-implementation.md`](./coach-ai-implementation.md)
 
 ---
 

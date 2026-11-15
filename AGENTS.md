@@ -47,6 +47,30 @@ Feature requirements live under:
 
 `docs/features/`
 
+Every specification pairs with an implementation note named
+`docs/features/<feature>-implementation.md`. The note records where the
+implementation lives and every deviation from the specification. When a
+feature is implemented, both files are updated together.
+
+| Specification                                | Status              |
+| -------------------------------------------- | ------------------- |
+| `auth.md`                                    | Implemented         |
+| `onboarding.md`                              | Implemented         |
+| `nutrion.md`                                 | Implemented         |
+| `landing-page.md`                            | Implemented         |
+| `api-reference.md`                           | Implemented         |
+| `navigation.md`                              | Implemented         |
+| `dashboard.md`                               | Implemented (MVP)   |
+| `analysis.md`                                | Implemented         |
+| `daily-missions-streak.md`                   | Implemented (Phase 1) |
+| `schedule.md`                                | Implemented (Phase 1) |
+| `weekly-report.md`                           | Implemented (Phase 1) |
+| `dark-mode-localization.md`                  | Implemented         |
+| `branding.md`                                | Implemented         |
+| `coach-ai.md`                                | Implemented (Phase 1) |
+| `ai-routing.md`                              | In progress (Phase 1) |
+| `subscription.md`                            | Planned             |
+
 Before implementing any feature:
 
 1. Identify the relevant feature specification.
@@ -817,6 +841,30 @@ Business rules should not be duplicated between:
 - API
 
 Put reusable business logic in the appropriate domain/shared package.
+
+The database schema lives in `apps/api/migrations` and the repositories live in
+`apps/api/src/db/repositories`. There is no `packages/db`.
+
+### The deterministic engine
+
+`packages/analytics` holds every formula of the product: the body metrics, the
+nutrition metrics, the workout metrics, the movement metrics, the recovery
+estimate, the trends, the insights, the missions, the streak, the schedule and
+the weekly report.
+
+Every number a user sees is calculated by that engine, in pure functions that
+need no database, no network and no clock. The AI may explain a number
+afterwards, but it never produces one, never completes a mission and never
+changes a streak.
+
+When a new metric is needed:
+
+1. compute it in `packages/analytics`;
+2. validate its input in `packages/validation`;
+3. expose its shape in `packages/types`;
+4. assemble it in an `apps/api/src/features/*` service.
+
+Never compute a metric in a component, and never let a model compute one.
 
 ---
 

@@ -28,7 +28,7 @@ apps/mobile ─┐
               ├──> apps/api ──> packages/analytics ──> packages/types
 apps/web ────┘         │                  │
                         │                  └──> packages/validation
-                        └──> packages/db (D1)
+                        └──> apps/api/src/db (D1)
 ```
 
 | Layer | Package | Responsibility |
