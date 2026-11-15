@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AnimatedIcon } from "@/components/animated-icon";
@@ -9,6 +9,7 @@ import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { AuthButton } from "@/features/auth/components/auth-button";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { DashboardContent } from "@/features/dashboard/screens/dashboard-screen";
+import { HOME_ACTIONS } from "@/features/navigation/home-actions";
 import { useLocale } from "@/features/settings/locale-provider";
 
 /**
@@ -21,7 +22,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { t } = useLocale();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
 
   return (
     <ThemedView style={styles.container}>
@@ -51,35 +52,19 @@ export default function HomeScreen() {
           ) : null}
         </ThemedView>
 
+        <View style={styles.actionRow}>
+          {HOME_ACTIONS.map((action) => (
+            <AuthButton
+              key={action.id}
+              label={t(action.labelKey)}
+              variant={action.variant}
+              onPress={() => router.push(action.href)}
+              testID={action.testID}
+            />
+          ))}
+        </View>
+
         <DashboardContent />
-
-        <AuthButton
-          label={t("mobile.settings")}
-          variant="secondary"
-          onPress={() => router.push("/profile")}
-          testID="home-settings"
-        />
-
-        <AuthButton
-          label={t("mobile.coach.title")}
-          variant="primary"
-          onPress={() => router.push("/coach")}
-          testID="home-coach"
-        />
-
-        <AuthButton
-          label={t("mobile.analysis.open")}
-          variant="secondary"
-          onPress={() => router.push("/progress")}
-          testID="home-analysis"
-        />
-
-        <AuthButton
-          label={t("auth.signOut")}
-          variant="secondary"
-          onPress={() => void logout()}
-          testID="home-sign-out"
-        />
       </ScrollView>
     </ThemedView>
   );
@@ -104,5 +89,10 @@ const styles = StyleSheet.create({
   },
   title: {
     textAlign: "center",
+  },
+  actionRow: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    gap: Spacing.three,
   },
 });

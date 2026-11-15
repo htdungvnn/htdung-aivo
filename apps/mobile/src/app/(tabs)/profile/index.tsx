@@ -5,6 +5,8 @@ import { useRouter } from "expo-router";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
+import { useAuth } from "@/features/auth/hooks/use-auth";
+import { PROFILE_ROWS } from "@/features/navigation/home-actions";
 import { useLocale } from "@/features/settings/locale-provider";
 
 /**
@@ -18,6 +20,7 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { t } = useLocale();
+  const { logout } = useAuth();
 
   return (
     <ThemedView style={styles.container}>
@@ -35,15 +38,31 @@ export default function ProfileScreen() {
           {t("navigation.question.profile")}
         </ThemedText>
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push("/profile/subscription")}
-          style={styles.row}
-          testID="profile-subscription-link"
-        >
-          <Text style={styles.rowLabel}>{t("subscription.title")}</Text>
-          <Text style={styles.rowChevron}>→</Text>
-        </Pressable>
+        {PROFILE_ROWS.map((row) => (
+          <Pressable
+            accessibilityRole="button"
+            key={row.id}
+            onPress={() => {
+              if (row.href) {
+                router.push(row.href);
+              } else {
+                void logout();
+              }
+            }}
+            style={styles.row}
+            testID={row.testID}
+          >
+            <Text
+              style={[
+                styles.rowLabel,
+                row.id === "sign-out" ? styles.dangerLabel : null,
+              ]}
+            >
+              {t(row.labelKey)}
+            </Text>
+            {row.href ? <Text style={styles.rowChevron}>→</Text> : null}
+          </Pressable>
+        ))}
       </ScrollView>
     </ThemedView>
   );
@@ -73,5 +92,8 @@ const styles = StyleSheet.create({
   },
   rowChevron: {
     fontSize: 17,
+  },
+  dangerLabel: {
+    color: "#F08A8A",
   },
 });

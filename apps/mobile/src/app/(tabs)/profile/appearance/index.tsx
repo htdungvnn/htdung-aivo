@@ -1,11 +1,11 @@
-import NavigationPlaceholder from "@/features/navigation/navigation-placeholder";
+import { SettingsScreen } from "@/features/settings/settings-screen";
 
 /**
- * A screen of the app that is not built yet.
+ * The appearance of the app.
  *
- * The route exists so a deep link to it opens the right destination instead
- * of a screen that does not exist.
+ * The theme is chosen together with the other preferences, so the route
+ * opens the settings screen.
  */
-export default function PlaceholderRoute() {
-  return <NavigationPlaceholder />;
+export default function AppearanceRoute() {
+  return <SettingsScreen />;
 }
