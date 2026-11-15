@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import {
   useOnboardingColors,
@@ -9,13 +9,15 @@ import {
   OnboardingSpacing,
 } from "../scale";
 
+import { AivoText } from "@/components/aivo-text";
+
 /**
  * The heading of an onboarding step.
  */
 export function OnboardingTitle({ children }: { children: string }) {
   const styles = useStyles();
 
-  return <Text style={styles.title}>{children}</Text>;
+  return <AivoText style={styles.title}>{children}</AivoText>;
 }
 
 /**
@@ -24,7 +26,7 @@ export function OnboardingTitle({ children }: { children: string }) {
 export function OnboardingLead({ children }: { children: string }) {
   const styles = useStyles();
 
-  return <Text style={styles.lead}>{children}</Text>;
+  return <AivoText style={styles.lead}>{children}</AivoText>;
 }
 
 /**
@@ -35,8 +37,8 @@ export function OnboardingContext({ children }: { children: string }) {
 
   return (
     <View style={styles.context}>
-      <Text style={styles.contextLabel}>Why AIVO asks</Text>
-      <Text style={styles.contextText}>{children}</Text>
+      <AivoText style={styles.contextLabel}>Why AIVO asks</AivoText>
+      <AivoText style={styles.contextText}>{children}</AivoText>
     </View>
   );
 }
@@ -47,7 +49,7 @@ export function OnboardingContext({ children }: { children: string }) {
 export function OnboardingFieldsetLabel({ children }: { children: string }) {
   const styles = useStyles();
 
-  return <Text style={styles.fieldsetLabel}>{children}</Text>;
+  return <AivoText style={styles.fieldsetLabel}>{children}</AivoText>;
 }
 
 /**
@@ -56,7 +58,7 @@ export function OnboardingFieldsetLabel({ children }: { children: string }) {
 export function OnboardingHint({ children }: { children: string }) {
   const styles = useStyles();
 
-  return <Text style={styles.hint}>{children}</Text>;
+  return <AivoText style={styles.hint}>{children}</AivoText>;
 }
 
 /**
@@ -70,9 +72,9 @@ export function OnboardingError({ children }: { children: string }) {
 
   return (
     <View accessibilityLiveRegion="polite" style={styles.errorBox}>
-      <Text accessibilityRole="alert" style={styles.errorText}>
+      <AivoText accessibilityRole="alert" style={styles.errorText}>
         {children}
-      </Text>
+      </AivoText>
     </View>
   );
 }

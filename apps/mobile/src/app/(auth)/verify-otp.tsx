@@ -5,11 +5,11 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { authErrorMessage } from "@aivo/i18n";
 
+import { AivoText } from "@/components/aivo-text";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { Spacing } from "@/constants/theme";
@@ -153,15 +153,15 @@ export default function VerifyOtpScreen() {
         />
 
         {codeError ? (
-          <Text style={styles.error} testID="verify-otp-code-error">
+          <AivoText style={styles.error} testID="verify-otp-code-error">
             {codeError}
-          </Text>
+          </AivoText>
         ) : null}
 
         {error ? (
-          <Text style={styles.error} testID="verify-otp-error">
+          <AivoText style={styles.error} testID="verify-otp-error">
             {authErrorMessage(locale, error)}
-          </Text>
+          </AivoText>
         ) : null}
 
         <AuthButton

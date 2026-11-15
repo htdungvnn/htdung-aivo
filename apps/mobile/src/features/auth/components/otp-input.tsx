@@ -2,13 +2,13 @@ import { useRef, useState } from "react";
 import {
   Pressable,
   StyleSheet,
-  Text,
-  TextInput,
   View,
   type TextInputInstance,
   type TextInputKeyPressEvent,
 } from "react-native";
 
+import { AivoInput } from "@/components/aivo-input";
+import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useTheme } from "@/hooks/use-theme";
 
@@ -105,7 +105,7 @@ export function OtpInput({
   return (
     <View style={styles.container} testID={testID}>
       {filled.map((digit, index) => (
-        <TextInput
+        <AivoInput
           key={index}
           ref={(node) => {
             inputs.current[index] = node;
@@ -151,7 +151,7 @@ export function OtpCodeBadge({ code }: { code: string }) {
       accessibilityRole="text"
       style={[styles.badge, { backgroundColor: colors.surfaceAlt }]}
     >
-      <Text style={[styles.badgeText, { color: colors.ink }]}>{code}</Text>
+      <AivoText style={[styles.badgeText, { color: colors.ink }]}>{code}</AivoText>
     </Pressable>
   );
 }

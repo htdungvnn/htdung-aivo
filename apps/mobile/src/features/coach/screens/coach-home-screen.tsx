@@ -4,7 +4,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,6 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { BodyState, CoachRecommendation } from "@aivo/types";
 import { vi, type TranslationKey } from "@aivo/i18n";
 
+import { AivoText } from "@/components/aivo-text";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useLocale } from "@/features/settings/locale-provider";
 import { getBodyState, getRecommendations } from "../api";
@@ -87,10 +87,10 @@ export function CoachHomeScreen() {
           { paddingBottom: insets.bottom + CoachSpacing.xxl },
         ]}
       >
-        <Text style={[styles.eyebrow, { color: colors.muted }]}>AI COACH</Text>
-        <Text style={[styles.title, { color: colors.ink }]}>
+        <AivoText style={[styles.eyebrow, { color: colors.muted }]}>AI COACH</AivoText>
+        <AivoText style={[styles.title, { color: colors.ink }]}>
           {t("mobile.coach.startSession")}
-        </Text>
+        </AivoText>
 
         {isLoading ? (
           <View style={styles.loading}>
@@ -106,9 +106,9 @@ export function CoachHomeScreen() {
                 ]}
               >
                 <Ionicons name="cloud-offline" size={20} color={colors.muted} />
-                <Text style={[styles.noticeText, { color: colors.muted }]}>
+                <AivoText style={[styles.noticeText, { color: colors.muted }]}>
                   {error}
-                </Text>
+                </AivoText>
               </View>
             ) : null}
 
@@ -126,16 +126,16 @@ export function CoachHomeScreen() {
               ]}
             >
               <Ionicons name="play" size={24} color={colors.accentInk} />
-              <Text style={[styles.primaryButtonText, { color: colors.accentInk }]}>
+              <AivoText style={[styles.primaryButtonText, { color: colors.accentInk }]}>
                 {t("mobile.coach.startSession")}
-              </Text>
+              </AivoText>
             </Pressable>
 
             {recommendations.length > 0 ? (
               <View style={styles.section}>
-                <Text style={[styles.sectionTitle, { color: colors.ink }]}>
+                <AivoText style={[styles.sectionTitle, { color: colors.ink }]}>
                   {t("coach.recommendations")}
-                </Text>
+                </AivoText>
 
                 {recommendations.slice(0, 3).map((recommendation) => (
                   <View
@@ -159,16 +159,16 @@ export function CoachHomeScreen() {
                     </View>
 
                     <View style={styles.recommendationBody}>
-                      <Text
+                      <AivoText
                         style={[styles.recommendationTitle, { color: colors.ink }]}
                       >
                         {recommendation.title}
-                      </Text>
-                      <Text
+                      </AivoText>
+                      <AivoText
                         style={[styles.recommendationReason, { color: colors.muted }]}
                       >
                         {recommendation.reason}
-                      </Text>
+                      </AivoText>
                     </View>
                   </View>
                 ))}
@@ -196,12 +196,12 @@ function ReadinessCard({ bodyState }: { bodyState: BodyState | null }) {
           { backgroundColor: colors.surface, borderColor: colors.line },
         ]}
       >
-        <Text style={[styles.readinessTitle, { color: colors.ink }]}>
+        <AivoText style={[styles.readinessTitle, { color: colors.ink }]}>
           {t("coach.bodyState")}
-        </Text>
-        <Text style={[styles.readinessBody, { color: colors.muted }]}>
+        </AivoText>
+        <AivoText style={[styles.readinessBody, { color: colors.muted }]}>
           {t("coach.noBodyState")}
-        </Text>
+        </AivoText>
       </View>
     );
   }
@@ -220,20 +220,20 @@ function ReadinessCard({ bodyState }: { bodyState: BodyState | null }) {
       ]}
     >
       <View style={styles.readinessHeader}>
-        <Text style={[styles.readinessTitle, { color: colors.ink }]}>
+        <AivoText style={[styles.readinessTitle, { color: colors.ink }]}>
           {t("coach.bodyState")}
-        </Text>
+        </AivoText>
 
         <View style={[styles.readinessBadge, { backgroundColor: accent }]}>
-          <Text style={[styles.readinessBadgeText, { color: colors.accentInk }]}>
+          <AivoText style={[styles.readinessBadgeText, { color: colors.accentInk }]}>
             {label}
-          </Text>
+          </AivoText>
         </View>
       </View>
 
-      <Text style={[styles.readinessBody, { color: colors.muted }]}>
+      <AivoText style={[styles.readinessBody, { color: colors.muted }]}>
         {bodyState.message ?? t("coach.noBodyState")}
-      </Text>
+      </AivoText>
 
       {bodyState.factors.length > 0 ? (
         <View style={styles.factorRow}>
@@ -242,9 +242,9 @@ function ReadinessCard({ bodyState }: { bodyState: BodyState | null }) {
               key={factor}
               style={[styles.factor, { backgroundColor: colors.mist }]}
             >
-              <Text style={[styles.factorText, { color: colors.muted }]}>
+              <AivoText style={[styles.factorText, { color: colors.muted }]}>
                 {factorLabel(factor, t)}
-              </Text>
+              </AivoText>
             </View>
           ))}
         </View>

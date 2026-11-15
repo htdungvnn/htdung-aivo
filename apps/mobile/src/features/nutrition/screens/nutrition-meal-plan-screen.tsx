@@ -1,11 +1,12 @@
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatNumber } from "@aivo/i18n";
 import type { MealPlan, MealType } from "@aivo/types";
 import { mealTypeLabels } from "@aivo/nutrition-content";
 
+import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { useAuth } from "../../auth/hooks/use-auth";
@@ -199,13 +200,13 @@ export function NutritionMealPlanScreen() {
                 style={[styles.chip, selected && styles.chipSelected]}
                 testID={`nutrition-plan-period-${option.toLowerCase()}`}
               >
-                <Text
+                <AivoText
                   style={[styles.chipText, selected && styles.chipTextSelected]}
                 >
                   {option === "DAY"
                     ? t("nutrition.oneDay")
                     : t("nutrition.oneWeek")}
-                </Text>
+                </AivoText>
               </Pressable>
             );
           })}
@@ -224,11 +225,11 @@ export function NutritionMealPlanScreen() {
                 style={[styles.chip, selected && styles.chipSelected]}
                 testID={`nutrition-plan-meal-slot-${mealType.toLowerCase()}`}
               >
-                <Text
+                <AivoText
                   style={[styles.chipText, selected && styles.chipTextSelected]}
                 >
                   {mealTypes[mealType]}
-                </Text>
+                </AivoText>
               </Pressable>
             );
           })}
@@ -245,11 +246,11 @@ export function NutritionMealPlanScreen() {
           ]}
           testID="nutrition-plan-build"
         >
-          <Text style={styles.primaryButtonText}>
+          <AivoText style={styles.primaryButtonText}>
             {isBuilding
               ? t("nutrition.buildingYourPlan")
               : t("nutrition.buildYourPlan")}
-          </Text>
+          </AivoText>
         </Pressable>
       </View>
 
@@ -257,33 +258,33 @@ export function NutritionMealPlanScreen() {
         plan.days.map((day) => (
           <View key={day.dayIndex} style={styles.dayCard}>
             <View style={styles.dayHeader}>
-              <Text style={styles.dayTitle}>
+              <AivoText style={styles.dayTitle}>
                 {day.dayIndex === 0
                   ? t("common.today")
                   : t("nutrition.dayNumber", {
                       number: formatNumber(locale, day.dayIndex + 1),
                     })}
-              </Text>
-              <Text style={styles.dayMeta}>
+              </AivoText>
+              <AivoText style={styles.dayMeta}>
                 {formatNumber(locale, day.nutrition.calories)} kcal ·{" "}
                 {formatNumber(locale, day.estimatedCost)} ₫
-              </Text>
+              </AivoText>
             </View>
 
             {day.meals.map((meal) => (
               <View key={meal.id} style={styles.mealRow}>
-                <Text style={styles.mealSlot}>{mealTypes[meal.mealType]}</Text>
-                <Text style={styles.mealName}>{meal.name}</Text>
-                <Text style={styles.mealMeta}>
+                <AivoText style={styles.mealSlot}>{mealTypes[meal.mealType]}</AivoText>
+                <AivoText style={styles.mealName}>{meal.name}</AivoText>
+                <AivoText style={styles.mealMeta}>
                   {formatNumber(locale, meal.nutrition.calories)} kcal ·{" "}
                   {formatNumber(locale, meal.nutrition.protein)}g protein ·{" "}
                   {t("common.minutesShort", {
                     minutes: formatNumber(locale, meal.prepMinutes),
                   })}
-                </Text>
+                </AivoText>
 
                 {meal.completed ? (
-                  <Text style={styles.completed}>{t("nutrition.logged")}</Text>
+                  <AivoText style={styles.completed}>{t("nutrition.logged")}</AivoText>
                 ) : (
                   <View style={styles.mealActions}>
                     <Pressable
@@ -292,9 +293,9 @@ export function NutritionMealPlanScreen() {
                       onPress={() => void replace(meal.id)}
                       style={styles.swapButton}
                     >
-                      <Text style={styles.swapButtonText}>
+                      <AivoText style={styles.swapButtonText}>
                         {t("nutrition.swap")}
-                      </Text>
+                      </AivoText>
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
@@ -302,9 +303,9 @@ export function NutritionMealPlanScreen() {
                       onPress={() => void complete(meal.id)}
                       style={styles.completeButton}
                     >
-                      <Text style={styles.completeButtonText}>
+                      <AivoText style={styles.completeButtonText}>
                         {t("nutrition.iAteThis")}
-                      </Text>
+                      </AivoText>
                     </Pressable>
                   </View>
                 )}
@@ -313,7 +314,7 @@ export function NutritionMealPlanScreen() {
           </View>
         ))
       ) : (
-        <Text style={styles.muted}>{t("nutrition.buildPlanHint")}</Text>
+        <AivoText style={styles.muted}>{t("nutrition.buildPlanHint")}</AivoText>
       )}
 
       {errorMessage ? <NutritionError>{errorMessage}</NutritionError> : null}
@@ -326,7 +327,7 @@ export function NutritionMealPlanScreen() {
           pressed && styles.pressed,
         ]}
       >
-        <Text style={styles.outlineButtonText}>{t("common.today")}</Text>
+        <AivoText style={styles.outlineButtonText}>{t("common.today")}</AivoText>
       </Pressable>
     </ScrollView>
   );

@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleSkipReasonKey } from "@aivo/i18n";
 import type { ScheduleItem } from "@aivo/types";
 
+import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { useScheduleToday } from "../hooks/use-schedule";
@@ -64,9 +65,9 @@ export function ScheduleTodayScreen() {
   if (isLoading && !day) {
     return (
       <View style={[styles.screen, styles.centered, { paddingTop: insets.top }]}>
-        <Text style={[styles.mutedText, { color: colors.muted }]}>
+        <AivoText style={[styles.mutedText, { color: colors.muted }]}>
           {t("schedule.loading")}
-        </Text>
+        </AivoText>
       </View>
     );
   }
@@ -74,9 +75,9 @@ export function ScheduleTodayScreen() {
   if (hasError && !day) {
     return (
       <View style={[styles.screen, styles.centered, { paddingTop: insets.top }]}>
-        <Text style={[styles.title, { color: colors.ink }]}>
+        <AivoText style={[styles.title, { color: colors.ink }]}>
           {t("schedule.loadFailed")}
-        </Text>
+        </AivoText>
 
         <Pressable
           accessibilityRole="button"
@@ -84,9 +85,9 @@ export function ScheduleTodayScreen() {
           style={[styles.retry, { borderColor: colors.line }]}
           testID="schedule-today-retry"
         >
-          <Text style={[styles.retryText, { color: colors.ink }]}>
+          <AivoText style={[styles.retryText, { color: colors.ink }]}>
             {t("common.tryAgain")}
-          </Text>
+          </AivoText>
         </Pressable>
       </View>
     );
@@ -113,21 +114,21 @@ export function ScheduleTodayScreen() {
       style={styles.screen}
       testID="schedule-today"
     >
-      <Text style={[styles.title, { color: colors.ink }]}>
+      <AivoText style={[styles.title, { color: colors.ink }]}>
         {t("schedule.today.title")}
-      </Text>
+      </AivoText>
 
-      <Text style={[styles.mutedText, { color: colors.muted }]}>
+      <AivoText style={[styles.mutedText, { color: colors.muted }]}>
         {t("schedule.today.summary", {
           completed: day.summary.completedItems,
           total: day.summary.totalItems,
         })}
-      </Text>
+      </AivoText>
 
       {day.summary.missedItems > 0 ? (
-        <Text style={[styles.mutedText, { color: colors.muted }]}>
+        <AivoText style={[styles.mutedText, { color: colors.muted }]}>
           {t("schedule.today.missed", { count: day.summary.missedItems })}
-        </Text>
+        </AivoText>
       ) : null}
 
       {day.conflicts.length > 0 ? (
@@ -135,12 +136,12 @@ export function ScheduleTodayScreen() {
           style={[styles.conflict, { borderColor: colors.danger }]}
           testID="schedule-conflicts"
         >
-          <Text style={[styles.conflictTitle, { color: colors.danger }]}>
+          <AivoText style={[styles.conflictTitle, { color: colors.danger }]}>
             {t("schedule.conflict.title")}
-          </Text>
+          </AivoText>
 
           {day.conflicts.map((conflict) => (
-            <Text
+            <AivoText
               key={`${conflict.firstItemId}-${conflict.secondItemId}`}
               style={[styles.mutedText, { color: colors.ink }]}
             >
@@ -148,20 +149,20 @@ export function ScheduleTodayScreen() {
                 start: conflict.startTime,
                 end: conflict.endTime,
               })}
-            </Text>
+            </AivoText>
           ))}
         </View>
       ) : null}
 
       {day.items.length === 0 ? (
         <View style={[styles.card, { backgroundColor: colors.surface }]}>
-          <Text style={[styles.title, { color: colors.ink }]}>
+          <AivoText style={[styles.title, { color: colors.ink }]}>
             {t("schedule.empty.title")}
-          </Text>
+          </AivoText>
 
-          <Text style={[styles.mutedText, { color: colors.muted }]}>
+          <AivoText style={[styles.mutedText, { color: colors.muted }]}>
             {t("schedule.empty.hint")}
-          </Text>
+          </AivoText>
         </View>
       ) : (
         <View testID="schedule-today-list">
@@ -182,23 +183,23 @@ export function ScheduleTodayScreen() {
           style={[styles.card, { backgroundColor: colors.mist }]}
           testID="schedule-suggestion"
         >
-          <Text style={[styles.eyebrow, { color: colors.brand }]}>
+          <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
             {t("schedule.suggestion.title").toUpperCase()}
-          </Text>
+          </AivoText>
 
-          <Text style={[styles.body, { color: colors.ink }]}>
+          <AivoText style={[styles.body, { color: colors.ink }]}>
             {t("schedule.suggestion.description", {
               start: suggestion.startTime,
               end: suggestion.endTime,
             })}
-          </Text>
+          </AivoText>
         </View>
       ) : null}
 
       {remaining > 0 ? (
-        <Text style={[styles.mutedText, { color: colors.muted }]}>
+        <AivoText style={[styles.mutedText, { color: colors.muted }]}>
           {t("schedule.today.remaining", { count: remaining })}
-        </Text>
+        </AivoText>
       ) : null}
     </ScrollView>
   );
@@ -238,17 +239,17 @@ function ScheduleRow({
       testID={`schedule-item-${item.id}`}
     >
       <View style={styles.moment}>
-        <Text style={[styles.momentTime, { color: colors.ink }]}>
+        <AivoText style={[styles.momentTime, { color: colors.ink }]}>
           {item.startTime}
-        </Text>
-        <Text style={[styles.momentDuration, { color: colors.muted }]}>
+        </AivoText>
+        <AivoText style={[styles.momentDuration, { color: colors.muted }]}>
           {item.durationMinutes}′
-        </Text>
+        </AivoText>
       </View>
 
       <View style={styles.rowBody}>
         <View style={styles.rowHeader}>
-          <Text
+          <AivoText
             style={[
               styles.marker,
               {
@@ -262,9 +263,9 @@ function ScheduleRow({
             ]}
           >
             {state === "done" ? "✓" : state === "missed" ? "–" : "○"}
-          </Text>
+          </AivoText>
 
-          <Text
+          <AivoText
             style={[
               styles.itemTitle,
               {
@@ -277,23 +278,23 @@ function ScheduleRow({
             ]}
           >
             {titleKey ? t(titleKey) : item.title}
-          </Text>
+          </AivoText>
 
-          <Text style={[styles.kind, { color: colors.muted }]}>
+          <AivoText style={[styles.kind, { color: colors.muted }]}>
             {t(itemTypeKey(item.type))}
-          </Text>
+          </AivoText>
         </View>
 
-        <Text style={[styles.mutedText, { color: colors.muted }]}>
+        <AivoText style={[styles.mutedText, { color: colors.muted }]}>
           {t(itemStatusKey(item.status))}
-        </Text>
+        </AivoText>
 
         {explanation ? (
-          <Text style={[styles.mutedText, { color: colors.muted }]}>
+          <AivoText style={[styles.mutedText, { color: colors.muted }]}>
             {explanation.kind === "wording"
               ? explanation.text
               : t(explanation.key)}
-          </Text>
+          </AivoText>
         ) : null}
 
         {skipping ? (
@@ -306,9 +307,9 @@ function ScheduleRow({
                 style={[styles.skipChip, { borderColor: colors.line }]}
                 testID={`schedule-skip-${reason}`}
               >
-                <Text style={[styles.skipChipText, { color: colors.ink }]}>
+                <AivoText style={[styles.skipChipText, { color: colors.ink }]}>
                   {t(scheduleSkipReasonKey(reason))}
-                </Text>
+                </AivoText>
               </Pressable>
             ))}
           </View>
@@ -326,9 +327,9 @@ function ScheduleRow({
                 ]}
                 testID={`schedule-complete-${item.id}`}
               >
-                <Text style={[styles.primaryActionText, { color: "#FFFFFF" }]}>
+                <AivoText style={[styles.primaryActionText, { color: "#FFFFFF" }]}>
                   {t("schedule.action.complete")}
-                </Text>
+                </AivoText>
               </Pressable>
             ) : null}
 
@@ -340,11 +341,11 @@ function ScheduleRow({
                 style={[styles.secondaryAction, { borderColor: colors.line }]}
                 testID={`schedule-skip-${item.id}`}
               >
-                <Text
+                <AivoText
                   style={[styles.secondaryActionText, { color: colors.ink }]}
                 >
                   {t("schedule.action.skip")}
-                </Text>
+                </AivoText>
               </Pressable>
             ) : null}
           </View>

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Line as SkiaLine, matchFont, vec } from "@shopify/react-native-skia";
 import { runOnJS, useAnimatedReaction } from "react-native-reanimated";
 import {
@@ -12,6 +12,7 @@ import {
 import type { ChartSeries } from "@aivo/types";
 import { paletteFor, type ThemeMode } from "@aivo/theme";
 
+import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import {
@@ -174,14 +175,14 @@ export function AivoLineChart({
           style={[styles.tooltip, { backgroundColor: colors.mist }]}
           testID="aivo-chart-tooltip"
         >
-          <Text style={[styles.tooltipDate, { color: colors.muted }]}>
+          <AivoText style={[styles.tooltipDate, { color: colors.muted }]}>
             {shortDateLabel(locale, pressedRow.date)}
-          </Text>
+          </AivoText>
           {slots.slots.map((slot, index) => {
             const value = pressedRow[slot];
 
             return (
-              <Text
+              <AivoText
                 key={slot}
                 style={[styles.tooltipValue, { color: colors.ink }]}
               >
@@ -189,7 +190,7 @@ export function AivoLineChart({
                 {value === null || value === undefined
                   ? "—"
                   : `${Math.round(value * 10) / 10} ${series[index]?.unit ?? ""}`}
-              </Text>
+              </AivoText>
             );
           })}
         </View>

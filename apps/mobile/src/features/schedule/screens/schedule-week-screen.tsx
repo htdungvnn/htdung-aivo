@@ -1,8 +1,9 @@
 import { useMemo } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleDayKey, scheduleDayShortKey } from "@aivo/i18n";
 
+import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { useScheduleWeek } from "../hooks/use-schedule";
@@ -35,9 +36,9 @@ export function ScheduleWeekScreen() {
   if (isLoading && !week) {
     return (
       <View style={[styles.screen, styles.centered, { paddingTop: insets.top }]}>
-        <Text style={[styles.mutedText, { color: colors.muted }]}>
+        <AivoText style={[styles.mutedText, { color: colors.muted }]}>
           {t("schedule.loading")}
-        </Text>
+        </AivoText>
       </View>
     );
   }
@@ -45,9 +46,9 @@ export function ScheduleWeekScreen() {
   if (hasError && !week) {
     return (
       <View style={[styles.screen, styles.centered, { paddingTop: insets.top }]}>
-        <Text style={[styles.title, { color: colors.ink }]}>
+        <AivoText style={[styles.title, { color: colors.ink }]}>
           {t("schedule.loadFailed")}
-        </Text>
+        </AivoText>
 
         <Pressable
           accessibilityRole="button"
@@ -55,9 +56,9 @@ export function ScheduleWeekScreen() {
           style={[styles.retry, { borderColor: colors.line }]}
           testID="schedule-week-retry"
         >
-          <Text style={[styles.retryText, { color: colors.ink }]}>
+          <AivoText style={[styles.retryText, { color: colors.ink }]}>
             {t("common.tryAgain")}
-          </Text>
+          </AivoText>
         </Pressable>
       </View>
     );
@@ -99,13 +100,13 @@ export function ScheduleWeekScreen() {
       style={styles.screen}
       testID="schedule-week"
     >
-      <Text style={[styles.title, { color: colors.ink }]}>
+      <AivoText style={[styles.title, { color: colors.ink }]}>
         {t("schedule.week.title")}
-      </Text>
+      </AivoText>
 
-      <Text style={[styles.mutedText, { color: colors.muted }]}>
+      <AivoText style={[styles.mutedText, { color: colors.muted }]}>
         {t("schedule.week.range", { from: week.from, to: week.to })}
-      </Text>
+      </AivoText>
 
       <View
         style={[styles.summary, { backgroundColor: colors.mist }]}
@@ -137,9 +138,9 @@ export function ScheduleWeekScreen() {
           style={[styles.conflict, { borderColor: colors.danger }]}
           testID="schedule-week-conflicts"
         >
-          <Text style={[styles.conflictTitle, { color: colors.danger }]}>
+          <AivoText style={[styles.conflictTitle, { color: colors.danger }]}>
             {t("schedule.conflict.count", { count: week.conflicts.length })}
-          </Text>
+          </AivoText>
         </View>
       ) : null}
 
@@ -151,19 +152,19 @@ export function ScheduleWeekScreen() {
             testID={`schedule-day-${day.date}`}
           >
             <View style={styles.dayHeader}>
-              <Text style={[styles.dayName, { color: colors.ink }]}>
+              <AivoText style={[styles.dayName, { color: colors.ink }]}>
                 {t(scheduleDayKey(day.weekday))}
-              </Text>
+              </AivoText>
 
-              <Text style={[styles.dayDate, { color: colors.muted }]}>
+              <AivoText style={[styles.dayDate, { color: colors.muted }]}>
                 {t(scheduleDayShortKey(day.weekday))} · {day.date}
-              </Text>
+              </AivoText>
             </View>
 
             {day.items.length === 0 ? (
-              <Text style={[styles.mutedText, { color: colors.muted }]}>
+              <AivoText style={[styles.mutedText, { color: colors.muted }]}>
                 {t("schedule.today.empty")}
-              </Text>
+              </AivoText>
             ) : (
               <View style={styles.items}>
                 {day.items.map((item) => {
@@ -172,14 +173,14 @@ export function ScheduleWeekScreen() {
 
                   return (
                     <View key={item.id} style={styles.itemRow}>
-                      <Text
+                      <AivoText
                         style={[styles.itemTime, { color: colors.ink }]}
                       >
                         {item.startTime}
-                      </Text>
+                      </AivoText>
 
                       <View style={styles.itemText}>
-                        <Text
+                        <AivoText
                           style={[
                             styles.itemTitle,
                             {
@@ -193,13 +194,13 @@ export function ScheduleWeekScreen() {
                           ]}
                         >
                           {titleKey ? t(titleKey) : item.title}
-                        </Text>
+                        </AivoText>
 
-                        <Text
+                        <AivoText
                           style={[styles.itemDuration, { color: colors.muted }]}
                         >
                           {item.durationMinutes}′
-                        </Text>
+                        </AivoText>
                       </View>
                     </View>
                   );
@@ -222,10 +223,10 @@ function Summary({ label, value }: { label: string; value: string }) {
 
   return (
     <View style={styles.summaryItem}>
-      <Text style={[styles.summaryLabel, { color: colors.muted }]}>
+      <AivoText style={[styles.summaryLabel, { color: colors.muted }]}>
         {label}
-      </Text>
-      <Text style={[styles.summaryValue, { color: colors.ink }]}>{value}</Text>
+      </AivoText>
+      <AivoText style={[styles.summaryValue, { color: colors.ink }]}>{value}</AivoText>
     </View>
   );
 }

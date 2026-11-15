@@ -1,5 +1,6 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
+import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 import { paletteFor } from "@aivo/theme";
@@ -30,9 +31,9 @@ export function MissionsWidget() {
     return (
       <View style={styles.card} testID="missions-widget">
         <ActivityIndicator color={colors.accent} />
-        <Text style={[styles.muted, { color: colors.muted }]}>
+        <AivoText style={[styles.muted, { color: colors.muted }]}>
           {t("missions.loading")}
-        </Text>
+        </AivoText>
       </View>
     );
   }
@@ -40,13 +41,13 @@ export function MissionsWidget() {
   if (hasError && !missions) {
     return (
       <View style={styles.card} testID="missions-widget">
-        <Text style={[styles.title, { color: colors.ink }]}>
+        <AivoText style={[styles.title, { color: colors.ink }]}>
           {t("missions.title")}
-        </Text>
+        </AivoText>
 
-        <Text style={[styles.muted, { color: colors.muted }]}>
+        <AivoText style={[styles.muted, { color: colors.muted }]}>
           {t("missions.loadFailed")}
-        </Text>
+        </AivoText>
 
         <Pressable
           accessibilityRole="button"
@@ -54,9 +55,9 @@ export function MissionsWidget() {
           style={[styles.retry, { borderColor: colors.line }]}
           testID="missions-retry"
         >
-          <Text style={[styles.retryText, { color: colors.ink }]}>
+          <AivoText style={[styles.retryText, { color: colors.ink }]}>
             {t("common.tryAgain")}
-          </Text>
+          </AivoText>
         </Pressable>
       </View>
     );
@@ -77,33 +78,33 @@ export function MissionsWidget() {
       style={[styles.card, { borderColor: colors.line, backgroundColor: colors.surface }]}
       testID="missions-widget"
     >
-      <Text style={[styles.eyebrow, { color: colors.brand }]}>
+      <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
         {t("missions.title").toUpperCase()}
-      </Text>
+      </AivoText>
 
-      <Text
+      <AivoText
         style={[styles.streak, { color: colors.ink }]}
         testID="missions-streak"
       >
         {streak.streak.currentStreak > 0
           ? t("missions.streak", { days: streak.streak.currentStreak })
           : t("missions.streak.none")}
-      </Text>
+      </AivoText>
 
       {streak.streak.streakFreezeCount > 0 ? (
-        <Text style={[styles.muted, { color: colors.muted }]}>
+        <AivoText style={[styles.muted, { color: colors.muted }]}>
           {t("missions.freeze.available", {
             count: streak.streak.streakFreezeCount,
           })}
-        </Text>
+        </AivoText>
       ) : null}
 
       <View style={[styles.goalBlock, { borderTopColor: colors.line }]}>
-        <Text style={[styles.eyebrow, { color: colors.brand }]}>
+        <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
           {t("missions.goal.title")}
-        </Text>
+        </AivoText>
 
-        <Text
+        <AivoText
           style={[styles.goal, { color: colors.ink }]}
           testID="missions-goal-progress"
         >
@@ -111,7 +112,7 @@ export function MissionsWidget() {
             earned: progress.earnedXp,
             required: progress.requiredXp,
           })}
-        </Text>
+        </AivoText>
 
         {/*
           The progress is a segment per mission: the user sees how many
@@ -138,35 +139,35 @@ export function MissionsWidget() {
         </View>
 
         {progress.goalCompleted ? (
-          <Text
+          <AivoText
             style={[styles.accent, { color: colors.brand }]}
             testID="missions-goal-complete"
           >
             {t("missions.goal.complete")}
-          </Text>
+          </AivoText>
         ) : remaining > 0 ? (
-          <Text style={[styles.muted, { color: colors.muted }]}>
+          <AivoText style={[styles.muted, { color: colors.muted }]}>
             {t("missions.goal.missionsLeft", { count: remaining })}
-          </Text>
+          </AivoText>
         ) : null}
 
         {progress.perfectDay ? (
-          <Text
+          <AivoText
             style={[styles.accent, { color: colors.brand }]}
             testID="missions-perfect-day"
           >
             {t("missions.perfectDay")}
-          </Text>
+          </AivoText>
         ) : null}
       </View>
 
       {missions.missions.length === 0 ? (
-        <Text
+        <AivoText
           style={[styles.muted, { color: colors.muted }]}
           testID="missions-empty"
         >
           {t("missions.empty")}
-        </Text>
+        </AivoText>
       ) : (
         <View testID="missions-list">
           {missions.missions.map((mission) => {
@@ -178,16 +179,16 @@ export function MissionsWidget() {
                 style={[styles.mission, { borderTopColor: colors.line }]}
               >
                 <View style={styles.missionLabel}>
-                  <Text
+                  <AivoText
                     style={[
                       styles.marker,
                       { color: completed ? colors.brand : colors.muted },
                     ]}
                   >
                     {completed ? "✓" : "○"}
-                  </Text>
+                  </AivoText>
 
-                  <Text
+                  <AivoText
                     style={[
                       styles.missionTitle,
                       {
@@ -197,23 +198,23 @@ export function MissionsWidget() {
                     ]}
                   >
                     {t(`missions.kind.${mission.kind}`)}
-                  </Text>
+                  </AivoText>
                 </View>
 
                 <View style={styles.missionMeta}>
                   {!completed && mission.currentValue > 0 ? (
-                    <Text style={[styles.muted, { color: colors.muted }]}>
+                    <AivoText style={[styles.muted, { color: colors.muted }]}>
                       {t("missions.mission.progress", {
                         current: Math.round(mission.currentValue),
                         target: Math.round(mission.target),
                         unit: t(`missions.unit.${mission.unit}`),
                       })}
-                    </Text>
+                    </AivoText>
                   ) : null}
 
-                  <Text style={[styles.xp, { color: colors.brand }]}>
+                  <AivoText style={[styles.xp, { color: colors.brand }]}>
                     {t("missions.mission.xp", { xp: mission.xpReward })}
-                  </Text>
+                  </AivoText>
                 </View>
 
                 {!completed && mission.manual ? (
@@ -224,9 +225,9 @@ export function MissionsWidget() {
                     style={[styles.complete, { borderColor: colors.line }]}
                     testID={`missions-complete-${mission.kind}`}
                   >
-                    <Text style={[styles.completeText, { color: colors.ink }]}>
+                    <AivoText style={[styles.completeText, { color: colors.ink }]}>
                       {t("missions.mission.manual")}
-                    </Text>
+                    </AivoText>
                   </Pressable>
                 ) : null}
               </View>

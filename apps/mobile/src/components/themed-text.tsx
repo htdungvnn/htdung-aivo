@@ -1,6 +1,7 @@
-import { Platform, StyleSheet, Text, type TextProps } from "react-native";
+import { StyleSheet, type TextProps } from "react-native";
 
-import { Fonts, ThemeColor } from "@/constants/theme";
+import { AivoText } from "@/components/aivo-text";
+import { ThemeColor } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 
 export type ThemedTextProps = TextProps & {
@@ -11,8 +12,7 @@ export type ThemedTextProps = TextProps & {
     | "smallBold"
     | "subtitle"
     | "link"
-    | "linkPrimary"
-    | "code";
+    | "linkPrimary";
   themeColor?: ThemeColor;
 };
 
@@ -25,7 +25,7 @@ export function ThemedText({
   const theme = useTheme();
 
   return (
-    <Text
+    <AivoText
       style={[
         { color: theme[themeColor ?? "text"] },
         styles[type],
@@ -70,10 +70,5 @@ const styles = StyleSheet.create({
   linkPrimary: {
     lineHeight: 30,
     fontSize: 14,
-  },
-  code: {
-    fontFamily: Fonts.mono,
-    fontWeight: Platform.select({ android: 700 }) ?? 500,
-    fontSize: 12,
   },
 });

@@ -5,13 +5,13 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { authErrorMessage } from "@aivo/i18n";
 
+import { AivoInput } from "@/components/aivo-input";
+import { AivoText } from "@/components/aivo-text";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { Spacing } from "@/constants/theme";
@@ -172,8 +172,8 @@ export default function LoginScreen() {
         </View>
 
         <View style={styles.form}>
-          <Text style={styles.label}>{t("auth.emailLabel")}</Text>
-          <TextInput
+          <AivoText style={styles.label}>{t("auth.emailLabel")}</AivoText>
+          <AivoInput
             value={email}
             onChangeText={(value) => {
               setEmail(value);
@@ -195,9 +195,9 @@ export default function LoginScreen() {
             style={[styles.input, emailError ? styles.inputError : null]}
           />
           {emailError ? (
-            <Text style={styles.error} testID="login-email-error">
+            <AivoText style={styles.error} testID="login-email-error">
               {emailError}
-            </Text>
+            </AivoText>
           ) : null}
 
           <AuthButton
@@ -210,9 +210,9 @@ export default function LoginScreen() {
         </View>
 
         {error ? (
-          <Text style={styles.error} testID="login-error">
+          <AivoText style={styles.error} testID="login-error">
             {authErrorMessage(locale, error)}
-          </Text>
+          </AivoText>
         ) : null}
 
         <ThemedText

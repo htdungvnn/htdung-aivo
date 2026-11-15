@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import {
   MIN_TOUCH_TARGET,
@@ -9,6 +9,8 @@ import {
   OnboardingRadius,
   OnboardingSpacing,
 } from "../scale";
+
+import { AivoText } from "@/components/aivo-text";
 
 /** The props of a single choice card. */
 export type ChoiceCardProps = {
@@ -59,11 +61,11 @@ export function ChoiceCard({
         {selected ? <View style={styles.indicatorDot} /> : null}
       </View>
       <View style={styles.content}>
-        <Text style={[styles.label, selected && styles.labelSelected]}>
+        <AivoText style={[styles.label, selected && styles.labelSelected]}>
           {label}
-        </Text>
+        </AivoText>
         {description ? (
-          <Text style={styles.description}>{description}</Text>
+          <AivoText style={styles.description}>{description}</AivoText>
         ) : null}
       </View>
     </Pressable>
@@ -103,9 +105,9 @@ export function ChoiceChip({
       ]}
       testID={testID}
     >
-      <Text style={[styles.chipLabel, selected && styles.chipLabelSelected]}>
+      <AivoText style={[styles.chipLabel, selected && styles.chipLabelSelected]}>
         {label}
-      </Text>
+      </AivoText>
     </Pressable>
   );
 }

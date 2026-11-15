@@ -1,10 +1,11 @@
 import { useMemo } from "react";
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatNumber } from "@aivo/i18n";
 import { emptyDiaryNotice, mealTypeLabels } from "@aivo/nutrition-content";
 
+import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { useNutritionDiary } from "../hooks/use-nutrition-diary";
@@ -43,7 +44,7 @@ export function NutritionHomeScreen() {
       <View
         style={[styles.screen, styles.centered, { paddingTop: insets.top }]}
       >
-        <Text style={styles.mutedText}>{t("nutrition.loading")}</Text>
+        <AivoText style={styles.mutedText}>{t("nutrition.loading")}</AivoText>
       </View>
     );
   }
@@ -84,13 +85,13 @@ export function NutritionHomeScreen() {
         {target ? (
           <>
             <View style={styles.calorieRow}>
-              <Text style={styles.calorieValue}>
+              <AivoText style={styles.calorieValue}>
                 {formatNumber(locale, consumed?.calories ?? 0)}
-              </Text>
-              <Text style={styles.calorieTarget}>
+              </AivoText>
+              <AivoText style={styles.calorieTarget}>
                 {" "}
                 / {formatNumber(locale, target.calories)} kcal
-              </Text>
+              </AivoText>
             </View>
 
             <View style={styles.bars}>
@@ -125,9 +126,9 @@ export function NutritionHomeScreen() {
         style={({ pressed }) => [styles.scanButton, pressed && styles.pressed]}
         testID="nutrition-scan-cta"
       >
-        <Text style={styles.scanButtonText}>
+        <AivoText style={styles.scanButtonText}>
           📷 {t("nutrition.scanMyFood")}
-        </Text>
+        </AivoText>
       </Pressable>
 
       <Pressable
@@ -139,9 +140,9 @@ export function NutritionHomeScreen() {
         ]}
         testID="nutrition-recommendations-cta"
       >
-        <Text style={styles.secondaryButtonText}>
+        <AivoText style={styles.secondaryButtonText}>
           {t("nutrition.whatShouldIEat")}
-        </Text>
+        </AivoText>
       </Pressable>
 
       <Pressable
@@ -153,7 +154,7 @@ export function NutritionHomeScreen() {
         ]}
         testID="nutrition-meal-plan-cta"
       >
-        <Text style={styles.secondaryButtonText}>{t("nutrition.mealPlan")}</Text>
+        <AivoText style={styles.secondaryButtonText}>{t("nutrition.mealPlan")}</AivoText>
       </Pressable>
 
       <View style={styles.section}>
@@ -169,17 +170,17 @@ export function NutritionHomeScreen() {
               testID="nutrition-meal-row"
             >
               <View style={styles.mealText}>
-                <Text style={styles.mealSlot}>{mealTypes[meal.type]}</Text>
-                <Text style={styles.mealName}>
+                <AivoText style={styles.mealSlot}>{mealTypes[meal.type]}</AivoText>
+                <AivoText style={styles.mealName}>
                   {meal.foods.map((food) => food.name).join(", ") ||
                     t("nutrition.loggedMeal")}
-                </Text>
-                <Text style={styles.mealMeta}>
+                </AivoText>
+                <AivoText style={styles.mealMeta}>
                   {t("nutrition.kcalAndProtein", {
                     calories: formatNumber(locale, meal.nutrition.calories),
                     protein: formatNumber(locale, meal.nutrition.protein),
                   })}
-                </Text>
+                </AivoText>
               </View>
               <Pressable
                 accessibilityLabel={t("a11y.removeMeal", {
@@ -189,7 +190,7 @@ export function NutritionHomeScreen() {
                 onPress={() => void removeMeal(meal.id)}
                 style={styles.removeButton}
               >
-                <Text style={styles.removeButtonText}>{t("common.remove")}</Text>
+                <AivoText style={styles.removeButtonText}>{t("common.remove")}</AivoText>
               </Pressable>
             </View>
           ))

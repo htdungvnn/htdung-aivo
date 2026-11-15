@@ -5,8 +5,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,6 +16,8 @@ import {
   portionUnitLabel,
 } from "@aivo/nutrition-content";
 
+import { AivoInput } from "@/components/aivo-input";
+import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { useFoodScan } from "../hooks/use-food-scan";
@@ -100,14 +100,14 @@ export function NutritionScanScreen() {
                     style={[styles.chip, selected && styles.chipSelected]}
                     testID={`nutrition-meal-slot-${slot.toLowerCase()}`}
                   >
-                    <Text
+                    <AivoText
                       style={[
                         styles.chipText,
                         selected && styles.chipTextSelected,
                       ]}
                     >
                       {mealTypes[slot]}
-                    </Text>
+                    </AivoText>
                   </Pressable>
                 );
               })}
@@ -127,13 +127,13 @@ export function NutritionScanScreen() {
               style={styles.placeholder}
               testID="nutrition-photo-placeholder"
             >
-              <Text style={styles.placeholderText}>📷</Text>
-              <Text style={styles.placeholderTitle}>
+              <AivoText style={styles.placeholderText}>📷</AivoText>
+              <AivoText style={styles.placeholderTitle}>
                 {t("nutrition.takeAPhoto")}
-              </Text>
-              <Text style={styles.placeholderLead}>
+              </AivoText>
+              <AivoText style={styles.placeholderLead}>
                 {t("nutrition.takeAPhotoHint")}
-              </Text>
+              </AivoText>
             </View>
           )}
 
@@ -147,9 +147,9 @@ export function NutritionScanScreen() {
               ]}
               testID="nutrition-take-photo"
             >
-              <Text style={styles.secondaryButtonText}>
+              <AivoText style={styles.secondaryButtonText}>
                 {t("nutrition.camera")}
-              </Text>
+              </AivoText>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -160,9 +160,9 @@ export function NutritionScanScreen() {
               ]}
               testID="nutrition-pick-photo"
             >
-              <Text style={styles.secondaryButtonText}>
+              <AivoText style={styles.secondaryButtonText}>
                 {t("nutrition.photos")}
-              </Text>
+              </AivoText>
             </Pressable>
           </View>
 
@@ -177,25 +177,25 @@ export function NutritionScanScreen() {
             ]}
             testID="nutrition-analyze"
           >
-            <Text style={styles.primaryButtonText}>
+            <AivoText style={styles.primaryButtonText}>
               {isAnalyzing
                 ? t("nutrition.lookingAtYourMeal")
                 : t("nutrition.analyzeMyMeal")}
-            </Text>
+            </AivoText>
           </Pressable>
 
-          <Text style={styles.privacyNote}>{t("nutrition.photoDiscarded")}</Text>
+          <AivoText style={styles.privacyNote}>{t("nutrition.photoDiscarded")}</AivoText>
         </>
       ) : (
         <>
           {scan && scan.confidence !== "HIGH" ? (
             <View style={styles.notice} testID="nutrition-review-notice">
-              <Text style={styles.noticeTitle}>
+              <AivoText style={styles.noticeTitle}>
                 {confidence[scan.confidence]}
-              </Text>
-              <Text style={styles.noticeText}>
+              </AivoText>
+              <AivoText style={styles.noticeText}>
                 {t("nutrition.checkPortions")}
-              </Text>
+              </AivoText>
             </View>
           ) : null}
 
@@ -203,10 +203,10 @@ export function NutritionScanScreen() {
             <View key={candidate.id} style={styles.card}>
               <View style={styles.candidateHeader}>
                 <View style={styles.candidateText}>
-                  <Text style={styles.candidateName}>{candidate.name}</Text>
-                  <Text style={styles.candidateConfidence}>
+                  <AivoText style={styles.candidateName}>{candidate.name}</AivoText>
+                  <AivoText style={styles.candidateConfidence}>
                     {confidence[candidate.confidence]}
-                  </Text>
+                  </AivoText>
                 </View>
                 <Pressable
                   accessibilityLabel={t("a11y.removeFood", {
@@ -216,15 +216,15 @@ export function NutritionScanScreen() {
                   onPress={() => removeCandidate(candidate.id)}
                   style={styles.removeButton}
                 >
-                  <Text style={styles.removeButtonText}>
+                  <AivoText style={styles.removeButtonText}>
                     {t("common.remove")}
-                  </Text>
+                  </AivoText>
                 </Pressable>
               </View>
 
               <View style={styles.portionRow}>
-                <Text style={styles.portionLabel}>{t("nutrition.portion")}</Text>
-                <TextInput
+                <AivoText style={styles.portionLabel}>{t("nutrition.portion")}</AivoText>
+                <AivoInput
                   accessibilityLabel={t("a11y.portionOf", {
                     name: candidate.name,
                   })}
@@ -243,9 +243,9 @@ export function NutritionScanScreen() {
                   testID={`nutrition-grams-${candidate.id}`}
                   value={String(candidate.grams)}
                 />
-                <Text style={styles.portionUnit}>
+                <AivoText style={styles.portionUnit}>
                   {portionUnitLabel(candidate.amount.unit, locale)}
-                </Text>
+                </AivoText>
               </View>
             </View>
           ))}
@@ -255,16 +255,16 @@ export function NutritionScanScreen() {
               <NutritionLabel>
                 {t("nutrition.estimatedForThisMeal").toUpperCase()}
               </NutritionLabel>
-              <Text style={styles.estimate} testID="nutrition-scan-estimate">
+              <AivoText style={styles.estimate} testID="nutrition-scan-estimate">
                 {formatNumber(locale, scan.estimatedNutrition.calories)} kcal
-              </Text>
-              <Text style={styles.estimateMeta}>
+              </AivoText>
+              <AivoText style={styles.estimateMeta}>
                 {formatNumber(locale, scan.estimatedNutrition.protein)}g protein ·{" "}
                 {formatNumber(locale, scan.estimatedNutrition.carbohydrates)}g{" "}
                 {t("nutrition.macroCarbs").toLowerCase()} ·{" "}
                 {formatNumber(locale, scan.estimatedNutrition.fat)}g{" "}
                 {t("nutrition.macroFat").toLowerCase()}
-              </Text>
+              </AivoText>
             </View>
           ) : null}
 
@@ -285,9 +285,9 @@ export function NutritionScanScreen() {
             ]}
             testID="nutrition-confirm"
           >
-            <Text style={styles.primaryButtonText}>
+            <AivoText style={styles.primaryButtonText}>
               {isSaving ? t("common.saving") : t("nutrition.logThisMeal")}
-            </Text>
+            </AivoText>
           </Pressable>
         </>
       )}

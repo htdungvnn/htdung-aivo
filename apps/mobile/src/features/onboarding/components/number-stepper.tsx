@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import {
   MIN_TOUCH_TARGET,
@@ -9,6 +9,9 @@ import {
   OnboardingRadius,
   OnboardingSpacing,
 } from "../scale";
+
+import { AivoInput } from "@/components/aivo-input";
+import { AivoText } from "@/components/aivo-text";
 
 /**
  * A numeric answer with a stepper.
@@ -47,7 +50,7 @@ export function NumberStepper({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
+      <AivoText style={styles.label}>{label}</AivoText>
 
       <View style={styles.row}>
         <Pressable
@@ -62,11 +65,11 @@ export function NumberStepper({
           ]}
           testID={testID ? `${testID}-decrease` : undefined}
         >
-          <Text style={styles.stepLabel}>−</Text>
+          <AivoText style={styles.stepLabel}>−</AivoText>
         </Pressable>
 
         <View style={styles.valueBox}>
-          <TextInput
+          <AivoInput
             accessibilityLabel={label}
             keyboardType="number-pad"
             inputMode="numeric"
@@ -83,7 +86,7 @@ export function NumberStepper({
             testID={testID}
             value={text ?? String(current)}
           />
-          <Text style={styles.unit}>{unit}</Text>
+          <AivoText style={styles.unit}>{unit}</AivoText>
         </View>
 
         <Pressable
@@ -98,7 +101,7 @@ export function NumberStepper({
           ]}
           testID={testID ? `${testID}-increase` : undefined}
         >
-          <Text style={styles.stepLabel}>+</Text>
+          <AivoText style={styles.stepLabel}>+</AivoText>
         </Pressable>
       </View>
     </View>

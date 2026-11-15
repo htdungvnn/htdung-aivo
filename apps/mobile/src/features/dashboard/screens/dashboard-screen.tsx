@@ -4,12 +4,12 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 import { AivoBarChart } from "@/features/analysis/charts/aivo-bar-chart";
@@ -81,7 +81,7 @@ export function DashboardContent() {
     return (
       <View style={[styles.screen, styles.centered]}>
         <ActivityIndicator color={colors.accent} />
-        <Text style={styles.mutedText}>{t("dashboard.loading")}</Text>
+        <AivoText style={styles.mutedText}>{t("dashboard.loading")}</AivoText>
       </View>
     );
   }
@@ -89,14 +89,14 @@ export function DashboardContent() {
   if (hasError && !dashboard) {
     return (
       <View style={[styles.screen, styles.centered]}>
-        <Text style={styles.title}>{t("dashboard.loadFailed")}</Text>
+        <AivoText style={styles.title}>{t("dashboard.loadFailed")}</AivoText>
         <Pressable
           accessibilityRole="button"
           onPress={reload}
           style={styles.retryButton}
           testID="dashboard-retry"
         >
-          <Text style={styles.retryButtonText}>{t("common.tryAgain")}</Text>
+          <AivoText style={styles.retryButtonText}>{t("common.tryAgain")}</AivoText>
         </Pressable>
       </View>
     );
@@ -111,10 +111,10 @@ export function DashboardContent() {
 
   return (
     <View style={styles.content}>
-      <Text style={styles.eyebrow}>
+      <AivoText style={styles.eyebrow}>
         {t("mobile.dashboard.title").toUpperCase()}
-      </Text>
-      <Text style={styles.title}>{t("dashboard.title")}</Text>
+      </AivoText>
+      <AivoText style={styles.title}>{t("dashboard.title")}</AivoText>
 
       <View
         accessibilityLabel={t("dashboard.title")}
@@ -138,7 +138,7 @@ export function DashboardContent() {
           style={styles.notice}
           testID="dashboard-error"
         >
-          <Text style={styles.noticeText}>{t("dashboard.loadFailed")}</Text>
+          <AivoText style={styles.noticeText}>{t("dashboard.loadFailed")}</AivoText>
         </Pressable>
       ) : null}
 
@@ -185,35 +185,35 @@ export function DashboardContent() {
         </View>
 
         {today.activity.state !== "ready" ? (
-          <Text style={styles.emptyText} testID="dashboard-steps-note">
+          <AivoText style={styles.emptyText} testID="dashboard-steps-note">
             {today.activity.stepsTracked
               ? t("dashboard.steps.insufficient")
               : t("dashboard.steps.notTracked", {
                   goal: today.activity.stepGoal ?? "—",
                 })}
-          </Text>
+          </AivoText>
         ) : null}
       </Section>
 
       <Section title={t("dashboard.score.title")}>
-        <Text style={styles.scoreValue}>
+        <AivoText style={styles.scoreValue}>
           {dashboard.score.score === null
             ? t("dashboard.missing")
             : `${dashboard.score.score}`}
-        </Text>
-        <Text style={styles.metaText}>{t("dashboard.score.hint")}</Text>
+        </AivoText>
+        <AivoText style={styles.metaText}>{t("dashboard.score.hint")}</AivoText>
       </Section>
 
       <Section title={t("dashboard.section.progress")}>
         <View style={styles.progressHeader}>
-          <Text style={styles.progressLabel}>
+          <AivoText style={styles.progressLabel}>
             {t("dashboard.goal.progress")}
-          </Text>
-          <Text style={styles.progressValue}>
+          </AivoText>
+          <AivoText style={styles.progressValue}>
             {goal.progressPercent === null
               ? t("dashboard.missing")
               : `${Math.round(goal.progressPercent * 100)}%`}
-          </Text>
+          </AivoText>
         </View>
 
         <View
@@ -239,7 +239,7 @@ export function DashboardContent() {
         </View>
 
         {body.series.points.length === 0 ? (
-          <Text style={styles.emptyText}>{t("dashboard.empty")}</Text>
+          <AivoText style={styles.emptyText}>{t("dashboard.empty")}</AivoText>
         ) : (
           <AivoLineChart
             label={t("dashboard.body.title")}
@@ -252,7 +252,7 @@ export function DashboardContent() {
 
       <Section title={t("dashboard.section.activity")}>
         {activity.sessionsSeries.points.length === 0 ? (
-          <Text style={styles.emptyText}>{t("dashboard.empty")}</Text>
+          <AivoText style={styles.emptyText}>{t("dashboard.empty")}</AivoText>
         ) : (
           <AivoBarChart
             label={t("dashboard.activity.title")}
@@ -291,7 +291,7 @@ export function DashboardContent() {
         </View>
 
         {workout.frequencySeries.points.length === 0 ? (
-          <Text style={styles.emptyText}>{t("dashboard.empty")}</Text>
+          <AivoText style={styles.emptyText}>{t("dashboard.empty")}</AivoText>
         ) : (
           <AivoBarChart
             label={t("dashboard.workout.title")}
@@ -331,7 +331,7 @@ export function DashboardContent() {
         </View>
 
         {nutrition.caloriesSeries.points.length === 0 ? (
-          <Text style={styles.emptyText}>{t("dashboard.empty")}</Text>
+          <AivoText style={styles.emptyText}>{t("dashboard.empty")}</AivoText>
         ) : (
           <AivoLineChart
             label={t("dashboard.nutrition.title")}
@@ -344,24 +344,24 @@ export function DashboardContent() {
 
       <Section title={t("dashboard.section.brief")}>
         {brief.map((item, index) => (
-          <Text
+          <AivoText
             key={`${item.kind}-${index}`}
             style={styles.briefText}
             testID="dashboard-brief-item"
           >
             {t(briefKey(item.kind), briefValues(item.values))}
-          </Text>
+          </AivoText>
         ))}
       </Section>
 
       <Section title={t("dashboard.section.insights")}>
         {insights.length === 0 ? (
-          <Text style={styles.emptyText}>{t("dashboard.insights.empty")}</Text>
+          <AivoText style={styles.emptyText}>{t("dashboard.insights.empty")}</AivoText>
         ) : (
           insights.map((insight) => (
             <View key={insight.id} style={styles.insight} testID="dashboard-insight">
-              <Text style={styles.insightTitle}>{insight.title}</Text>
-              <Text style={styles.insightMessage}>{insight.message}</Text>
+              <AivoText style={styles.insightTitle}>{insight.title}</AivoText>
+              <AivoText style={styles.insightMessage}>{insight.message}</AivoText>
             </View>
           ))
         )}
@@ -374,21 +374,21 @@ export function DashboardContent() {
             style={styles.recommendation}
             testID="dashboard-recommendation"
           >
-            <Text style={styles.recommendationTitle}>
+            <AivoText style={styles.recommendationTitle}>
               {t(actionKey(action.kind), actionValues(action.values))}
-            </Text>
-            <Text style={styles.recommendationReason}>
+            </AivoText>
+            <AivoText style={styles.recommendationReason}>
               {t(actionReasonKey(action.kind), actionValues(action.values))}
-            </Text>
+            </AivoText>
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push(routeOf(action.route) as never)}
               style={styles.recommendationButton}
               testID={`dashboard-recommendation-${action.id}`}
             >
-              <Text style={styles.recommendationButtonText}>
+              <AivoText style={styles.recommendationButtonText}>
                 {t("dashboard.action.open")}
-              </Text>
+              </AivoText>
             </Pressable>
           </View>
         ))}
@@ -419,7 +419,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <AivoText style={styles.sectionTitle}>{title}</AivoText>
       {children}
     </View>
   );
@@ -433,8 +433,8 @@ function Metric({ label, value }: { label: string; value: string }) {
 
   return (
     <View style={styles.metric}>
-      <Text style={styles.metricLabel}>{label}</Text>
-      <Text style={styles.metricValue}>{value}</Text>
+      <AivoText style={styles.metricLabel}>{label}</AivoText>
+      <AivoText style={styles.metricValue}>{value}</AivoText>
     </View>
   );
 }
@@ -461,9 +461,9 @@ function PeriodButton({
       style={[styles.periodButton, active && styles.periodButtonActive]}
       testID={`dashboard-period-${label}`}
     >
-      <Text style={[styles.periodButtonText, active && styles.periodButtonTextActive]}>
+      <AivoText style={[styles.periodButtonText, active && styles.periodButtonTextActive]}>
         {label}
-      </Text>
+      </AivoText>
     </Pressable>
   );
 }

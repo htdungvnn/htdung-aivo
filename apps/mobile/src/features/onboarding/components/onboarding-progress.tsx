@@ -1,9 +1,10 @@
 import { useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { stepNumber, TOTAL_STEPS } from "@aivo/onboarding-content";
 import type { OnboardingStep } from "@aivo/types";
 
+import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { useOnboardingColors } from "../theme";
@@ -33,9 +34,9 @@ export function OnboardingProgress({ step }: { step: OnboardingStep }) {
       >
         <View style={[styles.fill, { width: `${percentage}%` }]} />
       </View>
-      <Text style={styles.label}>
+      <AivoText style={styles.label}>
         {t("common.stepOf", { current, total: TOTAL_STEPS })}
-      </Text>
+      </AivoText>
     </View>
   );
 }

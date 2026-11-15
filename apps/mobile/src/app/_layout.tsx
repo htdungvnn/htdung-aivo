@@ -21,6 +21,7 @@ import {
   ThemeModeProvider,
   useThemeMode,
 } from "@/features/settings/theme-provider";
+import { useBrandFont } from "@/hooks/use-brand-font";
 
 // The native splash screen stays up until the app knows its theme, so the
 // first painted frame already uses the right background color.
@@ -38,6 +39,7 @@ function RootNavigator() {
   const { state } = useAuth();
   const { loadState, state: onboardingState } = useOnboarding();
   const { isReady: isThemeReady } = useThemeMode();
+  const isBrandFontReady = useBrandFont();
   const { remember } = useReturnPath();
   const pathname = usePathname();
   const deepLink = useRef<string | null>(null);
@@ -101,9 +103,10 @@ function RootNavigator() {
         </Stack>
       ) : null}
 
-      {/* The overlay stays mounted until the theme is known, so the app never
-          paints a frame with the wrong background color. */}
-      <AnimatedSplashOverlay ready={isThemeReady} />
+      {/* The overlay stays mounted until the theme and the typeface are
+          known, so the app never paints a frame with the wrong background
+          color and never paints a frame with the wrong typeface. */}
+      <AnimatedSplashOverlay ready={isThemeReady && isBrandFontReady} />
     </View>
   );
 }
@@ -134,7 +137,6 @@ export default function RootLayout() {
     </LocaleProvider>
   );
 }
-
 const styles = {
   container: {
     flex: 1,

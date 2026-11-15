@@ -3,10 +3,10 @@ import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 
+import { AivoText } from "@/components/aivo-text";
 import { useTheme } from "@/hooks/use-theme";
 
 export type AuthButtonVariant = "primary" | "secondary";
@@ -104,14 +104,14 @@ export function AuthButton({
         ) : (
           icon
         )}
-        <Text
+        <AivoText
           style={[
             styles.label,
             variant === "primary" ? styles.primaryLabel : styles.secondaryLabel,
           ]}
         >
           {label}
-        </Text>
+        </AivoText>
       </View>
     </Pressable>
   );

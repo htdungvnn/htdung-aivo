@@ -1,7 +1,8 @@
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 
+import { AivoText } from "@/components/aivo-text";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { Spacing } from "@/constants/theme";
@@ -93,9 +94,9 @@ export default function AuthCallbackScreen() {
             <ThemedText type="subtitle">
               {t("auth.error.OAUTH_FAILED")}
             </ThemedText>
-            <Text style={styles.error} testID="auth-callback-error">
+            <AivoText style={styles.error} testID="auth-callback-error">
               {t("auth.error.OAUTH_STATE_INVALID")}
-            </Text>
+            </AivoText>
           </>
         ) : (
           <>

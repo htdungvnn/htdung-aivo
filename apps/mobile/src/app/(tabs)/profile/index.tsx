@@ -1,7 +1,8 @@
-import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
+import { Pressable, ScrollView, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
+import { AivoText } from "@/components/aivo-text";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
@@ -52,15 +53,15 @@ export default function ProfileScreen() {
             style={styles.row}
             testID={row.testID}
           >
-            <Text
+            <AivoText
               style={[
                 styles.rowLabel,
                 row.id === "sign-out" ? styles.dangerLabel : null,
               ]}
             >
               {t(row.labelKey)}
-            </Text>
-            {row.href ? <Text style={styles.rowChevron}>→</Text> : null}
+            </AivoText>
+            {row.href ? <AivoText style={styles.rowChevron}>→</AivoText> : null}
           </Pressable>
         ))}
       </ScrollView>

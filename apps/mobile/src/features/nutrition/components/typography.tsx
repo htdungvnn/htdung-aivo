@@ -1,8 +1,10 @@
 import { useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { useNutritionColors } from "../theme";
 import { NutritionRadius, NutritionSpacing } from "../scale";
+
+import { AivoText } from "@/components/aivo-text";
 
 /**
  * The heading of a nutrition screen.
@@ -10,7 +12,7 @@ import { NutritionRadius, NutritionSpacing } from "../scale";
 export function NutritionTitle({ children }: { children: string }) {
   const styles = useStyles();
 
-  return <Text style={styles.title}>{children}</Text>;
+  return <AivoText style={styles.title}>{children}</AivoText>;
 }
 
 /**
@@ -19,7 +21,7 @@ export function NutritionTitle({ children }: { children: string }) {
 export function NutritionLead({ children }: { children: string }) {
   const styles = useStyles();
 
-  return <Text style={styles.lead}>{children}</Text>;
+  return <AivoText style={styles.lead}>{children}</AivoText>;
 }
 
 /**
@@ -28,7 +30,7 @@ export function NutritionLead({ children }: { children: string }) {
 export function NutritionLabel({ children }: { children: string }) {
   const styles = useStyles();
 
-  return <Text style={styles.label}>{children}</Text>;
+  return <AivoText style={styles.label}>{children}</AivoText>;
 }
 
 /**
@@ -42,9 +44,9 @@ export function NutritionError({ children }: { children: string }) {
 
   return (
     <View accessibilityLiveRegion="polite" style={styles.errorBox}>
-      <Text accessibilityRole="alert" style={styles.errorText}>
+      <AivoText accessibilityRole="alert" style={styles.errorText}>
         {children}
-      </Text>
+      </AivoText>
     </View>
   );
 }
@@ -76,11 +78,11 @@ export function NutritionBar({
       style={styles.barGroup}
     >
       <View style={styles.barLabelRow}>
-        <Text style={styles.barLabel}>{label}</Text>
-        <Text style={styles.barValue}>
+        <AivoText style={styles.barLabel}>{label}</AivoText>
+        <AivoText style={styles.barValue}>
           {Math.round(current)} / {Math.round(target)}
           {unit}
-        </Text>
+        </AivoText>
       </View>
       <View style={styles.barTrack}>
         <View

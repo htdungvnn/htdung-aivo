@@ -6,11 +6,12 @@
  * account and they never influence an authorization decision.
  */
 
-import { StyleSheet, Switch, Text, View } from "react-native";
+import { StyleSheet, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { SUPPORTED_LOCALES, type Locale } from "@aivo/i18n";
 
+import { AivoText } from "@/components/aivo-text";
 import { useTheme } from "@/hooks/use-theme";
 
 import { useVoicePreferences } from "../coach/voice-provider";
@@ -36,18 +37,18 @@ export function SettingsScreen() {
         },
       ]}
     >
-      <Text style={[styles.title, { color: colors.text }]}>
+      <AivoText style={[styles.title, { color: colors.text }]}>
         {t("settings.title")}
-      </Text>
+      </AivoText>
 
       <View
         accessibilityLabel={t("settings.theme")}
         accessibilityRole="radiogroup"
         style={styles.group}
       >
-        <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>
+        <AivoText style={[styles.groupLabel, { color: colors.textSecondary }]}>
           {t("settings.theme")}
-        </Text>
+        </AivoText>
         <View style={styles.options}>
           <Option
             active={mode === "dark"}
@@ -69,9 +70,9 @@ export function SettingsScreen() {
         accessibilityRole="radiogroup"
         style={styles.group}
       >
-        <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>
+        <AivoText style={[styles.groupLabel, { color: colors.textSecondary }]}>
           {t("settings.language")}
-        </Text>
+        </AivoText>
         <View style={styles.options}>
           {SUPPORTED_LOCALES.map((option: Locale) => (
             <Option
@@ -93,9 +94,9 @@ export function SettingsScreen() {
         accessibilityLabel={t("settings.coachVoice")}
         style={styles.group}
       >
-        <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>
+        <AivoText style={[styles.groupLabel, { color: colors.textSecondary }]}>
           {t("settings.coachVoice")}
-        </Text>
+        </AivoText>
 
         <ToggleRow
           colors={colors}
@@ -116,9 +117,9 @@ export function SettingsScreen() {
           value={preferences.announceReps}
         />
 
-        <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>
+        <AivoText style={[styles.groupLabel, { color: colors.textSecondary }]}>
           {t("settings.coachVoiceRate")}
-        </Text>
+        </AivoText>
         <View style={styles.options}>
           <Option
             active={preferences.rate <= 0.85}
@@ -141,9 +142,9 @@ export function SettingsScreen() {
         </View>
       </View>
 
-      <Text style={[styles.hint, { color: colors.textSecondary }]}>
+      <AivoText style={[styles.hint, { color: colors.textSecondary }]}>
         {t("settings.preferencesStoredLocally")}
-      </Text>
+      </AivoText>
     </View>
   );
 }
@@ -166,7 +167,7 @@ function ToggleRow({
 }) {
   return (
     <View style={styles.toggleRow}>
-      <Text
+      <AivoText
         style={[
           styles.toggleLabel,
           {
@@ -176,7 +177,7 @@ function ToggleRow({
         ]}
       >
         {label}
-      </Text>
+      </AivoText>
       <Switch
         accessibilityLabel={label}
         disabled={disabled}
@@ -210,7 +211,7 @@ function Option({
   onSelect: () => void;
 }) {
   return (
-    <Text
+    <AivoText
       accessibilityRole="radio"
       accessibilityState={{ checked: active }}
       onPress={onSelect}
@@ -224,7 +225,7 @@ function Option({
       ]}
     >
       {label}
-    </Text>
+    </AivoText>
   );
 }
 

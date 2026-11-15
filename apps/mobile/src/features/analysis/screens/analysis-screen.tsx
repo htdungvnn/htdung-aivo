@@ -4,13 +4,13 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { TranslationKey } from "@aivo/i18n";
 
+import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
@@ -62,7 +62,7 @@ export function AnalysisScreen() {
     return (
       <View style={[styles.screen, styles.centered]}>
         <ActivityIndicator color={colors.accent} />
-        <Text style={styles.mutedText}>{t("analysis.loading")}</Text>
+        <AivoText style={styles.mutedText}>{t("analysis.loading")}</AivoText>
       </View>
     );
   }
@@ -70,14 +70,14 @@ export function AnalysisScreen() {
   if (hasError && !overview) {
     return (
       <View style={[styles.screen, styles.centered]}>
-        <Text style={styles.title}>{t("analysis.loadFailed")}</Text>
+        <AivoText style={styles.title}>{t("analysis.loadFailed")}</AivoText>
         <Pressable
           accessibilityRole="button"
           onPress={reload}
           style={styles.retryButton}
           testID="analysis-retry"
         >
-          <Text style={styles.retryButtonText}>{t("common.tryAgain")}</Text>
+          <AivoText style={styles.retryButtonText}>{t("common.tryAgain")}</AivoText>
         </Pressable>
       </View>
     );
@@ -100,8 +100,8 @@ export function AnalysisScreen() {
       ]}
       style={styles.screen}
     >
-      <Text style={styles.eyebrow}>{t("mobile.analysis.open").toUpperCase()}</Text>
-      <Text style={styles.title}>{t("analysis.title")}</Text>
+      <AivoText style={styles.eyebrow}>{t("mobile.analysis.open").toUpperCase()}</AivoText>
+      <AivoText style={styles.title}>{t("analysis.title")}</AivoText>
 
       <View
         accessibilityLabel={t("analysis.title")}
@@ -125,7 +125,7 @@ export function AnalysisScreen() {
           style={styles.notice}
           testID="analysis-error"
         >
-          <Text style={styles.noticeText}>{t("analysis.loadFailed")}</Text>
+          <AivoText style={styles.noticeText}>{t("analysis.loadFailed")}</AivoText>
         </Pressable>
       ) : null}
 
@@ -133,7 +133,7 @@ export function AnalysisScreen() {
         <MetricGrid metrics={bodyMetrics(locale, overview)} />
 
         {body.weightSeries.points.length === 0 ? (
-          <Text style={styles.emptyText}>{t("analysis.chart.empty")}</Text>
+          <AivoText style={styles.emptyText}>{t("analysis.chart.empty")}</AivoText>
         ) : (
           <AivoLineChart
             label={t("analysis.chart.summary", {
@@ -147,20 +147,20 @@ export function AnalysisScreen() {
           />
         )}
 
-        <Text style={styles.metaText}>
+        <AivoText style={styles.metaText}>
           {t(trendKey(body.weightTrend.direction))} ·{" "}
           {t("analysis.metric.confidence")}: {t(confidenceKey(body.confidence))}
-        </Text>
+        </AivoText>
       </Section>
 
       <Section title={t("analysis.section.goal")}>
         <View style={styles.progressHeader}>
-          <Text style={styles.progressLabel}>{t(goalKey(goal.type))}</Text>
-          <Text style={styles.progressValue}>
+          <AivoText style={styles.progressLabel}>{t(goalKey(goal.type))}</AivoText>
+          <AivoText style={styles.progressValue}>
             {goal.progressPercent === null
               ? t("analysis.missing")
               : `${Math.round(goal.progressPercent * 100)}%`}
-          </Text>
+          </AivoText>
         </View>
 
         <View
@@ -190,7 +190,7 @@ export function AnalysisScreen() {
         <MetricGrid metrics={nutritionMetrics(locale, overview)} />
 
         {nutrition.caloriesSeries.points.length === 0 ? (
-          <Text style={styles.emptyText}>{t("analysis.chart.empty")}</Text>
+          <AivoText style={styles.emptyText}>{t("analysis.chart.empty")}</AivoText>
         ) : (
           <AivoLineChart
             label={t("analysis.chart.summary", {
@@ -209,7 +209,7 @@ export function AnalysisScreen() {
         <MetricGrid metrics={workoutMetrics(locale, overview)} />
 
         {workout.weeklyFrequencySeries.points.length === 0 ? (
-          <Text style={styles.emptyText}>{t("analysis.chart.empty")}</Text>
+          <AivoText style={styles.emptyText}>{t("analysis.chart.empty")}</AivoText>
         ) : (
           <AivoBarChart
             label={t("analysis.chart.summary", {
@@ -233,7 +233,7 @@ export function AnalysisScreen() {
 
       <Section title={t("analysis.section.insights")}>
         {insights.length === 0 ? (
-          <Text style={styles.emptyText}>{t("analysis.insights.empty")}</Text>
+          <AivoText style={styles.emptyText}>{t("analysis.insights.empty")}</AivoText>
         ) : (
           insights.map((insight) => (
             <View
@@ -241,11 +241,11 @@ export function AnalysisScreen() {
               style={styles.insight}
               testID="analysis-insight"
             >
-              <Text style={styles.insightKind}>
+              <AivoText style={styles.insightKind}>
                 {t(insightTypeKey(insight.type))}
-              </Text>
-              <Text style={styles.insightTitle}>{insight.title}</Text>
-              <Text style={styles.insightMessage}>{insight.message}</Text>
+              </AivoText>
+              <AivoText style={styles.insightTitle}>{insight.title}</AivoText>
+              <AivoText style={styles.insightMessage}>{insight.message}</AivoText>
             </View>
           ))
         )}
@@ -262,7 +262,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <AivoText style={styles.sectionTitle}>{title}</AivoText>
       {children}
     </View>
   );
@@ -276,8 +276,8 @@ function Metric({ label, value }: { label: string; value: string }) {
 
   return (
     <View style={styles.metric}>
-      <Text style={styles.metricLabel}>{label}</Text>
-      <Text style={styles.metricValue}>{value}</Text>
+      <AivoText style={styles.metricLabel}>{label}</AivoText>
+      <AivoText style={styles.metricValue}>{value}</AivoText>
     </View>
   );
 }
@@ -333,9 +333,9 @@ function PeriodButton({
       style={[styles.periodButton, active && styles.periodButtonActive]}
       testID={`analysis-period-${label}`}
     >
-      <Text style={[styles.periodButtonText, active && styles.periodButtonTextActive]}>
+      <AivoText style={[styles.periodButtonText, active && styles.periodButtonTextActive]}>
         {label}
-      </Text>
+      </AivoText>
     </Pressable>
   );
 }

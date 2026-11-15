@@ -9,3 +9,22 @@
 //
 // The CI type check therefore depends on this file. Do not delete it, and keep
 // it in sync with `expo-env.d.ts` if the Expo CLI changes its own contents.
+
+/**
+ * The glob of the bundler.
+ *
+ * Vite reads the sources of the app as text when a test inspects the code of
+ * a screen instead of rendering it. The Mobile app runs on Metro, which has
+ * no glob of its own, so the declaration comes from the test tooling only.
+ */
+interface ImportMeta {
+  glob: (
+    pattern: string,
+    options?: {
+      query?: string;
+      import?: string;
+      eager?: boolean;
+      exhaustive?: boolean;
+    },
+  ) => Record<string, unknown>;
+}

@@ -4,7 +4,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,6 +11,7 @@ import { Stack, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useVideoPlayer, VideoView } from "expo-video";
 
+import { AivoText } from "@/components/aivo-text";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useLocale } from "@/features/settings/locale-provider";
 import { getBodyState, getRecommendations } from "../api";
@@ -101,18 +101,18 @@ export function SessionSummaryScreen() {
           <Ionicons name="checkmark" size={40} color={colors.accentInk} />
         </View>
 
-        <Text style={[styles.title, { color: colors.ink }]}>
+        <AivoText style={[styles.title, { color: colors.ink }]}>
           {t("mobile.coach.summaryTitle")}
-        </Text>
+        </AivoText>
 
         {isLoading ? (
           <ActivityIndicator color={colors.accent} />
         ) : (
           <>
             {message ? (
-              <Text style={[styles.message, { color: colors.muted }]}>
+              <AivoText style={[styles.message, { color: colors.muted }]}>
                 {message}
-              </Text>
+              </AivoText>
             ) : null}
 
             {recommendation ? (
@@ -123,9 +123,9 @@ export function SessionSummaryScreen() {
                 ]}
               >
                 <Ionicons name="sparkles" size={20} color={colors.brand} />
-                <Text style={[styles.recommendationText, { color: colors.ink }]}>
+                <AivoText style={[styles.recommendationText, { color: colors.ink }]}>
                   {recommendation}
-                </Text>
+                </AivoText>
               </View>
             ) : null}
           </>
@@ -147,9 +147,9 @@ export function SessionSummaryScreen() {
             },
           ]}
         >
-          <Text style={[styles.buttonText, { color: colors.surface }]}>
+          <AivoText style={[styles.buttonText, { color: colors.surface }]}>
             {t("mobile.coach.backToCoach")}
-          </Text>
+          </AivoText>
         </Pressable>
       </ScrollView>
     </View>
@@ -188,9 +188,9 @@ function RecordedVideoPanel({
       <View style={styles.videoFooter}>
         <View style={styles.videoNote}>
           <Ionicons name="lock-closed" size={14} color={colors.muted} />
-          <Text style={[styles.videoNoteText, { color: colors.muted }]}>
+          <AivoText style={[styles.videoNoteText, { color: colors.muted }]}>
             {t("mobile.coach.recordingReady")}
-          </Text>
+          </AivoText>
         </View>
 
         <Pressable
@@ -203,9 +203,9 @@ function RecordedVideoPanel({
           ]}
         >
           <Ionicons name="trash-outline" size={16} color={colors.danger} />
-          <Text style={[styles.deleteText, { color: colors.danger }]}>
+          <AivoText style={[styles.deleteText, { color: colors.danger }]}>
             {t("mobile.coach.deleteRecording")}
-          </Text>
+          </AivoText>
         </Pressable>
       </View>
     </View>

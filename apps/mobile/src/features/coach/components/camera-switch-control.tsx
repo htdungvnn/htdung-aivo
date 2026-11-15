@@ -1,10 +1,12 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { CoachCameraFacing } from "@aivo/coach-content";
 
 import { MIN_TOUCH_TARGET } from "../theme";
 import { CoachSpacing, CoachRadius } from "../scale";
 import { cameraSwitchIcon } from "./camera-switch";
+
+import { AivoText } from "@/components/aivo-text";
 
 /**
  * The control that turns the camera around.
@@ -69,7 +71,7 @@ export function CameraSwitch({
         />
       </View>
 
-      <Text style={[styles.label, { color: colors.muted }]}>{label}</Text>
+      <AivoText style={[styles.label, { color: colors.muted }]}>{label}</AivoText>
     </Pressable>
   );
 }

@@ -5,8 +5,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -44,6 +42,8 @@ import type {
 } from "@aivo/types";
 import { formatHeight, formatWeight } from "@aivo/units";
 
+import { AivoInput } from "@/components/aivo-input";
+import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { useOnboarding } from "../hooks/use-onboarding";
@@ -122,7 +122,7 @@ export function OnboardingScreen() {
       <View
         style={[styles.screen, styles.centered, { paddingTop: insets.top }]}
       >
-        <Text style={styles.loadingText}>{t("onboarding.loadingYourPlan")}</Text>
+        <AivoText style={styles.loadingText}>{t("onboarding.loadingYourPlan")}</AivoText>
       </View>
     );
   }
@@ -144,9 +144,9 @@ export function OnboardingScreen() {
             pressed && styles.pressed,
           ]}
         >
-          <Text style={styles.primaryButtonLabel}>
+          <AivoText style={styles.primaryButtonLabel}>
             {t("onboarding.backToTheApp")}
-          </Text>
+          </AivoText>
         </Pressable>
       </View>
     );
@@ -180,7 +180,7 @@ export function OnboardingScreen() {
             ]}
             testID="onboarding-back"
           >
-            <Text style={styles.skipLabel}>{t("common.back")}</Text>
+            <AivoText style={styles.skipLabel}>{t("common.back")}</AivoText>
           </Pressable>
         ) : (
           <Pressable
@@ -192,7 +192,7 @@ export function OnboardingScreen() {
               pressed && styles.pressed,
             ]}
           >
-            <Text style={styles.skipLabel}>{t("common.later")}</Text>
+            <AivoText style={styles.skipLabel}>{t("common.later")}</AivoText>
           </Pressable>
         )}
         <View style={styles.progressBox}>
@@ -237,11 +237,11 @@ export function OnboardingScreen() {
                 ]}
                 testID="onboarding-build-plan"
               >
-                <Text style={styles.primaryButtonLabel}>
+                <AivoText style={styles.primaryButtonLabel}>
                   {isBusy
                     ? t("onboarding.buildingYourPlan")
                     : t("onboarding.buildMyPlan")}
-                </Text>
+                </AivoText>
               </Pressable>
             ) : (
               <Pressable
@@ -255,9 +255,9 @@ export function OnboardingScreen() {
                 ]}
                 testID="onboarding-continue"
               >
-                <Text style={styles.primaryButtonLabel}>
+                <AivoText style={styles.primaryButtonLabel}>
                   {isBusy ? t("common.saving") : t("common.continue")}
-                </Text>
+                </AivoText>
               </Pressable>
             )}
           </>
@@ -282,8 +282,8 @@ function Welcome({ onStart }: { onStart: () => void }) {
         { paddingTop: insets.top + OnboardingSpacing.xxl },
       ]}
     >
-      <Text style={styles.welcomeTitle}>{stepTitles(locale).WELCOME}</Text>
-      <Text style={styles.welcomeLead}>{t("onboarding.welcomeLead")}</Text>
+      <AivoText style={styles.welcomeTitle}>{stepTitles(locale).WELCOME}</AivoText>
+      <AivoText style={styles.welcomeLead}>{t("onboarding.welcomeLead")}</AivoText>
       <Pressable
         accessibilityRole="button"
         onPress={onStart}
@@ -293,9 +293,9 @@ function Welcome({ onStart }: { onStart: () => void }) {
         ]}
         testID="onboarding-start"
       >
-        <Text style={styles.primaryButtonLabel}>
+        <AivoText style={styles.primaryButtonLabel}>
           {t("onboarding.letsGetStarted")}
-        </Text>
+        </AivoText>
       </Pressable>
     </View>
   );
@@ -389,14 +389,14 @@ function StepView({
           />
           <TargetWeight draft={draft} update={update} />
           {draft.heightCm ? (
-            <Text style={styles.preview}>
+            <AivoText style={styles.preview}>
               {formatHeight(draft.heightCm, draft.units ?? "METRIC")}
-            </Text>
+            </AivoText>
           ) : null}
           {draft.weightKg ? (
-            <Text style={styles.preview}>
+            <AivoText style={styles.preview}>
               {formatWeight(draft.weightKg, draft.units ?? "METRIC")}
-            </Text>
+            </AivoText>
           ) : null}
         </View>
       );
@@ -509,12 +509,12 @@ function StepView({
     case "NUTRITION_INTRO":
       return (
         <View style={styles.stack}>
-          <Text style={styles.introText}>
+          <AivoText style={styles.introText}>
             {t("onboarding.nutritionIntroFirst")}
-          </Text>
-          <Text style={styles.introText}>
+          </AivoText>
+          <AivoText style={styles.introText}>
             {t("onboarding.nutritionIntroSecond")}
-          </Text>
+          </AivoText>
         </View>
       );
 
@@ -590,10 +590,10 @@ function TargetWeight({
         ]}
         testID="onboarding-target-weight-toggle"
       >
-        <Text style={styles.dashedLabel}>
+        <AivoText style={styles.dashedLabel}>
           {t("onboarding.targetWeightQuestion")}
-        </Text>
-        <Text style={styles.dashedAction}>{t("onboarding.notSureYet")}</Text>
+        </AivoText>
+        <AivoText style={styles.dashedAction}>{t("onboarding.notSureYet")}</AivoText>
       </Pressable>
     );
   }
@@ -611,7 +611,7 @@ function TargetWeight({
             update({ targetWeightKg: undefined });
           }}
         >
-          <Text style={styles.dashedAction}>{t("onboarding.notSureYet")}</Text>
+          <AivoText style={styles.dashedAction}>{t("onboarding.notSureYet")}</AivoText>
         </Pressable>
       </View>
       <NumberStepper
@@ -648,7 +648,7 @@ function RestrictionInput({
       </OnboardingFieldsetLabel>
       <OnboardingHint>{t("onboarding.restrictionsHint")}</OnboardingHint>
       <View style={styles.inputRow}>
-        <TextInput
+        <AivoInput
           accessibilityLabel={t("onboarding.foodToAvoid")}
           onChangeText={setValue}
           placeholder={t("onboarding.foodToAvoidPlaceholder")}
@@ -675,14 +675,14 @@ function RestrictionInput({
             pressed && styles.pressed,
           ]}
         >
-          <Text style={styles.secondaryButtonLabel}>{t("common.add")}</Text>
+          <AivoText style={styles.secondaryButtonLabel}>{t("common.add")}</AivoText>
         </Pressable>
       </View>
       {draft.dietaryRestrictions?.length ? (
         <View style={styles.chipRow}>
           {draft.dietaryRestrictions.map((restriction) => (
             <View key={restriction} style={styles.restrictionChip}>
-              <Text style={styles.restrictionLabel}>{restriction}</Text>
+              <AivoText style={styles.restrictionLabel}>{restriction}</AivoText>
             </View>
           ))}
         </View>
@@ -703,8 +703,8 @@ function Review({ draft }: { draft: OnboardingProfile }) {
     <View style={styles.stack}>
       {rows.map((row) => (
         <View key={row.label} style={styles.reviewRow}>
-          <Text style={styles.reviewLabel}>{row.label}</Text>
-          <Text style={styles.reviewValue}>{row.value ?? "—"}</Text>
+          <AivoText style={styles.reviewLabel}>{row.label}</AivoText>
+          <AivoText style={styles.reviewValue}>{row.value ?? "—"}</AivoText>
         </View>
       ))}
     </View>
@@ -735,42 +735,42 @@ function PlanReady({
         },
       ]}
     >
-      <Text style={styles.eyebrow}>{t("onboarding.planIsReady")}</Text>
+      <AivoText style={styles.eyebrow}>{t("onboarding.planIsReady")}</AivoText>
       <OnboardingTitle>{t("onboarding.hereIsWhatAivoBuilt")}</OnboardingTitle>
 
       <View style={styles.stack}>
         <View style={styles.planCard}>
-          <Text style={styles.planLabel}>{t("onboarding.thisWeek")}</Text>
-          <Text style={styles.planValue}>
+          <AivoText style={styles.planLabel}>{t("onboarding.thisWeek")}</AivoText>
+          <AivoText style={styles.planValue}>
             {formatNumber(locale, plan.workoutsPerWeek)}{" "}
             {t("onboarding.workouts")}
-          </Text>
-          <Text style={styles.planHint}>
+          </AivoText>
+          <AivoText style={styles.planHint}>
             {t("onboarding.minAverage", {
               minutes: formatNumber(locale, plan.averageSessionMinutes),
             })}
-          </Text>
+          </AivoText>
         </View>
         <View style={[styles.planCard, styles.planCardLavender]}>
-          <Text style={styles.planLabel}>{t("onboarding.movementGoal")}</Text>
-          <Text style={styles.planValue}>
+          <AivoText style={styles.planLabel}>{t("onboarding.movementGoal")}</AivoText>
+          <AivoText style={styles.planValue}>
             {formatNumber(locale, plan.dailySteps)} {t("onboarding.steps")}
-          </Text>
-          <Text style={styles.planHint}>{t("onboarding.aDay")}</Text>
+          </AivoText>
+          <AivoText style={styles.planHint}>{t("onboarding.aDay")}</AivoText>
         </View>
         {plan.nutrition ? (
           <View style={styles.planCard}>
-            <Text style={styles.planLabel}>
+            <AivoText style={styles.planLabel}>
               {t("onboarding.nutritionTarget")}
-            </Text>
-            <Text style={styles.planValue}>
+            </AivoText>
+            <AivoText style={styles.planValue}>
               {formatNumber(locale, plan.nutrition.dailyCalories)} kcal
-            </Text>
-            <Text style={styles.planHint}>
+            </AivoText>
+            <AivoText style={styles.planHint}>
               {t("onboarding.proteinPerDay", {
                 grams: formatNumber(locale, plan.nutrition.proteinGrams),
               })}
-            </Text>
+            </AivoText>
           </View>
         ) : null}
       </View>
@@ -784,9 +784,9 @@ function PlanReady({
         ]}
         testID="onboarding-continue-home"
       >
-        <Text style={styles.primaryButtonLabel}>
+        <AivoText style={styles.primaryButtonLabel}>
           {t("onboarding.seeTodaysPlan")}
-        </Text>
+        </AivoText>
       </Pressable>
     </ScrollView>
   );

@@ -48,6 +48,12 @@
             "imageWidth": 96
           }
         }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": ["./assets/fonts/PlusJakartaSans.ttf"]
+        }
       ]
     ],
     "experiments": {

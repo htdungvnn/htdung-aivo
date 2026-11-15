@@ -1,10 +1,11 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Stack, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import type { ExerciseId } from "@aivo/types";
 import type { TranslationKey } from "@aivo/i18n";
 
+import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { useCoachColors } from "../theme";
@@ -75,12 +76,12 @@ export function ExercisePickerScreen() {
           { paddingBottom: insets.bottom + CoachSpacing.xxl },
         ]}
       >
-        <Text style={[styles.eyebrow, { color: colors.muted }]}>
+        <AivoText style={[styles.eyebrow, { color: colors.muted }]}>
           {t("coach.exercise.pickerEyebrow")}
-        </Text>
-        <Text style={[styles.title, { color: colors.ink }]}>
+        </AivoText>
+        <AivoText style={[styles.title, { color: colors.ink }]}>
           {t("coach.exercise.pickerQuestion")}
-        </Text>
+        </AivoText>
 
         {EXERCISES.map((exercise) => {
           const name = t(exercise.nameKey);
@@ -116,12 +117,12 @@ export function ExercisePickerScreen() {
               </View>
 
               <View style={styles.cardBody}>
-                <Text style={[styles.cardTitle, { color: colors.ink }]}>
+                <AivoText style={[styles.cardTitle, { color: colors.ink }]}>
                   {name}
-                </Text>
-                <Text style={[styles.cardHint, { color: colors.muted }]}>
+                </AivoText>
+                <AivoText style={[styles.cardHint, { color: colors.muted }]}>
                   {hint}
-                </Text>
+                </AivoText>
               </View>
 
               <Ionicons name="chevron-forward" size={20} color={colors.muted} />

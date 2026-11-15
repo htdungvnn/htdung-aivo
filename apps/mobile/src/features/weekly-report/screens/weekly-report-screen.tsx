@@ -3,7 +3,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,6 +20,7 @@ import {
 } from "@aivo/i18n";
 import { paletteFor } from "@aivo/theme";
 
+import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
@@ -48,9 +48,9 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
         testID="weekly-report"
       >
         <ActivityIndicator color={colors.accent} />
-        <Text style={[styles.muted, { color: colors.muted }]}>
+        <AivoText style={[styles.muted, { color: colors.muted }]}>
           {t("weeklyReport.loading")}
-        </Text>
+        </AivoText>
       </View>
     );
   }
@@ -61,9 +61,9 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
         style={[styles.screen, styles.centered, { backgroundColor: colors.canvas }]}
         testID="weekly-report"
       >
-        <Text style={[styles.title, { color: colors.ink }]}>
+        <AivoText style={[styles.title, { color: colors.ink }]}>
           {t("weeklyReport.loadFailed")}
-        </Text>
+        </AivoText>
 
         <Pressable
           accessibilityRole="button"
@@ -71,9 +71,9 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
           style={[styles.retry, { borderColor: colors.line }]}
           testID="weekly-report-retry"
         >
-          <Text style={[styles.retryText, { color: colors.ink }]}>
+          <AivoText style={[styles.retryText, { color: colors.ink }]}>
             {t("common.tryAgain")}
-          </Text>
+          </AivoText>
         </Pressable>
       </View>
     );
@@ -106,38 +106,38 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
       style={[styles.screen, { backgroundColor: colors.canvas }]}
       testID="weekly-report"
     >
-      <Text style={[styles.eyebrow, { color: colors.brand }]}>
+      <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
         {t("weeklyReport.week", {
           from: report.periodStart,
           to: report.periodEnd,
         })}
-      </Text>
+      </AivoText>
 
-      <Text style={[styles.headline, { color: colors.ink }]}>
+      <AivoText style={[styles.headline, { color: colors.ink }]}>
         {content.headline}
-      </Text>
+      </AivoText>
 
-      <Text style={[styles.body, { color: colors.muted }]}>
+      <AivoText style={[styles.body, { color: colors.muted }]}>
         {content.summary}
-      </Text>
+      </AivoText>
 
       {isFirstReport ? (
-        <Text style={[styles.muted, { color: colors.muted }]}>
+        <AivoText style={[styles.muted, { color: colors.muted }]}>
           {t("weeklyReport.firstWeek.hint")}
-        </Text>
+        </AivoText>
       ) : null}
 
       <Section title={t("weeklyReport.score")}>
-        <Text style={[styles.score, { color: colors.ink }]}>
+        <AivoText style={[styles.score, { color: colors.ink }]}>
           {score.score === null ? t("weeklyReport.missing") : score.score}
           {score.score === null ? null : (
-            <Text style={[styles.scoreMax, { color: colors.muted }]}> /100</Text>
+            <AivoText style={[styles.scoreMax, { color: colors.muted }]}> /100</AivoText>
           )}
-        </Text>
+        </AivoText>
 
-        <Text style={[styles.muted, { color: colors.muted }]}>
+        <AivoText style={[styles.muted, { color: colors.muted }]}>
           {t("weeklyReport.score.hint")}
-        </Text>
+        </AivoText>
 
         {score.components.map((component) => (
           <MetricRow
@@ -168,13 +168,13 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
       </Section>
 
       <Section title={t("weeklyReport.section.GOAL")}>
-        <Text style={[styles.body, { color: colors.ink }]}>
+        <AivoText style={[styles.body, { color: colors.ink }]}>
           {goal.progressPercent === null
             ? t("weeklyReport.missing")
             : t("weeklyReport.goal.progress", {
                 percent: Math.round(goal.progressPercent * 100),
               })}
-        </Text>
+        </AivoText>
 
         <MetricRow
           label={t("weeklyReport.goal.startWeight")}
@@ -292,9 +292,9 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
       </Section>
 
       <Section title={t("weeklyReport.section.RECOVERY")}>
-        <Text style={[styles.body, { color: colors.ink }]}>
+        <AivoText style={[styles.body, { color: colors.ink }]}>
           {t(weeklyRecoveryStateKey(recovery.state))}
-        </Text>
+        </AivoText>
 
         <MetricRow
           label={t("weeklyReport.unit.min")}
@@ -306,13 +306,13 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
         />
 
         {recovery.missingInputs.length > 0 ? (
-          <Text style={[styles.muted, { color: colors.muted }]}>
+          <AivoText style={[styles.muted, { color: colors.muted }]}>
             {t("weeklyReport.recovery.missingInputs", {
               inputs: recovery.missingInputs
                 .map((input) => t(weeklyRecoveryInputKey(input)))
                 .join(", "),
             })}
-          </Text>
+          </AivoText>
         ) : null}
       </Section>
 
@@ -340,33 +340,33 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
 
       {content.highlight ? (
         <Section title={t("weeklyReport.section.ACHIEVEMENTS")}>
-          <Text style={[styles.body, { color: colors.ink }]}>
+          <AivoText style={[styles.body, { color: colors.ink }]}>
             {content.highlight.message}
-          </Text>
+          </AivoText>
         </Section>
       ) : null}
 
       {content.improvementArea ? (
         <Section title={t("weeklyReport.section.INSIGHTS")}>
-          <Text style={[styles.body, { color: colors.ink }]}>
+          <AivoText style={[styles.body, { color: colors.ink }]}>
             {content.improvementArea.title}
-          </Text>
+          </AivoText>
 
-          <Text style={[styles.muted, { color: colors.muted }]}>
+          <AivoText style={[styles.muted, { color: colors.muted }]}>
             {content.improvementArea.message}
-          </Text>
+          </AivoText>
 
-          <Text style={[styles.body, { color: colors.ink }]}>
+          <AivoText style={[styles.body, { color: colors.ink }]}>
             {content.improvementArea.suggestion}
-          </Text>
+          </AivoText>
         </Section>
       ) : null}
 
       <Section title={t("weeklyReport.section.INSIGHTS")}>
         {content.insights.length === 0 ? (
-          <Text style={[styles.muted, { color: colors.muted }]}>
+          <AivoText style={[styles.muted, { color: colors.muted }]}>
             {t("weeklyReport.emptyDetail")}
-          </Text>
+          </AivoText>
         ) : (
           content.insights.map((insight, index) => (
             <View
@@ -374,17 +374,17 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
               style={[styles.insight, { borderColor: colors.line }]}
               testID="weekly-report-insight"
             >
-              <Text style={[styles.eyebrow, { color: colors.brand }]}>
+              <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
                 {t(weeklyInsightKindKey(insight.kind))}
-              </Text>
+              </AivoText>
 
-              <Text style={[styles.body, { color: colors.ink }]}>
+              <AivoText style={[styles.body, { color: colors.ink }]}>
                 {insight.title}
-              </Text>
+              </AivoText>
 
-              <Text style={[styles.muted, { color: colors.muted }]}>
+              <AivoText style={[styles.muted, { color: colors.muted }]}>
                 {insight.message}
-              </Text>
+              </AivoText>
             </View>
           ))
         )}
@@ -393,13 +393,13 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
       {content.nextWeekFocus.length > 0 ? (
         <Section title={t("weeklyReport.section.NEXT_WEEK")}>
           {content.nextWeekFocus.map((focus) => (
-            <Text
+            <AivoText
               key={focus.kind}
               style={[styles.body, { color: colors.ink }]}
               testID="weekly-report-focus"
             >
               {t(weeklyFocusKindKey(focus.kind), { target: focus.target })}
-            </Text>
+            </AivoText>
           ))}
         </Section>
       ) : null}
@@ -427,7 +427,7 @@ function Section({
         { backgroundColor: colors.surface, borderColor: colors.line },
       ]}
     >
-      <Text style={[styles.eyebrow, { color: colors.brand }]}>{title}</Text>
+      <AivoText style={[styles.eyebrow, { color: colors.brand }]}>{title}</AivoText>
 
       {children}
     </View>
@@ -452,16 +452,16 @@ function MetricRow({
   return (
     <View style={[styles.metric, { borderTopColor: colors.line }]}>
       <View style={styles.metricLabel}>
-        <Text style={[styles.muted, { color: colors.muted }]}>{label}</Text>
+        <AivoText style={[styles.muted, { color: colors.muted }]}>{label}</AivoText>
 
         {sublabel ? (
-          <Text style={[styles.sublabel, { color: colors.muted }]}>
+          <AivoText style={[styles.sublabel, { color: colors.muted }]}>
             {sublabel}
-          </Text>
+          </AivoText>
         ) : null}
       </View>
 
-      <Text style={[styles.metricValue, { color: colors.ink }]}>{value}</Text>
+      <AivoText style={[styles.metricValue, { color: colors.ink }]}>{value}</AivoText>
     </View>
   );
 }

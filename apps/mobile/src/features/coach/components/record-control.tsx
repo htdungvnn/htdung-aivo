@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 import { MIN_TOUCH_TARGET } from "../theme";
 import { CoachSpacing, CoachRadius } from "../scale";
+
+import { AivoText } from "@/components/aivo-text";
 
 /**
  * The record control of a session.
@@ -87,16 +89,16 @@ export function RecordControl({
         )}
       </View>
 
-      <Text
+      <AivoText
         style={[styles.label, { color: isRecording ? colors.danger : colors.muted }]}
       >
         {isSaving ? "..." : isRecording ? stopLabel : label}
-      </Text>
+      </AivoText>
 
       {startedAt && isRecording ? (
-        <Text style={[styles.timer, { color: colors.muted }]}>
+        <AivoText style={[styles.timer, { color: colors.muted }]}>
           {formatDuration(elapsed)}
-        </Text>
+        </AivoText>
       ) : null}
     </Pressable>
   );

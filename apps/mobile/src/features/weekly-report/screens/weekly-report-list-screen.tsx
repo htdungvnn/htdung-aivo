@@ -3,7 +3,6 @@ import {
   FlatList,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { WeeklyReportListItem } from "@aivo/types";
 import { paletteFor } from "@aivo/theme";
 
+import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
@@ -42,9 +42,9 @@ export function WeeklyReportListScreen({
         testID="weekly-report-list"
       >
         <ActivityIndicator color={colors.accent} />
-        <Text style={[styles.muted, { color: colors.muted }]}>
+        <AivoText style={[styles.muted, { color: colors.muted }]}>
           {t("weeklyReport.loading")}
-        </Text>
+        </AivoText>
       </View>
     );
   }
@@ -55,9 +55,9 @@ export function WeeklyReportListScreen({
         style={[styles.screen, styles.centered, { backgroundColor: colors.canvas }]}
         testID="weekly-report-list"
       >
-        <Text style={[styles.title, { color: colors.ink }]}>
+        <AivoText style={[styles.title, { color: colors.ink }]}>
           {t("weeklyReport.loadFailed")}
-        </Text>
+        </AivoText>
 
         <Pressable
           accessibilityRole="button"
@@ -65,9 +65,9 @@ export function WeeklyReportListScreen({
           style={[styles.retry, { borderColor: colors.line }]}
           testID="weekly-report-retry"
         >
-          <Text style={[styles.retryText, { color: colors.ink }]}>
+          <AivoText style={[styles.retryText, { color: colors.ink }]}>
             {t("common.tryAgain")}
-          </Text>
+          </AivoText>
         </Pressable>
       </View>
     );
@@ -78,18 +78,18 @@ export function WeeklyReportListScreen({
       style={[styles.screen, { backgroundColor: colors.canvas }]}
       testID="weekly-report-list"
     >
-      <Text style={[styles.eyebrow, { color: colors.brand }]}>
+      <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
         {t("weeklyReport.history.title")}
-      </Text>
+      </AivoText>
 
       <FlatList
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
         data={reports}
         keyExtractor={(report) => report.id}
         ListEmptyComponent={
-          <Text style={[styles.muted, { color: colors.muted }]}>
+          <AivoText style={[styles.muted, { color: colors.muted }]}>
             {t("weeklyReport.empty")}
-          </Text>
+          </AivoText>
         }
         renderItem={({ item }) => (
           <Pressable
@@ -101,22 +101,22 @@ export function WeeklyReportListScreen({
             ]}
             testID={`weekly-report-item-${item.id}`}
           >
-            <Text style={[styles.eyebrow, { color: colors.brand }]}>
+            <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
               {t("weeklyReport.week", {
                 from: item.periodStart,
                 to: item.periodEnd,
               })}
-            </Text>
+            </AivoText>
 
-            <Text style={[styles.headline, { color: colors.ink }]}>
+            <AivoText style={[styles.headline, { color: colors.ink }]}>
               {item.headline}
-            </Text>
+            </AivoText>
 
-            <Text style={[styles.muted, { color: colors.muted }]}>
+            <AivoText style={[styles.muted, { color: colors.muted }]}>
               {item.score === null
                 ? t("weeklyReport.missing")
                 : `${item.score}/100`}
-            </Text>
+            </AivoText>
           </Pressable>
         )}
       />

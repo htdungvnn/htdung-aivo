@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,6 +17,7 @@ import {
   type CoachCameraFacing,
 } from "@aivo/coach-content";
 
+import { AivoText } from "@/components/aivo-text";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useTabBarControl } from "@/features/navigation/tab-bar-context";
 import { useLocale } from "@/features/settings/locale-provider";
@@ -309,12 +309,12 @@ export function WorkoutSessionScreen() {
       >
         <View style={styles.header}>
           <View style={styles.headerText}>
-            <Text style={[styles.exerciseName, { color: "#FFFFFF" }]}>
+            <AivoText style={[styles.exerciseName, { color: "#FFFFFF" }]}>
               {exerciseLabel(exerciseId, t)}
-            </Text>
-            <Text style={[styles.hint, { color: "rgba(255,255,255,0.72)" }]}>
+            </AivoText>
+            <AivoText style={[styles.hint, { color: "rgba(255,255,255,0.72)" }]}>
               {cameraHint}
-            </Text>
+            </AivoText>
           </View>
 
           <View style={styles.headerActions}>
@@ -352,17 +352,17 @@ export function WorkoutSessionScreen() {
               size={14}
               color="rgba(255,255,255,0.72)"
             />
-            <Text style={[styles.noticeText, { color: "rgba(255,255,255,0.72)" }]}>
+            <AivoText style={[styles.noticeText, { color: "rgba(255,255,255,0.72)" }]}>
               {cameraWarning}
-            </Text>
+            </AivoText>
           </View>
         ) : null}
 
         <View style={styles.disclosure}>
           <Ionicons name="lock-closed" size={12} color="rgba(255,255,255,0.6)" />
-          <Text style={[styles.disclosureText, { color: "rgba(255,255,255,0.6)" }]}>
+          <AivoText style={[styles.disclosureText, { color: "rgba(255,255,255,0.6)" }]}>
             {t("mobile.coach.recordDisclosure")}
-          </Text>
+          </AivoText>
         </View>
 
         <View style={styles.spacer} />
@@ -370,22 +370,22 @@ export function WorkoutSessionScreen() {
         {isLowConfidence ? (
           <View style={[styles.warning, { backgroundColor: colors.danger }]}>
             <Ionicons name="alert-circle" size={20} color="#FFFFFF" />
-            <Text style={styles.warningText}>
+            <AivoText style={styles.warningText}>
               Hãy đưa toàn bộ cơ thể vào khung hình
-            </Text>
+            </AivoText>
           </View>
         ) : null}
 
         {error ? (
           <View style={[styles.warning, { backgroundColor: colors.danger }]}>
             <Ionicons name="alert-circle" size={20} color="#FFFFFF" />
-            <Text style={styles.warningText}>{error}</Text>
+            <AivoText style={styles.warningText}>{error}</AivoText>
           </View>
         ) : null}
 
         <View style={[styles.countPanel, { backgroundColor: "rgba(0,0,0,0.42)" }]}>
-          <Text style={styles.repCount}>{state.reps}</Text>
-          <Text style={styles.repLabel}>REPS</Text>
+          <AivoText style={styles.repCount}>{state.reps}</AivoText>
+          <AivoText style={styles.repLabel}>REPS</AivoText>
         </View>
 
         <View style={styles.spacer} />
@@ -420,9 +420,9 @@ export function WorkoutSessionScreen() {
               ) : (
                 <>
                   <Ionicons name="play" size={28} color={colors.accentInk} />
-                  <Text style={[styles.startButtonText, { color: colors.accentInk }]}>
+                  <AivoText style={[styles.startButtonText, { color: colors.accentInk }]}>
                     {t("mobile.coach.start")}
-                  </Text>
+                  </AivoText>
                 </>
               )}
             </Pressable>

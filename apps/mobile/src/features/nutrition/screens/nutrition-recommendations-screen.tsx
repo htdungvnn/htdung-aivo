@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatNumber } from "@aivo/i18n";
 import type {
@@ -14,6 +14,7 @@ import {
   recommendationReasonLabels,
 } from "@aivo/nutrition-content";
 
+import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { useAuth } from "../../auth/hooks/use-auth";
@@ -204,11 +205,11 @@ export function NutritionRecommendationsScreen() {
                 style={[styles.chip, selected && styles.chipSelected]}
                 testID={`nutrition-recommendation-slot-${slot.toLowerCase()}`}
               >
-                <Text
+                <AivoText
                   style={[styles.chipText, selected && styles.chipTextSelected]}
                 >
                   {mealTypes[slot]}
-                </Text>
+                </AivoText>
               </Pressable>
             );
           })}
@@ -226,14 +227,14 @@ export function NutritionRecommendationsScreen() {
                 budgetAmount === preset && styles.presetSelected,
               ]}
             >
-              <Text
+              <AivoText
                 style={[
                   styles.presetText,
                   budgetAmount === preset && styles.chipTextSelected,
                 ]}
               >
                 {preset ? `${preset}k` : t("common.remove")}
-              </Text>
+              </AivoText>
             </Pressable>
           ))}
         </View>
@@ -242,23 +243,23 @@ export function NutritionRecommendationsScreen() {
       {remaining ? (
         <View style={styles.remainingCard}>
           <NutritionLabel>{t("nutrition.leftForToday")}</NutritionLabel>
-          <Text style={styles.remainingValue}>
+          <AivoText style={styles.remainingValue}>
             {formatNumber(locale, remaining.calories)} kcal
-          </Text>
-          <Text style={styles.remainingMeta}>
+          </AivoText>
+          <AivoText style={styles.remainingMeta}>
             {t("nutrition.proteinLeft", {
               protein: formatNumber(locale, remaining.protein),
             })}
-          </Text>
+          </AivoText>
         </View>
       ) : null}
 
       {isLoading ? (
-        <Text style={styles.muted}>{t("nutrition.findingMatch")}</Text>
+        <AivoText style={styles.muted}>{t("nutrition.findingMatch")}</AivoText>
       ) : emptyNotice && recommendations.length === 0 ? (
-        <Text style={styles.muted} testID="nutrition-recommendation-empty">
+        <AivoText style={styles.muted} testID="nutrition-recommendation-empty">
           {emptyNotice}
-        </Text>
+        </AivoText>
       ) : (
         recommendations.map((recommendation) => (
           <View
@@ -268,29 +269,29 @@ export function NutritionRecommendationsScreen() {
           >
             <View style={styles.recommendationHeader}>
               <View style={styles.recommendationText}>
-                <Text style={styles.recommendationName}>
+                <AivoText style={styles.recommendationName}>
                   {recommendation.name}
-                </Text>
-                <Text style={styles.recommendationMeta}>
+                </AivoText>
+                <AivoText style={styles.recommendationMeta}>
                   {formatNumber(locale, recommendation.nutrition.calories)} kcal
                   · {formatNumber(locale, recommendation.nutrition.protein)}g
                   protein ·{" "}
                   {t("common.minutesShort", {
                     minutes: formatNumber(locale, recommendation.prepMinutes),
                   })}
-                </Text>
+                </AivoText>
               </View>
               {recommendation.price ? (
-                <Text style={styles.recommendationPrice}>
+                <AivoText style={styles.recommendationPrice}>
                   {formatNumber(locale, recommendation.price.amount)} ₫
-                </Text>
+                </AivoText>
               ) : null}
             </View>
 
             <View style={styles.reasonRow}>
               {recommendation.reasons.map((reason) => (
                 <View key={reason} style={styles.reason}>
-                  <Text style={styles.reasonText}>{reasons[reason]}</Text>
+                  <AivoText style={styles.reasonText}>{reasons[reason]}</AivoText>
                 </View>
               ))}
             </View>
@@ -304,9 +305,9 @@ export function NutritionRecommendationsScreen() {
               ]}
               testID={`nutrition-recommendation-choose-${recommendation.id}`}
             >
-              <Text style={styles.outlineButtonText}>
+              <AivoText style={styles.outlineButtonText}>
                 {t("nutrition.logThisMeal")}
-              </Text>
+              </AivoText>
             </Pressable>
           </View>
         ))

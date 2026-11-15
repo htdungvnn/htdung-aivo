@@ -8,6 +8,8 @@ import "@/global.css";
 import { Platform } from "react-native";
 import { darkPalette, lightPalette } from "@aivo/theme";
 
+import { BRAND_FONT_FAMILY } from "@/constants/brand-font";
+
 /**
  * The AIVO design tokens.
  *
@@ -78,10 +80,18 @@ export const Colors = {
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
+/**
+ * The typefaces of the platform.
+ *
+ * The sans typeface is the only one the interface uses: it is the brand
+ * typeface of AIVO, and the text of the app renders through
+ * `AivoText`, which applies it. The other three are the faces of the
+ * platform, kept for the rare native surface that needs one.
+ */
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: "system-ui",
+    /** The brand typeface of AIVO. */
+    sans: BRAND_FONT_FAMILY,
     /** iOS `UIFontDescriptorSystemDesignSerif` */
     serif: "ui-serif",
     /** iOS `UIFontDescriptorSystemDesignRounded` */
@@ -90,13 +100,13 @@ export const Fonts = Platform.select({
     mono: "ui-monospace",
   },
   default: {
-    sans: "normal",
+    sans: BRAND_FONT_FAMILY,
     serif: "serif",
     rounded: "normal",
     mono: "monospace",
   },
   web: {
-    sans: "var(--font-display)",
+    sans: BRAND_FONT_FAMILY,
     serif: "var(--font-serif)",
     rounded: "var(--font-rounded)",
     mono: "var(--font-mono)",
