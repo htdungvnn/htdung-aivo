@@ -170,11 +170,11 @@ const styles = StyleSheet.create({
     borderRadius: CoachRadius.pill,
   },
   label: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
   },
   timer: {
-    fontSize: 11,
+    fontSize: 12,
     fontVariant: ["tabular-nums"],
   },
 });

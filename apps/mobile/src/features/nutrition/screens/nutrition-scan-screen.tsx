@@ -418,7 +418,7 @@ function useStyles() {
         },
         privacyNote: {
           color: colors.muted,
-          fontSize: 13,
+          fontSize: 14,
           lineHeight: 19,
         },
         notice: {
@@ -455,7 +455,7 @@ function useStyles() {
         },
         candidateConfidence: {
           color: colors.muted,
-          fontSize: 13,
+          fontSize: 14,
         },
         removeButton: {
           minHeight: MIN_TOUCH_TARGET,
@@ -464,7 +464,7 @@ function useStyles() {
         },
         removeButtonText: {
           color: colors.muted,
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: "600",
         },
         portionRow: {

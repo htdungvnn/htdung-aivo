@@ -2,17 +2,33 @@ import { StyleSheet, type TextProps } from "react-native";
 
 import { AivoText } from "@/components/aivo-text";
 import { ThemeColor } from "@/constants/theme";
+import { Typography } from "@/constants/typography";
 import { useTheme } from "@/hooks/use-theme";
 
 export type ThemedTextProps = TextProps & {
+  /**
+   * The role of the text.
+   *
+   * The roles come from the type scale of the product, so a screen asks for
+   * a role and never for a size. The role `default` is the body.
+   */
   type?:
-    | "default"
+    | "display"
     | "title"
+    | "heading"
+    | "subheading"
+    | "default"
     | "small"
-    | "smallBold"
-    | "subtitle"
+    | "caption"
+    | "eyebrow"
+    | "metric"
+    | "label"
     | "link"
-    | "linkPrimary";
+    | "linkPrimary"
+    /** The former name of `subheading`. */
+    | "subtitle"
+    /** The former name of `small`. */
+    | "smallBold";
   themeColor?: ThemeColor;
 };
 
@@ -38,37 +54,30 @@ export function ThemedText({
 }
 
 const styles = StyleSheet.create({
-  small: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: 500,
-  },
+  display: Typography.display,
+  title: Typography.title,
+  heading: Typography.heading,
+  subheading: Typography.subheading,
+  subtitle: Typography.subheading,
+  default: Typography.body,
+  small: Typography.small,
   smallBold: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: 700,
+    ...Typography.small,
+    fontWeight: "700",
   },
-  default: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: 500,
+  caption: Typography.caption,
+  eyebrow: {
+    ...Typography.eyebrow,
+    textTransform: "uppercase",
   },
-  title: {
-    fontSize: 48,
-    fontWeight: 600,
-    lineHeight: 52,
-  },
-  subtitle: {
-    fontSize: 32,
-    lineHeight: 44,
-    fontWeight: 600,
-  },
+  metric: Typography.metric,
+  label: Typography.label,
   link: {
-    lineHeight: 30,
-    fontSize: 14,
+    ...Typography.small,
+    textDecorationLine: "underline",
   },
   linkPrimary: {
-    lineHeight: 30,
-    fontSize: 14,
+    ...Typography.small,
+    textDecorationLine: "underline",
   },
 });

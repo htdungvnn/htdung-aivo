@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleDayKey, scheduleDayShortKey } from "@aivo/i18n";
 
 import { AivoText } from "@/components/aivo-text";
+import { ScreenHeader } from "@/components/screen-header";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { useScheduleWeek } from "../hooks/use-schedule";
@@ -100,13 +101,11 @@ export function ScheduleWeekScreen() {
       style={styles.screen}
       testID="schedule-week"
     >
-      <AivoText style={[styles.title, { color: colors.ink }]}>
-        {t("schedule.week.title")}
-      </AivoText>
-
-      <AivoText style={[styles.mutedText, { color: colors.muted }]}>
-        {t("schedule.week.range", { from: week.from, to: week.to })}
-      </AivoText>
+      <ScreenHeader
+        description={t("schedule.week.range", { from: week.from, to: week.to })}
+        eyebrow={t("navigation.plan")}
+        title={t("schedule.week.title")}
+      />
 
       <View
         style={[styles.summary, { backgroundColor: colors.mist }]}

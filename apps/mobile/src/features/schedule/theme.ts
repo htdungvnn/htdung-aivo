@@ -25,6 +25,7 @@ export type ScheduleColorRoles = {
   accent: string;
   accentInk: string;
   onBrand: string;
+  onBrandSurface: string;
   ink: string;
   muted: string;
   mist: string;
@@ -47,6 +48,7 @@ export function scheduleColors(mode: ThemeMode): ScheduleColorRoles {
     accent: palette.accent,
     accentInk: palette.accentInk,
     onBrand: palette.onBrand,
+    onBrandSurface: palette.onBrandSurface,
     ink: palette.ink,
     muted: palette.muted,
     mist: palette.mist,

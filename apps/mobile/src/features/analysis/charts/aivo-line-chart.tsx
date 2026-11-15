@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   tooltipDate: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   tooltipValue: {

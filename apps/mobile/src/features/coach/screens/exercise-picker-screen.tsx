@@ -6,6 +6,8 @@ import type { ExerciseId } from "@aivo/types";
 import type { TranslationKey } from "@aivo/i18n";
 
 import { AivoText } from "@/components/aivo-text";
+import { ScreenHeader } from "@/components/screen-header";
+import { Typography } from "@/constants/typography";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { useCoachColors } from "../theme";
@@ -76,12 +78,11 @@ export function ExercisePickerScreen() {
           { paddingBottom: insets.bottom + CoachSpacing.xxl },
         ]}
       >
-        <AivoText style={[styles.eyebrow, { color: colors.muted }]}>
-          {t("coach.exercise.pickerEyebrow")}
-        </AivoText>
-        <AivoText style={[styles.title, { color: colors.ink }]}>
-          {t("coach.exercise.pickerQuestion")}
-        </AivoText>
+      <ScreenHeader
+        description={t("coach.exercise.pickerEyebrow")}
+        eyebrow={t("mobile.coach.title")}
+        title={t("coach.exercise.pickerQuestion")}
+      />
 
         {EXERCISES.map((exercise) => {
           const name = t(exercise.nameKey);
@@ -178,6 +179,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   cardHint: {
-    fontSize: 13,
+    fontSize: 14,
   },
 });

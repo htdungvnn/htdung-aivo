@@ -419,7 +419,7 @@ function useStyles() {
         },
         dayMeta: {
           color: colors.muted,
-          fontSize: 13,
+          fontSize: 14,
         },
         mealRow: {
           backgroundColor: colors.canvas,
@@ -429,7 +429,7 @@ function useStyles() {
         },
         mealSlot: {
           color: colors.brand,
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: "700",
           letterSpacing: 0.6,
           opacity: 0.7,
@@ -441,7 +441,7 @@ function useStyles() {
         },
         mealMeta: {
           color: colors.muted,
-          fontSize: 13,
+          fontSize: 14,
         },
         mealActions: {
           flexDirection: "row",

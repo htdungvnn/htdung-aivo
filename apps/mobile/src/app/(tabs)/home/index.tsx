@@ -3,10 +3,10 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AnimatedIcon } from "@/components/animated-icon";
+import { Button } from "@/components/button";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
-import { AuthButton } from "@/features/auth/components/auth-button";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { DashboardContent } from "@/features/dashboard/screens/dashboard-screen";
 import { HOME_ACTIONS } from "@/features/navigation/home-actions";
@@ -17,6 +17,10 @@ import { useLocale } from "@/features/settings/locale-provider";
  *
  * The screen shows the dashboard, because the dashboard is the first thing a
  * user wants to see after they sign in.
+ *
+ * The screen opens with the mark and the greeting of the user. The title of
+ * the dashboard belongs to the dashboard, so the home screen never repeats
+ * it: the user reads it once, above the numbers it names.
  */
 export default function HomeScreen() {
   const router = useRouter();
@@ -37,14 +41,13 @@ export default function HomeScreen() {
       >
         <ThemedView style={styles.heroSection}>
           <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            {t("dashboard.title")}
-          </ThemedText>
+
           {user?.displayName ? (
-            <ThemedText type="subtitle" themeColor="textSecondary">
+            <ThemedText type="heading" style={styles.greeting}>
               {user.displayName}
             </ThemedText>
           ) : null}
+
           {user?.email ? (
             <ThemedText type="small" themeColor="textSecondary">
               {user.email}
@@ -54,12 +57,12 @@ export default function HomeScreen() {
 
         <View style={styles.actionRow}>
           {HOME_ACTIONS.map((action) => (
-            <AuthButton
+            <Button
               key={action.id}
               label={t(action.labelKey)}
-              variant={action.variant}
               onPress={() => router.push(action.href)}
               testID={action.testID}
+              variant={action.variant === "primary" ? "primary" : "secondary"}
             />
           ))}
         </View>
@@ -85,9 +88,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: Spacing.four,
-    gap: Spacing.three,
+    gap: Spacing.two,
   },
-  title: {
+  greeting: {
     textAlign: "center",
   },
   actionRow: {

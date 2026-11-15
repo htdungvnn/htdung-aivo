@@ -6,19 +6,31 @@
  * account and they never influence an authorization decision.
  */
 
-import { StyleSheet, Switch, View } from "react-native";
+import { ScrollView, StyleSheet, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { SUPPORTED_LOCALES, type Locale } from "@aivo/i18n";
 
 import { AivoText } from "@/components/aivo-text";
+import { ScreenHeader } from "@/components/screen-header";
+import { FeatureSpacing } from "@/constants/feature-scale";
+import { Typography } from "@/constants/typography";
 import { useTheme } from "@/hooks/use-theme";
 
 import { useVoicePreferences } from "../coach/voice-provider";
 import { useLocale } from "./locale-provider";
 import { useThemeMode } from "./theme-provider";
 
-/** The settings of the app. */
+/**
+ * The settings screen.
+ *
+ * The screen is the only place where the theme and the language are chosen.
+ * Both preferences are stored on the device only: they are not synced to the
+ * account and they never influence an authorization decision.
+ *
+ * The screen lives on the stack of the Profile destination, so it opens with
+ * a back affordance.
+ */
 export function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const { mode, setMode } = useThemeMode();
@@ -32,16 +44,15 @@ export function SettingsScreen() {
         styles.container,
         {
           backgroundColor: colors.background,
-          paddingTop: insets.top + 24,
-          paddingBottom: insets.bottom + 24,
+          paddingTop: insets.top + FeatureSpacing.xl,
+          paddingBottom: insets.bottom + FeatureSpacing.xl,
         },
       ]}
     >
-      <AivoText style={[styles.title, { color: colors.text }]}>
-        {t("settings.title")}
-      </AivoText>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <ScreenHeader title={t("settings.title")} />
 
-      <View
+        <View
         accessibilityLabel={t("settings.theme")}
         accessibilityRole="radiogroup"
         style={styles.group}
@@ -145,6 +156,7 @@ export function SettingsScreen() {
       <AivoText style={[styles.hint, { color: colors.textSecondary }]}>
         {t("settings.preferencesStoredLocally")}
       </AivoText>
+      </ScrollView>
     </View>
   );
 }
@@ -232,24 +244,23 @@ function Option({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingHorizontal: 24,
-    gap: 24,
+    paddingHorizontal: FeatureSpacing.xl,
   },
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
+  scroll: {
+    gap: FeatureSpacing.xl,
+    paddingBottom: FeatureSpacing.xl,
   },
   group: {
-    gap: 8,
+    gap: FeatureSpacing.sm,
   },
   groupLabel: {
-    fontSize: 14,
+    ...Typography.small,
     fontWeight: "600",
   },
   options: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
+    gap: FeatureSpacing.sm,
   },
   option: {
     minHeight: 44,
@@ -266,7 +277,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
+    gap: FeatureSpacing.md,
     minHeight: 44,
   },
   toggleLabel: {
@@ -274,6 +285,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   hint: {
-    fontSize: 13,
+    ...Typography.caption,
   },
 });

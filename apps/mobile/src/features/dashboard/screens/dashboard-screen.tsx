@@ -12,6 +12,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AivoText } from "@/components/aivo-text";
 import { ErrorState } from "@/components/error-state";
 import { Panel } from "@/components/panel";
+import { formatNumber } from "@aivo/i18n";
+import { Typography } from "@/constants/typography";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 import { AivoBarChart } from "@/features/analysis/charts/aivo-bar-chart";
@@ -72,12 +74,20 @@ export function DashboardScreen() {
  */
 export function DashboardContent() {
   const router = useRouter();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const { mode } = useThemeMode();
   const colors = useDashboardColors();
   const styles = useStyles();
   const { dashboard, isLoading, hasError, period, setPeriod, reload } =
     useDashboard();
+
+  /**
+   * A number of the dashboard.
+   *
+   * The number is formatted with the locale of the interface, so a
+   * Vietnamese reader gets `1.234` where an English reader gets `1,234`.
+   */
+  const number = (value: number): string => formatNumber(locale, value);
 
   if (isLoading && !dashboard) {
     return (
@@ -154,7 +164,7 @@ export function DashboardContent() {
             value={
               today.activity.steps === null
                 ? t("dashboard.missing")
-                : `${today.activity.steps}`
+                : number(today.activity.steps)
             }
           />
           <Metric
@@ -162,7 +172,7 @@ export function DashboardContent() {
             value={
               today.calories.consumedCalories === null
                 ? t("dashboard.missing")
-                : `${Math.round(today.calories.consumedCalories)} kcal`
+                : `${number(Math.round(today.calories.consumedCalories))} kcal`
             }
           />
           <Metric
@@ -170,7 +180,7 @@ export function DashboardContent() {
             value={
               today.workout.minutes === null
                 ? t("dashboard.missing")
-                : `${Math.round(today.workout.minutes)} ${t("dashboard.card.minutes")}`
+                : `${number(Math.round(today.workout.minutes))} ${t("dashboard.card.minutes")}`
             }
           />
           <Metric
@@ -178,7 +188,7 @@ export function DashboardContent() {
             value={
               today.nutrition.progress === null
                 ? t("dashboard.missing")
-                : `${Math.round(today.nutrition.progress * 100)}%`
+                : `${number(Math.round(today.nutrition.progress * 100))}%`
             }
           />
         </View>
@@ -198,7 +208,7 @@ export function DashboardContent() {
         <AivoText style={styles.scoreValue}>
           {dashboard.score.score === null
             ? t("dashboard.missing")
-            : `${dashboard.score.score}`}
+            : number(dashboard.score.score)}
         </AivoText>
         <AivoText style={styles.metaText}>{t("dashboard.score.hint")}</AivoText>
       </Section>
@@ -211,7 +221,7 @@ export function DashboardContent() {
           <AivoText style={styles.progressValue}>
             {goal.progressPercent === null
               ? t("dashboard.missing")
-              : `${Math.round(goal.progressPercent * 100)}%`}
+              : `${number(Math.round(goal.progressPercent * 100))}%`}
           </AivoText>
         </View>
 
@@ -265,18 +275,18 @@ export function DashboardContent() {
         <View style={styles.metricGrid}>
           <Metric
             label={t("dashboard.card.sessions")}
-            value={`${workout.sessionsThisWeek}`}
+            value={number(workout.sessionsThisWeek)}
           />
           <Metric
             label={t("dashboard.workout.minutesThisWeek")}
-            value={`${Math.round(workout.minutesThisWeek)}`}
+            value={number(Math.round(workout.minutesThisWeek))}
           />
           <Metric
             label={t("dashboard.workout.planned")}
             value={
               workout.plannedSessionsThisWeek === null
                 ? t("dashboard.missing")
-                : `${workout.plannedSessionsThisWeek}`
+                : number(workout.plannedSessionsThisWeek)
             }
           />
           <Metric
@@ -284,7 +294,7 @@ export function DashboardContent() {
             value={
               workout.completionRate === null
                 ? t("dashboard.missing")
-                : `${Math.round(workout.completionRate * 100)}%`
+                : `${number(Math.round(workout.completionRate * 100))}%`
             }
           />
         </View>
@@ -315,7 +325,7 @@ export function DashboardContent() {
               value={
                 macro.consumed === null
                   ? t("dashboard.missing")
-                  : `${Math.round(macro.consumed)} g`
+                  : `${number(Math.round(macro.consumed))} g`
               }
             />
           ))}
@@ -324,7 +334,7 @@ export function DashboardContent() {
             value={
               nutrition.calorieAdherence === null
                 ? t("dashboard.missing")
-                : `${Math.round(nutrition.calorieAdherence * 100)}%`
+                : `${number(Math.round(nutrition.calorieAdherence * 100))}%`
             }
           />
         </View>
@@ -491,20 +501,16 @@ function useStyles() {
           gap: DashboardSpacing.lg,
         },
         eyebrow: {
+          ...Typography.eyebrow,
           color: colors.muted,
-          fontSize: 12,
-          fontWeight: "700",
-          letterSpacing: 1.6,
         },
         title: {
+          ...Typography.title,
           color: colors.ink,
-          fontSize: 30,
-          fontWeight: "800",
-          letterSpacing: -0.6,
         },
         mutedText: {
+          ...Typography.small,
           color: colors.muted,
-          fontSize: 14,
         },
         periodRow: {
           flexDirection: "row",
@@ -523,9 +529,9 @@ function useStyles() {
           backgroundColor: colors.brandSurface,
         },
         periodButtonText: {
-          color: colors.muted,
-          fontSize: 13,
+          ...Typography.caption,
           fontWeight: "700",
+          color: colors.muted,
         },
         periodButtonTextActive: {
           color: colors.onBrand,
@@ -555,29 +561,28 @@ function useStyles() {
           paddingVertical: DashboardSpacing.sm,
         },
         metricLabel: {
+          ...Typography.caption,
           color: colors.muted,
-          fontSize: 11,
         },
         metricValue: {
-          color: colors.ink,
-          fontSize: 18,
+          ...Typography.subheading,
           fontWeight: "700",
+          color: colors.ink,
           marginTop: 2,
         },
         scoreValue: {
-          color: colors.ink,
+          ...Typography.display,
           fontSize: 48,
-          fontWeight: "800",
-          letterSpacing: -1.6,
+          lineHeight: 52,
+          color: colors.ink,
         },
         emptyText: {
+          ...Typography.small,
           color: colors.muted,
-          fontSize: 15,
-          lineHeight: 22,
         },
         metaText: {
+          ...Typography.caption,
           color: colors.muted,
-          fontSize: 13,
         },
         progressHeader: {
           flexDirection: "row",
@@ -586,14 +591,14 @@ function useStyles() {
           gap: DashboardSpacing.md,
         },
         progressLabel: {
-          color: colors.ink,
-          fontSize: 15,
+          ...Typography.body,
           fontWeight: "600",
+          color: colors.ink,
         },
         progressValue: {
-          color: colors.ink,
-          fontSize: 18,
+          ...Typography.subheading,
           fontWeight: "700",
+          color: colors.ink,
         },
         progressTrack: {
           height: 10,
@@ -606,9 +611,8 @@ function useStyles() {
           borderRadius: DashboardRadius.pill,
         },
         briefText: {
+          ...Typography.body,
           color: colors.ink,
-          fontSize: 15,
-          lineHeight: 23,
         },
         insight: {
           backgroundColor: colors.mist,
@@ -619,14 +623,13 @@ function useStyles() {
           gap: 4,
         },
         insightTitle: {
-          color: colors.ink,
-          fontSize: 15,
+          ...Typography.body,
           fontWeight: "600",
+          color: colors.ink,
         },
         insightMessage: {
+          ...Typography.small,
           color: colors.muted,
-          fontSize: 13,
-          lineHeight: 19,
         },
         recommendation: {
           backgroundColor: colors.mist,
@@ -637,14 +640,13 @@ function useStyles() {
           gap: 6,
         },
         recommendationTitle: {
-          color: colors.ink,
-          fontSize: 15,
+          ...Typography.body,
           fontWeight: "700",
+          color: colors.ink,
         },
         recommendationReason: {
+          ...Typography.small,
           color: colors.muted,
-          fontSize: 13,
-          lineHeight: 19,
         },
         recommendationButton: {
           minHeight: MIN_TOUCH_TARGET,
@@ -656,9 +658,9 @@ function useStyles() {
           backgroundColor: colors.brandSurface,
         },
         recommendationButtonText: {
-          color: colors.onBrand,
-          fontSize: 14,
+          ...Typography.small,
           fontWeight: "700",
+          color: colors.onBrand,
         },
       }),
     [colors],

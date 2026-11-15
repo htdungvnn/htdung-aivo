@@ -495,7 +495,7 @@ const styles = StyleSheet.create({
   },
   disclosureText: {
     flex: 1,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   notice: {

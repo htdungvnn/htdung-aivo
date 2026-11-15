@@ -1,7 +1,9 @@
 import { StyleSheet, View } from "react-native";
 
 import { AivoText } from "@/components/aivo-text";
+import { Button } from "@/components/button";
 import { FeatureSpacing } from "@/constants/feature-scale";
+import { Typography } from "@/constants/typography";
 import { paletteFor } from "@aivo/theme";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
@@ -12,19 +14,26 @@ import { useThemeMode } from "@/features/settings/theme-provider";
  * the action come from the caller, so the primitive never carries a sentence
  * of the interface.
  *
+ * The state always offers a way forward: an empty screen is an invitation
+ * to act, never a dead end.
+ *
  * The component is the Mobile equivalent of `EmptyState` of `@aivo/ui`.
  */
 export type EmptyStateProps = {
   title?: string;
   description?: string;
-  action?: React.ReactNode;
+  /** The label of the action that fills the screen. */
+  actionLabel?: string;
+  /** What happens when the action is pressed. */
+  onAction?: () => void;
   testID?: string;
 };
 
 export function EmptyState({
   title,
   description,
-  action,
+  actionLabel,
+  onAction,
   testID,
 }: EmptyStateProps) {
   const { mode } = useThemeMode();
@@ -42,7 +51,11 @@ export function EmptyState({
         </AivoText>
       ) : null}
 
-      {action ? <View style={styles.action}>{action}</View> : null}
+      {actionLabel && onAction ? (
+        <View style={styles.action}>
+          <Button label={actionLabel} onPress={onAction} size="sm" />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -54,13 +67,11 @@ const styles = StyleSheet.create({
     paddingVertical: FeatureSpacing.xl,
   },
   title: {
-    fontSize: 17,
-    fontWeight: "700",
+    ...Typography.subheading,
     textAlign: "center",
   },
   description: {
-    fontSize: 15,
-    lineHeight: 22,
+    ...Typography.small,
     textAlign: "center",
   },
   action: {

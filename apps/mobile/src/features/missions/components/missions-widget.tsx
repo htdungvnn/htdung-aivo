@@ -4,6 +4,7 @@ import { AivoText } from "@/components/aivo-text";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { Panel } from "@/components/panel";
+import { Typography } from "@/constants/typography";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 import { paletteFor } from "@aivo/theme";
@@ -223,14 +224,12 @@ export function MissionsWidget() {
 
 const styles = StyleSheet.create({
   eyebrow: {
-    fontSize: 12,
-    fontWeight: "600",
-    letterSpacing: 1,
+    ...Typography.eyebrow,
   },
   streak: {
+    ...Typography.metric,
     fontSize: 34,
-    fontWeight: "800",
-    letterSpacing: -1,
+    lineHeight: 38,
   },
   goalBlock: {
     borderTopWidth: 1,
@@ -238,17 +237,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   goal: {
-    fontSize: 22,
-    fontWeight: "700",
-    letterSpacing: -0.5,
+    ...Typography.heading,
   },
   accent: {
-    fontSize: 14,
+    ...Typography.small,
     fontWeight: "700",
   },
   muted: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...Typography.small,
   },
   segments: {
     flexDirection: "row",
@@ -274,9 +270,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   missionTitle: {
+    ...Typography.body,
     flex: 1,
-    fontSize: 16,
-    fontWeight: "500",
   },
   missionMeta: {
     flexDirection: "row",
@@ -285,7 +280,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   xp: {
-    fontSize: 14,
+    ...Typography.small,
     fontWeight: "700",
   },
   complete: {
@@ -298,7 +293,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   completeText: {
-    fontSize: 14,
+    ...Typography.small,
     fontWeight: "600",
   },
 });

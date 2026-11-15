@@ -11,6 +11,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { TranslationKey } from "@aivo/i18n";
 
 import { AivoText } from "@/components/aivo-text";
+import { ScreenHeader } from "@/components/screen-header";
+import { Typography } from "@/constants/typography";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
@@ -100,8 +102,10 @@ export function AnalysisScreen() {
       ]}
       style={styles.screen}
     >
-      <AivoText style={styles.eyebrow}>{t("mobile.analysis.open").toUpperCase()}</AivoText>
-      <AivoText style={styles.title}>{t("analysis.title")}</AivoText>
+      <ScreenHeader
+        eyebrow={t("mobile.analysis.open")}
+        title={t("analysis.title")}
+      />
 
       <View
         accessibilityLabel={t("analysis.title")}
@@ -367,20 +371,16 @@ function useStyles() {
           gap: AnalysisSpacing.lg,
         },
         eyebrow: {
+          ...Typography.eyebrow,
           color: colors.muted,
-          fontSize: 12,
-          fontWeight: "700",
-          letterSpacing: 1.6,
         },
         title: {
+          ...Typography.title,
           color: colors.ink,
-          fontSize: 30,
-          fontWeight: "800",
-          letterSpacing: -0.6,
         },
         mutedText: {
+          ...Typography.small,
           color: colors.muted,
-          fontSize: 14,
         },
         periodRow: {
           flexDirection: "row",
@@ -399,9 +399,9 @@ function useStyles() {
           backgroundColor: colors.brandSurface,
         },
         periodButtonText: {
-          color: colors.muted,
-          fontSize: 13,
+          ...Typography.caption,
           fontWeight: "700",
+          color: colors.muted,
         },
         periodButtonTextActive: {
           color: colors.onBrand,
@@ -459,8 +459,8 @@ function useStyles() {
           paddingVertical: AnalysisSpacing.sm,
         },
         metricLabel: {
+          ...Typography.caption,
           color: colors.muted,
-          fontSize: 11,
         },
         metricValue: {
           color: colors.ink,
@@ -474,8 +474,8 @@ function useStyles() {
           lineHeight: 22,
         },
         metaText: {
+          ...Typography.caption,
           color: colors.muted,
-          fontSize: 13,
         },
         progressHeader: {
           flexDirection: "row",
@@ -512,8 +512,8 @@ function useStyles() {
           gap: 4,
         },
         insightKind: {
+          ...Typography.caption,
           color: colors.brand,
-          fontSize: 11,
           fontWeight: "700",
           letterSpacing: 0.8,
           opacity: 0.8,
@@ -524,9 +524,8 @@ function useStyles() {
           fontWeight: "600",
         },
         insightMessage: {
+          ...Typography.small,
           color: colors.muted,
-          fontSize: 13,
-          lineHeight: 19,
         },
       }),
     [colors],

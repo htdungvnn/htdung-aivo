@@ -2,6 +2,7 @@ import { StyleSheet, View, type ViewProps } from "react-native";
 
 import { AivoText } from "@/components/aivo-text";
 import { FeatureRadius, FeatureSpacing } from "@/constants/feature-scale";
+import { Typography } from "@/constants/typography";
 import { paletteFor } from "@aivo/theme";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
@@ -11,6 +12,9 @@ import { useThemeMode } from "@/features/settings/theme-provider";
  * The panel draws the surface of the theme and the spacing of its content.
  * The title and the action come from the caller, so the panel never carries
  * a sentence of the interface and never decides what a screen shows.
+ *
+ * The radius comes from the shared scale, so a panel of the Mobile app has
+ * the same shape as a panel of the Web app.
  *
  * The component is the Mobile equivalent of `Panel` of `@aivo/ui`. The two
  * never share an implementation: one renders DOM elements, the other renders
@@ -51,9 +55,7 @@ const styles = StyleSheet.create({
     gap: FeatureSpacing.md,
   },
   title: {
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 1.2,
-    opacity: 0.8,
+    ...Typography.eyebrow,
+    textTransform: "uppercase",
   },
 });

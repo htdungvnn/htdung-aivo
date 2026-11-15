@@ -47,6 +47,14 @@ export const HOME_ACTIONS: readonly HomeAction[] = [
 ];
 
 /**
+ * The icon of a row of the profile.
+ *
+ * The icon is a vector symbol of the Ionicons set, so it is tinted by the
+ * theme and never looks different from the navigation of the app.
+ */
+export type ProfileRowIcon = "diamond" | "options" | "log-out";
+
+/**
  * The rows of the profile destination.
  *
  * The profile owns the subscription, the settings and the sign-out, so the
@@ -59,6 +67,8 @@ export type ProfileRow = {
   labelKey: TranslationKey;
   /** The route the row opens, or `null` when the row is an action. */
   href: "/profile/subscription" | "/profile/settings" | null;
+  /** The icon of the row. */
+  icon: ProfileRowIcon;
   /** The test id of the row. */
   testID: string;
 };
@@ -71,18 +81,21 @@ export const PROFILE_ROWS: readonly ProfileRow[] = [
     id: "subscription",
     labelKey: "subscription.title",
     href: "/profile/subscription",
+    icon: "diamond",
     testID: "profile-subscription-link",
   },
   {
     id: "settings",
     labelKey: "mobile.settings",
     href: "/profile/settings",
+    icon: "options",
     testID: "profile-settings-link",
   },
   {
     id: "sign-out",
     labelKey: "auth.signOut",
     href: null,
+    icon: "log-out",
     testID: "profile-sign-out",
   },
 ];

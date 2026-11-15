@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -14,6 +13,9 @@ import type { BodyState, CoachRecommendation } from "@aivo/types";
 import { vi, type TranslationKey } from "@aivo/i18n";
 
 import { AivoText } from "@/components/aivo-text";
+import { Button } from "@/components/button";
+import { ScreenHeader } from "@/components/screen-header";
+import { Typography } from "@/constants/typography";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useLocale } from "@/features/settings/locale-provider";
 import { getBodyState, getRecommendations } from "../api";
@@ -87,10 +89,12 @@ export function CoachHomeScreen() {
           { paddingBottom: insets.bottom + CoachSpacing.xxl },
         ]}
       >
-        <AivoText style={[styles.eyebrow, { color: colors.muted }]}>AI COACH</AivoText>
-        <AivoText style={[styles.title, { color: colors.ink }]}>
-          {t("mobile.coach.startSession")}
-        </AivoText>
+        <ScreenHeader
+          canGoBack={false}
+          description={t("navigation.question.coach")}
+          eyebrow={t("mobile.coach.title")}
+          title={t("mobile.coach.startSession")}
+        />
 
         {isLoading ? (
           <View style={styles.loading}>
@@ -113,23 +117,14 @@ export function CoachHomeScreen() {
             ) : null}
 
             <ReadinessCard bodyState={bodyState} />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("coach.session.start")}
+            <Button
+              icon={<Ionicons name="play" size={20} color={colors.accentInk} />}
+              label={t("mobile.coach.startSession")}
               onPress={() => router.push("/coach/exercise")}
-              style={({ pressed }) => [
-                styles.primaryButton,
-                {
-                  backgroundColor: colors.accent,
-                  opacity: pressed ? 0.85 : 1,
-                },
-              ]}
-            >
-              <Ionicons name="play" size={24} color={colors.accentInk} />
-              <AivoText style={[styles.primaryButtonText, { color: colors.accentInk }]}>
-                {t("mobile.coach.startSession")}
-              </AivoText>
-            </Pressable>
+              size="lg"
+              testID="coach-start-session"
+              variant="accent"
+            />
 
             {recommendations.length > 0 ? (
               <View style={styles.section}>
@@ -207,9 +202,16 @@ function ReadinessCard({ bodyState }: { bodyState: BodyState | null }) {
   }
 
   const label = t(`coach.readiness.${bodyState.readiness}`);
-  const accent =
+
+  /**
+   * The color of the badge of the readiness.
+   *
+   * The badge never wears the accent: the accent marks the one action of the
+   * screen, which is the button that starts the session.
+   */
+  const badgeColor =
     bodyState.readiness === "READY" || bodyState.readiness === "MOSTLY_READY"
-      ? colors.accent
+      ? colors.brand
       : colors.danger;
 
   return (
@@ -224,8 +226,8 @@ function ReadinessCard({ bodyState }: { bodyState: BodyState | null }) {
           {t("coach.bodyState")}
         </AivoText>
 
-        <View style={[styles.readinessBadge, { backgroundColor: accent }]}>
-          <AivoText style={[styles.readinessBadgeText, { color: colors.accentInk }]}>
+        <View style={[styles.readinessBadge, { backgroundColor: colors.mist }]}>
+          <AivoText style={[styles.readinessBadgeText, { color: badgeColor }]}>
             {label}
           </AivoText>
         </View>
@@ -304,16 +306,6 @@ const styles = StyleSheet.create({
     padding: CoachSpacing.xl,
     gap: CoachSpacing.lg,
   },
-  eyebrow: {
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 1.6,
-  },
-  title: {
-    fontSize: 30,
-    fontWeight: "700",
-    letterSpacing: -0.6,
-  },
   loading: {
     paddingVertical: CoachSpacing.xxl,
     alignItems: "center",
@@ -327,9 +319,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   noticeText: {
+    ...Typography.small,
     flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
   },
   readiness: {
     padding: CoachSpacing.lg,
@@ -344,8 +335,7 @@ const styles = StyleSheet.create({
     gap: CoachSpacing.md,
   },
   readinessTitle: {
-    fontSize: 17,
-    fontWeight: "600",
+    ...Typography.subheading,
   },
   readinessBadge: {
     paddingHorizontal: CoachSpacing.md,
@@ -353,12 +343,11 @@ const styles = StyleSheet.create({
     borderRadius: CoachRadius.pill,
   },
   readinessBadgeText: {
-    fontSize: 12,
+    ...Typography.caption,
     fontWeight: "700",
   },
   readinessBody: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...Typography.small,
   },
   factorRow: {
     flexDirection: "row",
@@ -372,26 +361,13 @@ const styles = StyleSheet.create({
     borderRadius: CoachRadius.pill,
   },
   factorText: {
-    fontSize: 12,
-  },
-  primaryButton: {
-    minHeight: 56,
-    borderRadius: CoachRadius.md,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: CoachSpacing.sm,
-  },
-  primaryButtonText: {
-    fontSize: 17,
-    fontWeight: "700",
+    ...Typography.caption,
   },
   section: {
     gap: CoachSpacing.md,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: "600",
+    ...Typography.subheading,
   },
   recommendation: {
     flexDirection: "row",
@@ -412,11 +388,10 @@ const styles = StyleSheet.create({
     gap: CoachSpacing.xs,
   },
   recommendationTitle: {
-    fontSize: 15,
+    ...Typography.body,
     fontWeight: "600",
   },
   recommendationReason: {
-    fontSize: 13,
-    lineHeight: 19,
+    ...Typography.small,
   },
 });

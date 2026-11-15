@@ -5,6 +5,9 @@ import { scheduleSkipReasonKey } from "@aivo/i18n";
 import type { ScheduleItem } from "@aivo/types";
 
 import { AivoText } from "@/components/aivo-text";
+import { ErrorState } from "@/components/error-state";
+import { ScreenHeader } from "@/components/screen-header";
+import { Typography } from "@/constants/typography";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { useScheduleToday } from "../hooks/use-schedule";
@@ -75,20 +78,12 @@ export function ScheduleTodayScreen() {
   if (hasError && !day) {
     return (
       <View style={[styles.screen, styles.centered, { paddingTop: insets.top }]}>
-        <AivoText style={[styles.title, { color: colors.ink }]}>
-          {t("schedule.loadFailed")}
-        </AivoText>
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={reload}
-          style={[styles.retry, { borderColor: colors.line }]}
-          testID="schedule-today-retry"
-        >
-          <AivoText style={[styles.retryText, { color: colors.ink }]}>
-            {t("common.tryAgain")}
-          </AivoText>
-        </Pressable>
+        <ErrorState
+          onRetry={reload}
+          retryLabel={t("common.tryAgain")}
+          testID="schedule-today-error"
+          title={t("schedule.loadFailed")}
+        />
       </View>
     );
   }
@@ -114,16 +109,14 @@ export function ScheduleTodayScreen() {
       style={styles.screen}
       testID="schedule-today"
     >
-      <AivoText style={[styles.title, { color: colors.ink }]}>
-        {t("schedule.today.title")}
-      </AivoText>
-
-      <AivoText style={[styles.mutedText, { color: colors.muted }]}>
-        {t("schedule.today.summary", {
+      <ScreenHeader
+        description={t("schedule.today.summary", {
           completed: day.summary.completedItems,
           total: day.summary.totalItems,
         })}
-      </AivoText>
+        eyebrow={t("navigation.plan")}
+        title={t("schedule.today.title")}
+      />
 
       {day.summary.missedItems > 0 ? (
         <AivoText style={[styles.mutedText, { color: colors.muted }]}>
@@ -327,7 +320,12 @@ function ScheduleRow({
                 ]}
                 testID={`schedule-complete-${item.id}`}
               >
-                <AivoText style={[styles.primaryActionText, { color: "#FFFFFF" }]}>
+                <AivoText
+                  style={[
+                    styles.primaryActionText,
+                    { color: colors.onBrandSurface },
+                  ]}
+                >
                   {t("schedule.action.complete")}
                 </AivoText>
               </Pressable>
@@ -381,22 +379,16 @@ function useStyles() {
           gap: ScheduleSpacing.md,
         },
         title: {
-          fontSize: 28,
-          fontWeight: "800",
-          letterSpacing: -0.8,
+          ...Typography.title,
         },
         eyebrow: {
-          fontSize: 12,
-          fontWeight: "600",
-          letterSpacing: 1,
+          ...Typography.eyebrow,
         },
         body: {
-          fontSize: 16,
-          lineHeight: 22,
+          ...Typography.body,
         },
         mutedText: {
-          fontSize: 14,
-          lineHeight: 20,
+          ...Typography.small,
         },
         card: {
           borderRadius: ScheduleRadius.xl,
@@ -410,7 +402,7 @@ function useStyles() {
           gap: ScheduleSpacing.xs,
         },
         conflictTitle: {
-          fontSize: 14,
+          ...Typography.small,
           fontWeight: "700",
         },
         row: {
@@ -425,12 +417,11 @@ function useStyles() {
           gap: 2,
         },
         momentTime: {
-          fontSize: 18,
+          ...Typography.subheading,
           fontWeight: "700",
-          letterSpacing: -0.3,
         },
         momentDuration: {
-          fontSize: 12,
+          ...Typography.caption,
         },
         rowBody: {
           flex: 1,
@@ -446,12 +437,12 @@ function useStyles() {
           fontSize: 15,
         },
         itemTitle: {
+          ...Typography.body,
           flexShrink: 1,
-          fontSize: 16,
           fontWeight: "600",
         },
         kind: {
-          fontSize: 12,
+          ...Typography.caption,
         },
         actionRow: {
           flexDirection: "row",
@@ -467,7 +458,7 @@ function useStyles() {
           justifyContent: "center",
         },
         primaryActionText: {
-          fontSize: 14,
+          ...Typography.small,
           fontWeight: "700",
         },
         secondaryAction: {
@@ -479,7 +470,7 @@ function useStyles() {
           justifyContent: "center",
         },
         secondaryActionText: {
-          fontSize: 14,
+          ...Typography.small,
           fontWeight: "600",
         },
         skipRow: {
@@ -497,7 +488,7 @@ function useStyles() {
           justifyContent: "center",
         },
         skipChipText: {
-          fontSize: 13,
+          ...Typography.small,
           fontWeight: "600",
         },
         pressed: {
@@ -513,7 +504,7 @@ function useStyles() {
           justifyContent: "center",
         },
         retryText: {
-          fontSize: 14,
+          ...Typography.small,
           fontWeight: "600",
         },
       }),

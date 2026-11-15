@@ -424,7 +424,7 @@ function useStyles() {
         },
         recommendationMeta: {
           color: colors.muted,
-          fontSize: 13,
+          fontSize: 14,
         },
         recommendationPrice: {
           color: colors.ink,

@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   description: {
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 19,
     textAlign: "center",
   },
