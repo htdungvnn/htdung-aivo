@@ -2,7 +2,7 @@
 
 > **Better Every Day.**
 >
-> Status: Implemented (with the open gaps of section 18)
+> Status: Implemented (0 open gaps, section 18)
 > Scope: Web (`apps/web`) + Mobile (`apps/mobile`)
 > Implementation notes: [`docs/features/ui-ux-implementation.md`](./ui-ux-implementation.md)
 
@@ -191,9 +191,11 @@ characters**.
 The Vietnamese subset of the font is mandatory. The Web preloads
 `PlusJakartaSans-vietnamese.woff2` and `PlusJakartaSans-latin.woff2`.
 
-The Mobile app currently renders with the platform system font. The adoption
-of Plus Jakarta Sans on Mobile is an open task (section 18, item **U-10**);
-until then the app must not hardcode a font family to work around the gap.
+The Mobile app loads the same family from its own assets folder, as a
+variable font that carries the whole range from 200 to 800. Every text and
+every field of the app renders through `AivoText` and `AivoInput`, so the
+typeface of the product is applied in one place. A screen never names a
+typeface of its own.
 
 ### 3.4 Spacing
 
@@ -209,10 +211,10 @@ One scale, one meaning:
 | Card padding | 32 px | 16 – 24 px |
 | Control gap | 12 – 16 px | 8 – 12 px |
 
-On Mobile the scale lives in the `Spacing` table of
-`apps/mobile/src/constants/theme.ts` and in the per-feature `*Spacing` tables.
-The per-feature tables currently duplicate the same values; they are the
-temporary form of the shared scale (section 18, item **U-11**).
+On Mobile the scale lives in `apps/mobile/src/constants/feature-scale.ts`, as
+the `FeatureSpacing` and the `FeatureRadius` tables. Every feature re-exports
+them under its own name — `CoachSpacing`, `DashboardRadius` — so a screen
+keeps reading the familiar name while there is only one table to change.
 
 ### 3.5 Radius
 
@@ -408,13 +410,16 @@ serves the deep links of the weekly report and of the notifications.
 
 ## 6.1 The Shared Primitives
 
-`packages/ui` currently holds the three primitives of the template
-(`Button`, `Card`, `Code`) and **no client imports them**. The primitives
-that the product actually needs live next to their feature, on each client.
+`packages/ui` holds the shared primitives of the Web client: `Button`,
+`Card`, `Panel`, `EmptyState` and `ErrorState`. They render DOM elements, so
+the Mobile client cannot import them: it keeps its own equivalents under
+`apps/mobile/src/components/` (`panel.tsx`, `empty-state.tsx`,
+`error-state.tsx`). The duplication is deliberate — a package that renders
+DOM elements cannot render React Native elements — and it is the reason the
+two clients never drift apart in their *behavior* while they do in their
+*implementation*.
 
-This is deliberate for now and it is the largest structural gap of the design
-system (section 18, item **U-01**). The rule that decides where a primitive
-belongs:
+The rule that decides where a primitive belongs:
 
 ```text
 A primitive moves into a shared package when
@@ -428,21 +433,23 @@ A component that only *looks* similar to another one stays local.
 
 ## 6.2 The Repeated Patterns
 
-The patterns that already repeat across both clients and that are the next
-candidates for a shared primitive:
+The patterns that repeat across both clients, and where each one lives now:
 
-| Pattern | Web today | Mobile today | Candidate |
+| Pattern | Web | Mobile | Candidate |
 | --- | --- | --- | --- |
-| Panel / section card | `rounded-[1.75rem] border border-line bg-surface p-8` | `borderRadius: 24, borderWidth: 1` in the feature theme | `Panel` |
-| Metric tile | `rounded-2xl bg-mist px-4 py-3` | `borderRadius: 16, backgroundColor: mist` | `MetricTile` |
-| Eyebrow label | `text-sm font-semibold tracking-wide text-brand/70` | `fontSize: 12, letterSpacing: 1.2` | `Eyebrow` |
-| Primary CTA | `rounded-full bg-brand-surface px-7 py-4 text-base font-semibold text-white` | `AuthButton` `primary` | `Button` |
-| Secondary CTA | `rounded-full border border-line … text-brand` | `AuthButton` `secondary` | `Button` |
-| Progress bar | `h-2 rounded-full bg-mist` + `bg-brand` | `height: 10, borderRadius: 999` | `ProgressBar` |
-| Segmented control | `rounded-full bg-mist p-1` + `bg-brand-surface` | `borderRadius: 999, backgroundColor: mist` | `SegmentedControl` |
-| Empty state | `<p className="text-[1.0625rem] leading-relaxed text-muted">` | `styles.emptyText` | `EmptyState` |
-| Error state | centered title + `muted` message + `tryAgain` button | centered title + `retryButton` | `ErrorState` |
+| Panel / section card | `Panel` of `@aivo/ui` | `Panel` of `apps/mobile/src/components/` | `Panel` |
+| Metric tile | `MetricTile` of the dashboard screen | `Metric` of the dashboard screen | `MetricTile` |
+| Eyebrow label | the title of a `Panel` | the title of a `Panel` | `Eyebrow` |
+| Primary CTA | `Button` of `@aivo/ui` | `AuthButton` `primary` | `Button` |
+| Secondary CTA | `Button` of `@aivo/ui` | `AuthButton` `secondary` | `Button` |
+| Progress bar | `AivoProgressChart` | the progress track of the dashboard | `ProgressBar` |
+| Segmented control | the period selector of the dashboard | `PeriodButton` | `SegmentedControl` |
+| Empty state | `EmptyState` of `@aivo/ui` | `EmptyState` of `apps/mobile/src/components/` | `EmptyState` |
+| Error state | `ErrorState` of `@aivo/ui` | `ErrorState` of `apps/mobile/src/components/` | `ErrorState` |
 | Loading state | `<p className="text-sm text-muted">` | `ActivityIndicator` + label | `LoadingState` |
+
+The last three candidates are still open. They are listed so the next screen
+does not invent its own.
 
 ## 6.3 The Widgets
 
@@ -514,7 +521,8 @@ screen stays usable.
 
 The Mobile dashboard keeps the previous period visible while the next period
 loads, and shows a compact notice with a retry when the refresh fails. The
-Web dashboard replaces the whole screen instead (section 18, item **U-15**).
+Web dashboard does the same: the previous period stays on the screen and the
+failure becomes a notice, never a takeover.
 
 For an AI operation, the status is meaningful, never a generic spinner:
 
@@ -970,31 +978,52 @@ A screen is not finished because it looks attractive. It is finished when:
 
 ---
 
-# 18. The Open Gaps
+# 18. The Closed Gaps
 
-The audit of the shipped product found the following gaps. They are listed
-here so the specification and the implementation stay honest. The order is the
-priority of the work.
+The audit of the shipped product found seventeen gaps. All of them are closed.
+The table is kept so the specification and the implementation stay honest, and
+so a future gap never hides behind a closed one.
+
+| # | Gap | Impact | Owner | Closed by |
+| --- | --- | --- | --- | --- |
+| **U-01** | The shared primitives of `packages/ui` are unused; the product repeats the panel, the metric tile, the button, the empty state and the error state in both clients | High — every new screen repeats the code | Web + Mobile | `b10fd0f` |
+| **U-02** | The Mobile app hardcodes Vietnamese strings in the coach (`coach-home-screen.tsx`, `exercise-picker-screen.tsx`, `session-summary-screen.tsx`, `workout-session-screen.tsx`) and on the home screen | High — the English locale is broken on those screens | Mobile | `576968b` |
+| **U-03** | The Mobile home screen renders the sign-out and the navigation shortcuts as a stack of buttons under the dashboard | High — the primary action of the screen is buried | Mobile | `9443bdb` |
+| **U-04** | The theme and the language have no reachable screen on Mobile; `SettingsScreen` is not mounted and `/profile/appearance` and `/profile/language` are placeholders | High — the preference exists but cannot be changed | Mobile | `9443bdb` |
+| **U-05** | Every screen of the signed-in Web area renders a `<main>` inside the `<main id="main">` of the shell — the dashboard, the analysis, the coach, the nutrition, the schedule, the report and the subscription | Medium — invalid landmark structure, a screen reader announces two main regions | Web | `10a6564` |
+| **U-06** | The dashboard and the weekly report format the numbers with a template literal or with `toLocaleString()` without a locale, instead of `formatNumber` of `@aivo/i18n`; the weight uses `toFixed(1)`, which always uses the dot | Medium — the separator ignores the active locale | Web | `ad7c3c4` |
+| **U-07** | The date axis of the charts uses `DD/MM` in both locales | Medium — an English reader reads `12/03` ambiguously | Web + Mobile | `5f6aeaa` |
+| **U-08** | The radius of the Web surfaces is inconsistent: `rounded-md`, `rounded-xl`, `rounded-2xl`, `rounded-[1.75rem]` and `rounded-[var(--radius-card)]` coexist | Medium — the surfaces do not read as one system | Web | `b9c054d` |
+| **U-09** | The landing page uses the forbidden lime `#B7F34A` in the radial washes of the hero and of the personalization section | Medium — it contradicts `branding.md` §4.5 | Web | `10a6564` |
+| **U-10** | The Mobile app does not load Plus Jakarta Sans | Medium — the two clients do not share a typeface | Mobile | `b5f4aaa` |
+| **U-11** | The spacing and the radius scales are duplicated in six feature theme files of the Mobile app | Low — a change has to be applied six times | Mobile | `a32010c` |
+| **U-12** | The Mobile tab bar uses PNG icons while the Web uses Lucide, and the Coach icon is a PNG mark | Low — the two clients draw the navigation differently | Mobile | `d8df950` |
+| **U-13** | The theme and the language controls sit in the header of the signed-in Home screen, which breaks the rhythm of the other destinations | Low — the settings are in the wrong place | Web | `50ed1c2` |
+| **U-14** | The `packages/ui` package holds the primitives of the Turbo template (`Code`, a `Card` with a UTM link, a `Button` with an `alert`) | Low — dead code in a shared package | Web + Mobile | `b10fd0f` |
+| **U-15** | The Web dashboard replaces the whole screen with a spinner on every period change, while the Mobile dashboard keeps the previous period visible | Medium — the two clients behave differently | Web | `90da489` |
+| **U-16** | The Mobile home screen renders four stacked buttons (settings, coach, analysis, sign out) under the dashboard, and one of them carries a hardcoded Vietnamese label | High — the primary action of the screen is buried | Mobile | `9443bdb` |
+| **U-17** | The Web screens show the **raw message of the failure** to the user, because every `catch` block stores `caught.message` and renders it. A network failure therefore shows "Failed to fetch" on the screen, in English, inside an otherwise Vietnamese interface | High — it leaks the internals of the client and it breaks the rule that the interface never shows a raw error | Web | `fb78708`, `a5122cc` |
+
+### 18.0.1 The Gaps Of The Follow-Up Audit
+
+A second pass over the running product — the Web client in a real browser and
+the Mobile client on a physical iPhone — found three more gaps. The first pass
+had read the source of the Web client but had never rendered the two states
+the second pass rendered: the placeholder inside a destination that already
+has a title, and the failure of a screen that already has a title.
 
 | # | Gap | Impact | Owner |
 | --- | --- | --- | --- |
-| **U-01** | The shared primitives of `packages/ui` are unused; the product repeats the panel, the metric tile, the button, the empty state and the error state in both clients | High — every new screen repeats the code | Web + Mobile |
-| **U-02** | The Mobile app hardcodes Vietnamese strings in the coach (`coach-home-screen.tsx`, `exercise-picker-screen.tsx`, `session-summary-screen.tsx`, `workout-session-screen.tsx`) and on the home screen | High — the English locale is broken on those screens | Mobile |
-| **U-03** | The Mobile home screen renders the sign-out and the navigation shortcuts as a stack of buttons under the dashboard | High — the primary action of the screen is buried | Mobile |
-| **U-04** | The theme and the language have no reachable screen on Mobile; `SettingsScreen` is not mounted and `/profile/appearance` and `/profile/language` are placeholders | High — the preference exists but cannot be changed | Mobile |
-| **U-05** | Every screen of the signed-in Web area renders a `<main>` inside the `<main id="main">` of the shell — the dashboard, the analysis, the coach, the nutrition, the schedule, the report and the subscription | Medium — invalid landmark structure, a screen reader announces two main regions | Web |
-| **U-06** | The dashboard and the weekly report format the numbers with a template literal or with `toLocaleString()` without a locale, instead of `formatNumber` of `@aivo/i18n`; the weight uses `toFixed(1)`, which always uses the dot | Medium — the separator ignores the active locale | Web |
-| **U-07** | The date axis of the charts uses `DD/MM` in both locales | Medium — an English reader reads `12/03` ambiguously | Web + Mobile |
-| **U-08** | The radius of the Web surfaces is inconsistent: `rounded-md`, `rounded-xl`, `rounded-2xl`, `rounded-[1.75rem]` and `rounded-[var(--radius-card)]` coexist | Medium — the surfaces do not read as one system | Web |
-| **U-09** | The landing page uses the forbidden lime `#B7F34A` in the radial washes of the hero and of the personalization section | Medium — it contradicts `branding.md` §4.5 | Web |
-| **U-10** | The Mobile app does not load Plus Jakarta Sans | Medium — the two clients do not share a typeface | Mobile |
-| **U-11** | The spacing and the radius scales are duplicated in six feature theme files of the Mobile app | Low — a change has to be applied six times | Mobile |
-| **U-12** | The Mobile tab bar uses PNG icons while the Web uses Lucide, and the Coach icon is a PNG mark | Low — the two clients draw the navigation differently | Mobile |
-| **U-13** | The theme and the language controls sit in the header of the signed-in Home screen, which breaks the rhythm of the other destinations | Low — the settings are in the wrong place | Web |
-| **U-14** | The `packages/ui` package holds the primitives of the Turbo template (`Code`, a `Card` with a UTM link, a `Button` with an `alert`) | Low — dead code in a shared package | Web + Mobile |
-| **U-15** | The Web dashboard replaces the whole screen with a spinner on every period change, while the Mobile dashboard keeps the previous period visible | Medium — the two clients behave differently | Web |
-| **U-16** | The Mobile home screen renders four stacked buttons (settings, coach, analysis, sign out) under the dashboard, and one of them carries a hardcoded Vietnamese label | High — the primary action of the screen is buried | Mobile |
-| **U-17** | The Web screens show the **raw message of the failure** to the user, because every `catch` block stores `caught.message` and renders it. A network failure therefore shows "Failed to fetch" on the screen, in English, inside an otherwise Vietnamese interface | High — it leaks the internals of the client and it breaks the rule that the interface never shows a raw error | Web |
+| **U-18** | The placeholder of a route that is not built yet opens a `<h1>`. It is shown inside the Plan and the Profile, which carry their own `<h1>`, so those two screens carry two titles | Medium — a screen reader announces two titles and the structure of the page is lost | Web |
+| **U-19** | Every Web screen that failed to load opens a second `<h1>` for the failure, next to the `<h1>` of the screen itself, and repeats the panel, the button and the spacing of its own | Medium — the same failure is drawn eight different ways, and two of them show the title twice | Web |
+| **U-20** | The Mobile app shows the **raw message of the failure**, exactly as the Web client did before U-17. The nutrition diary, the food scan, the meal plan, the recommendations and the onboarding all read `caught.message` | High — a network error shows an English sentence with a host name inside a Vietnamese interface | Mobile |
+
+A fourth defect was found in the console of the browser rather than on the
+screen. The theme script of the document sets the class and the color scheme
+of `<html>` before the first paint, so React reported a hydration mismatch on
+every page of the product. The difference is the expected one — the script is
+the authority of the theme — and the attribute `suppressHydrationWarning`
+now says so.
 
 ## 18.1 How The Gaps Were Found
 
@@ -1023,6 +1052,19 @@ Verified in the browser
 5. U-01  the shared primitives, which remove the repetition everywhere
 6. The rest, by impact
 ```
+
+U-01 is deliberately last in the first group: the primitives are worth
+extracting **after** the screens they serve have settled, otherwise the
+primitive encodes the current duplication.
+
+The follow-up audit of section 18.0.1 ran in the same order of principle:
+the failures that reach the screen first (U-20), then the structure of the
+titles (U-18 and U-19), then the console.
+
+The plan of the whole run lives in
+[`docs/plans/2026-11-15-ui-ux-gap-fixes.md`](../plans/2026-11-15-ui-ux-gap-fixes.md),
+and the record of the changes lives in
+[`ui-ux-implementation.md`](./ui-ux-implementation.md).
 
 ---
 

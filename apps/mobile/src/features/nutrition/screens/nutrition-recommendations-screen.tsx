@@ -16,6 +16,7 @@ import {
 
 import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
+import { useFailureMessage } from "@/features/settings/use-failure-message";
 
 import { useAuth } from "../../auth/hooks/use-auth";
 import { createMeal, getRecommendations } from "../api";
@@ -69,6 +70,7 @@ export function NutritionRecommendationsScreen() {
   const styles = useStyles();
   const { locale, t } = useLocale();
   const { getToken } = useAuth();
+  const failureMessage = useFailureMessage();
 
   const [mealType, setMealType] = useState<MealType>("LUNCH");
   const [budgetAmount, setBudgetAmount] = useState("");
@@ -116,11 +118,7 @@ export function NutritionRecommendationsScreen() {
         if (!active) {
           return;
         }
-        setErrorMessage(
-          caught instanceof Error
-            ? caught.message
-            : t("nutrition.noMatch"),
-        );
+        setErrorMessage(failureMessage(caught, "nutrition.noMatch"));
       } finally {
         if (active) {
           setIsLoading(false);
@@ -133,7 +131,7 @@ export function NutritionRecommendationsScreen() {
     return () => {
       active = false;
     };
-  }, [budgetAmount, getToken, mealType, t]);
+  }, [budgetAmount, getToken, mealType, failureMessage]);
 
   const log = useCallback(
     async (recommendation: MealRecommendation) => {
@@ -160,14 +158,10 @@ export function NutritionRecommendationsScreen() {
         });
         router.replace("/plan/nutrition");
       } catch (caught) {
-        setErrorMessage(
-          caught instanceof Error
-            ? caught.message
-            : t("nutrition.unableToLog"),
-        );
+        setErrorMessage(failureMessage(caught, "nutrition.unableToLog"));
       }
     },
-    [getToken, mealType, router, t],
+    [getToken, mealType, router, t, failureMessage],
   );
 
   const mealTypes = mealTypeLabels(locale);

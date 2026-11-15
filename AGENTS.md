@@ -70,7 +70,7 @@ feature is implemented, both files are updated together.
 | `coach-ai.md`                                | Implemented (Phase 1) |
 | `ai-routing.md`                              | Implemented (Phase 1) |
 | `subscription.md`                            | Implemented (Phase 1) |
-| `ui-ux.md`                                   | Implemented (17 open gaps) |
+| `ui-ux.md`                                   | Implemented (0 open gaps) |
 
 Before implementing any feature:
 
@@ -866,6 +866,27 @@ When a new metric is needed:
 4. assemble it in an `apps/api/src/features/*` service.
 
 Never compute a metric in a component, and never let a model compute one.
+
+### The design system
+
+`packages/theme` holds the color tokens and `packages/i18n` holds the
+dictionaries and the formatters. Both clients read them, so a change of a
+color or of a sentence lands in one place.
+
+`packages/ui` holds the shared **Web** primitives: `Button`, `Card`, `Panel`,
+`EmptyState` and `ErrorState`. They render DOM elements, so the Mobile
+client cannot import them: the Mobile equivalents live in
+`apps/mobile/src/components/` (`panel.tsx`, `empty-state.tsx`,
+`error-state.tsx`). The two sets keep the same contract; only the renderer
+differs. This is a deliberate decision, not an oversight.
+
+Every text and every field of the Mobile app renders through `AivoText` or
+`AivoInput`, so the brand typeface is applied in one place. A screen never
+names a typeface of its own.
+
+The interface never shows the raw message of a failure. A screen stores a
+localized sentence — built by `apiErrorMessage` of `@aivo/i18n` or by the
+`useFailureMessage` hook of the Web client — and never `caught.message`.
 
 ---
 

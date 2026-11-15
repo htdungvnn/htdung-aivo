@@ -1,7 +1,7 @@
 import type { DailyNutrition, Meal } from "@aivo/types";
 import { useCallback, useEffect, useState } from "react";
 
-import { useLocale } from "@/features/settings/locale-provider";
+import { useFailureMessage } from "@/features/settings/use-failure-message";
 
 import { useAuth } from "../../auth/hooks/use-auth";
 import { deleteMeal, getHistory, getToday } from "../api";
@@ -26,7 +26,7 @@ export type NutritionDiaryState = {
  */
 export function useNutritionDiary(): NutritionDiaryState {
   const { getToken } = useAuth();
-  const { t } = useLocale();
+  const failureMessage = useFailureMessage();
 
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">(
     "loading",
@@ -62,11 +62,7 @@ export function useNutritionDiary(): NutritionDiaryState {
         if (!active) {
           return;
         }
-        setErrorMessage(
-          caught instanceof Error
-            ? caught.message
-            : t("nutrition.unableToLoad"),
-        );
+        setErrorMessage(failureMessage(caught, "nutrition.unableToLoad"));
         setLoadState("error");
       }
     };
@@ -76,7 +72,7 @@ export function useNutritionDiary(): NutritionDiaryState {
     return () => {
       active = false;
     };
-  }, [getToken, nonce, t]);
+  }, [getToken, nonce, failureMessage]);
 
   const removeMeal = useCallback(
     async (mealId: string) => {
@@ -89,14 +85,10 @@ export function useNutritionDiary(): NutritionDiaryState {
         await deleteMeal(token, mealId);
         setNonce((current) => current + 1);
       } catch (caught) {
-        setErrorMessage(
-          caught instanceof Error
-            ? caught.message
-            : t("nutrition.unableToRemove"),
-        );
+        setErrorMessage(failureMessage(caught, "nutrition.unableToRemove"));
       }
     },
-    [getToken, t],
+    [getToken, failureMessage],
   );
 
   const refresh = useCallback(() => {

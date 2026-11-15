@@ -4,6 +4,7 @@ import type {
   OnboardingStateResponse,
   PlanSummary,
 } from "@aivo/types";
+import type { TranslationKey } from "@aivo/i18n";
 import {
   createContext,
   useCallback,
@@ -16,12 +17,12 @@ import {
 } from "react";
 
 import { useLocale } from "@/features/settings/locale-provider";
+import { useFailureMessage } from "@/features/settings/use-failure-message";
 
 import {
   completeOnboarding,
   dismissOnboarding,
   getOnboardingState,
-  OnboardingApiError,
   saveOnboardingDraft,
 } from "../api";
 import { useAuth } from "../../auth/hooks/use-auth";
@@ -73,6 +74,7 @@ const OnboardingContext = createContext<OnboardingContextValue | null>(null);
 export function OnboardingProvider({ children }: { children: ReactNode }) {
   const { getToken, state: authState } = useAuth();
   const { t } = useLocale();
+  const failureMessage = useFailureMessage();
 
   const [loadState, setLoadState] = useState<OnboardingLoadState>("loading");
   const [state, setState] = useState<OnboardingStateResponse | null>(null);
@@ -84,15 +86,18 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
 
   const loadedRef = useRef(false);
 
-  const toMessage = useCallback((caught: unknown, fallback: string) => {
-    if (caught instanceof OnboardingApiError) {
-      return caught.message;
-    }
-    if (caught instanceof Error && caught.message) {
-      return caught.message;
-    }
-    return fallback;
-  }, []);
+  /**
+   * The sentence of a failure.
+   *
+   * The API answers with a stable code, so the code becomes a sentence in the
+   * language of the visitor. A failure without a code falls back to the copy
+   * of the screen, so the interface never shows a raw error.
+   */
+  const toMessage = useCallback(
+    (caught: unknown, fallbackKey: TranslationKey) =>
+      failureMessage(caught, fallbackKey),
+    [failureMessage],
+  );
 
   const reload = useCallback(async () => {
     setLoadState("loading");
@@ -112,7 +117,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       setErrorMessage(null);
       setLoadState("ready");
     } catch (caught) {
-      setErrorMessage(toMessage(caught, t("onboarding.loadFailed")));
+      setErrorMessage(toMessage(caught, "onboarding.loadFailed"));
       setLoadState("error");
     }
   }, [getToken, t, toMessage]);
@@ -144,7 +149,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
         return true;
       } catch (caught) {
         setErrorMessage(
-          toMessage(caught, t("onboarding.couldNotSave")),
+          toMessage(caught, "onboarding.couldNotSave"),
         );
         return false;
       } finally {
@@ -176,7 +181,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       return result.plan;
     } catch (caught) {
       setErrorMessage(
-        toMessage(caught, t("onboarding.couldNotFinish")),
+        toMessage(caught, "onboarding.couldNotFinish"),
       );
       return null;
     } finally {

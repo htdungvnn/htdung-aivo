@@ -12,6 +12,8 @@ import type {
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
+import { ErrorState } from "@aivo/ui";
+
 import { getBodyState, getRecommendations, getWorkoutSessions } from "./api";
 
 /**
@@ -83,22 +85,18 @@ export function CoachDashboard() {
   if (loadState === "error") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas px-6">
-        <div className="max-w-md text-center">
-          <h1 className="text-2xl font-bold text-ink">
-            {t("coach.loadFailed")}
-          </h1>
-          {errorMessage !== t("coach.loadFailed") ? (
-            <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
-              {errorMessage}
-            </p>
-          ) : null}
-          <button
-            className="mt-8 rounded-full bg-brand-surface px-7 py-4 text-base font-semibold text-white"
-            onClick={() => window.location.reload()}
-            type="button"
-          >
-            {t("common.tryAgain")}
-          </button>
+        <div className="max-w-md">
+          <ErrorState
+            headingLevel={1}
+            title={t("coach.loadFailed")}
+            description={
+              errorMessage && errorMessage !== t("coach.loadFailed")
+                ? errorMessage
+                : undefined
+            }
+            onRetry={() => window.location.reload()}
+            retryLabel={t("common.tryAgain")}
+          />
         </div>
       </div>
     );

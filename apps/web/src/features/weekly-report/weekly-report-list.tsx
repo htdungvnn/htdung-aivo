@@ -8,6 +8,8 @@ import type { WeeklyReportListItem } from "@aivo/types";
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
+import { ErrorState } from "@aivo/ui";
+
 import { getWeeklyReports } from "./api";
 import { periodTitle } from "./view-model";
 
@@ -70,22 +72,18 @@ export function WeeklyReportList() {
   if (loadState === "error") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas px-6">
-        <div className="max-w-md text-center">
-          <h1 className="text-2xl font-bold text-ink">
-            {t("weeklyReport.loadFailed")}
-          </h1>
-          {errorMessage !== t("weeklyReport.loadFailed") ? (
-            <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
-              {errorMessage}
-            </p>
-          ) : null}
-          <button
-            className="mt-8 rounded-full bg-brand-surface px-7 py-4 text-base font-semibold text-white"
-            onClick={() => load()}
-            type="button"
-          >
-            {t("common.tryAgain")}
-          </button>
+        <div className="max-w-md">
+          <ErrorState
+            headingLevel={1}
+            title={t("weeklyReport.loadFailed")}
+            description={
+              errorMessage && errorMessage !== t("weeklyReport.loadFailed")
+                ? errorMessage
+                : undefined
+            }
+            onRetry={() => load()}
+            retryLabel={t("common.tryAgain")}
+          />
         </div>
       </div>
     );

@@ -8,6 +8,8 @@ import { formatWeight, formatWeightChange } from "@aivo/i18n";
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
+import { ErrorState } from "@aivo/ui";
+
 import { ANALYSIS_PERIODS, getAnalysisOverview } from "./api";
 import {
   goalKey,
@@ -83,22 +85,18 @@ export function AnalysisDashboard() {
   if (loadState === "error") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas px-6">
-        <div className="max-w-md text-center">
-          <h1 className="text-2xl font-bold text-ink">
-            {t("analysis.loadFailed")}
-          </h1>
-          {errorMessage !== t("analysis.loadFailed") ? (
-            <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
-              {errorMessage}
-            </p>
-          ) : null}
-          <button
-            className="mt-8 rounded-full bg-brand-surface px-7 py-4 text-base font-semibold text-white"
-            onClick={() => load(period)}
-            type="button"
-          >
-            {t("common.tryAgain")}
-          </button>
+        <div className="max-w-md">
+          <ErrorState
+            headingLevel={1}
+            title={t("analysis.loadFailed")}
+            description={
+              errorMessage && errorMessage !== t("analysis.loadFailed")
+                ? errorMessage
+                : undefined
+            }
+            onRetry={() => load(period)}
+            retryLabel={t("common.tryAgain")}
+          />
         </div>
       </div>
     );

@@ -186,9 +186,9 @@ describe("NutritionHome", () => {
     getToday.mockRejectedValue(new Error("We couldn't load your nutrition."));
     render(<NutritionHome />);
 
-    expect(await screen.findByRole("heading")).toHaveTextContent(
-      /Không tải được dinh dưỡng của bạn/i,
-    );
+    expect(
+      await screen.findByRole("heading", { level: 1 }),
+    ).toHaveTextContent(/Không tải được dinh dưỡng của bạn/i);
     expect(
       screen.getByText("Không tải được dinh dưỡng của bạn."),
     ).toBeInTheDocument();

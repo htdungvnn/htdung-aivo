@@ -34,9 +34,15 @@ export function NavigationPlaceholder() {
       </span>
 
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink">
+        {/*
+          The placeholder is shown on a page of its own and inside a
+          destination that already has a heading. It therefore never opens a
+          heading of level one: the shell of the signed-in area already
+          carries the single `<h1>` of the screen.
+        */}
+        <h2 className="text-2xl font-semibold tracking-[-0.02em] text-ink">
           {t("navigation.placeholder.title")}
-        </h1>
+        </h2>
         <p className="text-[1.0625rem] leading-relaxed text-muted">
           {t("navigation.placeholder.body", {
             destination: t(metadata.labelKey),

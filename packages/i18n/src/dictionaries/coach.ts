@@ -62,6 +62,9 @@ export const coach = {
       "Không thể mở camera. Bạn có thể vẫn tập và ghi nhận thủ công.",
     "coach.camera.permissionNeeded":
       "AIVO cần quyền camera để theo dõi chuyển động của bạn. Bạn có thể vẫn tập và ghi nhận thủ công.",
+    "coach.camera.webUnavailable": "Camera không chạy trên trình duyệt",
+    "coach.camera.webHint":
+      "Theo dõi chuyển động cần một ứng dụng trên điện thoại. Hãy mở AIVO trên iOS hoặc Android để dùng camera.",
     "coach.motion.failed":
       "Không thể chạy mô hình theo dõi chuyển động. Bạn có thể vẫn tập và ghi nhận thủ công.",
     "coach.factor.recent_session_load": "Vừa tập gần đây",
@@ -163,6 +166,9 @@ export const coach = {
       "The camera could not be opened. You can still train and log it manually.",
     "coach.camera.permissionNeeded":
       "AIVO needs the camera to track your movement. You can still train and log it manually.",
+    "coach.camera.webUnavailable": "The camera does not run in a browser",
+    "coach.camera.webHint":
+      "Movement tracking needs the app on a phone. Open AIVO on iOS or Android to use the camera.",
     "coach.motion.failed":
       "The movement tracking model could not be loaded. You can still train and log it manually.",
     "coach.factor.recent_session_load": "Recently trained",

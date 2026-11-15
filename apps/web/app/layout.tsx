@@ -16,7 +16,13 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang={DEFAULT_LOCALE}>
+    /*
+      The theme script sets the class and the color scheme of the document
+      before the first paint, so the server and the client disagree about
+      these two attributes on purpose. The attribute tells React that the
+      difference is expected, so the console stays clean.
+    */
+    <html lang={DEFAULT_LOCALE} suppressHydrationWarning>
       <head>
         {/*
           Applies the theme before the first paint.

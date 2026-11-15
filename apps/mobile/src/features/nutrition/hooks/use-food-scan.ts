@@ -3,6 +3,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useCallback, useState } from "react";
 
 import { useLocale } from "@/features/settings/locale-provider";
+import { useFailureMessage } from "@/features/settings/use-failure-message";
 
 import { useAuth } from "../../auth/hooks/use-auth";
 import { createMeal, scanFood, type MealFoodInput } from "../api";
@@ -55,6 +56,7 @@ export type FoodScanState = {
 export function useFoodScan(): FoodScanState {
   const { getToken } = useAuth();
   const { t } = useLocale();
+  const failureMessage = useFailureMessage();
 
   const [step, setStep] = useState<"capture" | "confirm">("capture");
   const [scan, setScan] = useState<FoodScan | null>(null);
@@ -130,16 +132,12 @@ export function useFoodScan(): FoodScanState {
         );
         setStep("confirm");
       } catch (caught) {
-        setErrorMessage(
-          caught instanceof Error
-            ? caught.message
-            : t("nutrition.unableToIdentify"),
-        );
+        setErrorMessage(failureMessage(caught, "nutrition.unableToIdentify"));
       } finally {
         setIsAnalyzing(false);
       }
     },
-    [getToken, photoUri, t],
+    [getToken, photoUri, failureMessage],
   );
 
   const changeGrams = useCallback((id: string, grams: number) => {
@@ -187,14 +185,12 @@ export function useFoodScan(): FoodScanState {
 
       return true;
     } catch (caught) {
-      setErrorMessage(
-        caught instanceof Error ? caught.message : t("nutrition.unableToLog"),
-      );
+      setErrorMessage(failureMessage(caught, "nutrition.unableToLog"));
       return false;
     } finally {
       setIsSaving(false);
     }
-  }, [candidates, getToken, scan, t]);
+  }, [candidates, getToken, scan, failureMessage]);
 
   const reset = useCallback(() => {
     setStep("capture");

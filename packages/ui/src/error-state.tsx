@@ -6,6 +6,15 @@ export type ErrorStateProps = {
   onRetry?: () => void;
   retryLabel?: string;
   className?: string;
+  /**
+   * The level of the heading of the title.
+   *
+   * A state that replaces the whole screen — the failure of a dashboard, for
+   * instance — opens level one, because it is the only heading of the page.
+   * A state that sits inside a screen that already has a heading — the
+   * missions widget of the dashboard, for instance — opens level two.
+   */
+  headingLevel?: 1 | 2;
 };
 
 /**
@@ -21,7 +30,10 @@ export function ErrorState({
   onRetry,
   retryLabel,
   className,
+  headingLevel = 2,
 }: ErrorStateProps) {
+  const Heading = headingLevel === 1 ? "h1" : "h2";
+
   return (
     <div
       className={[
@@ -32,7 +44,15 @@ export function ErrorState({
         .join(" ")}
       role="alert"
     >
-      <p className="text-lg font-semibold text-ink">{title}</p>
+      <Heading
+        className={
+          headingLevel === 1
+            ? "text-2xl font-bold text-ink"
+            : "text-lg font-semibold text-ink"
+        }
+      >
+        {title}
+      </Heading>
 
       {description ? (
         <p className="text-[1.0625rem] leading-relaxed text-muted">

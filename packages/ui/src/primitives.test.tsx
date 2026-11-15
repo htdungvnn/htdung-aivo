@@ -50,4 +50,20 @@ describe("the shared primitives", () => {
 
     expect(onRetry).toHaveBeenCalledOnce();
   });
+
+  it("opens a heading of level two by default", () => {
+    render(<ErrorState title="Could not load your dashboard" />);
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: /could not load/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("opens a heading of level one when it replaces the whole screen", () => {
+    render(<ErrorState headingLevel={1} title="Could not load your dashboard" />);
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: /could not load/i }),
+    ).toBeInTheDocument();
+  });
 });

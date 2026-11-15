@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatNumber, formatWeight } from "@aivo/i18n";
+import { formatNumber, formatWeight } from "./format";
 
 /**
  * The numbers of AIVO follow the locale.

@@ -196,9 +196,11 @@ export function OnboardingFlow() {
         <h1 className="text-2xl font-bold text-ink">
           {t("onboarding.loadFailed")}
         </h1>
-        <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
-          {errorMessage}
-        </p>
+        {errorMessage !== t("onboarding.loadFailed") ? (
+          <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
+            {errorMessage}
+          </p>
+        ) : null}
         <button
           className="mt-8 rounded-full bg-brand-surface px-7 py-4 text-base font-semibold text-white transition-colors hover:bg-brand-hover"
           onClick={() => window.location.reload()}

@@ -8,6 +8,7 @@ import { mealTypeLabels } from "@aivo/nutrition-content";
 
 import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
+import { useFailureMessage } from "@/features/settings/use-failure-message";
 
 import { useAuth } from "../../auth/hooks/use-auth";
 import {
@@ -44,6 +45,7 @@ export function NutritionMealPlanScreen() {
   const styles = useStyles();
   const { locale, t } = useLocale();
   const { getToken } = useAuth();
+  const failureMessage = useFailureMessage();
 
   const [period, setPeriod] = useState<"DAY" | "WEEK">("WEEK");
   const [meals, setMeals] = useState<MealType[]>([
@@ -104,15 +106,11 @@ export function NutritionMealPlanScreen() {
       const created = await createMealPlan(token, { period, meals });
       setPlan(created);
     } catch (caught) {
-      setErrorMessage(
-        caught instanceof Error
-          ? caught.message
-          : t("nutrition.unableToBuild"),
-      );
+      setErrorMessage(failureMessage(caught, "nutrition.unableToBuild"));
     } finally {
       setIsBuilding(false);
     }
-  }, [meals, period, getToken, t]);
+  }, [meals, period, getToken, failureMessage]);
 
   const replace = useCallback(
     async (mealId: string) => {
@@ -133,16 +131,12 @@ export function NutritionMealPlanScreen() {
         );
         setPlan(updated);
       } catch (caught) {
-        setErrorMessage(
-          caught instanceof Error
-            ? caught.message
-            : t("nutrition.unableToSwap"),
-        );
+        setErrorMessage(failureMessage(caught, "nutrition.unableToSwap"));
       } finally {
         setIsBusy(false);
       }
     },
-    [getToken, plan, t],
+    [getToken, plan, failureMessage],
   );
 
   const complete = useCallback(
@@ -159,16 +153,12 @@ export function NutritionMealPlanScreen() {
         const updated = await completePlannedMeal(token, plan.id, mealId);
         setPlan(updated);
       } catch (caught) {
-        setErrorMessage(
-          caught instanceof Error
-            ? caught.message
-            : t("nutrition.unableToMark"),
-        );
+        setErrorMessage(failureMessage(caught, "nutrition.unableToMark"));
       } finally {
         setIsBusy(false);
       }
     },
-    [getToken, plan, t],
+    [getToken, plan, failureMessage],
   );
 
   const mealTypes = mealTypeLabels(locale);

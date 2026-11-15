@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { shortDateLabel } from "@aivo/i18n";
+import { shortDateLabel } from "./short-date";
 
 /**
  * The date axis of a chart follows the locale.
