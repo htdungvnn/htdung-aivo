@@ -12,6 +12,7 @@
 
 import { authErrorMessage } from "./auth-error";
 import { dictionaries, en, vi, type TranslationKey } from "./dictionaries";
+import { apiErrorKey, apiErrorMessage } from "./error-message";
 import { formatDate, formatNumber } from "./format";
 import {
   scheduleDayKey,
@@ -56,6 +57,8 @@ import {
 export {
   DEFAULT_LOCALE,
   SUPPORTED_LOCALES,
+  apiErrorKey,
+  apiErrorMessage,
   authErrorMessage,
   dictionaries,
   en,

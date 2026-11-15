@@ -5,6 +5,7 @@ import { auth } from "./auth";
 import { coach } from "./coach";
 import { common } from "./common";
 import { dashboard } from "./dashboard";
+import { errors } from "./errors";
 import { landing } from "./landing";
 import { mobile } from "./mobile";
 import { missions } from "./missions";
@@ -25,6 +26,7 @@ import { weeklyReport } from "./weekly-report";
  */
 export const vi = {
   ...common.vi,
+  ...errors.vi,
   ...auth.vi,
   ...app.vi,
   ...nav.vi,
@@ -56,6 +58,7 @@ export type TranslationKey = keyof typeof vi;
  */
 export const en: Record<TranslationKey, string> = {
   ...common.en,
+  ...errors.en,
   ...auth.en,
   ...app.en,
   ...nav.en,
