@@ -10,6 +10,8 @@ import {
 import type { ChartSeries } from "@aivo/types";
 import { paletteFor, type ThemeMode } from "@aivo/theme";
 
+import { useLocale } from "@/features/settings/locale-provider";
+
 import {
   pivotSeries,
   shortDateLabel,
@@ -64,6 +66,7 @@ export function AivoBarChart({
   mode,
 }: AivoBarChartProps) {
   const colors = chartColors(mode);
+  const { locale } = useLocale();
   const { rows, slots } = useMemo(() => pivotSeries(series), [series]);
   const domain = yDomainOf(series);
 
@@ -83,7 +86,7 @@ export function AivoBarChart({
         domain={domain ? { y: domain } : undefined}
         domainPadding={{ top: 12, bottom: 12 }}
         xAxis={{
-          formatXLabel: (value) => shortDateLabel(String(value)),
+          formatXLabel: (value) => shortDateLabel(locale, String(value)),
           font: axisFont,
           labelColor: colors.muted,
           lineColor: colors.line,

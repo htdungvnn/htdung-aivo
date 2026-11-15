@@ -1,4 +1,8 @@
 import type { ChartSeries } from "@aivo/types";
+import {
+  shortDateLabel as formatShortDateLabel,
+  type Locale,
+} from "@aivo/i18n";
 
 /**
  * The chart data of AIVO on the device.
@@ -79,15 +83,12 @@ export function pivotSeries(series: readonly ChartSeries[]): {
 
 /**
  * The label of a date on the axis.
+ *
+ * The order of the day and the month follows the locale of the visitor, so
+ * an English reader never has to guess what `07/11` means.
  */
-export function shortDateLabel(date: string): string {
-  const parts = date.split("-");
-
-  if (parts.length !== 3) {
-    return date;
-  }
-
-  return `${parts[2]}/${parts[1]}`;
+export function shortDateLabel(locale: Locale, date: string): string {
+  return formatShortDateLabel(locale, date);
 }
 
 /**

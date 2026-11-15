@@ -12,6 +12,8 @@ import {
 import type { ChartSeries } from "@aivo/types";
 import { paletteFor, type ThemeMode } from "@aivo/theme";
 
+import { useLocale } from "@/features/settings/locale-provider";
+
 import {
   pivotSeries,
   shortDateLabel,
@@ -72,6 +74,7 @@ export function AivoLineChart({
   mode,
 }: AivoLineChartProps) {
   const colors = chartColors(mode);
+  const { locale } = useLocale();
   const { rows, slots } = useMemo(() => pivotSeries(series), [series]);
   const domain = yDomainOf(series);
 
@@ -121,7 +124,7 @@ export function AivoLineChart({
           domain={yDomain ? { y: yDomain } : undefined}
           domainPadding={{ top: 12, bottom: 12 }}
           xAxis={{
-            formatXLabel: (value) => shortDateLabel(String(value)),
+            formatXLabel: (value) => shortDateLabel(locale, String(value)),
             font: axisFont,
             labelColor: colors.muted,
             lineColor: colors.line,
@@ -172,7 +175,7 @@ export function AivoLineChart({
           testID="aivo-chart-tooltip"
         >
           <Text style={[styles.tooltipDate, { color: colors.muted }]}>
-            {shortDateLabel(pressedRow.date)}
+            {shortDateLabel(locale, pressedRow.date)}
           </Text>
           {slots.slots.map((slot, index) => {
             const value = pressedRow[slot];

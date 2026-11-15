@@ -14,6 +14,7 @@ import { authErrorMessage } from "./auth-error";
 import { dictionaries, en, vi, type TranslationKey } from "./dictionaries";
 import { apiErrorKey, apiErrorMessage } from "./error-message";
 import { formatDate, formatNumber, formatWeight, formatWeightChange } from "./format";
+import { longDateLabel, shortDateLabel } from "./short-date";
 import {
   scheduleDayKey,
   scheduleDayShortKey,
@@ -68,6 +69,7 @@ export {
   formatWeightChange,
   isLocale,
   localeTag,
+  longDateLabel,
   resolveLocale,
   scheduleDayKey,
   scheduleDayShortKey,
@@ -76,6 +78,7 @@ export {
   schedulePriorityKey,
   scheduleReasonKey,
   scheduleSkipReasonKey,
+  shortDateLabel,
   subscriptionFeatureKey,
   subscriptionPlanTaglineKey,
   vi,

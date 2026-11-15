@@ -70,11 +70,15 @@ describe("pivotSeries", () => {
 
 describe("shortDateLabel", () => {
   it("shows the day and the month of a date", () => {
-    expect(shortDateLabel("2026-11-07")).toBe("07/11");
+    expect(shortDateLabel("vi", "2026-11-07")).toBe("07/11");
+  });
+
+  it("shows the month first in English", () => {
+    expect(shortDateLabel("en", "2026-11-07")).toBe("11/07");
   });
 
   it("returns the value itself when it is not a date", () => {
-    expect(shortDateLabel("today")).toBe("today");
+    expect(shortDateLabel("vi", "today")).toBe("today");
   });
 });
 

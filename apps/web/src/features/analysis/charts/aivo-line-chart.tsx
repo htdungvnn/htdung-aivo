@@ -11,6 +11,8 @@ import {
 } from "recharts";
 import type { ChartSeries } from "@aivo/types";
 
+import { useLocale } from "@/src/features/settings/locale-provider";
+
 import { CHART_TOKENS, pivotSeries, shortDateLabel } from "./chart-data";
 
 /**
@@ -37,6 +39,7 @@ export function AivoLineChart({
   label,
   target,
 }: AivoLineChartProps) {
+  const { locale } = useLocale();
   const data = pivotSeries(series);
   const first = series[0];
 
@@ -63,7 +66,7 @@ export function AivoLineChart({
             tick={{ fill: CHART_TOKENS.muted, fontSize: 11 }}
             tickLine={false}
             axisLine={{ stroke: CHART_TOKENS.line }}
-            tickFormatter={shortDateLabel}
+            tickFormatter={(date: string) => shortDateLabel(locale, date)}
             minTickGap={24}
           />
           <YAxis

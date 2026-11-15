@@ -1,6 +1,10 @@
 "use client";
 
 import type { ChartSeries } from "@aivo/types";
+import {
+  shortDateLabel as formatShortDateLabel,
+  type Locale,
+} from "@aivo/i18n";
 
 /**
  * The tokens the charts use.
@@ -62,14 +66,9 @@ export function pivotSeries(series: ChartSeries[]): ChartDatum[] {
  * The label of a date on the axis.
  *
  * The short form of the day is enough on a chart, and the full date stays
- * available in the tooltip.
+ * available in the tooltip. The order of the day and the month follows the
+ * locale of the visitor.
  */
-export function shortDateLabel(date: string): string {
-  const parts = date.split("-");
-
-  if (parts.length !== 3) {
-    return date;
-  }
-
-  return `${parts[2]}/${parts[1]}`;
+export function shortDateLabel(locale: Locale, date: string): string {
+  return formatShortDateLabel(locale, date);
 }
