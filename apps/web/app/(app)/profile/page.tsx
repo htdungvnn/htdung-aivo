@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
+import { SettingsMenu } from "@/src/features/settings/settings-menu";
 
 import { NavigationPlaceholder } from "@/src/features/navigation/navigation-placeholder";
 
@@ -10,7 +11,8 @@ import { NavigationPlaceholder } from "@/src/features/navigation/navigation-plac
  * The Profile destination.
  *
  * The Profile answers the question "how is AIVO configured for me?". The
- * sections of the profile are collected here as the features are built.
+ * theme and the language live here, because a preference belongs with the
+ * other preferences and not in the header of a report.
  */
 export default function ProfilePage() {
   const { t } = useLocale();
@@ -25,6 +27,10 @@ export default function ProfilePage() {
           {t("navigation.question.profile")}
         </p>
       </header>
+
+      <section className="rounded-[var(--radius-panel)] border border-line bg-surface px-6 py-5">
+        <SettingsMenu />
+      </section>
 
       <Link
         className="flex items-center justify-between rounded-[var(--radius-panel)] border border-line bg-surface px-6 py-5 transition-colors hover:bg-mist"

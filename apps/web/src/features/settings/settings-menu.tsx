@@ -17,7 +17,7 @@ export function SettingsMenu() {
   const { locale, setLocale, t } = useLocale();
 
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex flex-wrap items-center gap-4">
       <div
         aria-label={t("settings.theme")}
         className="flex items-center gap-1 rounded-full border border-line bg-surface p-1"
