@@ -98,6 +98,10 @@ const dashboard: DashboardResponse = {
     metric: "weight",
     availableMetrics: ["weight", "bmi"],
     currentValue: 76,
+    values: {
+      weight: 76,
+      bmi: 24.8,
+    },
     unit: "kg",
     change: -1,
     changePercent: -1.3,

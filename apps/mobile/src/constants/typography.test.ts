@@ -12,15 +12,23 @@ import { describe, expect, it } from "vitest";
  */
 const SOURCES = [
   "src/app/(tabs)/home/index.tsx",
+  "src/app/(tabs)/meals/index.tsx",
   "src/app/(tabs)/plan/index.tsx",
   "src/app/(tabs)/profile/index.tsx",
   "src/features/analysis/screens/analysis-screen.tsx",
   "src/features/billing/screens/subscription-screen.tsx",
   "src/features/coach/screens/coach-home-screen.tsx",
   "src/features/coach/screens/exercise-picker-screen.tsx",
+  "src/features/coach/screens/exercise-guide-screen.tsx",
+  "src/features/coach/screens/coach-chat-screen.tsx",
   "src/features/dashboard/screens/dashboard-screen.tsx",
+  "src/features/dashboard/components/body-metric-switch.tsx",
   "src/features/missions/components/missions-widget.tsx",
   "src/features/nutrition/screens/nutrition-home-screen.tsx",
+  "src/features/nutrition/components/meal-recommendation-panel.tsx",
+  "src/features/plan/components/goal-of-day.tsx",
+  "src/features/plan/components/plan-of-day.tsx",
+  "src/features/plan/components/meal-plan-of-day.tsx",
   "src/features/schedule/screens/schedule-today-screen.tsx",
   "src/features/schedule/screens/schedule-week-screen.tsx",
 ];

@@ -6,6 +6,7 @@ import { AivoText } from "@/components/aivo-text";
 import { Button } from "@/components/button";
 import { ScreenHeader } from "@/components/screen-header";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
+import { Typography } from "@/constants/typography";
 import { paletteFor } from "@aivo/theme";
 import { MealRecommendationPanel } from "@/features/nutrition/components/meal-recommendation-panel";
 import { useLocale } from "@/features/settings/locale-provider";
@@ -85,7 +86,6 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   planHint: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...Typography.small,
   },
 });

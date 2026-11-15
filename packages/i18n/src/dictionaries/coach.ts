@@ -105,10 +105,6 @@ export const coach = {
         "coach.session.homeTitle": "Huấn luyện viên",
     "coach.chat.greeting": "Hôm nay bạn cần gì?",
     "coach.chat.placeholder": "Hỏi AIVO...",
-    "coach.chat.suggestions": "GỢI Ý CÂU HỎI",
-    "coach.chat.suggestion.train": "Hôm nay nên tập gì?",
-    "coach.chat.suggestion.eat": "Tối nay nên ăn gì?",
-    "coach.chat.suggestion.recover": "Làm sao để hồi phục nhanh hơn?",
     "coach.chat.samples.title": "CÓ THỂ HỎI NGAY",
     "coach.chat.sample.planDay": "Lập kế hoạch tập và ăn cho hôm nay",
     "coach.chat.sample.mealBudget":
@@ -274,10 +270,6 @@ export const coach = {
     "coach.session.homeTitle": "Coach",
     "coach.chat.greeting": "What do you need today?",
     "coach.chat.placeholder": "Ask AIVO...",
-    "coach.chat.suggestions": "SUGGESTED QUESTIONS",
-    "coach.chat.suggestion.train": "What should I train today?",
-    "coach.chat.suggestion.eat": "What should I eat tonight?",
-    "coach.chat.suggestion.recover": "How do I recover faster?",
     "coach.chat.samples.title": "ASK ME ANYTHING",
     "coach.chat.sample.planDay": "Plan my training and meals for today",
     "coach.chat.sample.mealBudget":

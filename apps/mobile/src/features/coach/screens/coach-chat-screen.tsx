@@ -23,25 +23,12 @@ import { useThemeMode } from "@/features/settings/theme-provider";
 import { COACH_CHAT_SAMPLES } from "../chat-samples";
 
 /**
- * The suggestions of the coach.
- *
- * The suggestions are the questions a user asks most often. They are data, so
- * the screen renders them and a test can read them without rendering
- * anything.
- */
-export const COACH_SUGGESTIONS = [
-  "coach.chat.suggestion.train",
-  "coach.chat.suggestion.eat",
-  "coach.chat.suggestion.recover",
-] as const;
-
-/**
  * The chat of the coach.
  *
  * The screen answers the question "what should I do and why?". It opens on
  * the greeting of the coach, the field that takes the question and the
- * suggestions, so a user who does not know what to ask still has something
- * to press.
+ * sample messages, so a user who does not know what to ask still has
+ * something to press.
  */
 export function CoachChatScreen() {
   const insets = useSafeAreaInsets();
@@ -128,36 +115,10 @@ export function CoachChatScreen() {
           </Pressable>
         </View>
 
-        <View style={styles.suggestions}>
-          <AivoText style={[styles.label, { color: colors.muted }]}>
-            {t("coach.chat.suggestions")}
-          </AivoText>
-
-          {COACH_SUGGESTIONS.map((suggestion) => (
-            <Pressable
-              accessibilityRole="button"
-              key={suggestion}
-              onPress={() => ask(t(suggestion))}
-              style={({ pressed }) => [
-                styles.suggestion,
-                { backgroundColor: colors.surface, borderColor: colors.line },
-                pressed ? styles.pressed : null,
-              ]}
-              testID={`coach-chat-suggestion-${suggestion}`}
-            >
-              <AivoText style={[styles.suggestionText, { color: colors.ink }]}>
-                {t(suggestion)}
-              </AivoText>
-
-              <Ionicons color={colors.muted} name="chevron-forward" size={16} />
-            </Pressable>
-          ))}
-        </View>
-
         {/*
           The sample messages: the questions the user can send with a single
-          tap. They are a second door into the same coach, so a user who does
-          not know what to write still has something to press.
+          tap. They are the door into the coach for a user who does not know
+          what to write.
         */}
         <View style={styles.samples}>
           <AivoText style={[styles.label, { color: colors.muted }]}>
@@ -171,7 +132,7 @@ export function CoachChatScreen() {
               onPress={() => ask(t(sample))}
               style={({ pressed }) => [
                 styles.sample,
-                { backgroundColor: colors.mist },
+                { backgroundColor: colors.surface, borderColor: colors.line },
                 pressed ? styles.pressed : null,
               ]}
               testID={`coach-chat-sample-${sample}`}
@@ -181,6 +142,8 @@ export function CoachChatScreen() {
               <AivoText style={[styles.sampleText, { color: colors.ink }]}>
                 {t(sample)}
               </AivoText>
+
+              <Ionicons color={colors.muted} name="chevron-forward" size={16} />
             </Pressable>
           ))}
         </View>
@@ -219,9 +182,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  suggestions: {
-    gap: FeatureSpacing.sm,
-  },
   samples: {
     gap: FeatureSpacing.sm,
   },
@@ -231,6 +191,7 @@ const styles = StyleSheet.create({
     gap: FeatureSpacing.sm,
     minHeight: 48,
     borderRadius: FeatureRadius.lg,
+    borderWidth: 1,
     paddingHorizontal: FeatureSpacing.lg,
     paddingVertical: FeatureSpacing.sm,
   },
@@ -241,21 +202,6 @@ const styles = StyleSheet.create({
   label: {
     ...Typography.eyebrow,
     textTransform: "uppercase",
-  },
-  suggestion: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: FeatureSpacing.md,
-    minHeight: 48,
-    borderRadius: FeatureRadius.lg,
-    borderWidth: 1,
-    paddingHorizontal: FeatureSpacing.lg,
-    paddingVertical: FeatureSpacing.sm,
-  },
-  suggestionText: {
-    ...Typography.body,
-    flex: 1,
   },
   pressed: {
     opacity: 0.6,

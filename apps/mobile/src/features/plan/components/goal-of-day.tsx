@@ -114,8 +114,6 @@ const styles = StyleSheet.create({
   },
   value: {
     ...Typography.metric,
-    fontSize: 28,
-    lineHeight: 32,
   },
   track: {
     height: 8,

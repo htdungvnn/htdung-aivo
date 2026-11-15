@@ -8,6 +8,7 @@ import type { TranslationKey } from "@aivo/i18n";
 
 import { AivoText } from "@/components/aivo-text";
 import { ScreenHeader } from "@/components/screen-header";
+import { Typography } from "@/constants/typography";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { cameraCueKey } from "../guide-view-model";
@@ -196,7 +197,7 @@ const styles = StyleSheet.create({
     gap: CoachSpacing.xs,
   },
   cardTitle: {
-    fontSize: 16,
+    ...Typography.body,
     fontWeight: "600",
   },
   cameraRow: {
@@ -205,7 +206,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   cardHint: {
-    fontSize: 13,
+    ...Typography.small,
     flex: 1,
   },
   guide: {
@@ -217,7 +218,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   guideText: {
-    fontSize: 14,
+    ...Typography.body,
     fontWeight: "700",
   },
   pressed: {

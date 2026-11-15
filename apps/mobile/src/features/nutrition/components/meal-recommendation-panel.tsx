@@ -632,9 +632,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   chipText: {
-    ...Typography.body,
+    ...Typography.label,
     fontWeight: "700",
-    fontSize: 15,
   },
   inputRow: {
     flexDirection: "row",
@@ -647,7 +646,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: FeatureSpacing.lg,
     borderRadius: FeatureRadius.lg,
     borderWidth: 1,
-    fontSize: 15,
+    ...Typography.body,
   },
   apply: {
     minHeight: 44,
@@ -657,9 +656,8 @@ const styles = StyleSheet.create({
     borderRadius: FeatureRadius.pill,
   },
   applyText: {
-    ...Typography.body,
+    ...Typography.label,
     fontWeight: "700",
-    fontSize: 15,
   },
   error: {
     ...Typography.small,
