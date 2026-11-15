@@ -200,8 +200,12 @@ A locked activity is never moved: `POST /schedule/items/:id/move` answers
 | `SCHEDULE_HORIZON_DAYS` | `7` | The number of days the schedule looks ahead. |
 | `SCHEDULE_BUFFER_MINUTES` | `5` | The gap between two activities, so the day stays breathable. |
 | `SCHEDULE_SETTLEMENT_LOOKBACK_DAYS` | `14` | The number of days the settlement looks back. |
-| `SCHEDULE_EXPLANATION_MODEL` | `@cf/meta/llama-3.1-8b-instruct` | The model that rewrites the wording. |
 | `SCHEDULE_EXPLANATION_LOCALE` | `vi` | The language the wording is written in. |
+
+The model that rewrites the wording is not named here: the schedule asks the
+router for the `SCHEDULE` tier of the `EXPLANATION` task, and the router
+resolves the cheapest model that satisfies the policy. The identifiers live in
+`apps/api/src/features/ai/ai-models.config.ts`.
 
 ### 4.4 The wording of the explanations
 

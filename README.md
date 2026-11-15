@@ -146,7 +146,8 @@ src/features/
 ├── coach/         the realtime tracking, the recording and the sessions
 ├── weekly-report/ the history and the report
 ├── navigation/    the shell, the destinations and the quick actions
-└── settings/      the theme, the locale and the voice preferences
+├── settings/      the theme, the locale and the voice preferences
+└── billing/       the api client, the hook and the subscription screen
 ```
 
 - The session token lives in `expo-secure-store` with
@@ -172,7 +173,7 @@ app/
     ├── plan/                the day, the week and the nutrition
     ├── coach/               the coach dashboard
     ├── progress/            the analysis, the streak and the reports
-    └── profile/             the profile and the settings
+    └── profile/             the profile, the settings and the subscription
 
 src/features/
 ├── auth/          session restore and the login screen
@@ -186,7 +187,8 @@ src/features/
 ├── coach/         the coach dashboard
 ├── weekly-report/ the history and the report
 ├── navigation/    the shell, the destinations and the quick actions
-└── settings/      the theme, the locale and the settings menu
+├── settings/      the theme, the locale and the settings menu
+└── billing/       the api client, the view model and the subscription screen
 ```
 
 - The session travels in an `HttpOnly` cookie, so the token never reaches
@@ -654,10 +656,13 @@ app in the development mode reaches the deployed Worker, lives in
 | `SCHEDULE_EXPLANATION_LOCALE`                   | The language of the explanation, `vi` or `en`                            |
 | `WEEKLY_REPORT_DEFAULT_TIMEZONE`                | The timezone of the report when the client sends none                    |
 | `WEEKLY_REPORT_HISTORY_LIMIT`                   | The number of reports the history returns                                 |
+| `BILLING_TRIAL_DAYS`                            | The number of days of the trial of AIVO Pro                               |
+| `BILLING_DEFAULT_TIMEZONE`                      | The timezone of the billing when the client sends none                    |
+| `BILLING_EVENT_HISTORY_LIMIT`                   | The number of subscription events the history returns                     |
 | `DEPLOY_VERSION`                                | The commit the Worker runs, injected at deploy time                       |
 | `DEPLOY_ENVIRONMENT`                            | `production` or `preview`                                                |
 | `AI_GATEWAY_ID`                                 | The AI Gateway that logs, caches and rate limits the requests            |
-| `AI_MAX_ATTEMPTS`                               | The number of attempts of one request, including the fallback chain      |
+| `AI_MAX_ATTEMPTS`                               | The largest number of model calls of one request                          |
 | `AI_MODEL_<TIER>_<POSITION>`                    | Overrides the model of that position of that tier                         |
 
 ### Client variables

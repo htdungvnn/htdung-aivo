@@ -68,8 +68,8 @@ feature is implemented, both files are updated together.
 | `dark-mode-localization.md`                  | Implemented         |
 | `branding.md`                                | Implemented         |
 | `coach-ai.md`                                | Implemented (Phase 1) |
-| `ai-routing.md`                              | In progress (Phase 1) |
-| `subscription.md`                            | In progress (Phase 1) |
+| `ai-routing.md`                              | Implemented (Phase 1) |
+| `subscription.md`                            | Implemented (Phase 1) |
 
 Before implementing any feature:
 
@@ -1250,3 +1250,116 @@ AUTH_INTERNAL_ERROR
 ```
 
 `SESSION_INVALID` on `GET /auth/session` means "not signed in" and must not be rendered as an error banner.
+
+---
+
+# 21. AI Routing Architecture
+
+The AI of AIVO goes through one router, implemented per `docs/features/ai-routing.md`.
+
+## Ownership
+
+- `packages/ai` — the pure routing logic: the registry, the policies, the budgets, the escalation ladder and the cost estimation.
+- `apps/api/src/features/ai/ai-models.config.ts` — the identifiers and the prices of the models. The only file that names a model.
+- `apps/api/src/features/ai/ai.config.ts` — the resolution of the configuration from the Worker bindings.
+- `apps/api/src/features/ai/ai.router.ts` — the execution, the fallback chain and the usage logging.
+- `apps/api/src/features/ai/ai-usage.repository.ts` — the persistence of the usage.
+
+A feature never names a model. It names a feature and a task, and the policy of that pair resolves the tier.
+
+## Tiers
+
+```text
+CHEAP_TEXT  →  BALANCED_TEXT  →  STRONG_REASONING
+VISION  →  EMBEDDING  →  SAFETY
+```
+
+The specialized tiers never climb the ladder: a vision request never runs on a text model.
+
+## Hard Rules
+
+- A feature without a policy is refused. The router never guesses the budget of a feature.
+- The budget of a task is relative to the price of the cheapest model of its tier, so a change of the prices never invalidates it.
+- An answer is validated against the schema of the task and against its business rule. An unusable answer escalates; it is never returned as is.
+- The router never throws: a failure is a result, so the caller always keeps its deterministic fallback.
+- The chain of the fallback is finite. A request never runs more than `AI_MAX_ATTEMPTS` model calls.
+- Every inference is recorded in the `ai_usage` table with the tokens, the cost and the reason of a failure. The rows never hold a prompt and never hold an answer.
+- The usage is an observation: a failed write never breaks the answer of the user.
+
+## Configuration
+
+| Binding                | Purpose                                                          |
+| ---------------------- | ---------------------------------------------------------------- |
+| `AI_GATEWAY_ID`        | The AI Gateway every inference goes through. Optional.           |
+| `AI_MAX_ATTEMPTS`      | The largest number of model calls of one request. Defaults to 3. |
+| `AI_MODEL_<TIER>_<N>`  | Overrides the model of the position `N` of the tier.              |
+
+---
+
+# 22. Subscription Architecture
+
+The subscription is implemented per `docs/features/subscription.md`.
+
+## Ownership
+
+- `apps/api/src/features/billing/billing.config.ts` — the plan catalogue: the plans, the prices, the entitlements and the price versions.
+- `apps/api/src/features/billing/billing.service.ts` — the resolution of the subscription, the trial and the usage.
+- `apps/api/src/features/billing/billing.guard.ts` — the entitlement check of a feature.
+- `apps/api/src/features/billing/billing.provider.ts` — the abstraction of a payment provider.
+- `packages/types/src/subscription.ts` — the shared contracts.
+- `packages/validation/src/subscription.ts` — the shared validation.
+- `apps/web/src/features/billing/` and `apps/mobile/src/features/billing/` — UI only.
+
+The API is the only authority of a paid access. The clients read the entitlements and render the paywall they describe.
+
+## Hard Rules
+
+- The entitlement is resolved on the server on every guarded request. A client that lies about its plan gets nothing.
+- The quota is consumed atomically, so two concurrent requests never exceed the limit.
+- An expensive operation reserves the quota before it runs and releases it when it fails, so a failed provider call never costs the user a unit.
+- The trial starts after the onboarding, once per user, without a card. It is never granted twice and never extended by a retry.
+- An expired trial or a downgrade falls back to `FREE` and never deletes a single measurement.
+- Health safety is never paywalled. The safety paths never go through the guard.
+- The prices live in the plan catalogue with a `priceVersion`. The clients read them from `GET /billing/plans`.
+- The quota windows are owned by the server: a week starts on a Monday and a month is a calendar month, both in UTC.
+
+## Endpoints
+
+```text
+GET  /billing/plans
+GET  /billing/subscription
+GET  /billing/entitlements
+GET  /billing/usage
+GET  /billing/trial
+POST /billing/checkout
+POST /billing/portal
+POST /billing/cancel
+POST /billing/resume
+POST /billing/restore
+```
+
+## Error Codes
+
+```text
+INVALID_REQUEST
+BILLING_SUBSCRIPTION_NOT_FOUND
+BILLING_PLAN_NOT_FOUND
+BILLING_FEATURE_LOCKED
+BILLING_QUOTA_EXCEEDED
+BILLING_PROVIDER_UNAVAILABLE
+BILLING_TRIAL_ALREADY_USED
+BILLING_NOTHING_TO_CANCEL
+BILLING_INTERNAL_ERROR
+```
+
+`BILLING_FEATURE_LOCKED` means the plan does not carry the feature (403). `BILLING_QUOTA_EXCEEDED` means the quota of the window is exhausted (402). The client builds the upgrade prompt from the two codes, never from the message.
+
+## Configuration
+
+| Binding                       | Purpose                                        |
+| ----------------------------- | ---------------------------------------------- |
+| `BILLING_TRIAL_DAYS`          | The number of days of the trial of AIVO Pro.   |
+| `BILLING_DEFAULT_TIMEZONE`    | The timezone of the billing windows.           |
+| `BILLING_EVENT_HISTORY_LIMIT` | The number of subscription events returned.    |
+
+AIVO has no payment provider configured. The provider is behind `PaymentProviderAdapter`, and the endpoints answer `BILLING_PROVIDER_UNAVAILABLE` (501) instead of pretending to charge a card.

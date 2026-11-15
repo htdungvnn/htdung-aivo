@@ -20,8 +20,10 @@ document is about the files on a developer machine.
 6. [The web app](#the-web-app)
 7. [How a value reaches the code](#how-a-value-reaches-the-code)
 8. [The complete variable reference](#the-complete-variable-reference)
-9. [Verifying the setup](#verifying-the-setup)
-10. [Troubleshooting](#troubleshooting)
+9. [The AI routing](#the-ai-routing)
+10. [The subscription](#the-subscription)
+11. [Verifying the setup](#verifying-the-setup)
+12. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -563,10 +565,13 @@ environment that is actually serving the request.
 | `SCHEDULE_EXPLANATION_LOCALE`           | `vi`                                                                                                        | The language of the explanation, `vi` or `en`.          |
 | `WEEKLY_REPORT_DEFAULT_TIMEZONE`        | `Asia/Ho_Chi_Minh`                                                                                          | The timezone of the report when the client sends none.  |
 | `WEEKLY_REPORT_HISTORY_LIMIT`           | `52`                                                                                                        | The number of reports the history returns.               |
+| `BILLING_TRIAL_DAYS`                    | `7`                                                                                                         | The number of days of the trial of AIVO Pro.             |
+| `BILLING_DEFAULT_TIMEZONE`              | `Asia/Ho_Chi_Minh`                                                                                          | The timezone of the billing when the client sends none.  |
+| `BILLING_EVENT_HISTORY_LIMIT`           | `50`                                                                                                        | The number of subscription events the history returns.   |
 | `DEPLOY_VERSION`                        | `local`                                                                                                     | The commit the Worker runs. Injected at deploy time.     |
 | `DEPLOY_ENVIRONMENT`                    | `production`                                                                                                | `production` or `preview`.                               |
 | `AI_GATEWAY_ID`                         | —                                                                                                           | The AI Gateway that logs, caches and rate limits the requests. Optional. |
-| `AI_MAX_ATTEMPTS`                       | `3`                                                                                                         | The number of attempts of one request, including the fallback chain. |
+| `AI_MAX_ATTEMPTS`                       | `3`                                                                                                         | The largest number of model calls of one request.        |
 | `AI_MODEL_<TIER>_<POSITION>`            | the model of the configuration                                                                             | Overrides the model of that position of that tier. The position starts at one. |
 
 Every one of these variables has a fallback in the code, so a missing value
@@ -623,6 +628,45 @@ Every inference is recorded in the `ai_usage` table of D1, with the feature,
 the task, the tier, the model, the tokens, the cost, the latency and whether
 a fallback was used. The table never holds a prompt and never holds an
 answer.
+
+---
+
+## The subscription
+
+The subscription needs no secret and no external account: the catalogue of
+the plans lives in the code of the API, and the entitlement of a user is
+resolved from that catalogue on every guarded request.
+
+### The bindings of the billing
+
+| Binding                       | Default            | Effect                                        |
+| ----------------------------- | ------------------ | --------------------------------------------- |
+| `BILLING_TRIAL_DAYS`          | `7`                | The number of days of the trial of AIVO Pro.   |
+| `BILLING_DEFAULT_TIMEZONE`    | `Asia/Ho_Chi_Minh` | The timezone of the billing windows.           |
+| `BILLING_EVENT_HISTORY_LIMIT` | `50`               | The number of subscription events returned.    |
+
+Every one of them has a fallback in the code, so a missing value never breaks
+the Worker.
+
+### The payment provider
+
+AIVO has **no payment provider configured yet**. The payment provider is
+behind the `PaymentProviderAdapter` interface, and the MVP implementation
+answers `BILLING_PROVIDER_UNAVAILABLE` with a 501. The checkout, the portal
+and the restore therefore never pretend to charge a card.
+
+The provider reads its own configuration from the secrets of the Worker. A
+provider is enabled only when its secrets are present:
+
+```bash
+pnpm exec wrangler secret put <PROVIDER_SECRET>
+```
+
+### The trial
+
+The trial of AIVO Pro starts on the **completion of the onboarding**, once
+per user, and it needs no card. Nothing has to be configured for it: it is
+the default behavior of the deployment.
 
 ---
 

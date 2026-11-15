@@ -127,13 +127,14 @@ apps/api/src/features/dashboard/dashboard.routes.ts     → DASHBOARD_ROUTES
 apps/api/src/features/missions/missions.routes.ts       → MISSIONS_ROUTES
 apps/api/src/features/schedule/schedule.routes.ts       → SCHEDULE_ROUTES
 apps/api/src/features/weekly-report/weekly-report.routes.ts → WEEKLY_REPORT_ROUTES
+apps/api/src/features/billing/billing.routes.ts         → BILLING_ROUTES
 ```
 
 The document builder mounts them at these prefixes:
 
 ```text
 /auth  /onboarding  /nutrition  /coach  /body
-/analysis  /dashboard  /missions  /schedule  /reports
+/analysis  /dashboard  /missions  /schedule  /reports  /billing
 ```
 
 ---
@@ -391,6 +392,21 @@ the Worker answers.
 | `GET`  | `/reports/preferences`| The delivery preferences       |
 | `PUT`  | `/reports/preferences`| Save the delivery preferences  |
 | `GET`  | `/reports/:id`        | Read a report                  |
+
+### Billing — `/billing`
+
+| Method | Path                   | Purpose                                    |
+| ------ | ---------------------- | ------------------------------------------ |
+| `GET`  | `/billing/plans`       | The catalogue of the plans                 |
+| `GET`  | `/billing/subscription` | The subscription and the effective plan    |
+| `GET`  | `/billing/entitlements` | The entitlements of the user              |
+| `GET`  | `/billing/usage`       | The usage of the user in its windows       |
+| `GET`  | `/billing/trial`       | The state of the trial                     |
+| `POST` | `/billing/checkout`    | Start the purchase of a plan               |
+| `POST` | `/billing/portal`      | Open the portal of the subscriber          |
+| `POST` | `/billing/cancel`      | Cancel at the end of the paid period       |
+| `POST` | `/billing/resume`      | Resume the subscription                    |
+| `POST` | `/billing/restore`     | Restore the purchases of the user          |
 
 Every endpoint except the sign-in endpoints and `/health` requires a session.
 The web client sends the session as an HttpOnly cookie, the mobile client

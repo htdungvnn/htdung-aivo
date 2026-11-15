@@ -861,7 +861,8 @@ Information architecture MUST remain equivalent across platforms.
     ├── /language
     ├── /email
     ├── /privacy
-    └── /support
+    ├── /support
+    └── /subscription
 ```
 
 ---
@@ -880,6 +881,7 @@ Information architecture MUST remain equivalent across platforms.
 | `analysis.md`               | Progress           | Home            |
 | `weekly-report.md`          | Progress           | Email / Push    |
 | `dark-mode-localization.md` | Profile            | Global          |
+| `subscription.md`          | Profile            | Paywall         |
 | `branding.md`               | Global             | All screens     |
 | `api-reference.md`          | Infrastructure     | -               |
 

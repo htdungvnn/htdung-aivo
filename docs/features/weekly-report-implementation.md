@@ -200,7 +200,11 @@ a plain text fallback, and it works without JavaScript. §34.
 | -------- | ------- | ------- |
 | `WEEKLY_REPORT_DEFAULT_TIMEZONE` | `Asia/Ho_Chi_Minh` | The timezone used when the client sends none. |
 | `WEEKLY_REPORT_HISTORY_LIMIT` | `52` | The number of reports the history returns at most. |
-| `WEEKLY_REPORT_SUMMARY_MODEL` | `@cf/meta/llama-3.1-8b-instruct` | The model that rewrites the wording. |
+
+The model that rewrites the wording is not named here: the report asks the
+router for the `REPORT` tier of the `WEEKLY_SUMMARY` task, and the router
+resolves the cheapest model that satisfies the policy. The identifiers live in
+`apps/api/src/features/ai/ai-models.config.ts`.
 
 ---
 

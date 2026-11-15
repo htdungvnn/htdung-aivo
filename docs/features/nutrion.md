@@ -613,14 +613,16 @@ STANDARD
 FALLBACK
 ```
 
-Exact models belong in configuration rather than domain code.
+Exact models belong in configuration rather than domain code. Since the AI
+routing of AIVO is implemented, the nutrition no longer names a model at all:
+it asks the router for the `VISION` tier, and the router resolves the cheapest
+vision model that satisfies the request.
 
-Example:
+The manual override lives in the bindings of the Worker:
 
 ```text
-NUTRITION_VISION_MODEL_FAST
-NUTRITION_VISION_MODEL_STANDARD
-NUTRITION_VISION_MODEL_FALLBACK
+AI_MODEL_VISION_1
+AI_MODEL_VISION_2
 ```
 
 This enables model updates without deployments when configuration management permits.
@@ -3258,8 +3260,9 @@ regard.
    and compresses before uploading.
 3. **Recommendation explanation copy is deterministic and does not call an LLM.**
    The reasons are generated from the constraints that were hit.
-4. **The three vision model tiers are configured through environment variables**,
-   see `NUTRITION_VISION_MODEL_*`.
+4. **The vision model is resolved by the AI router**, so the nutrition names no
+   model. The identifiers live in `apps/api/src/features/ai/ai-models.config.ts`
+   and the manual override in the `AI_MODEL_VISION_<N>` bindings.
 5. **All price data is `CURATED_ESTIMATE`**, and the UI always labels it as an
    estimate.
 6. **The scan route is `POST /nutrition/scans`**, symmetric with

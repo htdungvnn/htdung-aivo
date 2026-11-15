@@ -92,7 +92,8 @@ export function formatDate(locale, value, options?): string;
 
 `@aivo/i18n` also owns the label helpers of the features that carry a code
 instead of a sentence: `authErrorMessage`, the `weekly*Key` helpers of the
-weekly report and the `schedule*Key` helpers of the schedule.
+weekly report, the `schedule*Key` helpers of the schedule and the
+`subscription*Key` helpers of the subscription.
 
 The dictionary keys are inferred from the Vietnamese dictionary, and the
 English dictionary is constrained to exactly the same keys, so a missing key is
@@ -108,11 +109,16 @@ So a missing translation never renders `undefined`.
 
 ## Adding a new piece of copy
 
-1. Add the key to `packages/i18n/src/dictionaries/vi.ts` (the source of the
-   keys).
-2. Add the same key to `packages/i18n/src/dictionaries/en.ts`. TypeScript
+1. Add the key to `packages/i18n/src/dictionaries/<feature>.ts`, in the
+   Vietnamese dictionary (the source of the keys).
+2. Add the same key to the English dictionary of the same file. TypeScript
    rejects the change until the English text exists.
 3. Use `t("your.key")` in the component.
+
+The dictionary of a feature is its own file under
+`packages/i18n/src/dictionaries/`, and `packages/i18n/src/dictionaries/index.ts`
+merges them into the two dictionaries of the locales. The subscription has its
+own dictionary, `subscription.ts`.
 
 Domain copy (onboarding options, nutrition labels) lives in
 `packages/onboarding-content` and `packages/nutrition-content`. Those packages

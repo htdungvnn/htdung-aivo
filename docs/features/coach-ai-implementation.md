@@ -157,9 +157,13 @@ The model only rewrites the wording. It never produces a number.
 
 | Variable | Purpose |
 | -------- | ------- |
-| `COACH_SUMMARY_MODEL` | The model that rewrites the wording of a session summary. |
-| `COACH_RECOMMENDATION_MODEL` | The model that rewrites the wording of a recommendation. |
 | `COACH_CONFIDENCE_THRESHOLD` | The confidence below which the coach asks the user for a review. |
+
+The model is not named here. The coach asks the router for the `COACH` tier of
+the `SIMPLE_ANSWER` task, and the router resolves the cheapest model that
+satisfies the policy. The identifiers live in
+`apps/api/src/features/ai/ai-models.config.ts` and the manual override in the
+`AI_MODEL_CHEAP_TEXT_<N>` bindings.
 
 The AI provider is optional. When the `AI` binding is absent, the routes are
 still served and the deterministic wording is used.

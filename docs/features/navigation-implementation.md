@@ -100,13 +100,14 @@ A route outside the app belongs to no destination.
 /profile/email
 /profile/privacy
 /profile/support
+/profile/subscription
 ```
 
 Every route carries a `placeholder` flag. A route whose feature is not
 implemented yet keeps the flag `true`, and both clients answer it with the
 placeholder screen instead of a 404, so a deep link never leads nowhere.
 
-At the time of writing, 10 of the 40 routes are implemented and 30 are
+At the time of writing, 11 of the 41 routes are implemented and 30 are
 placeholders.
 
 | Destination | Implemented                                     |
@@ -115,7 +116,7 @@ placeholders.
 | `plan`      | `/plan`, `/plan/today`, `/plan/week`, `/plan/nutrition` |
 | `coach`     | `/coach`                                       |
 | `progress`  | `/progress`, `/progress/reports`, `/progress/reports/weekly/:reportId` |
-| `profile`   | `/profile`                                     |
+| `profile`   | `/profile`, `/profile/subscription`            |
 
 `matchRoute(pathname)` answers with the route and the destination of a path.
 `resolveNavigationRoute(pathname)` is the function the apps use: it never

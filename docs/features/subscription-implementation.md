@@ -23,7 +23,7 @@ documentation.
 
 ```text
 apps/mobile ─┐
-              ├──> apps/api ──> packages/db (D1)
+              ├──> apps/api ──> D1
 apps/web ────┘         │
                         └──> packages/types
                              packages/validation
@@ -118,8 +118,8 @@ recommendation service never call the guard.
 
 ## 3. The resolution of the subscription
 
-`BillingService.resolveSubscription()` is the single place where the plan of
-a user is decided.
+`BillingService.getSubscription()` is the single place where the plan of a
+user is decided.
 
 ```text
 The subscription row
@@ -159,10 +159,10 @@ startTrial(userId)
 The subscription row becomes PRO / TRIALING
 ```
 
-The trial is granted **once per user**: `startTrial()` is a no-op when the
-user already has a subscription row, whether the row is a trial or a paid
-subscription. A user who cancels a trial and finishes the onboarding again
-does not get a second trial (§6).
+The trial is granted **once per user**: `startTrial()` returns the existing
+subscription when the row already carries a `trialStartedAt`, and when the row
+is a paid subscription (`ACTIVE` or `PAST_DUE`). A user who finishes the
+onboarding again never gets a second trial (§6).
 
 The trial needs no card and is never charged automatically (§6).
 
@@ -262,11 +262,12 @@ without calculating anything.
 `FeatureGuard` is the single entry point of a paid feature.
 
 ```ts
-const guard = createFeatureGuard(env, userId);
+const guard = new FeatureGuard(billingService);
 
-await guard.require("AI_COACH");     // throws when it is locked
-await guard.run("NUTRITION_SCAN", async () => { ... });  // reserve, run, commit
-const days = guard.historyDays();    // the length of the history of the plan
+await guard.require(userId, "AI_COACH");     // throws when it is locked
+await guard.reserve(userId, "NUTRITION_SCAN"); // reserves one unit
+await guard.run(userId, "NUTRITION_SCAN", async () => { ... });  // reserve, run, commit
+const days = await guard.historyDays(userId); // the length of the history of the plan
 ```
 
 | Method | Behavior |
@@ -371,12 +372,15 @@ possible. The `PaymentProviderAdapter` interface is the seam:
 ```ts
 export interface PaymentProviderAdapter {
   readonly name: string;
-  createCheckout(...): Promise<...>;
-  openPortal(...): Promise<...>;
-  cancel(...): Promise<...>;
-  resume(...): Promise<...>;
+  createCheckout(request: CheckoutRequest): Promise<CheckoutSession>;
+  createPortal(request: { userId: string; now: string }): Promise<PortalSession>;
+  restorePurchases(request: { userId: string; now: string }): Promise<{ restored: number }>;
 }
 ```
+
+The cancellation and the resume are not provider operations: they are local
+state changes on the subscription row, so they work with or without a
+provider.
 
 `UnavailablePaymentProvider` is the implementation of the MVP. It answers
 `BILLING_PROVIDER_UNAVAILABLE` with a 501, so the endpoints exist, are
@@ -466,17 +470,17 @@ the trial, the features, the actions and the errors.
 
 ## 10. The deviations from the specification
 
-### 10.1 The AI usage table is not implemented
+### 10.1 The cost dashboard is not implemented
 
 The specification of §47 describes an `ai_usage` table with the tokens, the
-neurons and the estimated cost of every call. Phase 1 does not create it: the
-metering of the *features* is implemented, the metering of the *cost* of a
-call is not.
+neurons and the estimated cost of every call. The table itself exists — it is
+created by `apps/api/migrations/0009_aivo_ai_usage.sql` and written by the AI
+router — but the **cost dashboard** of §61 and the aggregation of §73 are not
+part of the subscription.
 
-The cost tracking is not part of the request path of a subscription, and the
-`ai-routing.md` implementation already owns the model tier of a call. The
-table will be added with the cost dashboard (§61, §73), which needs the
-aggregated cost and not the per-call rows.
+The metering of the *features* is implemented, the metering of the *cost* of a
+call is recorded but not surfaced. The dashboard needs the aggregated cost,
+and it belongs to the AI routing feature rather than to the subscription.
 
 ### 10.2 The plan table is not in the database
 
@@ -557,7 +561,7 @@ The remaining items of §74, in the order of the specification:
 ```text
 1. The webhooks of the payment provider
 2. The annual plans
-3. The AI usage and the cost dashboard
+3. The cost dashboard of the AI usage
 4. The subscription analytics
 5. The trial notification flow
 ```
