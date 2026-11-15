@@ -111,7 +111,33 @@
 
 - [x] **Step 1: Run the whole suite.** `pnpm check-types`, `pnpm lint`, `pnpm test`.
 - [x] **Step 2: Build the release app** and install it on the physical iPhone.
-- [ ] **Step 3: Verify on the device** that a `BICEP_CURL` opens the front camera, that the skeleton follows the body, that the toggle switches to the back camera and back, and that a recording of the front camera looks like the preview.
+- [x] **Step 3: Verify on the device** that a `BICEP_CURL` opens the front camera, that the skeleton follows the body, that the toggle switches to the back camera and back, and that a recording of the front camera looks like the preview.
+
+---
+
+## Task 5: The Tab Bar of the Session (`apps/mobile`)
+
+**The problem:** on iOS 26 the native tab bar of `NativeTabs` floats over the content. The session of the coach fills the screen with the camera, so the bar sat on top of the button that starts the tracking: the user could open the session but never start it.
+
+**Files:**
+- Create: `apps/mobile/src/features/navigation/tab-bar-visibility.ts`
+- Create: `apps/mobile/src/features/navigation/tab-bar-visibility.test.ts`
+- Create: `apps/mobile/src/features/navigation/tab-bar-context.ts`
+- Modify: `apps/mobile/src/app/(tabs)/_layout.tsx`
+- Modify: `apps/mobile/src/components/app-tabs.tsx`
+- Modify: `apps/mobile/src/features/coach/screens/workout-session-screen.tsx`
+
+**Interfaces:**
+- Consumes: the `hidden` prop of `NativeTabs` (SDK 55 and later).
+- Produces: `useTabBarControl(): TabBarVisibilityController | null` with `isHidden`, `hide` and `show`.
+
+- [x] **Step 1: Write the failing test** in `tab-bar-visibility.test.ts` for the pure controller: the bar is shown when no screen asked for it, hidden while a screen asks, shown again when the request is put back, still hidden while a second screen asks, and safe when more requests are put back than made. The count matters because the summary replaces the session and the bar must stay hidden during the hand-over.
+- [x] **Step 2: Implement `tab-bar-visibility.ts`.** A factory that counts the requests and tells the owner of the bar about every change.
+- [x] **Step 3: Add the context** `tab-bar-context.ts` that carries the controller, and a hook that returns `null` outside the tab area.
+- [x] **Step 4: Own the visibility in the tab layout.** The layout holds the state of the bar and passes it to `AppTabs` as the `hidden` prop.
+- [x] **Step 5: Hide the bar from the session.** A `useFocusEffect` hides the bar while the session is focused and gives the request back when it is not.
+- [x] **Step 6: Respect the safe area.** The overlay of the session pads its bottom with `insets.bottom`, because the bar is gone and the home indicator is not.
+- [x] **Step 7: Verify on the device.** The "Bắt đầu" button is visible on the session screen and the bar comes back on the summary.
 
 ---
 
@@ -121,3 +147,21 @@
 - **Step scan:** every step names the file, the exact signature or the exact assertion. No step says "add the appropriate handling".
 - **Type consistency:** `CoachCameraFacing` is defined in Task 1 and used by Task 3. `cameraFacingWarning` returns `string | null` in Task 1 and is consumed as such in Task 3.
 - **Review focus:** each of the five lines has a test in Task 1 or Task 3, and the last two are checked on the device in Task 4.
+
+---
+
+## The Result On The Device
+
+The verification was done on a physical iPhone 16 Pro Max (`00008140-000929E62E2A801C`) with a release build of the app.
+
+| What was checked | What was seen |
+| --- | --- |
+| `BICEP_CURL` opens the front camera | The hint reads "Đặt camera chính diện" and the toggle offers "Camera sau" |
+| `SQUAT` opens the back camera | The hint reads "Đặt camera sang bên hông" and the toggle offers "Camera chính diện" |
+| The toggle warns about a camera the exercise was not calibrated with | "Bài này được đo từ góc chính diện. Camera sau có thể đo chưa chính xác." |
+| The session can be started | The "Bắt đầu" button is visible and reachable (Task 5) |
+| The recording is written on the device | `tmp/aivo-recordings/workout-*.mov` |
+| The recorded file of the front camera is mirrored | The QuickTime track matrix is `a=0, b=1, c=+1, d=0`, so the determinant is `-1` |
+| The recorded file of the back camera is not mirrored | The track matrix is `a=0, b=1, c=-1, d=0`, so the determinant is `+1` |
+
+The mirroring is therefore decided by the camera that is open and not by the file, and it agrees with the preview the user was watching.
