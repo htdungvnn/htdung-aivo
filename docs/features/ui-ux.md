@@ -2,7 +2,7 @@
 
 > **Better Every Day.**
 >
-> Status: Implemented (with the open gaps of section 22)
+> Status: Implemented (with the open gaps of section 18)
 > Scope: Web (`apps/web`) + Mobile (`apps/mobile`)
 > Implementation notes: [`docs/features/ui-ux-implementation.md`](./ui-ux-implementation.md)
 
@@ -192,7 +192,7 @@ The Vietnamese subset of the font is mandatory. The Web preloads
 `PlusJakartaSans-vietnamese.woff2` and `PlusJakartaSans-latin.woff2`.
 
 The Mobile app currently renders with the platform system font. The adoption
-of Plus Jakarta Sans on Mobile is an open task (section 22, item **U-11**);
+of Plus Jakarta Sans on Mobile is an open task (section 18, item **U-10**);
 until then the app must not hardcode a font family to work around the gap.
 
 ### 3.4 Spacing
@@ -212,7 +212,7 @@ One scale, one meaning:
 On Mobile the scale lives in the `Spacing` table of
 `apps/mobile/src/constants/theme.ts` and in the per-feature `*Spacing` tables.
 The per-feature tables currently duplicate the same values; they are the
-temporary form of the shared scale (section 22, item **U-12**).
+temporary form of the shared scale (section 18, item **U-11**).
 
 ### 3.5 Radius
 
@@ -413,7 +413,7 @@ serves the deep links of the weekly report and of the notifications.
 that the product actually needs live next to their feature, on each client.
 
 This is deliberate for now and it is the largest structural gap of the design
-system (section 22, item **U-01**). The rule that decides where a primitive
+system (section 18, item **U-01**). The rule that decides where a primitive
 belongs:
 
 ```text
@@ -512,8 +512,9 @@ screen stays usable.
 ✓  The already loaded data stays on screen while the next region loads
 ```
 
-The dashboard keeps the previous period visible while the next period loads,
-and shows a compact notice with a retry when the refresh fails.
+The Mobile dashboard keeps the previous period visible while the next period
+loads, and shows a compact notice with a retry when the refresh fails. The
+Web dashboard replaces the whole screen instead (section 18, item **U-15**).
 
 For an AI operation, the status is meaningful, never a generic spinner:
 
@@ -561,7 +562,10 @@ Rules:
 - the API never returns a sentence; it returns a **code**, and the client
   maps the code to a localized message (`authErrorMessage`, the
   `*Key` helpers of `@aivo/i18n`);
-- an internal error is never shown verbatim;
+- an internal error is never shown verbatim: the message of a `catch` block
+  is the text of the runtime, not a sentence of the product. The screen shows
+  the **localized** copy of the failure, and the raw message never reaches
+  the user;
 - a failure that changes nothing is silent — the missions widget never shows
   a banner for a click that failed, because the mission keeps its state and
   the user can retry.
@@ -977,17 +981,48 @@ priority of the work.
 | **U-01** | The shared primitives of `packages/ui` are unused; the product repeats the panel, the metric tile, the button, the empty state and the error state in both clients | High — every new screen repeats the code | Web + Mobile |
 | **U-02** | The Mobile app hardcodes Vietnamese strings in the coach (`coach-home-screen.tsx`, `exercise-picker-screen.tsx`, `session-summary-screen.tsx`, `workout-session-screen.tsx`) and on the home screen | High — the English locale is broken on those screens | Mobile |
 | **U-03** | The Mobile home screen renders the sign-out and the navigation shortcuts as a stack of buttons under the dashboard | High — the primary action of the screen is buried | Mobile |
-| **U-04** | The theme and the language have no reachable screen on Mobile; `SettingsScreen` is not mounted and `/profile/appearance` and `/profile/language` are placeholders | High — the preference exists but cannot be changed | Mobile || **U-05** | Every screen of the signed-in Web area renders a `<main>` inside the `<main id="main">` of the shell — the dashboard, the analysis, the coach, the nutrition, the schedule, the report and the subscription | Medium — invalid landmark structure, a screen reader announces two main regions | Web |
+| **U-04** | The theme and the language have no reachable screen on Mobile; `SettingsScreen` is not mounted and `/profile/appearance` and `/profile/language` are placeholders | High — the preference exists but cannot be changed | Mobile |
+| **U-05** | Every screen of the signed-in Web area renders a `<main>` inside the `<main id="main">` of the shell — the dashboard, the analysis, the coach, the nutrition, the schedule, the report and the subscription | Medium — invalid landmark structure, a screen reader announces two main regions | Web |
 | **U-06** | The dashboard and the weekly report format the numbers with a template literal or with `toLocaleString()` without a locale, instead of `formatNumber` of `@aivo/i18n`; the weight uses `toFixed(1)`, which always uses the dot | Medium — the separator ignores the active locale | Web |
 | **U-07** | The date axis of the charts uses `DD/MM` in both locales | Medium — an English reader reads `12/03` ambiguously | Web + Mobile |
-| **U-08** | The `input` elements use `outline-none` with a `focus:border-brand`, which removes the global focus ring of the form fields | Medium — the focus is barely visible | Web |
-| **U-09** | The radius of the web surfaces is inconsistent: `rounded-md`, `rounded-xl`, `rounded-2xl`, `rounded-[1.75rem]` and `rounded-[var(--radius-card)]` coexist | Medium — the surfaces do not read as one system | Web |
-| **U-10** | The landing page uses the forbidden lime `#B7F34A` in the radial washes of the hero and of the personalization section | Medium — it contradicts `branding.md` §4.5 | Web |
-| **U-11** | The Mobile app does not load Plus Jakarta Sans | Medium — the two clients do not share a typeface | Mobile |
-| **U-12** | The spacing and the radius scales are duplicated in seven feature theme files of the Mobile app | Low — a change has to be applied seven times | Mobile |
-| **U-13** | The Mobile tab bar uses PNG icons while the Web uses Lucide, and the Coach icon is a PNG mark | Low — the two clients draw the navigation differently | Mobile |
-| **U-14** | The theme and the language controls sit in the header of the signed-in Home screen, which breaks the rhythm of the other destinations | Low — the settings are in the wrong place | Web |
-| **U-15** | The `packages/ui` package holds the primitives of the Turbo template (`Code`, a `Card` with a UTM link, a `Button` with an `alert`) | Low — dead code in a shared package | Web + Mobile |
+| **U-08** | The radius of the Web surfaces is inconsistent: `rounded-md`, `rounded-xl`, `rounded-2xl`, `rounded-[1.75rem]` and `rounded-[var(--radius-card)]` coexist | Medium — the surfaces do not read as one system | Web |
+| **U-09** | The landing page uses the forbidden lime `#B7F34A` in the radial washes of the hero and of the personalization section | Medium — it contradicts `branding.md` §4.5 | Web |
+| **U-10** | The Mobile app does not load Plus Jakarta Sans | Medium — the two clients do not share a typeface | Mobile |
+| **U-11** | The spacing and the radius scales are duplicated in six feature theme files of the Mobile app | Low — a change has to be applied six times | Mobile |
+| **U-12** | The Mobile tab bar uses PNG icons while the Web uses Lucide, and the Coach icon is a PNG mark | Low — the two clients draw the navigation differently | Mobile |
+| **U-13** | The theme and the language controls sit in the header of the signed-in Home screen, which breaks the rhythm of the other destinations | Low — the settings are in the wrong place | Web |
+| **U-14** | The `packages/ui` package holds the primitives of the Turbo template (`Code`, a `Card` with a UTM link, a `Button` with an `alert`) | Low — dead code in a shared package | Web + Mobile |
+| **U-15** | The Web dashboard replaces the whole screen with a spinner on every period change, while the Mobile dashboard keeps the previous period visible | Medium — the two clients behave differently | Web |
+| **U-16** | The Mobile home screen renders four stacked buttons (settings, coach, analysis, sign out) under the dashboard, and one of them carries a hardcoded Vietnamese label | High — the primary action of the screen is buried | Mobile |
+| **U-17** | The Web screens show the **raw message of the failure** to the user, because every `catch` block stores `caught.message` and renders it. A network failure therefore shows "Failed to fetch" on the screen, in English, inside an otherwise Vietnamese interface | High — it leaks the internals of the client and it breaks the rule that the interface never shows a raw error | Web |
+
+## 18.1 How The Gaps Were Found
+
+The audit read the whole Web and Mobile source, and it verified the findings
+in a real browser with Playwright against the local dev server, with the API
+intercepted the way the end-to-end suite does it.
+
+```text
+Verified in the browser
+    The landing page carries exactly one <h1> and a correct heading order
+    The focus ring survives on the form fields (2 px, the brand color)
+    The signed-in area renders two <main> landmarks
+    The landing page uses the lime in two radial washes
+    The surfaces of the signed-in area use five different radii
+    A failed request shows "Failed to fetch" on the screen
+    No horizontal overflow at 390 px
+```
+
+## 18.2 The Order Of The Work
+
+```text
+1. U-17  the raw error leaks — it is visible on every failed screen
+2. U-02  the hardcoded Vietnamese breaks the English locale
+3. U-04  the preferences have no screen on Mobile
+4. U-03  the home screen buries its actions
+5. U-01  the shared primitives, which remove the repetition everywhere
+6. The rest, by impact
+```
 
 ---
 
@@ -1004,7 +1039,7 @@ priority of the work.
 | [`landing-page.md`](./landing-page.md) | The marketing surface |
 | [`daily-missions-streak.md`](./daily-missions-streak.md) | The missions and the streak visuals |
 | [`coach-ai.md`](./coach-ai.md) | The coach and the live session |
-| [`nutrition.md`](./nutrition.md) | The nutrition surfaces |
+| [`nutrion.md`](./nutrion.md) | The nutrition surfaces |
 | [`analysis.md`](./analysis.md) | The analysis surfaces |
 | [`weekly-report.md`](./weekly-report.md) | The report surfaces |
 | [`subscription.md`](./subscription.md) | The subscription surfaces |

@@ -70,6 +70,7 @@ feature is implemented, both files are updated together.
 | `coach-ai.md`                                | Implemented (Phase 1) |
 | `ai-routing.md`                              | Implemented (Phase 1) |
 | `subscription.md`                            | Implemented (Phase 1) |
+| `ui-ux.md`                                   | Implemented (17 open gaps) |
 
 Before implementing any feature:
 
