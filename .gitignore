@@ -43,6 +43,13 @@ playwright-report/
 *.pem
 .cursor/
 
+# The local agent tooling. The skills are installed on the machine, they are
+# not part of the product, and the lock file of the installer describes the
+# local machine rather than the repository.
+.agents/
+skills-lock.json
+.superpowers/
+
 # The `docs/` directory is intentionally tracked: it holds the feature
 # specifications that AGENTS.md treats as the source of truth, plus the CI/CD
 # runbook.

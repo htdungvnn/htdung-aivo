@@ -1,5 +1,4 @@
-import type { AndroidSymbol } from "expo-symbols";
-import type { SFSymbol } from "sf-symbols-typescript";
+import type { AndroidSymbol, SFSymbol } from "expo-symbols";
 
 import type { PrimaryDestination } from "@aivo/types";
 
