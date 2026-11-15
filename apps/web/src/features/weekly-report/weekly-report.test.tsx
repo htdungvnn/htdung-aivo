@@ -188,7 +188,7 @@ describe("the history of the weekly reports", () => {
     render(<WeeklyReportList />);
 
     await waitFor(() => {
-      expect(screen.getByText("boom")).toBeInTheDocument();
+      expect(screen.getByText("Không tải được báo cáo tuần")).toBeInTheDocument();
     });
   });
 });
@@ -234,7 +234,7 @@ describe("the weekly report of a week", () => {
     render(<WeeklyReportScreen reportId="report-1" />);
 
     await waitFor(() => {
-      expect(screen.getByText("missing")).toBeInTheDocument();
+      expect(screen.getByText("Không tải được báo cáo tuần")).toBeInTheDocument();
     });
   });
 });

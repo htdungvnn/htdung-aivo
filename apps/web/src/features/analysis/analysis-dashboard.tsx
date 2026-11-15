@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { AnalysisOverview, AnalysisPeriod } from "@aivo/types";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
+import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
 import { ANALYSIS_PERIODS, getAnalysisOverview } from "./api";
 import {
@@ -30,6 +31,7 @@ type LoadState = "loading" | "ready" | "error";
 
 export function AnalysisDashboard() {
   const { t } = useLocale();
+  const failureMessage = useFailureMessage();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [period, setPeriod] = useState<AnalysisPeriod>("30d");
@@ -56,9 +58,7 @@ export function AnalysisDashboard() {
             return;
           }
 
-          setErrorMessage(
-            caught instanceof Error ? caught.message : t("analysis.loadFailed"),
-          );
+          setErrorMessage(failureMessage(caught, "analysis.loadFailed"));
           setLoadState("error");
         });
 
@@ -66,7 +66,7 @@ export function AnalysisDashboard() {
         active = false;
       };
     },
-    [t],
+    [failureMessage],
   );
 
   useEffect(() => load(period), [load, period]);
@@ -86,9 +86,11 @@ export function AnalysisDashboard() {
           <h1 className="text-2xl font-bold text-ink">
             {t("analysis.loadFailed")}
           </h1>
-          <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
-            {errorMessage}
-          </p>
+          {errorMessage !== t("analysis.loadFailed") ? (
+            <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
+              {errorMessage}
+            </p>
+          ) : null}
           <button
             className="mt-8 rounded-full bg-brand-surface px-7 py-4 text-base font-semibold text-white"
             onClick={() => load(period)}

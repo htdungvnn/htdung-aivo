@@ -11,6 +11,7 @@ import { formatNumber } from "@aivo/i18n";
 import { ApiError, createMeal, deleteMeal, getHistory, getToday } from "./api";
 import { CalorieHeadline, MacroRows } from "./components/nutrition-progress";
 import { useLocale } from "@/src/features/settings/locale-provider";
+import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
 /**
  * The nutrition home screen.
@@ -24,6 +25,7 @@ type LoadState = "loading" | "ready" | "error";
 export function NutritionHome() {
   const router = useRouter();
   const { locale, t } = useLocale();
+  const failureMessage = useFailureMessage();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [today, setToday] = useState<DailyNutrition | null>(null);
@@ -50,16 +52,14 @@ export function NutritionHome() {
           router.replace("/login");
           return;
         }
-        setErrorMessage(
-          caught instanceof Error ? caught.message : t("nutrition.unableToLoad"),
-        );
+        setErrorMessage(failureMessage(caught, "nutrition.unableToLoad"));
         setLoadState("error");
       });
 
     return () => {
       active = false;
     };
-  }, [router, t]);
+  }, [router, failureMessage]);
 
   useEffect(() => load(), [load]);
 
@@ -69,12 +69,10 @@ export function NutritionHome() {
         await deleteMeal(mealId);
         load();
       } catch (caught) {
-        setErrorMessage(
-          caught instanceof Error ? caught.message : t("nutrition.unableToRemove"),
-        );
+        setErrorMessage(failureMessage(caught, "nutrition.unableToRemove"));
       }
     },
-    [load, t],
+    [load, failureMessage],
   );
 
   if (loadState === "loading") {

@@ -15,6 +15,7 @@ import { ApiError, createMeal, getRecommendations } from "./api";
 import { MEAL_SLOTS } from "./components/scan-flow";
 import { RecommendationCard } from "./components/recommendation-card";
 import { useLocale } from "@/src/features/settings/locale-provider";
+import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
 /**
  * The recommendation screen.
@@ -25,6 +26,7 @@ import { useLocale } from "@/src/features/settings/locale-provider";
 export function RecommendationsScreen() {
   const router = useRouter();
   const { locale, t } = useLocale();
+  const failureMessage = useFailureMessage();
 
   const [mealType, setMealType] = useState<MealType>("LUNCH");
   const [budgetAmount, setBudgetAmount] = useState("");
@@ -54,13 +56,11 @@ export function RecommendationsScreen() {
         router.replace("/login");
         return;
       }
-      setErrorMessage(
-        caught instanceof Error ? caught.message : t("nutrition.noMatch"),
-      );
+      setErrorMessage(failureMessage(caught, "nutrition.noMatch"));
     } finally {
       setIsLoading(false);
     }
-  }, [budgetAmount, maxTimeMinutes, mealType, router, t]);
+  }, [budgetAmount, maxTimeMinutes, mealType, router, failureMessage]);
 
   useEffect(() => {
     void load();
@@ -90,14 +90,12 @@ export function RecommendationsScreen() {
         });
         router.push("/plan/nutrition");
       } catch (caught) {
-        setErrorMessage(
-          caught instanceof Error ? caught.message : t("nutrition.unableToLog"),
-        );
+        setErrorMessage(failureMessage(caught, "nutrition.unableToLog"));
       } finally {
         setIsLogging(null);
       }
     },
-    [mealType, router, t],
+    [mealType, router, failureMessage],
   );
 
   const mealLabels = mealTypeLabels(locale);

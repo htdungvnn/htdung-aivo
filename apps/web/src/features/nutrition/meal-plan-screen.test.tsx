@@ -191,7 +191,7 @@ describe("MealPlanScreen", () => {
     await user.click(screen.getByTestId("nutrition-plan-build"));
 
     expect(await screen.findByTestId("nutrition-plan-error")).toHaveTextContent(
-      "Your budget doesn't cover this week.",
+      "Không tạo được kế hoạch của bạn.",
     );
   });
 

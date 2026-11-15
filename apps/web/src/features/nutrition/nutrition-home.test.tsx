@@ -190,7 +190,7 @@ describe("NutritionHome", () => {
       /Không tải được dinh dưỡng của bạn/i,
     );
     expect(
-      screen.getByText("We couldn't load your nutrition."),
+      screen.getByText("Không tải được dinh dưỡng của bạn."),
     ).toBeInTheDocument();
   });
 });

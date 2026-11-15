@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { DailyMission, DailyMissionsResponse } from "@aivo/types";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
+import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
 import { completeMission, getMissions } from "./api";
 
@@ -26,6 +27,7 @@ type LoadState = "loading" | "ready" | "error";
 
 export function MissionsWidget() {
   const { t } = useLocale();
+  const failureMessage = useFailureMessage();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [missions, setMissions] = useState<DailyMissionsResponse | null>(null);
@@ -51,16 +53,14 @@ export function MissionsWidget() {
           return;
         }
 
-        setErrorMessage(
-          caught instanceof Error ? caught.message : t("missions.loadFailed"),
-        );
+        setErrorMessage(failureMessage(caught, "missions.loadFailed"));
         setLoadState("error");
       });
 
     return () => {
       active = false;
     };
-  }, [t]);
+  }, [failureMessage]);
 
   useEffect(() => load(), [load]);
 

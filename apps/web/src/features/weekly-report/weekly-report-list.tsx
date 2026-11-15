@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { WeeklyReportListItem } from "@aivo/types";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
+import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
 import { getWeeklyReports } from "./api";
 import { periodTitle } from "./view-model";
@@ -22,6 +23,7 @@ type LoadState = "loading" | "ready" | "error";
 
 export function WeeklyReportList() {
   const { locale, t } = useLocale();
+  const failureMessage = useFailureMessage();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [reports, setReports] = useState<WeeklyReportListItem[]>([]);
@@ -46,16 +48,14 @@ export function WeeklyReportList() {
           return;
         }
 
-        setErrorMessage(
-          caught instanceof Error ? caught.message : t("weeklyReport.loadFailed"),
-        );
+        setErrorMessage(failureMessage(caught, "weeklyReport.loadFailed"));
         setLoadState("error");
       });
 
     return () => {
       active = false;
     };
-  }, [t]);
+  }, [failureMessage]);
 
   useEffect(() => load(), [load]);
 
@@ -74,9 +74,11 @@ export function WeeklyReportList() {
           <h1 className="text-2xl font-bold text-ink">
             {t("weeklyReport.loadFailed")}
           </h1>
-          <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
-            {errorMessage}
-          </p>
+          {errorMessage !== t("weeklyReport.loadFailed") ? (
+            <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
+              {errorMessage}
+            </p>
+          ) : null}
           <button
             className="mt-8 rounded-full bg-brand-surface px-7 py-4 text-base font-semibold text-white"
             onClick={() => load()}

@@ -321,7 +321,7 @@ describe("the dashboard", () => {
     render(<Dashboard />);
 
     await waitFor(() => {
-      expect(screen.getByText("Network down")).toBeTruthy();
+      expect(screen.getByText("Không tải được bảng điều khiển")).toBeTruthy();
     });
   });
 });

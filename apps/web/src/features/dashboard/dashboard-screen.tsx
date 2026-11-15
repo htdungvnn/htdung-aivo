@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { DashboardResponse } from "@aivo/types";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
+import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
 import { DASHBOARD_PERIODS, getDashboard } from "./api";
 import {
@@ -33,6 +34,7 @@ type LoadState = "loading" | "ready" | "error";
 
 export function Dashboard() {
   const { t } = useLocale();
+  const failureMessage = useFailureMessage();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [period, setPeriod] = useState<DashboardResponse["period"]>("30d");
@@ -59,9 +61,7 @@ export function Dashboard() {
             return;
           }
 
-          setErrorMessage(
-            caught instanceof Error ? caught.message : t("dashboard.loadFailed"),
-          );
+          setErrorMessage(failureMessage(caught, "dashboard.loadFailed"));
           setLoadState("error");
         });
 
@@ -69,7 +69,7 @@ export function Dashboard() {
         active = false;
       };
     },
-    [t],
+    [failureMessage],
   );
 
   useEffect(() => load(period), [load, period]);
@@ -89,9 +89,11 @@ export function Dashboard() {
           <h1 className="text-2xl font-bold text-ink">
             {t("dashboard.loadFailed")}
           </h1>
-          <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
-            {errorMessage}
-          </p>
+          {errorMessage !== t("dashboard.loadFailed") ? (
+            <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
+              {errorMessage}
+            </p>
+          ) : null}
           <button
             className="mt-8 rounded-full bg-brand-surface px-7 py-4 text-base font-semibold text-white"
             onClick={() => load(period)}

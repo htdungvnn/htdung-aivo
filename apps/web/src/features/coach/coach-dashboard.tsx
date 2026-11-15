@@ -10,6 +10,7 @@ import type {
 } from "@aivo/types";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
+import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
 import { getBodyState, getRecommendations, getWorkoutSessions } from "./api";
 
@@ -25,6 +26,7 @@ type LoadState = "loading" | "ready" | "error";
 export function CoachDashboard() {
   const router = useRouter();
   const { t } = useLocale();
+  const failureMessage = useFailureMessage();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [bodyState, setBodyState] = useState<BodyState | null>(null);
@@ -59,16 +61,14 @@ export function CoachDashboard() {
           return;
         }
 
-        setErrorMessage(
-          caught instanceof Error ? caught.message : t("coach.loadFailed"),
-        );
+        setErrorMessage(failureMessage(caught, "coach.loadFailed"));
         setLoadState("error");
       });
 
     return () => {
       active = false;
     };
-  }, [t]);
+  }, [failureMessage]);
 
   useEffect(() => load(), [load]);
 
@@ -87,9 +87,11 @@ export function CoachDashboard() {
           <h1 className="text-2xl font-bold text-ink">
             {t("coach.loadFailed")}
           </h1>
-          <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
-            {errorMessage}
-          </p>
+          {errorMessage !== t("coach.loadFailed") ? (
+            <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
+              {errorMessage}
+            </p>
+          ) : null}
           <button
             className="mt-8 rounded-full bg-brand-surface px-7 py-4 text-base font-semibold text-white"
             onClick={() => window.location.reload()}

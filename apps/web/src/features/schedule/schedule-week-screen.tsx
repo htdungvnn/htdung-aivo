@@ -7,6 +7,7 @@ import type { ScheduleDay, ScheduleWeekResponse } from "@aivo/types";
 import { scheduleDayKey, scheduleDayShortKey } from "@aivo/i18n";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
+import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
 import { getScheduleWeek } from "./api";
 import { itemState, itemTitleKey } from "./view-model";
@@ -24,6 +25,7 @@ type LoadState = "loading" | "ready" | "error";
 
 export function ScheduleWeekScreen() {
   const { t } = useLocale();
+  const failureMessage = useFailureMessage();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [week, setWeek] = useState<ScheduleWeekResponse | null>(null);
@@ -48,16 +50,14 @@ export function ScheduleWeekScreen() {
           return;
         }
 
-        setErrorMessage(
-          caught instanceof Error ? caught.message : t("schedule.loadFailed"),
-        );
+        setErrorMessage(failureMessage(caught, "schedule.loadFailed"));
         setLoadState("error");
       });
 
     return () => {
       active = false;
     };
-  }, [t]);
+  }, [failureMessage]);
 
   useEffect(() => load(), [load]);
 
@@ -76,9 +76,11 @@ export function ScheduleWeekScreen() {
           <h1 className="text-2xl font-bold text-ink">
             {t("schedule.loadFailed")}
           </h1>
-          <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
-            {errorMessage}
-          </p>
+          {errorMessage !== t("schedule.loadFailed") ? (
+            <p className="mt-3 text-[1.0625rem] leading-relaxed text-muted">
+              {errorMessage}
+            </p>
+          ) : null}
           <button
             className="mt-8 rounded-full bg-brand-surface px-7 py-4 text-base font-semibold text-white"
             onClick={() => load()}

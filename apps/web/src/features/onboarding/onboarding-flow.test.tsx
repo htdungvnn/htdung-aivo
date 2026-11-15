@@ -149,7 +149,7 @@ describe("OnboardingFlow", () => {
     await user.click(screen.getByTestId("onboarding-continue"));
 
     expect(await screen.findByTestId("onboarding-error")).toHaveTextContent(
-      "We couldn't save your answer.",
+      "Không lưu được câu trả lời của bạn. Tiến độ của bạn vẫn còn.",
     );
   });
 
@@ -220,7 +220,7 @@ describe("OnboardingFlow", () => {
     await user.click(await screen.findByTestId("onboarding-build-plan"));
 
     expect(await screen.findByTestId("onboarding-error")).toHaveTextContent(
-      "We couldn't finish your plan yet.",
+      "Chưa hoàn tất được kế hoạch của bạn.",
     );
   });
 });

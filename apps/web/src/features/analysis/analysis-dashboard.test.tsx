@@ -269,7 +269,7 @@ describe("the analysis dashboard", () => {
     render(<AnalysisDashboard />);
 
     await waitFor(() => {
-      expect(screen.getByText("Network down")).toBeTruthy();
+      expect(screen.getByText("Không tải được dữ liệu phân tích")).toBeTruthy();
     });
   });
 });

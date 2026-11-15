@@ -51,6 +51,7 @@ import { NumberStepper } from "./components/number-stepper";
 import { OnboardingProgress } from "./components/onboarding-progress";
 import { OnboardingShell } from "./components/onboarding-shell";
 import { useLocale } from "@/src/features/settings/locale-provider";
+import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
 /** The state of the onboarding screen. */
 type LoadState = "loading" | "ready" | "error";
@@ -65,6 +66,7 @@ type LoadState = "loading" | "ready" | "error";
 export function OnboardingFlow() {
   const router = useRouter();
   const { locale, t } = useLocale();
+  const failureMessage = useFailureMessage();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [profile, setProfile] = useState<OnboardingProfile>({});
@@ -113,16 +115,14 @@ export function OnboardingFlow() {
           router.replace("/login");
           return;
         }
-        setErrorMessage(
-          caught instanceof Error ? caught.message : t("common.somethingWentWrong"),
-        );
+        setErrorMessage(failureMessage(caught, "common.somethingWentWrong"));
         setLoadState("error");
       });
 
     return () => {
       active = false;
     };
-  }, [router, t]);
+  }, [router, failureMessage]);
 
   /**
    * Persist the answers and move to the next step.
@@ -137,14 +137,12 @@ export function OnboardingFlow() {
         setProfile(state.profile);
         setStep(target);
       } catch (caught) {
-        setErrorMessage(
-          caught instanceof Error ? caught.message : t("onboarding.couldNotSave"),
-        );
+        setErrorMessage(failureMessage(caught, "onboarding.couldNotSave"));
       } finally {
         setIsSaving(false);
       }
     },
-    [profile, t],
+    [profile, failureMessage],
   );
 
   const goBack = useCallback(() => {
@@ -172,13 +170,11 @@ export function OnboardingFlow() {
       });
       setIsPlanReady(true);
     } catch (caught) {
-      setErrorMessage(
-        caught instanceof Error ? caught.message : t("onboarding.couldNotFinish"),
-      );
+      setErrorMessage(failureMessage(caught, "onboarding.couldNotFinish"));
     } finally {
       setIsGenerating(false);
     }
-  }, [t]);
+  }, [failureMessage]);
 
   const skip = useCallback(() => {
     void dismissOnboarding()

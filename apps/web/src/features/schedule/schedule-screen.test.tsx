@@ -105,7 +105,7 @@ describe("the schedule of the day", () => {
     render(<ScheduleTodayScreen />);
 
     await waitFor(() => {
-      expect(screen.getByText("boom")).toBeInTheDocument();
+      expect(screen.getByText("Không tải được lịch")).toBeInTheDocument();
     });
   });
 
@@ -175,7 +175,7 @@ describe("the schedule of the week", () => {
     render(<ScheduleWeekScreen />);
 
     await waitFor(() => {
-      expect(screen.getByText("missing")).toBeInTheDocument();
+      expect(screen.getByText("Không tải được lịch")).toBeInTheDocument();
     });
   });
 });

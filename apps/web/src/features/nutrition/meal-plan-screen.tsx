@@ -18,6 +18,7 @@ import {
   type ReplacementReason,
 } from "./components/meal-plan-view";
 import { useLocale } from "@/src/features/settings/locale-provider";
+import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
 /**
  * The meal plan screen.
@@ -28,6 +29,7 @@ import { useLocale } from "@/src/features/settings/locale-provider";
 export function MealPlanScreen() {
   const router = useRouter();
   const { locale, t } = useLocale();
+  const failureMessage = useFailureMessage();
 
   const [period, setPeriod] = useState<"DAY" | "WEEK">("WEEK");
   const [meals, setMeals] = useState<MealType[]>([
@@ -85,13 +87,11 @@ export function MealPlanScreen() {
         router.replace("/login");
         return;
       }
-      setErrorMessage(
-        caught instanceof Error ? caught.message : t("nutrition.unableToBuild"),
-      );
+      setErrorMessage(failureMessage(caught, "nutrition.unableToBuild"));
     } finally {
       setIsBuilding(false);
     }
-  }, [budgetAmount, meals, period, router, t]);
+  }, [budgetAmount, meals, period, router, failureMessage]);
 
   const replace = useCallback(
     async (mealId: string, reason: ReplacementReason) => {
@@ -106,14 +106,12 @@ export function MealPlanScreen() {
         const updated = await replacePlannedMeal(plan.id, mealId, reason);
         setPlan(updated);
       } catch (caught) {
-        setErrorMessage(
-          caught instanceof Error ? caught.message : t("nutrition.unableToSwap"),
-        );
+        setErrorMessage(failureMessage(caught, "nutrition.unableToSwap"));
       } finally {
         setIsBusy(false);
       }
     },
-    [plan, t],
+    [plan, failureMessage],
   );
 
   const complete = useCallback(
@@ -129,14 +127,12 @@ export function MealPlanScreen() {
         const updated = await completePlannedMeal(plan.id, mealId);
         setPlan(updated);
       } catch (caught) {
-        setErrorMessage(
-          caught instanceof Error ? caught.message : t("nutrition.unableToMark"),
-        );
+        setErrorMessage(failureMessage(caught, "nutrition.unableToMark"));
       } finally {
         setIsBusy(false);
       }
     },
-    [plan, t],
+    [plan, failureMessage],
   );
 
   const mealLabels = mealTypeLabels(locale);

@@ -13,6 +13,7 @@ import {
   type EditableCandidate,
 } from "./components/scan-flow";
 import { useLocale } from "@/src/features/settings/locale-provider";
+import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
 /**
  * The scan flow.
@@ -23,6 +24,7 @@ import { useLocale } from "@/src/features/settings/locale-provider";
 export function ScanFlow() {
   const router = useRouter();
   const { locale, t } = useLocale();
+  const failureMessage = useFailureMessage();
 
   const [step, setStep] = useState<"capture" | "confirm">("capture");
   const [mealType, setMealType] = useState<MealType>("LUNCH");
@@ -115,13 +117,11 @@ export function ScanFlow() {
         router.replace("/login");
         return;
       }
-      setErrorMessage(
-        caught instanceof Error ? caught.message : t("nutrition.unableToLog"),
-      );
+      setErrorMessage(failureMessage(caught, "nutrition.unableToLog"));
     } finally {
       setIsSaving(false);
     }
-  }, [candidates, router, scan, t]);
+  }, [candidates, router, scan, failureMessage]);
 
   return (
     <main className="min-h-screen bg-canvas px-6 py-10 text-ink">
