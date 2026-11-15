@@ -179,7 +179,7 @@ export function SubscriptionScreen() {
 
         {trial?.active ? (
           <section
-            className="rounded-[1.75rem] border border-brand/30 bg-brand/10 p-6"
+            className="rounded-[var(--radius-panel)] border border-brand/30 bg-brand/10 p-6"
             data-testid="subscription-trial"
           >
             <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -195,7 +195,7 @@ export function SubscriptionScreen() {
 
         {noticeMessage ? (
           <p
-            className="rounded-2xl bg-mist px-4 py-3 text-sm text-muted"
+            className="rounded-[var(--radius-card)] bg-mist px-4 py-3 text-sm text-muted"
             data-testid="subscription-notice"
             role="status"
           >
@@ -214,8 +214,8 @@ export function SubscriptionScreen() {
               <article
                 className={
                   isCurrent
-                    ? "rounded-[1.75rem] border-2 border-brand bg-surface p-7"
-                    : "rounded-[1.75rem] border border-line bg-surface p-7"
+                    ? "rounded-[var(--radius-panel)] border-2 border-brand bg-surface p-7"
+                    : "rounded-[var(--radius-panel)] border border-line bg-surface p-7"
                 }
                 key={plan.plan}
               >
@@ -262,7 +262,7 @@ export function SubscriptionScreen() {
 
         {metered.length > 0 ? (
           <section
-            className="rounded-[1.75rem] border border-line bg-surface p-8"
+            className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
             data-testid="subscription-usage"
           >
             <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -314,7 +314,7 @@ export function SubscriptionScreen() {
 
         {subscription?.subscription ? (
           <section
-            className="rounded-[1.75rem] border border-line bg-surface p-8"
+            className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
             data-testid="subscription-management"
           >
             <h2 className="text-sm font-semibold tracking-wide text-brand/70">

@@ -46,7 +46,7 @@ export function PersonalizationSection() {
               <dl className="grid gap-3 sm:grid-cols-2">
                 {signals.map((signal) => (
                   <div
-                    className="flex items-baseline justify-between gap-4 rounded-xl border border-line bg-surface px-4 py-3"
+                    className="flex items-baseline justify-between gap-4 rounded-[var(--radius-control)] border border-line bg-surface px-4 py-3"
                     key={signal.label}
                   >
                     <dt className="text-[0.8125rem] font-medium text-muted">
@@ -64,7 +64,7 @@ export function PersonalizationSection() {
           <Reveal delay={120} className="relative">
             <div
               aria-hidden="true"
-              className="absolute -inset-6 -z-10 rounded-[3rem] bg-[radial-gradient(55%_55%_at_50%_50%,rgba(127,227,176,0.25),transparent_70%)]"
+              className="absolute -inset-6 -z-10 rounded-[var(--radius-hero)] bg-[radial-gradient(55%_55%_at_50%_50%,rgba(127,227,176,0.25),transparent_70%)]"
             />
             <div className="rounded-[var(--radius-panel)] border border-brand/20 bg-surface p-8 text-center shadow-[var(--shadow-panel)] sm:p-10">
               <p className="text-[0.9375rem] font-semibold text-brand/70">
@@ -80,7 +80,7 @@ export function PersonalizationSection() {
               <div className="mt-8 grid gap-3 sm:grid-cols-3">
                 {pillars.map((item) => (
                   <p
-                    className="rounded-xl bg-mist px-4 py-3 text-[0.875rem] font-semibold text-brand"
+                    className="rounded-[var(--radius-control)] bg-mist px-4 py-3 text-[0.875rem] font-semibold text-brand"
                     key={item}
                   >
                     {item}

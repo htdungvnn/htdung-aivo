@@ -91,7 +91,7 @@ export function MissionsWidget() {
   if (loadState === "loading") {
     return (
       <section
-        className="rounded-[1.75rem] border border-line bg-surface p-8"
+        className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
         data-testid="missions-widget"
       >
         <p className="text-sm text-muted">{t("missions.loading")}</p>
@@ -102,7 +102,7 @@ export function MissionsWidget() {
   if (loadState === "error" || !missions) {
     return (
       <section
-        className="rounded-[1.75rem] border border-line bg-surface p-8"
+        className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
         data-testid="missions-widget"
       >
         <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -132,7 +132,7 @@ export function MissionsWidget() {
 
   return (
     <section
-      className="rounded-[1.75rem] border border-line bg-surface p-8"
+      className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
       data-testid="missions-widget"
     >
       <div className="flex flex-wrap items-start justify-between gap-6">

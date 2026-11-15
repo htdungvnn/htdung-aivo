@@ -102,7 +102,7 @@ export function WeeklyReportList() {
 
         {reports.length === 0 ? (
           <p
-            className="rounded-[1.75rem] border border-line bg-surface p-8 text-[1.0625rem] leading-relaxed text-muted"
+            className="rounded-[var(--radius-panel)] border border-line bg-surface p-8 text-[1.0625rem] leading-relaxed text-muted"
             data-testid="weekly-report-empty"
           >
             {t("weeklyReport.empty")}
@@ -112,7 +112,7 @@ export function WeeklyReportList() {
             {reports.map((report) => (
               <li key={report.id}>
                 <Link
-                  className="flex flex-col gap-2 rounded-[1.75rem] border border-line bg-surface p-6 transition-colors hover:border-brand/40"
+                  className="flex flex-col gap-2 rounded-[var(--radius-panel)] border border-line bg-surface p-6 transition-colors hover:border-brand/40"
                   href={`/progress/reports/weekly/${report.id}`}
                 >
                   <p className="text-xs font-semibold tracking-wide text-brand/70">

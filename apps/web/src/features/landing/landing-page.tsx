@@ -27,7 +27,7 @@ export function LandingPage() {
   return (
     <LandingAuthProvider>
       <a
-        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[60] focus:rounded-lg focus:bg-brand-surface focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[60] focus:rounded-[var(--radius-control)] focus:bg-brand-surface focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white"
         href="#main"
       >
         {t("a11y.skipToContent")}

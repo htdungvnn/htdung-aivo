@@ -86,7 +86,7 @@ export function Navbar() {
           aria-controls="mobile-menu"
           aria-expanded={menuOpen}
           aria-label={menuOpen ? t("a11y.closeMenu") : t("a11y.openMenu")}
-          className="grid h-11 w-11 place-items-center rounded-xl border border-line text-brand lg:hidden"
+          className="grid h-11 w-11 place-items-center rounded-[var(--radius-control)] border border-line text-brand lg:hidden"
           onClick={() => setMenuOpen((open) => !open)}
           ref={menuButtonRef}
           type="button"
@@ -123,7 +123,7 @@ export function Navbar() {
         >
           {navLinks.map((link) => (
             <Link
-              className="rounded-xl px-3 py-3 text-base font-medium text-ink transition-colors hover:bg-mist"
+              className="rounded-[var(--radius-control)] px-3 py-3 text-base font-medium text-ink transition-colors hover:bg-mist"
               href={link.href}
               key={link.href}
               onClick={() => setMenuOpen(false)}

@@ -27,7 +27,7 @@ export default function ProfilePage() {
       </header>
 
       <Link
-        className="flex items-center justify-between rounded-[1.75rem] border border-line bg-surface px-6 py-5 transition-colors hover:bg-mist"
+        className="flex items-center justify-between rounded-[var(--radius-panel)] border border-line bg-surface px-6 py-5 transition-colors hover:bg-mist"
         href="/profile/subscription"
       >
         <span className="text-[1.0625rem] font-semibold text-ink">

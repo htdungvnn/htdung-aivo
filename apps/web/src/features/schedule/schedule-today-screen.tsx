@@ -219,7 +219,7 @@ export function ScheduleTodayScreen() {
 
         {day.conflicts.length > 0 ? (
           <section
-            className="rounded-[1.75rem] border border-danger/40 bg-surface p-6"
+            className="rounded-[var(--radius-panel)] border border-danger/40 bg-surface p-6"
             data-testid="schedule-conflicts"
           >
             <h2 className="text-sm font-semibold tracking-wide text-danger">
@@ -241,7 +241,7 @@ export function ScheduleTodayScreen() {
 
         {day.items.length === 0 ? (
           <section
-            className="rounded-[1.75rem] border border-line bg-surface p-8"
+            className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
             data-testid="schedule-empty"
           >
             <h2 className="text-xl font-bold text-ink">
@@ -270,7 +270,7 @@ export function ScheduleTodayScreen() {
 
         {suggestion ? (
           <section
-            className="rounded-[1.75rem] border border-line bg-mist p-6"
+            className="rounded-[var(--radius-panel)] border border-line bg-mist p-6"
             data-testid="schedule-suggestion"
           >
             <h2 className="text-sm font-semibold tracking-wide text-brand/70">

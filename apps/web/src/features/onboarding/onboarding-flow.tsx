@@ -279,7 +279,7 @@ function StepContext({ step }: { step: OnboardingStep }) {
   }
 
   return (
-    <aside className="rounded-[1.75rem] bg-mist p-8">
+    <aside className="rounded-[var(--radius-panel)] bg-mist p-8">
       <p className="text-sm font-semibold text-brand/70">
         {t("onboarding.whyAivoAsks")}
       </p>
@@ -385,7 +385,7 @@ function StepView({
               unit={t("onboarding.years")}
               value={draft.age ?? null}
             />
-            <fieldset className="rounded-2xl border border-line bg-surface p-5">
+            <fieldset className="rounded-[var(--radius-card)] border border-line bg-surface p-5">
               <legend className="px-1 text-sm font-semibold text-muted">
                 {t("onboarding.physiologicalQuestion")}
               </legend>
@@ -530,7 +530,7 @@ function StepView({
                 {DAYS_OPTIONS.map((days) => (
                   <button
                     aria-pressed={draft.workoutDaysPerWeek === days}
-                    className={`h-12 rounded-xl border text-base font-semibold transition-colors ${
+                    className={`h-12 rounded-[var(--radius-control)] border text-base font-semibold transition-colors ${
                       draft.workoutDaysPerWeek === days
                         ? "border-brand bg-mist text-brand"
                         : "border-line bg-surface text-muted hover:border-brand/40"
@@ -554,7 +554,7 @@ function StepView({
                 {DURATION_OPTIONS.map((minutes) => (
                   <button
                     aria-pressed={draft.workoutDurationMinutes === minutes}
-                    className={`h-12 rounded-xl border px-5 text-base font-semibold transition-colors ${
+                    className={`h-12 rounded-[var(--radius-control)] border px-5 text-base font-semibold transition-colors ${
                       draft.workoutDurationMinutes === minutes
                         ? "border-brand bg-mist text-brand"
                         : "border-line bg-surface text-muted hover:border-brand/40"
@@ -671,7 +671,7 @@ function TargetWeight({
   if (!isOpen) {
     return (
       <button
-        className="rounded-2xl border border-dashed border-line bg-surface px-5 py-4 text-left text-[0.9375rem] font-medium text-muted transition-colors hover:border-brand/40 hover:text-brand"
+        className="rounded-[var(--radius-card)] border border-dashed border-line bg-surface px-5 py-4 text-left text-[0.9375rem] font-medium text-muted transition-colors hover:border-brand/40 hover:text-brand"
         data-testid="onboarding-target-weight-toggle"
         onClick={() => setIsOpen(true)}
         type="button"
@@ -683,7 +683,7 @@ function TargetWeight({
   }
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5">
+    <div className="rounded-[var(--radius-card)] border border-line bg-surface p-5">
       <div className="flex items-center justify-between">
         <p className="text-sm font-semibold text-muted">
           {t("onboarding.targetWeight")}
@@ -728,7 +728,7 @@ function RestrictionInput({
   const [value, setValue] = useState("");
 
   return (
-    <fieldset className="rounded-2xl border border-line bg-surface p-5">
+    <fieldset className="rounded-[var(--radius-card)] border border-line bg-surface p-5">
       <legend className="px-1 text-sm font-semibold text-muted">
         {t("onboarding.restrictionsLegend")}
       </legend>
@@ -738,7 +738,7 @@ function RestrictionInput({
       <div className="mt-4 flex gap-2">
         <input
           aria-label={t("onboarding.foodToAvoid")}
-          className="min-h-12 flex-1 rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-brand"
+          className="min-h-12 flex-1 rounded-[var(--radius-control)] border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-brand"
           data-testid="onboarding-restriction-input"
           onChange={(event) => setValue(event.target.value)}
           placeholder={t("onboarding.foodToAvoidPlaceholder")}
@@ -746,7 +746,7 @@ function RestrictionInput({
           value={value}
         />
         <button
-          className="min-h-12 rounded-xl border border-brand/30 px-5 text-sm font-semibold text-brand transition-colors hover:bg-mist disabled:opacity-50"
+          className="min-h-12 rounded-[var(--radius-control)] border border-brand/30 px-5 text-sm font-semibold text-brand transition-colors hover:bg-mist disabled:opacity-50"
           disabled={value.trim().length === 0}
           onClick={() => {
             update({
@@ -800,7 +800,7 @@ function Review({
       <div className="flex flex-col gap-3">
         {rows.map((row) => (
           <div
-            className="flex items-center justify-between gap-4 rounded-2xl border border-line bg-surface px-5 py-4"
+            className="flex items-center justify-between gap-4 rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4"
             key={row.label}
           >
             <div className="min-w-0">
@@ -862,7 +862,7 @@ function PlanReady({
       </h1>
 
       <div className="mt-8 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl bg-mist p-6">
+        <div className="rounded-[var(--radius-card)] bg-mist p-6">
           <p className="text-sm font-semibold text-brand/70">
             {t("onboarding.thisWeek")}
           </p>
@@ -876,7 +876,7 @@ function PlanReady({
             })}
           </p>
         </div>
-        <div className="rounded-2xl bg-lavender p-6">
+        <div className="rounded-[var(--radius-card)] bg-lavender p-6">
           <p className="text-sm font-semibold text-brand/70">
             {t("onboarding.movementGoal")}
           </p>
@@ -891,7 +891,7 @@ function PlanReady({
       </div>
 
       {plan.nutrition ? (
-        <div className="mt-3 rounded-2xl border border-line bg-surface p-6">
+        <div className="mt-3 rounded-[var(--radius-card)] border border-line bg-surface p-6">
           <p className="text-sm font-semibold text-muted">
             {t("onboarding.nutritionTarget")}
           </p>
@@ -975,7 +975,7 @@ function MultiChoiceList<T extends string>({
         {options.map((option) => (
           <button
             aria-pressed={selected.includes(option.value)}
-            className={`min-h-12 rounded-xl border px-5 text-[0.9375rem] font-semibold transition-colors ${
+            className={`min-h-12 rounded-[var(--radius-control)] border px-5 text-[0.9375rem] font-semibold transition-colors ${
               selected.includes(option.value)
                 ? "border-brand bg-mist text-brand"
                 : "border-line bg-surface text-muted hover:border-brand/40"

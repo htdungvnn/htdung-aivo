@@ -158,7 +158,7 @@ export function ScheduleWeekScreen() {
 
         {week.conflicts.length > 0 ? (
           <section
-            className="rounded-[1.75rem] border border-danger/40 bg-surface p-6"
+            className="rounded-[var(--radius-panel)] border border-danger/40 bg-surface p-6"
             data-testid="schedule-week-conflicts"
           >
             <h2 className="text-sm font-semibold tracking-wide text-danger">
@@ -182,7 +182,7 @@ export function ScheduleWeekScreen() {
  */
 function Summary({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-mist px-4 py-3">
+    <div className="rounded-[var(--radius-card)] bg-mist px-4 py-3">
       <p className="text-xs tracking-wide text-muted">{label}</p>
       <p className="mt-1 text-2xl font-bold text-ink">{value}</p>
     </div>
@@ -201,7 +201,7 @@ function DayColumn({ day }: { day: ScheduleDay }) {
 
   return (
     <section
-      className="rounded-[1.75rem] border border-line bg-surface p-6"
+      className="rounded-[var(--radius-panel)] border border-line bg-surface p-6"
       data-testid={`schedule-day-${day.date}`}
     >
       <header className="flex items-baseline justify-between gap-3">

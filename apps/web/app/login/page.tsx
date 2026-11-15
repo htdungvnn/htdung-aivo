@@ -64,7 +64,7 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-canvas px-6 py-10">
-      <section className="w-full max-w-md rounded-xl border border-line bg-surface p-8 shadow-[var(--shadow-lift)]">
+      <section className="w-full max-w-md rounded-[var(--radius-control)] border border-line bg-surface p-8 shadow-[var(--shadow-lift)]">
         <div className="mb-8 text-center">
           <h1 className="text-2xl font-semibold text-ink">AIVO</h1>
           <p className="mt-1 text-sm text-muted">{t("auth.yourAiHealthCoach")}</p>
@@ -72,7 +72,7 @@ export default function LoginPage() {
 
         <div className="flex flex-col gap-3">
           <a
-            className="rounded-md border border-line bg-surface px-4 py-3 text-center text-sm font-medium text-ink transition-colors hover:bg-mist disabled:opacity-60"
+            className="rounded-[var(--radius-control)] border border-line bg-surface px-4 py-3 text-center text-sm font-medium text-ink transition-colors hover:bg-mist disabled:opacity-60"
             data-testid="google-login"
             href={buildOAuthStartUrl("google", origin)}
           >
@@ -80,7 +80,7 @@ export default function LoginPage() {
           </a>
 
           <a
-            className="rounded-md border border-line bg-surface px-4 py-3 text-center text-sm font-medium text-ink transition-colors hover:bg-mist disabled:opacity-60"
+            className="rounded-[var(--radius-control)] border border-line bg-surface px-4 py-3 text-center text-sm font-medium text-ink transition-colors hover:bg-mist disabled:opacity-60"
             data-testid="facebook-login"
             href={buildOAuthStartUrl("facebook", origin)}
           >
@@ -105,7 +105,7 @@ export default function LoginPage() {
             </label>
             <input
               autoComplete="email"
-              className="rounded-md border border-line bg-canvas px-3 py-2 text-sm text-ink outline-none focus:border-brand"
+              className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink outline-none focus:border-brand"
               id="email"
               inputMode="email"
               name="email"
@@ -128,7 +128,7 @@ export default function LoginPage() {
             ) : null}
 
             <button
-              className="rounded-md bg-brand-surface px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
+              className="rounded-[var(--radius-control)] bg-brand-surface px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
               disabled={loading}
               type="submit"
             >

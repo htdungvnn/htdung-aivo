@@ -135,7 +135,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
 
           {isFirstReport ? (
             <p
-              className="mt-2 rounded-2xl bg-mist px-4 py-3 text-sm text-muted"
+              className="mt-2 rounded-[var(--radius-card)] bg-mist px-4 py-3 text-sm text-muted"
               data-testid="weekly-report-first-week"
             >
               {t("weeklyReport.firstWeek.hint")}
@@ -144,7 +144,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
         </header>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="weekly-report-score"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -163,7 +163,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
           <ul className="mt-6 flex flex-col gap-2">
             {score.components.map((component) => (
               <li
-                className="flex items-center justify-between rounded-2xl bg-mist px-4 py-3 text-sm"
+                className="flex items-center justify-between rounded-[var(--radius-card)] bg-mist px-4 py-3 text-sm"
                 key={component.id}
               >
                 <span className="font-semibold text-ink">{component.id}</span>
@@ -178,7 +178,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
         </section>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="weekly-report-overview"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -190,7 +190,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
               const display = toMetricDisplay(locale, metric);
 
               return (
-                <div className="rounded-2xl bg-mist px-4 py-3" key={metric.id}>
+                <div className="rounded-[var(--radius-card)] bg-mist px-4 py-3" key={metric.id}>
                   <dt className="text-xs tracking-wide text-muted">
                     {display.label}
                   </dt>
@@ -207,7 +207,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
         </section>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="weekly-report-goal"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -263,7 +263,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
         </section>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="weekly-report-training"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -306,7 +306,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
         </section>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="weekly-report-nutrition"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -349,7 +349,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
         </section>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="weekly-report-activity"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -393,7 +393,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
         </section>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="weekly-report-recovery"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -431,7 +431,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
         </section>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="weekly-report-missions"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -467,7 +467,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
 
         {content.highlight ? (
           <section
-            className="rounded-[1.75rem] border border-line bg-mist p-8"
+            className="rounded-[var(--radius-panel)] border border-line bg-mist p-8"
             data-testid="weekly-report-achievements"
           >
             <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -482,7 +482,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
 
         {content.improvementArea ? (
           <section
-            className="rounded-[1.75rem] border border-line bg-surface p-8"
+            className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
             data-testid="weekly-report-improvement"
           >
             <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -504,7 +504,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
         ) : null}
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="weekly-report-insights"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -519,7 +519,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
             <ul className="mt-4 flex flex-col gap-3">
               {content.insights.map((insight, index) => (
                 <li
-                  className="rounded-2xl border border-line bg-surface p-5"
+                  className="rounded-[var(--radius-card)] border border-line bg-surface p-5"
                   data-testid="weekly-report-insight"
                   key={`${insight.kind}-${index}`}
                 >
@@ -540,7 +540,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
 
         {content.nextWeekFocus.length > 0 ? (
           <section
-            className="rounded-[1.75rem] border border-line bg-surface p-8"
+            className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
             data-testid="weekly-report-next-week"
           >
             <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -550,7 +550,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
             <ul className="mt-4 flex flex-col gap-3">
               {content.nextWeekFocus.map((focus) => (
                 <li
-                  className="rounded-2xl bg-mist px-4 py-3 text-[1.0625rem] font-semibold text-ink"
+                  className="rounded-[var(--radius-card)] bg-mist px-4 py-3 text-[1.0625rem] font-semibold text-ink"
                   key={focus.kind}
                 >
                   {t(weeklyFocusKindKey(focus.kind), { target: focus.target })}
@@ -569,7 +569,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
  */
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-mist px-4 py-3">
+    <div className="rounded-[var(--radius-card)] bg-mist px-4 py-3">
       <dt className="text-xs tracking-wide text-muted">{label}</dt>
       <dd className="mt-1 text-xl font-bold text-ink">{value}</dd>
     </div>

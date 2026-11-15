@@ -26,7 +26,7 @@ export function ChoiceCard({
 }) {
   return (
     <label
-      className={`relative flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${
+      className={`relative flex cursor-pointer items-start gap-3 rounded-[var(--radius-card)] border p-4 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${
         selected
           ? "border-brand bg-mist"
           : "border-line bg-surface hover:border-brand/35 hover:bg-mist/50"

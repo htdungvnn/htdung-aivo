@@ -107,7 +107,7 @@ export function RecommendationsScreen() {
           {t("nutrition.whatShouldIEat")}
         </h1>
 
-        <section className="rounded-[1.75rem] border border-line bg-surface p-6">
+        <section className="rounded-[var(--radius-panel)] border border-line bg-surface p-6">
           <fieldset>
             <legend className="text-sm font-semibold text-muted">
               {t("nutrition.meal")}
@@ -116,7 +116,7 @@ export function RecommendationsScreen() {
               {MEAL_SLOTS.map((slot) => (
                 <button
                   aria-pressed={mealType === slot}
-                  className={`min-h-12 rounded-xl border px-5 text-[0.9375rem] font-semibold transition-colors ${
+                  className={`min-h-12 rounded-[var(--radius-control)] border px-5 text-[0.9375rem] font-semibold transition-colors ${
                     mealType === slot
                       ? "border-brand bg-mist text-brand"
                       : "border-line bg-surface text-muted hover:border-brand/40"
@@ -138,7 +138,7 @@ export function RecommendationsScreen() {
                 {t("nutrition.budget")}
               </span>
               <input
-                className="mt-2 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-brand"
+                className="mt-2 min-h-12 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-brand"
                 data-testid="nutrition-recommendation-budget"
                 inputMode="numeric"
                 onChange={(event) =>
@@ -154,7 +154,7 @@ export function RecommendationsScreen() {
                 {t("nutrition.maxPrepTime")}
               </span>
               <input
-                className="mt-2 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-brand"
+                className="mt-2 min-h-12 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-brand"
                 data-testid="nutrition-recommendation-time"
                 inputMode="numeric"
                 onChange={(event) =>
@@ -169,7 +169,7 @@ export function RecommendationsScreen() {
         </section>
 
         {response ? (
-          <section className="rounded-[1.75rem] border border-line bg-mist p-6">
+          <section className="rounded-[var(--radius-panel)] border border-line bg-mist p-6">
             <p className="text-sm font-semibold text-brand/70">
               {t("nutrition.leftForToday")}
             </p>
@@ -188,7 +188,7 @@ export function RecommendationsScreen() {
           <p className="text-sm text-muted">{t("nutrition.findingMatch")}</p>
         ) : response && response.infeasible ? (
           <p
-            className="rounded-[1.75rem] border border-line bg-surface p-6 text-[1.0625rem] leading-relaxed text-muted"
+            className="rounded-[var(--radius-panel)] border border-line bg-surface p-6 text-[1.0625rem] leading-relaxed text-muted"
             data-testid="nutrition-recommendation-empty"
           >
             {noticeMessage(t, response.notice)}

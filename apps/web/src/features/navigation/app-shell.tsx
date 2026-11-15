@@ -86,7 +86,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <span
                 aria-hidden="true"
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-[0.625rem] bg-brand-deep"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-[var(--radius-control)] bg-brand-deep"
               >
                 <svg fill="none" height="18" viewBox="0 0 18 18" width="18">
                   <path
@@ -141,7 +141,7 @@ function SkipToContent() {
 
   return (
     <a
-      className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:text-ink focus:shadow-[var(--shadow-lift)]"
+      className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-control)] focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:text-ink focus:shadow-[var(--shadow-lift)]"
       href="#main"
     >
       {t("navigation.skipToContent")}
@@ -165,7 +165,7 @@ export function QuickActions() {
       <button
         aria-expanded="false"
         aria-label={t("navigation.openQuickActions")}
-        className="flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-surface-alt px-3 py-2.5 text-sm font-medium text-ink transition-colors hover:border-brand/40 hover:text-brand"
+        className="flex w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface-alt px-3 py-2.5 text-sm font-medium text-ink transition-colors hover:border-brand/40 hover:text-brand"
         data-testid="quick-actions-toggle"
         onClick={() => {
           setIsOpen(true);
@@ -190,7 +190,7 @@ export function QuickActions() {
 
         return (
           <Link
-            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-mist/50"
+            className="flex items-center gap-3 rounded-[var(--radius-control)] px-3 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-mist/50"
             data-testid={`quick-action-${action.id}`}
             href={action.href}
             key={action.id}
@@ -205,7 +205,7 @@ export function QuickActions() {
         );
       })}
       <button
-        className="mt-1 rounded-xl px-3 py-2 text-left text-sm font-medium text-muted transition-colors hover:text-ink"
+        className="mt-1 rounded-[var(--radius-control)] px-3 py-2 text-left text-sm font-medium text-muted transition-colors hover:text-ink"
         onClick={() => setIsOpen(false)}
         type="button"
       >

@@ -24,7 +24,7 @@ export function RecommendationCard({
 
   return (
     <li
-      className="rounded-[1.5rem] border border-line bg-surface p-6"
+      className="rounded-[var(--radius-card)] border border-line bg-surface p-6"
       data-testid={`nutrition-recommendation-${recommendation.id}`}
     >
       <div className="flex items-start justify-between gap-4">

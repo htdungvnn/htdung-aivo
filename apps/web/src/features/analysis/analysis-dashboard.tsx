@@ -143,7 +143,7 @@ export function AnalysisDashboard() {
         </header>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="analysis-body"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -213,7 +213,7 @@ export function AnalysisDashboard() {
         </section>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="analysis-goal"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -234,7 +234,7 @@ export function AnalysisDashboard() {
         </section>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="analysis-nutrition"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -292,7 +292,7 @@ export function AnalysisDashboard() {
         </section>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="analysis-workout"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -341,7 +341,7 @@ export function AnalysisDashboard() {
         </section>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="analysis-movement"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -394,7 +394,7 @@ export function AnalysisDashboard() {
         </section>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="analysis-recovery"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -434,7 +434,7 @@ export function AnalysisDashboard() {
             <ul className="mt-4 flex flex-col gap-3">
               {insights.map((insight) => (
                 <li
-                  className="rounded-2xl border border-line bg-surface p-5"
+                  className="rounded-[var(--radius-card)] border border-line bg-surface p-5"
                   data-testid="analysis-insight"
                   key={insight.id}
                 >
@@ -462,7 +462,7 @@ export function AnalysisDashboard() {
  */
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-mist px-4 py-3">
+    <div className="rounded-[var(--radius-card)] bg-mist px-4 py-3">
       <dt className="text-xs tracking-wide text-muted">{label}</dt>
       <dd className="mt-1 text-xl font-bold text-ink">{value}</dd>
     </div>

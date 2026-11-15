@@ -113,8 +113,22 @@
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
 
+  /*
+   * The radius scale of AIVO.
+   *
+   *   --radius-control  a control, an input, a chip
+   *   --radius-card     a small card, a metric tile
+   *   --radius-panel    a panel, a section
+   *   --radius-hero     a hero surface
+   *
+   * A surface never writes its radius out: it names one of these, so the
+   * surfaces of the product read as one system.
+   */
+  --radius-control: 0.75rem;
   --radius-card: 1.5rem;
   --radius-panel: 1.75rem;
+  --radius-hero: 2rem;
+  --radius-pill: 999px;
 
   --shadow-lift: 0 1px 2px rgb(20 32 28 / 0.04), 0 12px 32px -12px rgb(20 32 28 / 0.12);
   --shadow-panel: 0 2px 4px rgb(20 32 28 / 0.04), 0 24px 60px -24px rgb(20 32 28 / 0.18);

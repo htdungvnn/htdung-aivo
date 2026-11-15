@@ -79,7 +79,7 @@ function VerifyOtpContent() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-canvas px-6 py-10">
-      <section className="w-full max-w-md rounded-xl border border-line bg-surface p-8 shadow-[var(--shadow-lift)]">
+      <section className="w-full max-w-md rounded-[var(--radius-control)] border border-line bg-surface p-8 shadow-[var(--shadow-lift)]">
         <h1 className="text-center text-xl font-semibold text-ink">
           {t("auth.checkYourEmail")}
         </h1>
@@ -94,7 +94,7 @@ function VerifyOtpContent() {
           </label>
           <input
             autoComplete="one-time-code"
-            className="rounded-md border border-line bg-canvas px-3 py-3 text-center text-2xl tracking-[0.5em] text-ink outline-none focus:border-brand"
+            className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-3 text-center text-2xl tracking-[0.5em] text-ink outline-none focus:border-brand"
             data-testid="otp-input"
             id="code"
             inputMode="numeric"
@@ -116,7 +116,7 @@ function VerifyOtpContent() {
           ) : null}
 
           <button
-            className="rounded-md bg-brand-surface px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
+            className="rounded-[var(--radius-control)] bg-brand-surface px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
             disabled={loading || code.length !== OTP_LENGTH}
             type="submit"
           >

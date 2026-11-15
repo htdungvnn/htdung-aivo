@@ -50,7 +50,7 @@ function PlannedMeal({
 
   return (
     <li
-      className={`rounded-2xl border p-4 ${
+      className={`rounded-[var(--radius-card)] border p-4 ${
         meal.completed ? "border-brand/30 bg-mist" : "border-line bg-surface"
       }`}
       data-testid={`nutrition-plan-meal-${meal.id}`}
@@ -125,7 +125,7 @@ function PlanDay({
 
   return (
     <section
-      className="rounded-[1.5rem] border border-line bg-canvas p-6"
+      className="rounded-[var(--radius-card)] border border-line bg-canvas p-6"
       data-testid={`nutrition-plan-day-${day.dayIndex}`}
     >
       <div className="flex items-baseline justify-between gap-4">

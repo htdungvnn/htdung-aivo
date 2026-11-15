@@ -28,7 +28,7 @@ export function NavigationPlaceholder() {
     <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center gap-5 px-6 text-center">
       <span
         aria-hidden="true"
-        className="grid h-14 w-14 place-items-center rounded-2xl bg-mist text-brand"
+        className="grid h-14 w-14 place-items-center rounded-[var(--radius-card)] bg-mist text-brand"
       >
         <Construction className="h-6 w-6" strokeWidth={1.8} />
       </span>

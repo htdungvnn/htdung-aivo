@@ -94,7 +94,7 @@ export function CaptureStep({
           {MEAL_SLOTS.map((slot) => (
             <button
               aria-pressed={mealType === slot}
-              className={`min-h-12 rounded-xl border px-5 text-[0.9375rem] font-semibold transition-colors ${
+              className={`min-h-12 rounded-[var(--radius-control)] border px-5 text-[0.9375rem] font-semibold transition-colors ${
                 mealType === slot
                   ? "border-brand bg-mist text-brand"
                   : "border-line bg-surface text-muted hover:border-brand/40"
@@ -112,7 +112,7 @@ export function CaptureStep({
 
       <div className="mt-8">
         <label
-          className="flex min-h-48 cursor-pointer flex-col items-center justify-center gap-3 rounded-[1.5rem] border-2 border-dashed border-line bg-surface p-8 text-center transition-colors hover:border-brand/40"
+          className="flex min-h-48 cursor-pointer flex-col items-center justify-center gap-3 rounded-[var(--radius-card)] border-2 border-dashed border-line bg-surface p-8 text-center transition-colors hover:border-brand/40"
           data-testid="nutrition-photo-picker"
           htmlFor="nutrition-photo"
         >
@@ -120,7 +120,7 @@ export function CaptureStep({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               alt={t("a11y.photoPreview")}
-              className="max-h-64 w-full rounded-2xl object-cover"
+              className="max-h-64 w-full rounded-[var(--radius-card)] object-cover"
               src={previewUrl}
             />
           ) : (
@@ -222,7 +222,7 @@ function GramsInput({
       </span>
       <input
         aria-label={t("a11y.portionOf", { name: candidate.name })}
-        className="min-h-12 w-28 rounded-xl border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-brand"
+        className="min-h-12 w-28 rounded-[var(--radius-control)] border border-line bg-canvas px-4 text-base text-ink outline-none focus:border-brand"
         data-testid={`nutrition-grams-${candidate.id}`}
         inputMode="numeric"
         min={1}
@@ -288,7 +288,7 @@ export function ConfirmStep({
     <div>
       {needsReview ? (
         <div
-          className="rounded-[1.5rem] border border-line bg-mist p-5"
+          className="rounded-[var(--radius-card)] border border-line bg-mist p-5"
           data-testid="nutrition-review-notice"
           role="status"
         >
@@ -304,7 +304,7 @@ export function ConfirmStep({
       <ul className="mt-6 flex flex-col gap-3">
         {candidates.map((candidate) => (
           <li
-            className="rounded-2xl border border-line bg-surface p-5"
+            className="rounded-[var(--radius-card)] border border-line bg-surface p-5"
             data-testid={`nutrition-candidate-${candidate.id}`}
             key={candidate.id}
           >
@@ -332,7 +332,7 @@ export function ConfirmStep({
         ))}
       </ul>
 
-      <div className="mt-6 rounded-2xl border border-line bg-surface p-5">
+      <div className="mt-6 rounded-[var(--radius-card)] border border-line bg-surface p-5">
         <p className="text-sm font-semibold text-muted">
           {t("nutrition.estimatedForThisMeal")}
         </p>

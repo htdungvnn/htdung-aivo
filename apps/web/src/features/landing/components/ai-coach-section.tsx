@@ -71,7 +71,7 @@ export function AiCoachSection() {
           <Reveal delay={120}>
             <div className="rounded-[var(--radius-panel)] border border-white/12 bg-white/[0.06] p-5 shadow-[var(--shadow-panel)] sm:p-7">
               <div className="flex items-center gap-2.5 border-b border-white/10 pb-5">
-                <span className="grid h-8 w-8 place-items-center rounded-xl bg-accent">
+                <span className="grid h-8 w-8 place-items-center rounded-[var(--radius-control)] bg-accent">
                   <svg
                     aria-hidden="true"
                     fill="none"
@@ -109,7 +109,7 @@ export function AiCoachSection() {
                   <p className="text-[0.8125rem] font-semibold text-white/70">
                     {t("landing.you")}
                   </p>
-                  <p className="mt-2 rounded-2xl rounded-tl-sm bg-white/10 px-4 py-3 text-[0.9375rem] leading-[1.6] text-white/90">
+                  <p className="mt-2 rounded-[var(--radius-card)] rounded-tl-sm bg-white/10 px-4 py-3 text-[0.9375rem] leading-[1.6] text-white/90">
                     {t("landing.userMessage")}
                   </p>
                 </div>
@@ -118,7 +118,7 @@ export function AiCoachSection() {
                   <p className="text-right text-[0.8125rem] font-semibold text-accent">
                     AIVO
                   </p>
-                  <p className="mt-2 rounded-2xl rounded-tr-sm bg-accent px-4 py-3 text-[0.9375rem] leading-[1.6] font-medium text-accent-ink">
+                  <p className="mt-2 rounded-[var(--radius-card)] rounded-tr-sm bg-accent px-4 py-3 text-[0.9375rem] leading-[1.6] font-medium text-accent-ink">
                     {t("landing.aivoMessage")}
                   </p>
                 </div>

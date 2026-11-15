@@ -112,7 +112,7 @@ export function CoachDashboard() {
         </h1>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="coach-body-state"
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -161,7 +161,7 @@ export function CoachDashboard() {
         </section>
 
         {aiUnavailable ? (
-          <p className="rounded-2xl border border-line bg-mist px-5 py-4 text-sm text-muted">
+          <p className="rounded-[var(--radius-card)] border border-line bg-mist px-5 py-4 text-sm text-muted">
             {t("coach.aiUnavailable")}
           </p>
         ) : null}
@@ -179,7 +179,7 @@ export function CoachDashboard() {
             <ul className="mt-4 flex flex-col gap-3">
               {recommendations.map((recommendation) => (
                 <li
-                  className="rounded-2xl border border-line bg-surface p-5"
+                  className="rounded-[var(--radius-card)] border border-line bg-surface p-5"
                   data-testid="coach-recommendation"
                   key={recommendation.id}
                 >
@@ -211,7 +211,7 @@ export function CoachDashboard() {
             <ul className="mt-4 flex flex-col gap-3">
               {sessions.slice(0, 10).map((session) => (
                 <li
-                  className="flex items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-5"
+                  className="flex items-center justify-between gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5"
                   data-testid="coach-session-row"
                   key={session.id}
                 >
@@ -244,7 +244,7 @@ export function CoachDashboard() {
  */
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-mist px-4 py-3">
+    <div className="rounded-[var(--radius-card)] bg-mist px-4 py-3">
       <dt className="text-xs tracking-wide text-muted">{label}</dt>
       <dd className="mt-1 text-xl font-bold text-ink">{value}</dd>
     </div>

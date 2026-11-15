@@ -147,7 +147,7 @@ export function NutritionHome() {
           {t("nutrition.title")}
         </h1>
 
-        <section className="rounded-[1.75rem] border border-line bg-surface p-8">
+        <section className="rounded-[var(--radius-panel)] border border-line bg-surface p-8">
           <CalorieHeadline
             consumed={
               today?.consumed ?? {
@@ -177,7 +177,7 @@ export function NutritionHome() {
         </section>
 
         <Link
-          className="block rounded-[1.75rem] bg-accent px-7 py-5 text-center text-[1.0625rem] font-semibold text-accent-ink transition-colors hover:bg-accent-soft"
+          className="block rounded-[var(--radius-panel)] bg-accent px-7 py-5 text-center text-[1.0625rem] font-semibold text-accent-ink transition-colors hover:bg-accent-soft"
           data-testid="nutrition-scan-cta"
           href="/plan/nutrition/scan"
         >
@@ -200,7 +200,7 @@ export function NutritionHome() {
             <ul className="mt-4 flex flex-col gap-3">
               {meals.map((meal) => (
                 <li
-                  className="flex items-start justify-between gap-4 rounded-2xl border border-line bg-surface p-5"
+                  className="flex items-start justify-between gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5"
                   data-testid="nutrition-meal-row"
                   key={meal.id}
                 >

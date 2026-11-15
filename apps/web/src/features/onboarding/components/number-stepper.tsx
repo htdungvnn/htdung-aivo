@@ -35,7 +35,7 @@ export function NumberStepper({
   };
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5">
+    <div className="rounded-[var(--radius-card)] border border-line bg-surface p-5">
       <label
         className="block text-sm font-semibold text-muted"
         htmlFor={testId ?? label}

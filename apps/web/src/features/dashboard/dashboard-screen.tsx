@@ -152,7 +152,7 @@ export function Dashboard() {
         <MissionsWidget />
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="dashboard-today"
         >          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
             {t("dashboard.section.today")}
@@ -219,7 +219,7 @@ export function Dashboard() {
         </section>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="dashboard-score"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -236,7 +236,7 @@ export function Dashboard() {
         </section>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="dashboard-progress"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -287,7 +287,7 @@ export function Dashboard() {
         </section>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="dashboard-activity"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -309,7 +309,7 @@ export function Dashboard() {
         </section>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="dashboard-workout"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -358,7 +358,7 @@ export function Dashboard() {
         </section>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="dashboard-nutrition"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -409,7 +409,7 @@ export function Dashboard() {
         </section>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="dashboard-brief"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -442,7 +442,7 @@ export function Dashboard() {
             <ul className="mt-4 flex flex-col gap-3">
               {insights.map((insight) => (
                 <li
-                  className="rounded-2xl border border-line bg-surface p-5"
+                  className="rounded-[var(--radius-card)] border border-line bg-surface p-5"
                   data-testid="dashboard-insight"
                   key={insight.id}
                 >
@@ -459,7 +459,7 @@ export function Dashboard() {
         </section>
 
         <section
-          className="rounded-[1.75rem] border border-line bg-surface p-8"
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
           data-testid="dashboard-recommendations"
         >
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -530,7 +530,7 @@ function Card({
 }) {
   return (
     <div
-      className="rounded-2xl bg-mist px-4 py-3"
+      className="rounded-[var(--radius-card)] bg-mist px-4 py-3"
       data-state={state}
       data-testid={testId}
     >
@@ -545,7 +545,7 @@ function Card({
  */
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-mist px-4 py-3">
+    <div className="rounded-[var(--radius-card)] bg-mist px-4 py-3">
       <dt className="text-xs tracking-wide text-muted">{label}</dt>
       <dd className="mt-1 text-xl font-bold text-ink">{value}</dd>
     </div>
