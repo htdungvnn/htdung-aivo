@@ -116,6 +116,7 @@ Feature routes:
 | `/missions/*`   | The daily missions, the XP and the streak  |
 | `/schedule/*`   | The day and the week of the user           |
 | `/reports/*`    | The weekly report and its preferences      |
+| `/billing/*`    | The plans, the subscription and the usage  |
 
 ```bash
 pnpm --filter api dev              # local Worker on :8787
@@ -246,8 +247,8 @@ criteria and definition of done.
 | Dark mode & i18n       | [docs/features/dark-mode-localization.md](./docs/features/dark-mode-localization.md) | Implemented |
 | Branding               | [docs/features/branding.md](./docs/features/branding.md)           | Implemented        |
 | AI Coach               | [docs/features/coach-ai.md](./docs/features/coach-ai.md)           | Implemented (Phase 1) |
-| AI model routing       | [docs/features/ai-routing.md](./docs/features/ai-routing.md)       | In progress (Phase 1) |
-| Subscription           | [docs/features/subscription.md](./docs/features/subscription.md)   | In progress (Phase 1) |
+| AI model routing       | [docs/features/ai-routing.md](./docs/features/ai-routing.md)       | Implemented (Phase 1) |
+| Subscription           | [docs/features/subscription.md](./docs/features/subscription.md)   | Implemented (Phase 1) |
 
 ### Authentication
 
@@ -455,6 +456,51 @@ PUT  /reports/preferences
 GET  /reports/:id
 ```
 
+### Subscription
+
+The freemium model of AIVO: three plans, a 7-day Pro trial and the
+server-side resolution of the entitlements.
+
+- The plan catalogue lives in the API. The clients read the prices from
+  `GET /billing/plans`, so a price is never hardcoded in a client.
+- A paid access is decided by the server on every guarded request. A client
+  that lies about its plan gets nothing.
+- The quota of an expensive operation is reserved before it runs and released
+  when it fails, so a failed provider call never costs the user a unit.
+- The trial starts after the onboarding, once per user, without a card. An
+  expired trial falls back to Free and never deletes a single measurement.
+- Health safety is never paywalled: the safety paths work on every plan.
+
+```text
+GET  /billing/plans
+GET  /billing/subscription
+GET  /billing/entitlements
+GET  /billing/usage
+GET  /billing/trial
+POST /billing/checkout
+POST /billing/portal
+POST /billing/cancel
+POST /billing/resume
+POST /billing/restore
+```
+
+### AI model routing
+
+Every inference of AIVO goes through one router. A feature describes what it
+needs; the router resolves the cheapest model that satisfies the description,
+runs it, validates the answer, escalates to a stronger model when the answer
+is unusable and records what the inference cost.
+
+- The model identifiers and their prices live in one file,
+  `apps/api/src/features/ai/ai-models.config.ts`. A feature never names a
+  model.
+- The tiers are `CHEAP_TEXT`, `BALANCED_TEXT`, `STRONG_REASONING`, `VISION`,
+  `EMBEDDING` and `SAFETY`.
+- The budget of a task is relative to the price of the cheapest model of its
+  tier, so a change of the prices never invalidates it.
+- The usage of every inference is recorded in D1, with the tokens, the cost
+  and the reason of a failure. The rows hold no content.
+
 ### Navigation
 
 The navigation is organized around **user intent**, not around features. Five
@@ -648,6 +694,8 @@ pnpm --filter api db:migrate        # remote D1
 | `0006_aivo_missions.sql`   | `daily_mission`, `daily_progress`, `user_streak`                                                                                                                     |
 | `0007_aivo_weekly_report.sql` | `weekly_report`, `weekly_report_preference`                                                                                                                         |
 | `0008_aivo_schedule.sql`   | `schedule_item`, `schedule_preference`                                                                                                                               |
+| `0009_aivo_ai_usage.sql`  | `ai_usage`                                                                                                                                                            |
+| `0010_aivo_billing.sql`   | `subscription`, `subscription_event`, `feature_usage`                                                                                                                 |
 
 All access goes through the repositories in `apps/api/src/db/repositories`.
 

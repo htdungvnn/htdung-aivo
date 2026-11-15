@@ -31,12 +31,17 @@ export const AI_MAX_ATTEMPTS = 3;
  * the providers never invalidates them. A feature that asks for a `LOW`
  * budget may spend about six times the price of the cheapest model of its
  * tier, which covers a first attempt and an escalation.
+ *
+ * The `VERY_LOW` budget covers a first attempt and the escalation to the
+ * next tier: the cheapest model of the balanced text is about three and a
+ * half times the price of the cheapest model of the cheap text, so a factor
+ * below four would make the escalation of the specification unreachable.
  */
 export const AI_BUDGET_TIERS: Record<
   AiBudget,
   { defaultAttempts: number; costFactor: number }
 > = {
-  VERY_LOW: { defaultAttempts: 2, costFactor: 2 },
+  VERY_LOW: { defaultAttempts: 2, costFactor: 4 },
   LOW: { defaultAttempts: 2, costFactor: 6 },
   MEDIUM: { defaultAttempts: 3, costFactor: 30 },
   HIGH: { defaultAttempts: 3, costFactor: 120 },

@@ -80,4 +80,16 @@ describe("the budget tiers", () => {
       AI_BUDGET_TIERS.HIGH.costFactor,
     );
   });
+
+  it("lets the cheapest budget still reach the next tier", () => {
+    // The escalation of the specification is "CHEAP_TEXT → BALANCED_TEXT".
+    // The cheapest balanced model costs about three and a half times the
+    // cheapest cheap model, so a budget below four would make the
+    // escalation unreachable for the tasks with the smallest budget.
+    const cheapestCheap = 0.017 + 0.112;
+    const cheapestBalanced = 0.06 + 0.4;
+    const ratio = cheapestBalanced / cheapestCheap;
+
+    expect(AI_BUDGET_TIERS.VERY_LOW.costFactor).toBeGreaterThanOrEqual(ratio);
+  });
 });

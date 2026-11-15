@@ -119,12 +119,17 @@ the request, so a change of the prices of the providers never invalidates it.
 
 | Budget     | Multiple |
 | ---------- | -------- |
-| `VERY_LOW` | 2        |
+| `VERY_LOW` | 4        |
 | `LOW`      | 6        |
 | `MEDIUM`   | 30       |
 | `HIGH`     | 120      |
 
 A model above the budget never runs, whatever the policy of the feature says.
+
+The smallest budget still reaches the next tier of the ladder: the cheapest
+balanced model costs about three and a half times the cheapest cheap model,
+so a budget below four would make the escalation of the specification
+unreachable for the tasks with the smallest budget.
 
 ### An invalid answer is no answer
 

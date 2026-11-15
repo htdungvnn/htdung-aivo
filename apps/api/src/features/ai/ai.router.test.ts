@@ -152,6 +152,45 @@ describe("the AI router", () => {
     expect(calls.length).toBeLessThanOrEqual(3);
   });
 
+  it("never makes more calls than the number of attempts of the request", async () => {
+    const { router, calls } = createRouter([{ response: "not json" }], {
+      AI_MAX_ATTEMPTS: "3",
+    });
+
+    await router.run(request());
+
+    expect(calls.length).toBeLessThanOrEqual(3);
+  });
+
+  it("retries the format on a tier that holds a single model", async () => {
+    const { router, calls } = createRouter([
+      { response: "not json" },
+      { response: JSON.stringify({ message: "ok" }) },
+    ]);
+
+    const result = await router.run(
+      request({ feature: "COACH", task: "COMPLEX_REASONING" }),
+    );
+
+    expect(result.success).toBe(true);
+    expect(calls[0]?.model).toBe(calls[1]?.model);
+    expect(calls.length).toBe(2);
+  });
+
+  it("escalates to a stronger tier when the cheap model cannot answer", async () => {
+    const { router, calls } = createRouter([{ response: "not json" }]);
+
+    const result = await router.run(
+      request({ feature: "ONBOARDING", task: "EXTRACTION" }),
+    );
+
+    expect(result.success).toBe(false);
+    // The cheap model answers, retries its format, and the router then
+    // climbs to the balanced text.
+    expect(calls[0]?.model).toBe(calls[1]?.model);
+    expect(calls[2]?.model).not.toBe(calls[0]?.model);
+  });
+
   it("fails cleanly when the feature has no policy for the task", async () => {
     const { router, calls } = createRouter([
       { response: JSON.stringify({ message: "ok" }) },

@@ -344,7 +344,10 @@ async function runRequest<T>(
   let usedFormatRetry = false;
 
   for (const [index, candidate] of allowed.entries()) {
-    if (steps >= maxSteps) {
+    // The loop stops when the policy has no more steps, or when the request
+    // has no more calls to spend. The two bounds are different: a step is a
+    // new model, and a call is any request to a model.
+    if (steps >= maxSteps || attempts >= config.maxAttempts) {
       break;
     }
 
