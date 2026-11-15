@@ -65,8 +65,12 @@ export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
 
   // Coach.
   { pattern: "/coach", destination: "coach", placeholder: false },
+  { pattern: "/coach/chat", destination: "coach", placeholder: false },
   { pattern: "/coach/chat/:conversationId", destination: "coach", placeholder: true },
   { pattern: "/coach/history", destination: "coach", placeholder: true },
+
+  // Meals.
+  { pattern: "/meals", destination: "meals", placeholder: false },
 
   // Progress.
   { pattern: "/progress", destination: "progress", placeholder: false },

@@ -1,8 +1,8 @@
 /**
  * The primary destinations of AIVO.
  *
- * The navigation is organized around user intent, not around features. Five
- * destinations answer the five questions a user actually has, and every
+ * The navigation is organized around user intent, not around features. Six
+ * destinations answer the six questions a user actually has, and every
  * feature lives underneath one of them.
  *
  * This module is the single source of that truth for both clients: the Web
@@ -17,16 +17,18 @@ import type {
 import type { TranslationKey } from "@aivo/i18n";
 
 /**
- * The five primary destinations, in the order they are presented.
+ * The primary destinations, in the order they are presented.
  *
  * The order is deliberate: it follows the day of a user. Home says what
- * matters today, Plan says what to do, Coach says why, Progress says whether
- * it worked and Profile says how the app is configured.
+ * matters today, Plan says what to do, Coach says why, Meals says what to
+ * eat, Progress says whether it worked and Profile says how the app is
+ * configured.
  */
 export const PRIMARY_DESTINATIONS: readonly PrimaryDestination[] = [
   "home",
   "plan",
   "coach",
+  "meals",
   "progress",
   "profile",
 ] as const;
@@ -98,6 +100,14 @@ export const DESTINATION_METADATA: Record<
     href: "/coach",
     usesBrandMark: true,
   },
+  meals: {
+    id: "meals",
+    labelKey: "navigation.meals",
+    questionKey: "navigation.question.meals",
+    icon: { web: "utensils-crossed", mobile: "restaurant" },
+    href: "/meals",
+    usesBrandMark: false,
+  },
   progress: {
     id: "progress",
     labelKey: "navigation.progress",
@@ -157,6 +167,7 @@ const DESTINATION_PREFIXES: Record<PrimaryDestination, string> = {
   home: "home",
   plan: "plan",
   coach: "coach",
+  meals: "meals",
   progress: "progress",
   profile: "profile",
 };

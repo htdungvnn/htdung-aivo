@@ -129,7 +129,7 @@ function useStyles() {
         },
         label: {
           color: colors.muted,
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: "700",
         },
         row: {

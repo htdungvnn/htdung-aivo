@@ -10,82 +10,17 @@ import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
 import { paletteFor } from "@aivo/theme";
+import { StreakCard } from "@/features/missions/components/streak-card";
+import { PLAN_SECTIONS } from "@/features/navigation/plan-sections";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
-
-/**
- * The sections of the plan.
- *
- * The module holds the sections as data, so the destination renders them and
- * a test can read them without rendering anything.
- */
-export type PlanSection = {
-  /** The id of the section. */
-  id: "today" | "week" | "nutrition" | "workout" | "missions";
-  /** The label of the section. */
-  labelKey:
-    | "schedule.today.title"
-    | "schedule.week.title"
-    | "nutrition.title"
-    | "dashboard.card.workout"
-    | "missions.title";
-  /** The route the section opens. */
-  href: string;
-  /** The icon of the section. */
-  icon: keyof typeof Ionicons.glyphMap;
-  /** The test id of the section. */
-  testID: string;
-};
-
-/**
- * The sections of the plan, in the order they are rendered.
- *
- * The plan of the day comes first: it is what the destination answers.
- */
-export const PLAN_SECTIONS: readonly PlanSection[] = [
-  {
-    id: "today",
-    labelKey: "schedule.today.title",
-    href: "/plan/today",
-    icon: "today-outline",
-    testID: "plan-section-today",
-  },
-  {
-    id: "week",
-    labelKey: "schedule.week.title",
-    href: "/plan/week",
-    icon: "calendar-outline",
-    testID: "plan-section-week",
-  },
-  {
-    id: "nutrition",
-    labelKey: "nutrition.title",
-    href: "/plan/nutrition",
-    icon: "restaurant-outline",
-    testID: "plan-section-nutrition",
-  },
-  {
-    id: "workout",
-    labelKey: "dashboard.card.workout",
-    href: "/plan/workout",
-    icon: "barbell-outline",
-    testID: "plan-section-workout",
-  },
-  {
-    id: "missions",
-    labelKey: "missions.title",
-    href: "/plan/missions",
-    icon: "checkmark-circle-outline",
-    testID: "plan-section-missions",
-  },
-];
 
 /**
  * The Plan destination.
  *
  * The Plan answers the question "what should I do?". The destination opens
- * on the plan of the day, and the other sections of the plan are one tap
- * away.
+ * with the sections of the plan, and the plan of the day is the first of
+ * them, because it is what the user came for.
  */
 export default function PlanScreen() {
   const insets = useSafeAreaInsets();
@@ -111,6 +46,8 @@ export default function PlanScreen() {
           eyebrow={t("navigation.plan")}
           title={t("navigation.plan")}
         />
+
+        <StreakCard />
 
         <Panel style={styles.panel}>
           {PLAN_SECTIONS.map((section, index) => {

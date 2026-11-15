@@ -13,6 +13,7 @@ describe("the icons of the tab bar", () => {
   it("names a vector icon for every destination but the coach", () => {
     expect(Object.keys(TAB_ICONS).sort()).toEqual([
       "home",
+      "meals",
       "plan",
       "profile",
       "progress",

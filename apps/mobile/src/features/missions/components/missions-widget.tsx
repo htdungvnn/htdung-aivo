@@ -59,7 +59,7 @@ export function MissionsWidget() {
     return null;
   }
 
-  const { progress, streak } = missions;
+  const { progress } = missions;
   const remaining = Math.max(
     0,
     progress.totalMissionCount - progress.completedMissionCount,
@@ -67,22 +67,6 @@ export function MissionsWidget() {
 
   return (
     <Panel title={t("missions.title")} testID="missions-widget">
-      <AivoText style={[styles.streak, { color: colors.ink }]}
-        testID="missions-streak"
-      >
-        {streak.streak.currentStreak > 0
-          ? t("missions.streak", { days: streak.streak.currentStreak })
-          : t("missions.streak.none")}
-      </AivoText>
-
-      {streak.streak.streakFreezeCount > 0 ? (
-        <AivoText style={[styles.muted, { color: colors.muted }]}>
-          {t("missions.freeze.available", {
-            count: streak.streak.streakFreezeCount,
-          })}
-        </AivoText>
-      ) : null}
-
       <View style={[styles.goalBlock, { borderTopColor: colors.line }]}>
         <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
           {t("missions.goal.title")}
@@ -225,11 +209,6 @@ export function MissionsWidget() {
 const styles = StyleSheet.create({
   eyebrow: {
     ...Typography.eyebrow,
-  },
-  streak: {
-    ...Typography.metric,
-    fontSize: 34,
-    lineHeight: 38,
   },
   goalBlock: {
     borderTopWidth: 1,

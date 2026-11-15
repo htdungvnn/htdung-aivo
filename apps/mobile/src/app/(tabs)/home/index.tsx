@@ -7,6 +7,7 @@ import { Button } from "@/components/button";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
+import { useScreenLayout } from "@/hooks/use-screen-layout";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { DashboardContent } from "@/features/dashboard/screens/dashboard-screen";
 import { HOME_ACTIONS } from "@/features/navigation/home-actions";
@@ -25,6 +26,7 @@ import { useLocale } from "@/features/settings/locale-provider";
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const layout = useScreenLayout();
   const { t } = useLocale();
   const { user } = useAuth();
 
@@ -55,12 +57,18 @@ export default function HomeScreen() {
           ) : null}
         </ThemedView>
 
-        <View style={styles.actionRow}>
+        <View
+          style={[
+            styles.actionRow,
+            layout.canPairActions ? null : styles.actionRowStacked,
+          ]}
+        >
           {HOME_ACTIONS.map((action) => (
             <Button
               key={action.id}
               label={t(action.labelKey)}
               onPress={() => router.push(action.href)}
+              style={layout.canPairActions ? null : styles.actionButton}
               testID={action.testID}
               variant={action.variant === "primary" ? "primary" : "secondary"}
             />
@@ -97,5 +105,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "stretch",
     gap: Spacing.three,
+  },
+  actionRowStacked: {
+    flexDirection: "column",
+    alignItems: "stretch",
+  },
+  actionButton: {
+    width: "100%",
   },
 });

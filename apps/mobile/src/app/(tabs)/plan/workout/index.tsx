@@ -1,11 +1,12 @@
-import NavigationPlaceholder from "@/features/navigation/navigation-placeholder";
+import { CoachHomeScreen } from "@/features/coach/screens/coach-home-screen";
 
 /**
- * A screen of the app that is not built yet.
+ * The workout of the day.
  *
- * The route exists so a deep link to it opens the right destination instead
- * of a screen that does not exist.
+ * The screen answers the question "am I ready for the workout of the day?".
+ * It lives under the Plan destination, because a workout of the day is a
+ * plan and not a question for the coach.
  */
-export default function PlaceholderRoute() {
-  return <NavigationPlaceholder />;
+export default function WorkoutScreen() {
+  return <CoachHomeScreen />;
 }

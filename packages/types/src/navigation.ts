@@ -11,13 +11,23 @@
  */
 
 /**
- * The five primary destinations of AIVO.
+ * The primary destinations of AIVO.
  *
  * The list is closed on purpose. A feature that does not represent a new
- * user intent is placed under one of these destinations instead of becoming a
- * sixth one.
+ * user intent is placed under one of these destinations instead of becoming
+ * a seventh one.
+ *
+ * The meal plan is the sixth destination, because planning the meals of the
+ * day is an intent of its own: the user does not look for it under the plan
+ * of the day, they look for it to decide what they eat.
  */
-export type PrimaryDestination = "home" | "plan" | "coach" | "progress" | "profile";
+export type PrimaryDestination =
+  | "home"
+  | "plan"
+  | "coach"
+  | "meals"
+  | "progress"
+  | "profile";
 
 /**
  * The surface the primary navigation is rendered on.

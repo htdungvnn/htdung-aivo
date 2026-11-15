@@ -28,13 +28,14 @@ device.
 
 ## 2. The Destinations
 
-`packages/navigation/src/destinations.ts` owns the five destinations and the
+`packages/navigation/src/destinations.ts` owns the six destinations and the
 question every one of them answers.
 
 ```text
 home     What matters today?
 plan     What should I do?
 coach    What should I do and why?
+meals    What should I eat today?
 progress Am I getting better?
 profile  How is AIVO configured for me?
 ```
@@ -78,8 +79,10 @@ A route outside the app belongs to no destination.
 /plan/missions
 /plan/week
 /coach
+/coach/chat
 /coach/chat/:conversationId
 /coach/history
+/meals
 /progress
 /progress/analysis
 /progress/analysis/:dimension
@@ -187,14 +190,14 @@ The shell also carries the skip link and the quick actions. The skip link is
 the first element of the page and is invisible until it is focused, so a
 keyboard user can jump straight to the content.
 
-`apps/web/src/features/navigation/primary-navigation.tsx` renders the five
+`apps/web/src/features/navigation/primary-navigation.tsx` renders the six
 destinations. The icons come from `lucide-react`; the Coach destination
 carries the AIVO mark, because the coach is the face of the product.
 
 ### The Mobile
 
-`apps/mobile/src/components/app-tabs.tsx` carries the five destinations. The
-four generic destinations use a vector symbol: an SF Symbol on iOS and a
+`apps/mobile/src/components/app-tabs.tsx` carries the six destinations. The
+five generic destinations use a vector symbol: an SF Symbol on iOS and a
 Material Symbol on Android. The native tab bar recolours the symbol for the
 active and the inactive tab, and the navigation of the app is drawn the same
 way as the navigation of the Web app.
@@ -317,15 +320,50 @@ destinations are reachable with a thumb on a phone.
 | `packages/navigation/src/*.test.ts` | The destinations, the routes, the quick actions and the events. |
 | `apps/web/src/features/navigation/*.test.tsx` | The rendering of the navigation, the active state and the quick actions. |
 | `apps/web/src/features/auth/hooks/use-return-path.test.ts` | The allowlist of the return path. |
-| `apps/web/e2e/navigation.spec.ts` | The five destinations, the redirects of the old paths and the skip link. |
+| `apps/web/e2e/navigation.spec.ts` | The six destinations, the redirects of the old paths and the skip link. |
 | `apps/mobile/src/features/auth/return-path.test.ts` | The allowlist of the return path. |
+| `apps/mobile/src/constants/screen-layout.test.ts` | The breakpoints that keep a row inside the screen. |
 
 ---
 
-## 10. The Rules for New Features
+## 10. The Sixth Destination
+
+The meal plan became a destination of its own, because planning the meals of
+the day is an intent of its own: the user does not look for it under the
+plan of the day, they look for it to decide what they eat.
+
+The change touched the layers of the navigation in the order of the
+dependency:
+
+| Layer | Change |
+| --- | --- |
+| `packages/types/src/navigation.ts` | `PrimaryDestination` gained `meals`. |
+| `packages/navigation/src/destinations.ts` | The list, the metadata and the prefix of the destination. |
+| `packages/i18n/src/dictionaries/navigation.ts` | The label and the question of the destination. |
+| `apps/web/src/features/navigation/primary-navigation.tsx` | The Lucide icon of the destination. |
+| `apps/web/app/(app)/meals/page.tsx` | The route of the destination. |
+| `apps/mobile/src/components/app-tabs.tsx` | The trigger of the tab. |
+| `apps/mobile/src/features/navigation/tab-icons.ts` | The SF Symbol and the Material Symbol of the tab. |
+| `apps/mobile/src/app/(tabs)/meals/` | The route of the destination. |
+
+The Coach tab now lands on the chat, and the workout session moved under the
+Plan tab: a workout of the day is a plan, and a question is what the coach
+answers.
+
+The streak of the day moved from the home screen to the Plan tab. The widget
+of the missions keeps the goal and the list of the missions; the streak is a
+card of its own, `apps/mobile/src/features/missions/components/streak-card.tsx`.
+
+The logo of the app does not paint itself over the whole screen while the app
+loads any more. The native splash screen already carries the mark, and the
+second overlay only delayed the first frame of the interface.
+
+---
+
+## 11. The Rules for New Features
 
 A new screen is placed in the destination its question belongs to. It never
-gets a sixth destination and never gets a new tab.
+gets a seventh destination and never gets a new tab.
 
 A new route is added to the route table of `packages/navigation`, so the
 deep links and the active state know about it.

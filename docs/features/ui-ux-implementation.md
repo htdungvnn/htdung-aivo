@@ -2,7 +2,7 @@
 
 > Feature: The design system and the experience contract of AIVO
 > Specification: [`docs/features/ui-ux.md`](./ui-ux.md)
-> Status: Implemented — the seventeen gaps of section 18 of the specification are closed
+> Status: Implemented — the thirty-two gaps of section 18 of the specification are closed
 
 This document records where the design system of AIVO lives, how the two
 clients consume it, and every decision that a reader of the specification
@@ -224,6 +224,27 @@ of `<html>` before the first paint, so React reported a hydration mismatch on
 every page. The attribute `suppressHydrationWarning` on `<html>` now marks
 the difference as the expected one.
 `apps/web/src/features/settings/theme-hydration.test.ts` keeps it.
+
+### 4.2 The Mobile audit of the 15th of November
+
+The Web client had been audited twice; the Mobile client had only been read.
+A third pass looked at the Mobile client alone, on the physical iPhone and in
+the source of the app, and found twelve defects. They are closed as well.
+
+| # | What it was | What it became |
+| - | ----------- | --------------- |
+| **U-21** | Every layout of the signed-in area set `headerShown: false` and no screen rendered a back affordance of its own. A user who opened the settings or the subscription from the profile had no way back except the tab bar or the edge swipe. | `apps/mobile/src/components/screen-header.tsx` owns the back affordance, the eyebrow and the title of a screen. Every sub-screen of a destination opens with it. |
+| **U-22** | The home screen rendered the title of the dashboard and the dashboard rendered the very same title again, under a large animated mark. | The home screen opens with the mark and the greeting of the user. The dashboard keeps the title it owns. |
+| **U-23** | The Plan destination was an empty shell: it rendered a title and a sentence while its six sections were implemented and reachable only through a deep link. | The destination lists the five sections of the plan — the day, the week, the nutrition, the workouts and the missions — as the rows of a panel. |
+| **U-24** | The Mobile client had no shared button. The sign-in screen owned one and every other screen built its own `Pressable`, so a button of the schedule did not look like a button of the dashboard. | `apps/mobile/src/components/button.tsx` holds the `primary`, `secondary`, `ghost` and `accent` variants, the three sizes and the touch target. `AuthButton` keeps its own contract, because it carries a loading state and a provider icon. |
+| **U-25** | The radius of a surface was chosen per screen: `ScheduleRadius.xl`, `CoachRadius.md`, `DashboardRadius.lg`, `FeatureRadius.xl` and a hand-written `borderRadius: 40` on the mark. | Every surface names a radius of `apps/mobile/src/constants/feature-scale.ts`, and the shared `Panel` draws every section of every screen. |
+| **U-26** | The type scale of the app was not the type scale of the product: it used sixteen sizes, and 41 of the usages were below the 14 px of the specification. | `apps/mobile/src/constants/typography.ts` holds the roles of section 3.3 of the specification. The screens ask for a role, never for a size, and the copy below 14 px moved to the 12 px of a caption. |
+| **U-27** | Six places hardcoded a color: `#F08A8A` for the sign-out of the profile, `#FFFFFF` for the text of a button, `#000000` for the video of a summary. | The hardcoded colors are replaced by the tokens of the palette. The sign-out reads `colors.danger` and the text of a brand surface reads `colors.onBrandSurface`. The white of a camera overlay stays, because it sits on live video and not on a surface of the theme. |
+| **U-28** | The accent marked more than one action: the coach home painted both the badge of the readiness and the button that starts the session with the accent. | The badge reads the brand and the accent marks the one action of the screen, through the new `accent` variant of the shared button. |
+| **U-29** | `ThemedText` carried the type scale of the Turbo template: a `title` at 48 px and a `subtitle` at 32 px. | The roles of `ThemedText` are the roles of the specification. The former names survive as aliases, so no screen breaks. |
+| **U-30** | The empty state had no action and the error state was a centered title. | The empty state takes a label and an action, and both primitives follow the contract of the Web. |
+| **U-31** | The rows of the profile were bare `Pressable`s with a label and a `→` written as a text arrow. | The rows live in a panel and carry an icon of the Ionicons set and a real chevron. |
+| **U-32** | The numbers of the dashboard were formatted with a template literal, so a Vietnamese reader got `1234` where the Web gives `1.234`. | The dashboard formats its numbers with `formatNumber` of `@aivo/i18n`. |
 
 ---
 

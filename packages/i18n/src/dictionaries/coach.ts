@@ -55,7 +55,13 @@ export const coach = {
     "coach.session.savedOffline":
       "Buổi tập đã được ghi nhận trên thiết bị. Phần tóm tắt sẽ có khi bạn có mạng.",
     "coach.session.summaryTitle": "Tổng kết",
-    "coach.session.homeTitle": "Huấn luyện viên",
+        "coach.session.homeTitle": "Huấn luyện viên",
+    "coach.chat.greeting": "Hôm nay bạn cần gì?",
+    "coach.chat.placeholder": "Hỏi AIVO...",
+    "coach.chat.suggestions": "GỢI Ý CÂU HỎI",
+    "coach.chat.suggestion.train": "Hôm nay nên tập gì?",
+    "coach.chat.suggestion.eat": "Tối nay nên ăn gì?",
+    "coach.chat.suggestion.recover": "Làm sao để hồi phục nhanh hơn?",
     "coach.session.start": "Bắt đầu buổi tập",
     "coach.session.end": "Kết thúc buổi tập",
     "coach.camera.unavailable":
@@ -160,6 +166,12 @@ export const coach = {
       "The session was saved on your device. The summary will be there once you are online.",
     "coach.session.summaryTitle": "Summary",
     "coach.session.homeTitle": "Coach",
+    "coach.chat.greeting": "What do you need today?",
+    "coach.chat.placeholder": "Ask AIVO...",
+    "coach.chat.suggestions": "SUGGESTED QUESTIONS",
+    "coach.chat.suggestion.train": "What should I train today?",
+    "coach.chat.suggestion.eat": "What should I eat tonight?",
+    "coach.chat.suggestion.recover": "How do I recover faster?",
     "coach.session.start": "Start a session",
     "coach.session.end": "End the session",
     "coach.camera.unavailable":

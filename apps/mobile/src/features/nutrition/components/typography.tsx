@@ -126,7 +126,7 @@ function useStyles() {
         },
         label: {
           color: colors.brand,
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: "700",
           opacity: 0.7,
           letterSpacing: 0.6,
@@ -150,12 +150,12 @@ function useStyles() {
         },
         barLabel: {
           color: colors.muted,
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: "600",
         },
         barValue: {
           color: colors.ink,
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: "700",
         },
         barTrack: {

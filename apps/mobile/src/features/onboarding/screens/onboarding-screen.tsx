@@ -1055,7 +1055,7 @@ function useStyles() {
         },
         reviewLabel: {
           color: colors.muted,
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: "700",
         },
         reviewValue: {
@@ -1080,7 +1080,7 @@ function useStyles() {
         },
         planLabel: {
           color: colors.brand,
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: "700",
           opacity: 0.7,
         },

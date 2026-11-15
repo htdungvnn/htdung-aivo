@@ -7,7 +7,6 @@ import type { TranslationKey } from "@aivo/i18n";
 
 import { AivoText } from "@/components/aivo-text";
 import { ScreenHeader } from "@/components/screen-header";
-import { Typography } from "@/constants/typography";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { useCoachColors } from "../theme";
@@ -98,7 +97,7 @@ export function ExercisePickerScreen() {
               accessibilityHint={hint}
               onPress={() =>
                 router.push({
-                  pathname: "/coach/session",
+                  pathname: "/plan/workout/session",
                   params: { exercise: exercise.id },
                 })
               }

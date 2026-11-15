@@ -2,7 +2,7 @@
  * The navigation copy of AIVO.
  *
  * These are the words a user reads to find their way around the app: the
- * names of the five destinations, the question each one answers, the quick
+ * names of the six destinations, the question each one answers, the quick
  * actions and the names a screen reader announces.
  */
 export const navigation = {
@@ -10,11 +10,13 @@ export const navigation = {
     "navigation.home": "Trang chủ",
     "navigation.plan": "Kế hoạch",
     "navigation.coach": "Trợ lý AI",
+    "navigation.meals": "Bữa ăn",
     "navigation.progress": "Tiến độ",
     "navigation.profile": "Cài đặt",
     "navigation.question.home": "Hôm nay điều gì quan trọng?",
     "navigation.question.plan": "Hôm nay nên làm gì?",
     "navigation.question.coach": "Nên làm gì và vì sao?",
+    "navigation.question.meals": "Hôm nay nên ăn gì?",
     "navigation.question.progress": "Tôi có đang tiến bộ?",
     "navigation.question.profile": "AIVO được cấu hình thế nào cho tôi?",
     "navigation.primary": "Điều hướng chính",
@@ -36,11 +38,13 @@ export const navigation = {
     "navigation.home": "Home",
     "navigation.plan": "Plan",
     "navigation.coach": "Coach",
+    "navigation.meals": "Meals",
     "navigation.progress": "Progress",
     "navigation.profile": "Profile",
     "navigation.question.home": "What matters today?",
     "navigation.question.plan": "What should I do?",
     "navigation.question.coach": "What should I do and why?",
+    "navigation.question.meals": "What should I eat today?",
     "navigation.question.progress": "Am I getting better?",
     "navigation.question.profile": "How is AIVO configured for me?",
     "navigation.primary": "Primary",
