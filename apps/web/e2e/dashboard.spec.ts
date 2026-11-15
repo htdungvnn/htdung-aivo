@@ -324,7 +324,7 @@ test.describe("the dashboard", () => {
 
     await page.goto("/app");
 
-    await expect(page.getByTestId("dashboard-today")).toContainText("1800 kcal");
+    await expect(page.getByTestId("dashboard-today")).toContainText("1.800 kcal");
     await expect(page.getByTestId("dashboard-card-workout")).toBeVisible();
   });
 
@@ -335,7 +335,7 @@ test.describe("the dashboard", () => {
 
     await page.goto("/app");
 
-    await expect(page.getByTestId("dashboard-steps-note")).toContainText("8000");
+    await expect(page.getByTestId("dashboard-steps-note")).toContainText("8.000");
   });
 
   test("shows the score", async ({ page }) => {

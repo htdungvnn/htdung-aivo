@@ -236,9 +236,9 @@ test.describe("the analysis dashboard", () => {
 
     await page.goto("/progress");
 
-    await expect(page.getByTestId("analysis-body")).toContainText("69.4 kg");
-    await expect(page.getByTestId("analysis-body")).toContainText("-1.6 kg");
-    await expect(page.getByTestId("analysis-body")).toContainText("22.1");
+    await expect(page.getByTestId("analysis-body")).toContainText("69,4 kg");
+    await expect(page.getByTestId("analysis-body")).toContainText("-1,6 kg");
+    await expect(page.getByTestId("analysis-body")).toContainText("22,1");
   });
 
   test("draws the chart of the weight", async ({ page }) => {
