@@ -13,7 +13,7 @@
 import { authErrorMessage } from "./auth-error";
 import { dictionaries, en, vi, type TranslationKey } from "./dictionaries";
 import { apiErrorKey, apiErrorMessage } from "./error-message";
-import { formatDate, formatNumber } from "./format";
+import { formatDate, formatNumber, formatWeight, formatWeightChange } from "./format";
 import {
   scheduleDayKey,
   scheduleDayShortKey,
@@ -64,6 +64,8 @@ export {
   en,
   formatDate,
   formatNumber,
+  formatWeight,
+  formatWeightChange,
   isLocale,
   localeTag,
   resolveLocale,

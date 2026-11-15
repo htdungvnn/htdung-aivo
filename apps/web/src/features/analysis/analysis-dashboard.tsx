@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { AnalysisOverview, AnalysisPeriod } from "@aivo/types";
+import { formatWeight, formatWeightChange } from "@aivo/i18n";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
@@ -30,7 +31,7 @@ import { AivoProgressChart } from "./charts/aivo-progress-chart";
 type LoadState = "loading" | "ready" | "error";
 
 export function AnalysisDashboard() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const failureMessage = useFailureMessage();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -155,7 +156,7 @@ export function AnalysisDashboard() {
               value={
                 body.currentWeightKg === null
                   ? t("analysis.missing")
-                  : `${body.currentWeightKg} kg`
+                  : `${formatWeight(locale, body.currentWeightKg)} kg`
               }
             />
             <Metric
@@ -163,13 +164,15 @@ export function AnalysisDashboard() {
               value={
                 body.weightChangeKg === null
                   ? t("analysis.missing")
-                  : `${body.weightChangeKg > 0 ? "+" : ""}${body.weightChangeKg.toFixed(1)} kg`
+                  : `${formatWeightChange(locale, body.weightChangeKg)} kg`
               }
             />
             <Metric
               label={t("analysis.metric.bmi")}
               value={
-                body.bmi === null ? t("analysis.missing") : body.bmi.toFixed(1)
+                body.bmi === null
+                  ? t("analysis.missing")
+                  : formatWeight(locale, body.bmi)
               }
             />
             <Metric
@@ -177,7 +180,7 @@ export function AnalysisDashboard() {
               value={
                 body.weightMovingAverageKg === null
                   ? t("analysis.missing")
-                  : `${body.weightMovingAverageKg.toFixed(1)} kg`
+                  : `${formatWeight(locale, body.weightMovingAverageKg)} kg`
               }
             />
           </dl>

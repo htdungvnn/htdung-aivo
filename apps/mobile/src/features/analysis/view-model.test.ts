@@ -134,64 +134,74 @@ function overview(overrides: Partial<AnalysisOverview> = {}): AnalysisOverview {
 
 describe("weightMetric", () => {
   it("writes the weight with its unit", () => {
-    expect(weightMetric(70.4)).toBe("70.4 kg");
+    expect(weightMetric("en", 70.4)).toBe("70.4 kg");
+  });
+
+  it("uses the decimal separator of the locale", () => {
+    expect(weightMetric("vi", 70.4)).toBe("70,4 kg");
   });
 
   it("has no value when the weight is missing", () => {
-    expect(weightMetric(null)).toBeNull();
+    expect(weightMetric("en", null)).toBeNull();
   });
 });
 
 describe("weightChangeMetric", () => {
   it("writes the sign of the change", () => {
-    expect(weightChangeMetric(1.2)).toBe("+1.2 kg");
-    expect(weightChangeMetric(-1.2)).toBe("-1.2 kg");
+    expect(weightChangeMetric("en", 1.2)).toBe("+1.2 kg");
+    expect(weightChangeMetric("en", -1.2)).toBe("-1.2 kg");
+  });
+
+  it("uses the decimal separator of the locale", () => {
+    expect(weightChangeMetric("vi", 1.2)).toBe("+1,2 kg");
   });
 
   it("has no value when the change is missing", () => {
-    expect(weightChangeMetric(null)).toBeNull();
+    expect(weightChangeMetric("en", null)).toBeNull();
   });
 });
 
 describe("bmiMetric", () => {
   it("keeps one decimal", () => {
-    expect(bmiMetric(22.86)).toBe("22.9");
+    expect(bmiMetric("en", 22.86)).toBe("22.9");
+    expect(bmiMetric("vi", 22.86)).toBe("22,9");
   });
 
   it("has no value when the body mass index is missing", () => {
-    expect(bmiMetric(null)).toBeNull();
+    expect(bmiMetric("en", null)).toBeNull();
   });
 });
 
 describe("shareMetric", () => {
   it("writes the share as a percentage", () => {
-    expect(shareMetric(0.5)).toBe("50%");
+    expect(shareMetric("en", 0.5)).toBe("50%");
   });
 
   it("has no value when the share is missing", () => {
-    expect(shareMetric(null)).toBeNull();
+    expect(shareMetric("en", null)).toBeNull();
   });
 });
 
 describe("progressMetric", () => {
   it("writes the progress as a percentage", () => {
-    expect(progressMetric(0.25)).toBe("25%");
+    expect(progressMetric("en", 0.25)).toBe("25%");
   });
 
   it("has no value when the progress is missing", () => {
-    expect(progressMetric(null)).toBeNull();
+    expect(progressMetric("en", null)).toBeNull();
   });
 });
 
 describe("completenessMetric", () => {
   it("writes the tracked days against the expected days", () => {
-    expect(completenessMetric(12, 30)).toBe("12/30");
+    expect(completenessMetric("en", 12, 30)).toBe("12/30");
   });
 });
 
 describe("the metrics of the overview", () => {
   it("shows the body metrics of the server", () => {
     const metrics = bodyMetrics(
+      "en",
       overview({
         body: {
           ...overview().body,
@@ -204,7 +214,7 @@ describe("the metrics of the overview", () => {
     );
 
     expect(metrics.map((metric) => metric.value)).toEqual([
-      "70 kg",
+      "70.0 kg",
       "-1.5 kg",
       "22.4",
       "70.2 kg",
@@ -212,7 +222,7 @@ describe("the metrics of the overview", () => {
   });
 
   it("shows the body metrics as missing when there is no measurement", () => {
-    const metrics = bodyMetrics(overview());
+    const metrics = bodyMetrics("en", overview());
 
     expect(metrics.every((metric) => metric.value === null)).toBe(true);
   });
@@ -220,6 +230,7 @@ describe("the metrics of the overview", () => {
   it("shows the nutrition metrics of the server", () => {
     const base = overview();
     const metrics = nutritionMetrics(
+      "en",
       overview({
         nutrition: {
           ...base.nutrition,
@@ -232,7 +243,7 @@ describe("the metrics of the overview", () => {
     );
 
     expect(metrics.map((metric) => metric.value)).toEqual([
-      "1850 kcal",
+      "1,850 kcal",
       "60%",
       "75%",
       "12/30",
@@ -242,6 +253,7 @@ describe("the metrics of the overview", () => {
   it("shows the workout metrics of the server", () => {
     const base = overview();
     const metrics = workoutMetrics(
+      "en",
       overview({
         workout: {
           ...base.workout,
@@ -264,6 +276,7 @@ describe("the metrics of the overview", () => {
   it("shows the movement metrics of the server", () => {
     const base = overview();
     const metrics = movementMetrics(
+      "en",
       overview({
         movement: {
           ...base.movement,
@@ -286,6 +299,7 @@ describe("the metrics of the overview", () => {
   it("shows the recovery state in the language of the visitor", () => {
     const base = overview();
     const metrics = recoveryMetrics(
+      "en",
       overview({
         recovery: {
           ...base.recovery,

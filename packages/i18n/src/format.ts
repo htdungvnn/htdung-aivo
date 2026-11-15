@@ -21,6 +21,40 @@ export function formatNumber(
 }
 
 /**
+ * Format a weight for the given locale.
+ *
+ * A weight always keeps one decimal, because the difference between two
+ * weights is what matters and an integer hides it. The decimal separator
+ * follows the locale, so a weight reads `76.5` in English and `76,5` in
+ * Vietnamese.
+ */
+export function formatWeight(locale: Locale, value: number): string {
+  return formatNumber(locale, value, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+}
+
+/**
+ * Format a weight difference for the given locale.
+ *
+ * The sign is always shown, so a gain and a loss never read the same way.
+ */
+export function formatWeightChange(locale: Locale, value: number): string {
+  const formatted = formatWeight(locale, Math.abs(value));
+
+  if (value > 0) {
+    return `+${formatted}`;
+  }
+
+  if (value < 0) {
+    return `-${formatted}`;
+  }
+
+  return formatted;
+}
+
+/**
  * Format a date for the given locale.
  *
  * A string is accepted so an API timestamp can be formatted without the

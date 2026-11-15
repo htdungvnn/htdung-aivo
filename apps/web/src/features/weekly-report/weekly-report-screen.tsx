@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 
 import type { WeeklyReport } from "@aivo/types";
 import {
+  formatNumber,
+  formatWeight,
   weeklyFocusKindKey,
   weeklyInsightKindKey,
   weeklyRecoveryInputKey,
@@ -227,7 +229,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
                 goal.startWeightKg === null
                   ? t("weeklyReport.missing")
                   : t("weeklyReport.goal.startWeight", {
-                      weight: goal.startWeightKg.toFixed(1),
+                      weight: formatWeight(locale, goal.startWeightKg),
                     })
               }
             />
@@ -237,7 +239,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
                 goal.currentWeightKg === null
                   ? t("weeklyReport.missing")
                   : t("weeklyReport.goal.currentWeight", {
-                      weight: goal.currentWeightKg.toFixed(1),
+                      weight: formatWeight(locale, goal.currentWeightKg),
                     })
               }
             />
@@ -247,7 +249,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
                 goal.targetWeightKg === null
                   ? t("weeklyReport.missing")
                   : t("weeklyReport.goal.targetWeight", {
-                      weight: goal.targetWeightKg.toFixed(1),
+                      weight: formatWeight(locale, goal.targetWeightKg),
                     })
               }
             />
@@ -360,7 +362,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
               value={
                 activity.steps === null
                   ? t("weeklyReport.missing")
-                  : activity.steps.toLocaleString()
+                  : formatNumber(locale, activity.steps)
               }
             />
             <Metric
@@ -368,7 +370,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
               value={
                 activity.averageDailySteps === null
                   ? t("weeklyReport.missing")
-                  : activity.averageDailySteps.toLocaleString()
+                  : formatNumber(locale, activity.averageDailySteps)
               }
             />
             <Metric

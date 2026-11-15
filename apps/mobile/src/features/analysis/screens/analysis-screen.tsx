@@ -49,7 +49,7 @@ import {
  */
 export function AnalysisScreen() {
   const insets = useSafeAreaInsets();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const { mode } = useThemeMode();
   const colors = useAnalysisColors();
   const styles = useStyles();
@@ -128,7 +128,7 @@ export function AnalysisScreen() {
       ) : null}
 
       <Section title={t("analysis.section.body")}>
-        <MetricGrid metrics={bodyMetrics(overview)} />
+        <MetricGrid metrics={bodyMetrics(locale, overview)} />
 
         {body.weightSeries.points.length === 0 ? (
           <Text style={styles.emptyText}>{t("analysis.chart.empty")}</Text>
@@ -185,7 +185,7 @@ export function AnalysisScreen() {
       </Section>
 
       <Section title={t("analysis.section.nutrition")}>
-        <MetricGrid metrics={nutritionMetrics(overview)} />
+        <MetricGrid metrics={nutritionMetrics(locale, overview)} />
 
         {nutrition.caloriesSeries.points.length === 0 ? (
           <Text style={styles.emptyText}>{t("analysis.chart.empty")}</Text>
@@ -204,7 +204,7 @@ export function AnalysisScreen() {
       </Section>
 
       <Section title={t("analysis.section.workout")}>
-        <MetricGrid metrics={workoutMetrics(overview)} />
+        <MetricGrid metrics={workoutMetrics(locale, overview)} />
 
         {workout.weeklyFrequencySeries.points.length === 0 ? (
           <Text style={styles.emptyText}>{t("analysis.chart.empty")}</Text>
@@ -222,11 +222,11 @@ export function AnalysisScreen() {
       </Section>
 
       <Section title={t("analysis.section.movement")}>
-        <MetricGrid metrics={movementMetrics(overview)} />
+        <MetricGrid metrics={movementMetrics(locale, overview)} />
       </Section>
 
       <Section title={t("analysis.section.recovery")}>
-        <MetricGrid metrics={recoveryMetrics(overview)} />
+        <MetricGrid metrics={recoveryMetrics(locale, overview)} />
       </Section>
 
       <Section title={t("analysis.section.insights")}>

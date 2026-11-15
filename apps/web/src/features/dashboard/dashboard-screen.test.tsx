@@ -237,7 +237,9 @@ describe("the dashboard", () => {
     });
 
     expect(screen.getByTestId("dashboard-card-calories").textContent).toContain(
-      "1800 kcal",
+      // The default locale of AIVO is Vietnamese, so the thousands are
+      // separated with a dot.
+      "1.800 kcal",
     );
   });
 
@@ -249,7 +251,7 @@ describe("the dashboard", () => {
     });
 
     expect(screen.getByTestId("dashboard-steps-note").textContent).toContain(
-      "8000",
+      "8.000",
     );
   });
 

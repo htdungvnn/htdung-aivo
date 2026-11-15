@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
 import type { DashboardResponse } from "@aivo/types";
+import { formatNumber, formatWeight } from "@aivo/i18n";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
@@ -33,7 +34,7 @@ import { MissionsWidget } from "@/src/features/missions/missions-widget";
 type LoadState = "loading" | "ready" | "error";
 
 export function Dashboard() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const failureMessage = useFailureMessage();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -165,7 +166,7 @@ export function Dashboard() {
               value={
                 today.activity.steps === null
                   ? t("dashboard.missing")
-                  : `${today.activity.steps}`
+                  : formatNumber(locale, today.activity.steps)
               }
             />
             <Card
@@ -175,7 +176,7 @@ export function Dashboard() {
               value={
                 today.calories.consumedCalories === null
                   ? t("dashboard.missing")
-                  : `${Math.round(today.calories.consumedCalories)} kcal`
+                  : `${formatNumber(locale, Math.round(today.calories.consumedCalories))} kcal`
               }
             />
             <Card
@@ -185,7 +186,7 @@ export function Dashboard() {
               value={
                 today.workout.minutes === null
                   ? t("dashboard.missing")
-                  : `${Math.round(today.workout.minutes)} ${t("dashboard.card.minutes")}`
+                  : `${formatNumber(locale, Math.round(today.workout.minutes))} ${t("dashboard.card.minutes")}`
               }
             />
             <Card
@@ -195,7 +196,7 @@ export function Dashboard() {
               value={
                 today.nutrition.progress === null
                   ? t("dashboard.missing")
-                  : `${Math.round(today.nutrition.progress * 100)}%`
+                  : `${formatNumber(locale, Math.round(today.nutrition.progress * 100))}%`
               }
             />
           </dl>
@@ -208,7 +209,10 @@ export function Dashboard() {
               {today.activity.stepsTracked
                 ? t("dashboard.steps.insufficient")
                 : t("dashboard.steps.notTracked", {
-                    goal: today.activity.stepGoal ?? "—",
+                    goal:
+                      today.activity.stepGoal === null
+                        ? "—"
+                        : formatNumber(locale, today.activity.stepGoal),
                   })}
             </p>
           ) : null}
@@ -225,7 +229,7 @@ export function Dashboard() {
           <p className="mt-3 text-5xl font-extrabold tracking-[-0.04em] text-ink">
             {dashboard.score.score === null
               ? t("dashboard.missing")
-              : `${dashboard.score.score}`}
+              : formatNumber(locale, dashboard.score.score)}
           </p>
 
           <p className="mt-2 text-sm text-muted">{t("dashboard.score.hint")}</p>
@@ -246,7 +250,7 @@ export function Dashboard() {
               valueLabel={
                 goal.progressPercent === null
                   ? t("dashboard.missing")
-                  : `${Math.round(goal.progressPercent * 100)}%`
+                  : `${formatNumber(locale, Math.round(goal.progressPercent * 100))}%`
               }
             />
             <AivoProgressChart
@@ -259,7 +263,7 @@ export function Dashboard() {
               valueLabel={
                 body.currentValue === null
                   ? t("dashboard.missing")
-                  : `${body.currentValue} ${body.unit}`
+                  : `${formatWeight(locale, body.currentValue)} ${body.unit}`
               }
             />
           </div>
@@ -315,18 +319,18 @@ export function Dashboard() {
           <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
             <Metric
               label={t("dashboard.card.sessions")}
-              value={`${workout.sessionsThisWeek}`}
+              value={formatNumber(locale, workout.sessionsThisWeek)}
             />
             <Metric
               label={t("dashboard.workout.minutesThisWeek")}
-              value={`${Math.round(workout.minutesThisWeek)}`}
+              value={formatNumber(locale, Math.round(workout.minutesThisWeek))}
             />
             <Metric
               label={t("dashboard.workout.planned")}
               value={
                 workout.plannedSessionsThisWeek === null
                   ? t("dashboard.missing")
-                  : `${workout.plannedSessionsThisWeek}`
+                  : formatNumber(locale, workout.plannedSessionsThisWeek)
               }
             />
             <Metric
@@ -334,7 +338,7 @@ export function Dashboard() {
               value={
                 workout.completionRate === null
                   ? t("dashboard.missing")
-                  : `${Math.round(workout.completionRate * 100)}%`
+                  : `${formatNumber(locale, Math.round(workout.completionRate * 100))}%`
               }
             />
           </dl>
@@ -375,7 +379,7 @@ export function Dashboard() {
                 value={
                   macro.consumed === null
                     ? t("dashboard.missing")
-                    : `${Math.round(macro.consumed)} g`
+                    : `${formatNumber(locale, Math.round(macro.consumed))} g`
                 }
               />
             ))}
@@ -384,7 +388,7 @@ export function Dashboard() {
               value={
                 nutrition.calorieAdherence === null
                   ? t("dashboard.missing")
-                  : `${Math.round(nutrition.calorieAdherence * 100)}%`
+                  : `${formatNumber(locale, Math.round(nutrition.calorieAdherence * 100))}%`
               }
             />
           </dl>

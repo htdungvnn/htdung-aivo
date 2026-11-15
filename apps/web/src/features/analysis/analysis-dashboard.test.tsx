@@ -179,7 +179,9 @@ describe("the analysis dashboard", () => {
     render(<AnalysisDashboard />);
 
     await waitFor(() => {
-      expect(screen.getByText("76 kg")).toBeTruthy();
+      // The default locale of AIVO is Vietnamese, so the decimal separator
+      // of the weight is a comma.
+      expect(screen.getByText("76,0 kg")).toBeTruthy();
     });
   });
 

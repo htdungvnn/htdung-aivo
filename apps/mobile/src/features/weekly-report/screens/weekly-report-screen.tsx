@@ -9,6 +9,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
+  formatNumber,
+  formatWeight,
   weeklyComparisonLabel,
   weeklyFocusKindKey,
   weeklyInsightKindKey,
@@ -180,7 +182,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
             goal.startWeightKg === null
               ? t("weeklyReport.missing")
               : t("weeklyReport.goal.startWeight", {
-                  weight: goal.startWeightKg.toFixed(1),
+                  weight: formatWeight(locale, goal.startWeightKg),
                 })
           }
         />
@@ -191,7 +193,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
             goal.currentWeightKg === null
               ? t("weeklyReport.missing")
               : t("weeklyReport.goal.currentWeight", {
-                  weight: goal.currentWeightKg.toFixed(1),
+                  weight: formatWeight(locale, goal.currentWeightKg),
                 })
           }
         />
@@ -275,7 +277,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
           value={
             activity.steps === null
               ? t("weeklyReport.missing")
-              : activity.steps.toLocaleString()
+              : formatNumber(locale, activity.steps)
           }
         />
 
@@ -284,7 +286,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
           value={
             activity.averageDailySteps === null
               ? t("weeklyReport.missing")
-              : activity.averageDailySteps.toLocaleString()
+              : formatNumber(locale, activity.averageDailySteps)
           }
         />
       </Section>
