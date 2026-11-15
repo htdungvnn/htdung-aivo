@@ -61,7 +61,7 @@ export default function HomeScreen() {
         />
 
         <AuthButton
-          label="Huấn luyện viên AI"
+          label={t("mobile.coach.title")}
           variant="primary"
           onPress={() => router.push("/coach")}
           testID="home-coach"

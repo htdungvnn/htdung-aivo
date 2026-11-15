@@ -60,19 +60,14 @@ export function SessionSummaryScreen() {
         getRecommendations(token),
       ]);
 
-      setMessage(
-        state.bodyState?.message ??
-          "Buổi tập đã được ghi nhận. Trạng thái của bạn đang được cập nhật.",
-      );
+      setMessage(state.bodyState?.message ?? t("coach.session.saved"));
       setRecommendation(list.recommendations[0]?.reason ?? null);
     } catch {
-      setMessage(
-        "Buổi tập đã được ghi nhận trên thiết bị. Phần tóm tắt sẽ có khi bạn có mạng.",
-      );
+      setMessage(t("coach.session.savedOffline"));
     } finally {
       setIsLoading(false);
     }
-  }, [getToken]);
+  }, [getToken, t]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -93,7 +88,7 @@ export function SessionSummaryScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.canvas }]}>
-      <Stack.Screen options={{ title: "Tổng kết", headerShown: false }} />
+      <Stack.Screen options={{ title: t("coach.session.summaryTitle"), headerShown: false }} />
 
       <ScrollView
         contentContainerStyle={[

@@ -13,6 +13,7 @@ export const mobile = {
     "mobile.tabHome": "Trang chủ",
     "mobile.signedInAs": "Đã đăng nhập với {account}",
     "mobile.yourAccount": "tài khoản của bạn",
+    "mobile.coach.title": "Huấn luyện viên AI",
   },
   en: {
     "mobile.exploreTitle": "Explore",
@@ -22,5 +23,6 @@ export const mobile = {
     "mobile.tabHome": "Home",
     "mobile.signedInAs": "Signed in as {account}",
     "mobile.yourAccount": "your account",
+    "mobile.coach.title": "AI coach",
   },
 } as const;

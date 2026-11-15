@@ -12,6 +12,7 @@ import { Stack, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
 import type { BodyState, CoachRecommendation } from "@aivo/types";
+import { vi, type TranslationKey } from "@aivo/i18n";
 
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useLocale } from "@/features/settings/locale-provider";
@@ -77,7 +78,7 @@ export function CoachHomeScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.canvas }]}>
-      <Stack.Screen options={{ title: "Huấn luyện viên" }} />
+      <Stack.Screen options={{ title: t("coach.session.homeTitle") }} />
 
       <ScrollView
         contentContainerStyle={[
@@ -113,7 +114,7 @@ export function CoachHomeScreen() {
             <ReadinessCard bodyState={bodyState} />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Bắt đầu buổi tập"
+              accessibilityLabel={t("coach.session.start")}
               onPress={() => router.push("/coach/exercise")}
               style={({ pressed }) => [
                 styles.primaryButton,
@@ -241,7 +242,7 @@ function ReadinessCard({ bodyState }: { bodyState: BodyState | null }) {
               style={[styles.factor, { backgroundColor: colors.mist }]}
             >
               <Text style={[styles.factorText, { color: colors.muted }]}>
-                {factorLabel(factor)}
+                {factorLabel(factor, t)}
               </Text>
             </View>
           ))}
@@ -253,28 +254,21 @@ function ReadinessCard({ bodyState }: { bodyState: BodyState | null }) {
 
 /**
  * The label of a factor of the state.
+ *
+ * The factor is an id of the domain, so the app owns its words and the two
+ * languages stay in the dictionary of AIVO.
  */
-function factorLabel(factor: string): string {
-  switch (factor) {
-    case "recent_session_load":
-      return "Vừa tập gần đây";
-    case "recent_training":
-      return "Tập liên tiếp";
-    case "reported_soreness":
-      return "Cơ bị căng";
-    case "reported_energy":
-      return "Năng lượng thấp";
-    case "short_sleep":
-      return "Ngủ ít";
-    case "protein_target_missed":
-      return "Thiếu protein";
-    case "nutrition_off_track":
-      return "Dinh dưỡng lệch";
-    case "calorie_target_missed":
-      return "Vượt calo";
-    default:
-      return factor;
+function factorLabel(
+  factor: string,
+  t: (key: TranslationKey) => string,
+): string {
+  const key = `coach.factor.${factor}` as TranslationKey;
+
+  if (key in vi) {
+    return t(key);
   }
+
+  return factor;
 }
 
 /**

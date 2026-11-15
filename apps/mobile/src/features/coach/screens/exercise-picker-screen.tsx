@@ -3,6 +3,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Stack, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import type { ExerciseId } from "@aivo/types";
+import type { TranslationKey } from "@aivo/i18n";
+
+import { useLocale } from "@/features/settings/locale-provider";
 
 import { CoachRadius, CoachSpacing, useCoachColors } from "../theme";
 
@@ -11,37 +14,44 @@ import { CoachRadius, CoachSpacing, useCoachColors } from "../theme";
  *
  * The list is short on purpose: the coach works with the movements it can
  * measure reliably, and a longer list would slow the user down.
+ *
+ * The names and the hints live in the dictionary of AIVO, so the English
+ * locale shows the same screen in the language of the visitor.
  */
-const EXERCISES: { id: ExerciseId; name: string; hint: string }[] = [
+const EXERCISES: {
+  id: ExerciseId;
+  nameKey: TranslationKey;
+  hintKey: TranslationKey;
+}[] = [
   {
     id: "SQUAT",
-    name: "Squat",
-    hint: "Đặt camera sang bên hông",
+    nameKey: "coach.exercise.SQUAT.name",
+    hintKey: "coach.exercise.hint.side",
   },
   {
     id: "LUNGE",
-    name: "Lunge",
-    hint: "Đặt camera sang bên hông",
+    nameKey: "coach.exercise.LUNGE.name",
+    hintKey: "coach.exercise.hint.side",
   },
   {
     id: "PUSH_UP",
-    name: "Push-up",
-    hint: "Đặt camera sang bên hông",
+    nameKey: "coach.exercise.PUSH_UP.name",
+    hintKey: "coach.exercise.hint.side",
   },
   {
     id: "BICEP_CURL",
-    name: "Curl tay",
-    hint: "Đặt camera chính diện",
+    nameKey: "coach.exercise.BICEP_CURL.name",
+    hintKey: "coach.exercise.hint.front",
   },
   {
     id: "SHOULDER_PRESS",
-    name: "Nút cỏ vai",
-    hint: "Đặt camera chính diện",
+    nameKey: "coach.exercise.SHOULDER_PRESS.name",
+    hintKey: "coach.exercise.hint.front",
   },
   {
     id: "PLANK",
-    name: "Plank",
-    hint: "Đặt camera sang bên hông",
+    nameKey: "coach.exercise.PLANK.name",
+    hintKey: "coach.exercise.hint.side",
   },
 ];
 
@@ -52,10 +62,11 @@ export function ExercisePickerScreen() {
   const colors = useCoachColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useLocale();
 
   return (
     <View style={[styles.root, { backgroundColor: colors.canvas }]}>
-      <Stack.Screen options={{ title: "Chọn bài tập" }} />
+      <Stack.Screen options={{ title: t("coach.exercise.pickerTitle") }} />
 
       <ScrollView
         contentContainerStyle={[
@@ -63,18 +74,25 @@ export function ExercisePickerScreen() {
           { paddingBottom: insets.bottom + CoachSpacing.xxl },
         ]}
       >
-        <Text style={[styles.eyebrow, { color: colors.muted }]}>BUỔI TẬP</Text>
+        <Text style={[styles.eyebrow, { color: colors.muted }]}>
+          {t("coach.exercise.pickerEyebrow")}
+        </Text>
         <Text style={[styles.title, { color: colors.ink }]}>
-          Bạn muốn tập gì?
+          {t("coach.exercise.pickerQuestion")}
         </Text>
 
         {EXERCISES.map((exercise) => {
+          const name = t(exercise.nameKey);
+          const hint = t(exercise.hintKey);
+
           return (
             <Pressable
               key={exercise.id}
               accessibilityRole="button"
-              accessibilityLabel={`Chọn ${exercise.name}`}
-              accessibilityHint={exercise.hint}
+              accessibilityLabel={t("coach.exercise.pickerAccessibility", {
+                name,
+              })}
+              accessibilityHint={hint}
               onPress={() =>
                 router.push({
                   pathname: "/coach/session",
@@ -98,10 +116,10 @@ export function ExercisePickerScreen() {
 
               <View style={styles.cardBody}>
                 <Text style={[styles.cardTitle, { color: colors.ink }]}>
-                  {exercise.name}
+                  {name}
                 </Text>
                 <Text style={[styles.cardHint, { color: colors.muted }]}>
-                  {exercise.hint}
+                  {hint}
                 </Text>
               </View>
 

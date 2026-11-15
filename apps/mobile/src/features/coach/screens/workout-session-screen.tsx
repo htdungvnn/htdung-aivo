@@ -169,9 +169,9 @@ export function WorkoutSessionScreen() {
     } catch {
       isTrackingRef.current = false;
 
-      setError("Không thể mở camera. Bạn có thể vẫn tập và ghi nhận thủ công.");
+      setError(t("coach.camera.unavailable"));
     }
-  }, [start]);
+  }, [start, t]);
 
   const handleStop = useCallback(async () => {
     isTrackingRef.current = false;
@@ -289,15 +289,11 @@ export function WorkoutSessionScreen() {
         }}
         onPermissionDenied={() => {
           setIsPreparing(false);
-          setError(
-            "AIVO cần quyền camera để theo dõi chuyển động của bạn. Bạn có thể vẫn tập và ghi nhận thủ công.",
-          );
+          setError(t("coach.camera.permissionNeeded"));
         }}
         onError={() => {
           setIsPreparing(false);
-          setError(
-            "Không thể chạy mô hình theo dõi chuyển động. Bạn có thể vẫn tập và ghi nhận thủ công.",
-          );
+          setError(t("coach.motion.failed"));
         }}
       />
 
@@ -313,7 +309,7 @@ export function WorkoutSessionScreen() {
         <View style={styles.header}>
           <View style={styles.headerText}>
             <Text style={[styles.exerciseName, { color: "#FFFFFF" }]}>
-              {exerciseLabel(exerciseId)}
+              {exerciseLabel(exerciseId, t)}
             </Text>
             <Text style={[styles.hint, { color: "rgba(255,255,255,0.72)" }]}>
               {cameraHint}
@@ -399,7 +395,7 @@ export function WorkoutSessionScreen() {
           ) : state.isTracking ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Kết thúc buổi tập"
+              accessibilityLabel={t("coach.session.end")}
               onPress={() => void handleStop()}
               style={({ pressed }) => [
                 styles.stopButton,
@@ -411,7 +407,7 @@ export function WorkoutSessionScreen() {
           ) : (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Bắt đầu buổi tập"
+              accessibilityLabel={t("coach.session.start")}
               onPress={() => void handleStart()}
               style={({ pressed }) => [
                 styles.startButton,
@@ -424,7 +420,7 @@ export function WorkoutSessionScreen() {
                 <>
                   <Ionicons name="play" size={28} color={colors.accentInk} />
                   <Text style={[styles.startButtonText, { color: colors.accentInk }]}>
-                    Bắt đầu
+                    {t("mobile.coach.start")}
                   </Text>
                 </>
               )}
@@ -449,22 +445,15 @@ const CAMERA_WARNING_KEYS: Record<CameraFacingWarningId, TranslationKey> = {
 
 /**
  * The label of an exercise.
+ *
+ * The name of the exercise lives in the dictionary of AIVO, so the English
+ * locale shows the same name as the picker does.
  */
-function exerciseLabel(exerciseId: ExerciseId): string {
-  switch (exerciseId) {
-    case "SQUAT":
-      return "Squat";
-    case "LUNGE":
-      return "Lunge";
-    case "PUSH_UP":
-      return "Push-up";
-    case "BICEP_CURL":
-      return "Curl tay";
-    case "SHOULDER_PRESS":
-      return "Nút cỏ vai";
-    case "PLANK":
-      return "Plank";
-  }
+function exerciseLabel(
+  exerciseId: ExerciseId,
+  t: (key: TranslationKey) => string,
+): string {
+  return t(`coach.exercise.${exerciseId}.name` as TranslationKey);
 }
 
 const styles = StyleSheet.create({
