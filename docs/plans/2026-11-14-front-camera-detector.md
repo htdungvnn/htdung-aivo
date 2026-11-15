@@ -48,16 +48,16 @@
   - `isFrontCameraRecommended(exerciseId: ExerciseId): boolean`
   - `cameraFacingWarning(exerciseId: ExerciseId, facing: CoachCameraFacing): string | null`
 
-- [ ] **Step 1: Write the failing test** in `camera.test.ts`:
+- [x] **Step 1: Write the failing test** in `camera.test.ts`:
   - `cameraFacingOfView("FRONT")` → `"front"`, `cameraFacingOfView("FRONT_DIAGONAL")` → `"front"`, `cameraFacingOfView("LEFT_SIDE")` → `"back"`, `cameraFacingOfView("RIGHT_SIDE")` → `"back"`.
   - `cameraFacingOfExercise("BICEP_CURL")` → `"front"`, `cameraFacingOfExercise("SHOULDER_PRESS")` → `"front"`, `cameraFacingOfExercise("SQUAT")` → `"back"`, `cameraFacingOfExercise("LUNGE")` → `"back"`, `cameraFacingOfExercise("PUSH_UP")` → `"back"`, `cameraFacingOfExercise("PLANK")` → `"back"`.
   - `isFrontCameraRecommended("BICEP_CURL")` → `true`, `isFrontCameraRecommended("SQUAT")` → `false`.
   - `cameraFacingWarning("SQUAT", "front")` → a non-null string, `cameraFacingWarning("SQUAT", "back")` → `null`, `cameraFacingWarning("BICEP_CURL", "front")` → `null`, `cameraFacingWarning("BICEP_CURL", "back")` → a non-null string.
-- [ ] **Step 2: Run the test and watch it fail.** `pnpm --filter @aivo/coach-content test` → the module `./camera` does not exist.
-- [ ] **Step 3: Implement `camera.ts`.** `cameraFacingOfView` maps `FRONT` and `FRONT_DIAGONAL` to `"front"` and the two side views to `"back"`. `cameraFacingOfExercise` reads `EXERCISE_PROFILES[exerciseId].preferredCameraView`. `isFrontCameraRecommended` reads the same field. `cameraFacingWarning` returns `null` when the facing matches the recommended one and a stable message id (`"cameraFacingNotRecommended"`) otherwise.
-- [ ] **Step 4: Run the test and watch it pass.**
-- [ ] **Step 5: Export the module** from `packages/coach-content/src/index.ts`.
-- [ ] **Step 6: Commit.**
+- [x] **Step 2: Run the test and watch it fail.** `pnpm --filter @aivo/coach-content test` → the module `./camera` does not exist.
+- [x] **Step 3: Implement `camera.ts`.** `cameraFacingOfView` maps `FRONT` and `FRONT_DIAGONAL` to `"front"` and the two side views to `"back"`. `cameraFacingOfExercise` reads `EXERCISE_PROFILES[exerciseId].preferredCameraView`. `isFrontCameraRecommended` reads the same field. `cameraFacingWarning` returns `null` when the facing matches the recommended one and a stable message id (`"cameraFacingNotRecommended"`) otherwise.
+- [x] **Step 4: Run the test and watch it pass.**
+- [x] **Step 5: Export the module** from `packages/coach-content/src/index.ts`.
+- [x] **Step 6: Commit.**
 
 ---
 
@@ -70,12 +70,12 @@
 - Consumes: the existing `PoseCameraOptions.facing` of the native module.
 - Produces: a recorded file and a detected landmark that are both mirrored exactly like the preview.
 
-- [ ] **Step 1: Mirror the movie output on iOS.** In `configureCamera(_:)`, after the movie output is added to the session, configure its video connection with the same mirroring as the preview: `connection.isVideoMirrored = requested.facing == "front"`. The `AVCaptureMovieFileOutput` stores the mirroring in the QuickTime track matrix, so the file plays like the preview without rotating a single frame.
-- [ ] **Step 2: Mirror the recording on Android.** Build the `VideoCapture` with `VideoCapture.Builder(recorder).setMirrorMode(MirrorMode.MIRROR_MODE_ON_FRONT_ONLY)`, the value Google recommends so the recording matches the mirrored preview of the front camera.
-- [ ] **Step 3: Rebuild the patch.** `pnpm patch expo-mediapipe-pose@0.4.0`, apply the two changes, then `pnpm patch-commit`. The patch file MUST contain the two new hunks.
-- [ ] **Step 4: Reinstall the dependencies** so the patched package is the one the app links against: `pnpm install`.
-- [ ] **Step 5: Verify the patch applies** with `pnpm install --frozen-lockfile` (no error, no change to the lock file).
-- [ ] **Step 6: Commit.**
+- [x] **Step 1: Mirror the movie output on iOS.** In `configureCamera(_:)`, after the movie output is added to the session, configure its video connection with the same mirroring as the preview: `connection.isVideoMirrored = requested.facing == "front"`. The `AVCaptureMovieFileOutput` stores the mirroring in the QuickTime track matrix, so the file plays like the preview without rotating a single frame.
+- [x] **Step 2: Mirror the recording on Android.** Build the `VideoCapture` with `VideoCapture.Builder(recorder).setMirrorMode(MirrorMode.MIRROR_MODE_ON_FRONT_ONLY)`, the value Google recommends so the recording matches the mirrored preview of the front camera.
+- [x] **Step 3: Rebuild the patch.** `pnpm patch expo-mediapipe-pose@0.4.0`, apply the two changes, then `pnpm patch-commit`. The patch file MUST contain the two new hunks.
+- [x] **Step 4: Reinstall the dependencies** so the patched package is the one the app links against: `pnpm install`.
+- [x] **Step 5: Verify the patch applies** with `pnpm install --frozen-lockfile` (no error, no change to the lock file).
+- [x] **Step 6: Commit.**
 
 ---
 
@@ -92,14 +92,14 @@
 - Consumes: `cameraFacingOfExercise`, `cameraFacingWarning` from `@aivo/coach-content`; `CoachCameraFacing`.
 - Produces: `PoseCameraProps.cameraFacing?: CoachCameraFacing`; `CameraSwitchProps` with `facing`, `isEnabled`, `label`, `onPress` and `colors`.
 
-- [ ] **Step 1: Write the failing test** in `camera-switch.test.ts` for the pure helper of the control: `cameraSwitchIcon("front")` → `"camera-reverse-outline"`, `cameraSwitchIcon("back")` → `"camera-reverse"`, and `cameraSwitchLabel("front")` → the front label, `cameraSwitchLabel("back")` → the back label. The helper is exported so the choice of the icon is testable without a camera.
-- [ ] **Step 2: Run the test and watch it fail.**
-- [ ] **Step 3: Add the `cameraFacing` prop** to `PoseCameraProps` and pass it to `PoseCameraView`. The default stays `"back"` so the rest of the app is unaffected.
-- [ ] **Step 4: Implement `camera-switch.tsx`.** A `Pressable` of `MIN_TOUCH_TARGET` that carries the `camera-reverse` icon, the accessibility label of the camera it switches to and the disabled state while the session records.
-- [ ] **Step 5: Own the facing in the screen.** `useState<CoachCameraFacing>(() => cameraFacingOfExercise(exerciseId))`, a `handleToggleCamera` that flips it, and the `CameraSwitch` next to the `RecordControl` in the header.
-- [ ] **Step 6: Make the guidance follow the camera.** The hint of the header reads "Đặt camera chính diện" for the front camera and "Đặt camera sang bên hông" for the back camera, and the warning of `cameraFacingWarning` is rendered as a notice under the header.
-- [ ] **Step 7: Add the copy** to `packages/i18n/src/dictionaries/coach.ts`: `mobile.coach.switchCamera`, `mobile.coach.frontCamera`, `mobile.coach.backCamera`, `mobile.coach.cameraFrontHint`, `mobile.coach.cameraSideHint`, `mobile.coach.cameraFacingNotRecommended`.
-- [ ] **Step 8: Run the test, `pnpm --filter mobile lint` and `pnpm --filter mobile check-types`.**
+- [x] **Step 1: Write the failing test** in `camera-switch.test.ts` for the pure helper of the control: `cameraSwitchIcon("front")` → `"camera-reverse-outline"`, `cameraSwitchIcon("back")` → `"camera-reverse"`, and `cameraSwitchLabel("front")` → the front label, `cameraSwitchLabel("back")` → the back label. The helper is exported so the choice of the icon is testable without a camera.
+- [x] **Step 2: Run the test and watch it fail.**
+- [x] **Step 3: Add the `cameraFacing` prop** to `PoseCameraProps` and pass it to `PoseCameraView`. The default stays `"back"` so the rest of the app is unaffected.
+- [x] **Step 4: Implement `camera-switch.tsx`.** A `Pressable` of `MIN_TOUCH_TARGET` that carries the `camera-reverse` icon, the accessibility label of the camera it switches to and the disabled state while the session records.
+- [x] **Step 5: Own the facing in the screen.** `useState<CoachCameraFacing>(() => cameraFacingOfExercise(exerciseId))`, a `handleToggleCamera` that flips it, and the `CameraSwitch` next to the `RecordControl` in the header.
+- [x] **Step 6: Make the guidance follow the camera.** The hint of the header reads "Đặt camera chính diện" for the front camera and "Đặt camera sang bên hông" for the back camera, and the warning of `cameraFacingWarning` is rendered as a notice under the header.
+- [x] **Step 7: Add the copy** to `packages/i18n/src/dictionaries/coach.ts`: `mobile.coach.switchCamera`, `mobile.coach.frontCamera`, `mobile.coach.backCamera`, `mobile.coach.cameraFrontHint`, `mobile.coach.cameraSideHint`, `mobile.coach.cameraFacingNotRecommended`.
+- [x] **Step 8: Run the test, `pnpm --filter mobile lint` and `pnpm --filter mobile check-types`.**
 - [ ] **Step 9: Commit.**
 
 ---
@@ -109,8 +109,8 @@
 **Files:**
 - None.
 
-- [ ] **Step 1: Run the whole suite.** `pnpm check-types`, `pnpm lint`, `pnpm test`.
-- [ ] **Step 2: Build the release app** and install it on the physical iPhone.
+- [x] **Step 1: Run the whole suite.** `pnpm check-types`, `pnpm lint`, `pnpm test`.
+- [x] **Step 2: Build the release app** and install it on the physical iPhone.
 - [ ] **Step 3: Verify on the device** that a `BICEP_CURL` opens the front camera, that the skeleton follows the body, that the toggle switches to the back camera and back, and that a recording of the front camera looks like the preview.
 
 ---
