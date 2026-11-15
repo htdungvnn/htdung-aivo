@@ -38,7 +38,8 @@ import { createFeedbackSpeaker } from "../tracking/feedback-speaker";
 import { createSessionRecorder } from "../tracking/recording";
 import { setRecordedVideo } from "../tracking/recorded-video";
 import { useVoicePreferences } from "../voice-provider";
-import { CoachRadius, CoachSpacing, useCoachColors } from "../theme";
+import { useCoachColors } from "../theme";
+import { CoachSpacing, CoachRadius } from "../scale";
 
 /**
  * The screen of a live session.

@@ -17,7 +17,8 @@ import { vi, type TranslationKey } from "@aivo/i18n";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useLocale } from "@/features/settings/locale-provider";
 import { getBodyState, getRecommendations } from "../api";
-import { CoachRadius, CoachSpacing, useCoachColors } from "../theme";
+import { useCoachColors } from "../theme";
+import { CoachSpacing, CoachRadius } from "../scale";
 
 /**
  * The home screen of the coach.

@@ -3,10 +3,12 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import {
   MIN_TOUCH_TARGET,
-  OnboardingRadius,
-  OnboardingSpacing,
   useOnboardingColors,
 } from "../theme";
+import {
+  OnboardingRadius,
+  OnboardingSpacing,
+} from "../scale";
 
 /** The props of a single choice card. */
 export type ChoiceCardProps = {
@@ -127,7 +129,7 @@ function useStyles() {
           minHeight: MIN_TOUCH_TARGET + 8,
           paddingVertical: OnboardingSpacing.md,
           paddingHorizontal: OnboardingSpacing.lg,
-          borderRadius: OnboardingRadius.md,
+          borderRadius: OnboardingRadius.lg,
           borderWidth: 1.5,
           borderColor: colors.line,
           backgroundColor: colors.surface,
@@ -178,7 +180,7 @@ function useStyles() {
           minHeight: MIN_TOUCH_TARGET,
           justifyContent: "center",
           paddingHorizontal: OnboardingSpacing.lg,
-          borderRadius: OnboardingRadius.md,
+          borderRadius: OnboardingRadius.lg,
           borderWidth: 1.5,
           borderColor: colors.line,
           backgroundColor: colors.surface,

@@ -17,10 +17,12 @@ import {
 } from "../components/typography";
 import {
   MIN_TOUCH_TARGET,
-  NutritionRadius,
-  NutritionSpacing,
   useNutritionColors,
 } from "../theme";
+import {
+  NutritionRadius,
+  NutritionSpacing,
+} from "../scale";
 
 /**
  * The nutrition home screen of the mobile app.
@@ -230,7 +232,7 @@ function useStyles() {
         },
         card: {
           backgroundColor: colors.surface,
-          borderRadius: NutritionRadius.lg,
+          borderRadius: NutritionRadius.xl,
           padding: NutritionSpacing.xl,
           gap: NutritionSpacing.md,
         },
@@ -294,7 +296,7 @@ function useStyles() {
           justifyContent: "space-between",
           gap: NutritionSpacing.md,
           backgroundColor: colors.surface,
-          borderRadius: NutritionRadius.md,
+          borderRadius: NutritionRadius.lg,
           padding: NutritionSpacing.lg,
         },
         mealText: {

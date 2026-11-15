@@ -8,10 +8,12 @@ import { useLocale } from "@/features/settings/locale-provider";
 import { useScheduleWeek } from "../hooks/use-schedule";
 import {
   MIN_TOUCH_TARGET,
-  ScheduleRadius,
-  ScheduleSpacing,
   useScheduleColors,
 } from "../theme";
+import {
+  ScheduleRadius,
+  ScheduleSpacing,
+} from "../scale";
 import { itemState, itemTitleKey } from "../view-model";
 
 /**
@@ -260,7 +262,7 @@ function useStyles() {
           lineHeight: 20,
         },
         summary: {
-          borderRadius: ScheduleRadius.lg,
+          borderRadius: ScheduleRadius.xl,
           padding: ScheduleSpacing.lg,
           flexDirection: "row",
           flexWrap: "wrap",
@@ -281,7 +283,7 @@ function useStyles() {
         },
         conflict: {
           borderWidth: 1,
-          borderRadius: ScheduleRadius.lg,
+          borderRadius: ScheduleRadius.xl,
           padding: ScheduleSpacing.lg,
         },
         conflictTitle: {
@@ -289,7 +291,7 @@ function useStyles() {
           fontWeight: "700",
         },
         card: {
-          borderRadius: ScheduleRadius.lg,
+          borderRadius: ScheduleRadius.xl,
           padding: ScheduleSpacing.lg,
           gap: ScheduleSpacing.md,
         },

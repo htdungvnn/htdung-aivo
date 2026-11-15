@@ -26,11 +26,13 @@ import {
   trendKey,
 } from "../keys";
 import {
-  AnalysisRadius,
-  AnalysisSpacing,
   MIN_TOUCH_TARGET,
   useAnalysisColors,
 } from "../theme";
+import {
+  AnalysisRadius,
+  AnalysisSpacing,
+} from "../scale";
 import {
   bodyMetrics,
   movementMetrics,
@@ -406,7 +408,7 @@ function useStyles() {
         },
         notice: {
           backgroundColor: colors.mist,
-          borderRadius: AnalysisRadius.md,
+          borderRadius: AnalysisRadius.lg,
           borderWidth: 1,
           borderColor: colors.line,
           padding: AnalysisSpacing.md,
@@ -430,7 +432,7 @@ function useStyles() {
         },
         section: {
           backgroundColor: colors.surface,
-          borderRadius: AnalysisRadius.lg,
+          borderRadius: AnalysisRadius.xl,
           borderWidth: 1,
           borderColor: colors.line,
           padding: AnalysisSpacing.lg,
@@ -452,7 +454,7 @@ function useStyles() {
           flexGrow: 1,
           flexBasis: "45%",
           backgroundColor: colors.mist,
-          borderRadius: AnalysisRadius.md,
+          borderRadius: AnalysisRadius.lg,
           paddingHorizontal: AnalysisSpacing.md,
           paddingVertical: AnalysisSpacing.sm,
         },
@@ -503,7 +505,7 @@ function useStyles() {
         },
         insight: {
           backgroundColor: colors.mist,
-          borderRadius: AnalysisRadius.md,
+          borderRadius: AnalysisRadius.lg,
           borderWidth: 1,
           borderColor: colors.line,
           padding: AnalysisSpacing.md,

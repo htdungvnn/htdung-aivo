@@ -60,10 +60,12 @@ import {
 } from "../components/typography";
 import {
   MIN_TOUCH_TARGET,
-  OnboardingRadius,
-  OnboardingSpacing,
   useOnboardingColors,
 } from "../theme";
+import {
+  OnboardingRadius,
+  OnboardingSpacing,
+} from "../scale";
 
 /**
  * The onboarding screen of the mobile app.
@@ -975,7 +977,7 @@ function useStyles() {
         },
         secondaryButton: {
           minHeight: MIN_TOUCH_TARGET,
-          borderRadius: OnboardingRadius.md,
+          borderRadius: OnboardingRadius.lg,
           borderWidth: 1.5,
           borderColor: colors.brand,
           alignItems: "center",
@@ -995,7 +997,7 @@ function useStyles() {
         },
         dashedButton: {
           minHeight: MIN_TOUCH_TARGET + 8,
-          borderRadius: OnboardingRadius.md,
+          borderRadius: OnboardingRadius.lg,
           borderWidth: 1.5,
           borderStyle: "dashed",
           borderColor: colors.line,
@@ -1021,7 +1023,7 @@ function useStyles() {
         textInput: {
           flex: 1,
           minHeight: MIN_TOUCH_TARGET,
-          borderRadius: OnboardingRadius.md,
+          borderRadius: OnboardingRadius.lg,
           borderWidth: 1.5,
           borderColor: colors.line,
           backgroundColor: colors.surface,
@@ -1044,7 +1046,7 @@ function useStyles() {
           fontWeight: "600",
         },
         reviewRow: {
-          borderRadius: OnboardingRadius.md,
+          borderRadius: OnboardingRadius.lg,
           borderWidth: 1.5,
           borderColor: colors.line,
           backgroundColor: colors.surface,
@@ -1069,7 +1071,7 @@ function useStyles() {
           opacity: 0.75,
         },
         planCard: {
-          borderRadius: OnboardingRadius.lg,
+          borderRadius: OnboardingRadius.xl,
           backgroundColor: colors.mist,
           padding: OnboardingSpacing.xl,
         },

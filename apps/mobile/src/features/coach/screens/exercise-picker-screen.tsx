@@ -7,7 +7,8 @@ import type { TranslationKey } from "@aivo/i18n";
 
 import { useLocale } from "@/features/settings/locale-provider";
 
-import { CoachRadius, CoachSpacing, useCoachColors } from "../theme";
+import { useCoachColors } from "../theme";
+import { CoachSpacing, CoachRadius } from "../scale";
 
 /**
  * The exercises the coach can track.

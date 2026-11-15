@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { NutritionRadius, NutritionSpacing, useNutritionColors } from "../theme";
+import { useNutritionColors } from "../theme";
+import { NutritionRadius, NutritionSpacing } from "../scale";
 
 /**
  * The heading of a nutrition screen.

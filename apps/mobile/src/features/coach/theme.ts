@@ -66,27 +66,6 @@ export function useCoachColors(): CoachColorRoles {
   return useMemo(() => coachColors(mode), [mode]);
 }
 
-/** The spacing scale of the coach screens. */
-export const CoachSpacing = {
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
-  xxl: 32,
-} as const;
-
-/** The radius scale of the coach screens. */
-export const CoachRadius = {
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
-  xxl: 32,
-  pill: 999,
-} as const;
-
 /**
  * The minimum height of a touch target.
  *

@@ -9,10 +9,12 @@ import { useLocale } from "@/features/settings/locale-provider";
 import { useScheduleToday } from "../hooks/use-schedule";
 import {
   MIN_TOUCH_TARGET,
-  ScheduleRadius,
-  ScheduleSpacing,
   useScheduleColors,
 } from "../theme";
+import {
+  ScheduleRadius,
+  ScheduleSpacing,
+} from "../scale";
 import {
   itemActions,
   itemExplanation,
@@ -396,13 +398,13 @@ function useStyles() {
           lineHeight: 20,
         },
         card: {
-          borderRadius: ScheduleRadius.lg,
+          borderRadius: ScheduleRadius.xl,
           padding: ScheduleSpacing.lg,
           gap: ScheduleSpacing.sm,
         },
         conflict: {
           borderWidth: 1,
-          borderRadius: ScheduleRadius.lg,
+          borderRadius: ScheduleRadius.xl,
           padding: ScheduleSpacing.lg,
           gap: ScheduleSpacing.xs,
         },

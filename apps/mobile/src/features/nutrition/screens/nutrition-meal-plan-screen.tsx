@@ -22,10 +22,12 @@ import {
 } from "../components/typography";
 import {
   MIN_TOUCH_TARGET,
-  NutritionRadius,
-  NutritionSpacing,
   useNutritionColors,
 } from "../theme";
+import {
+  NutritionRadius,
+  NutritionSpacing,
+} from "../scale";
 
 const MEAL_SLOTS: MealType[] = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"];
 
@@ -352,7 +354,7 @@ function useStyles() {
         },
         card: {
           backgroundColor: colors.surface,
-          borderRadius: NutritionRadius.lg,
+          borderRadius: NutritionRadius.xl,
           padding: NutritionSpacing.lg,
           gap: NutritionSpacing.md,
         },
@@ -365,7 +367,7 @@ function useStyles() {
           minHeight: MIN_TOUCH_TARGET,
           justifyContent: "center",
           paddingHorizontal: NutritionSpacing.lg,
-          borderRadius: NutritionRadius.md,
+          borderRadius: NutritionRadius.lg,
           borderWidth: 1,
           borderColor: colors.line,
           backgroundColor: colors.surface,
@@ -409,7 +411,7 @@ function useStyles() {
         },
         dayCard: {
           backgroundColor: colors.surface,
-          borderRadius: NutritionRadius.lg,
+          borderRadius: NutritionRadius.xl,
           padding: NutritionSpacing.lg,
           gap: NutritionSpacing.md,
         },
@@ -430,7 +432,7 @@ function useStyles() {
         },
         mealRow: {
           backgroundColor: colors.canvas,
-          borderRadius: NutritionRadius.md,
+          borderRadius: NutritionRadius.lg,
           padding: NutritionSpacing.md,
           gap: NutritionSpacing.xs,
         },

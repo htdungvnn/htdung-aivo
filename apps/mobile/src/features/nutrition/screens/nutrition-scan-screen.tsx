@@ -28,10 +28,12 @@ import {
 } from "../components/typography";
 import {
   MIN_TOUCH_TARGET,
-  NutritionRadius,
-  NutritionSpacing,
   useNutritionColors,
 } from "../theme";
+import {
+  NutritionRadius,
+  NutritionSpacing,
+} from "../scale";
 
 const MEAL_SLOTS: MealType[] = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"];
 
@@ -317,7 +319,7 @@ function useStyles() {
         },
         card: {
           backgroundColor: colors.surface,
-          borderRadius: NutritionRadius.lg,
+          borderRadius: NutritionRadius.xl,
           padding: NutritionSpacing.lg,
           gap: NutritionSpacing.md,
         },
@@ -330,7 +332,7 @@ function useStyles() {
           minHeight: MIN_TOUCH_TARGET,
           justifyContent: "center",
           paddingHorizontal: NutritionSpacing.lg,
-          borderRadius: NutritionRadius.md,
+          borderRadius: NutritionRadius.lg,
           borderWidth: 1,
           borderColor: colors.line,
           backgroundColor: colors.surface,
@@ -349,7 +351,7 @@ function useStyles() {
         },
         placeholder: {
           backgroundColor: colors.surface,
-          borderRadius: NutritionRadius.lg,
+          borderRadius: NutritionRadius.xl,
           borderWidth: 2,
           borderStyle: "dashed",
           borderColor: colors.line,
@@ -373,7 +375,7 @@ function useStyles() {
         preview: {
           width: "100%",
           height: 240,
-          borderRadius: NutritionRadius.lg,
+          borderRadius: NutritionRadius.xl,
           backgroundColor: colors.mist,
         },
         actionRow: {
@@ -421,7 +423,7 @@ function useStyles() {
         },
         notice: {
           backgroundColor: colors.mist,
-          borderRadius: NutritionRadius.lg,
+          borderRadius: NutritionRadius.xl,
           padding: NutritionSpacing.lg,
           gap: NutritionSpacing.xs,
         },
@@ -478,7 +480,7 @@ function useStyles() {
         portionInput: {
           minHeight: MIN_TOUCH_TARGET,
           width: 96,
-          borderRadius: NutritionRadius.md,
+          borderRadius: NutritionRadius.lg,
           borderWidth: 1,
           borderColor: colors.line,
           backgroundColor: colors.canvas,

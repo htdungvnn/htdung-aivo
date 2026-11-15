@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { CoachCameraFacing } from "@aivo/coach-content";
 
-import { CoachRadius, CoachSpacing, MIN_TOUCH_TARGET } from "../theme";
+import { MIN_TOUCH_TARGET } from "../theme";
+import { CoachSpacing, CoachRadius } from "../scale";
 import { cameraSwitchIcon } from "./camera-switch";
 
 /**

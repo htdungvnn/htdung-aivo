@@ -3,10 +3,12 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import {
   MIN_TOUCH_TARGET,
-  OnboardingRadius,
-  OnboardingSpacing,
   useOnboardingColors,
 } from "../theme";
+import {
+  OnboardingRadius,
+  OnboardingSpacing,
+} from "../scale";
 
 /**
  * A numeric answer with a stepper.
@@ -116,7 +118,7 @@ function useStyles() {
     () =>
       StyleSheet.create({
         container: {
-          borderRadius: OnboardingRadius.md,
+          borderRadius: OnboardingRadius.lg,
           borderWidth: 1.5,
           borderColor: colors.line,
           backgroundColor: colors.surface,

@@ -27,11 +27,13 @@ import {
   periodKey,
 } from "../view-model";
 import {
-  DashboardRadius,
-  DashboardSpacing,
   MIN_TOUCH_TARGET,
   useDashboardColors,
 } from "../theme";
+import {
+  DashboardRadius,
+  DashboardSpacing,
+} from "../scale";
 
 /**
  * The dashboard screen.
@@ -534,7 +536,7 @@ function useStyles() {
         },
         notice: {
           backgroundColor: colors.mist,
-          borderRadius: DashboardRadius.md,
+          borderRadius: DashboardRadius.lg,
           borderWidth: 1,
           borderColor: colors.line,
           padding: DashboardSpacing.md,
@@ -558,7 +560,7 @@ function useStyles() {
         },
         section: {
           backgroundColor: colors.surface,
-          borderRadius: DashboardRadius.lg,
+          borderRadius: DashboardRadius.xl,
           borderWidth: 1,
           borderColor: colors.line,
           padding: DashboardSpacing.lg,
@@ -580,7 +582,7 @@ function useStyles() {
           flexGrow: 1,
           flexBasis: "45%",
           backgroundColor: colors.mist,
-          borderRadius: DashboardRadius.md,
+          borderRadius: DashboardRadius.lg,
           paddingHorizontal: DashboardSpacing.md,
           paddingVertical: DashboardSpacing.sm,
         },
@@ -642,7 +644,7 @@ function useStyles() {
         },
         insight: {
           backgroundColor: colors.mist,
-          borderRadius: DashboardRadius.md,
+          borderRadius: DashboardRadius.lg,
           borderWidth: 1,
           borderColor: colors.line,
           padding: DashboardSpacing.md,
@@ -660,7 +662,7 @@ function useStyles() {
         },
         recommendation: {
           backgroundColor: colors.mist,
-          borderRadius: DashboardRadius.md,
+          borderRadius: DashboardRadius.lg,
           borderWidth: 1,
           borderColor: colors.line,
           padding: DashboardSpacing.md,

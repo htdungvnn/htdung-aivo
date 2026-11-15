@@ -17,7 +17,8 @@ import { useLocale } from "@/features/settings/locale-provider";
 import { getBodyState, getRecommendations } from "../api";
 import { createRecordingFileSystem } from "../tracking/recording-file-system";
 import { takeRecordedVideo } from "../tracking/recorded-video";
-import { CoachRadius, CoachSpacing, useCoachColors } from "../theme";
+import { useCoachColors } from "../theme";
+import { CoachSpacing, CoachRadius } from "../scale";
 
 /**
  * The screen that follows a session.

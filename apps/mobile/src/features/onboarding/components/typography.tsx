@@ -2,10 +2,12 @@ import { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import {
-  OnboardingRadius,
-  OnboardingSpacing,
   useOnboardingColors,
 } from "../theme";
+import {
+  OnboardingRadius,
+  OnboardingSpacing,
+} from "../scale";
 
 /**
  * The heading of an onboarding step.
@@ -102,7 +104,7 @@ function useStyles() {
         },
         context: {
           backgroundColor: colors.mist,
-          borderRadius: OnboardingRadius.lg,
+          borderRadius: OnboardingRadius.xl,
           padding: OnboardingSpacing.lg,
           marginTop: OnboardingSpacing.lg,
         },
