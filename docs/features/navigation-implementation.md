@@ -194,29 +194,30 @@ carries the AIVO mark, because the coach is the face of the product.
 ### The Mobile
 
 `apps/mobile/src/components/app-tabs.tsx` carries the five destinations. The
-icons are template images in `apps/mobile/assets/images/tabIcons`, so the tab
-bar recolours them for the active and the inactive tab.
+four generic destinations use a vector symbol: an SF Symbol on iOS and a
+Material Symbol on Android. The native tab bar recolours the symbol for the
+active and the inactive tab, and the navigation of the app is drawn the same
+way as the navigation of the Web app.
 
-The icons are drawn as shapes by `scripts/generate-tab-icons.mjs`, so the
-assets never depend on a rasterizer being installed and the icons stay
-consistent with the brand.
+The symbols live in `apps/mobile/src/features/navigation/tab-icons.ts`. The
+values are declared with `as const`, so the compiler checks every symbol name
+against the catalogue of the platform and a typo never reaches a device.
+
+| Destination | SF Symbol | Material Symbol |
+| --- | --- | --- |
+| Home | `house` / `house.fill` | `home` / `home_filled` |
+| Plan | `calendar` | `calendar_month` |
+| Progress | `chart.bar.xaxis` / `chart.bar.fill` | `monitoring` |
+| Profile | `person` / `person.fill` | `person_outline` / `person` |
+
+The Coach destination is the only one that keeps a file: it carries the AIVO
+mark, because the coach is the face of the product.
 
 ```bash
-node scripts/generate-tab-icons.mjs
 node scripts/generate-aivo-mark.mjs
 ```
 
-Every icon ships at the three scales of the platform: 24, 48 and 72 pixels.
-The base size is 24 points, which is the size the tab bar of the platform
-renders a tab icon at.
-
-| Destination | Icon | File |
-| --- | --- | --- |
-| Home | a house | `home.png` |
-| Plan | a calendar | `plan.png` |
-| Coach | the AIVO mark | `aivo-mark.png` |
-| Progress | a chart | `progress.png` |
-| Profile | a person | `profile.png` |
+The mark ships at the three scales of the platform: 24, 48 and 72 pixels.
 
 ---
 
