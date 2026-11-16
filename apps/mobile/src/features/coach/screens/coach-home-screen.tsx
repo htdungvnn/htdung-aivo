@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -125,6 +126,26 @@ export function CoachHomeScreen() {
               testID="coach-start-session"
               variant="accent"
             />
+
+            <Pressable
+              accessibilityLabel={t("coach.session.a11y.openDetail")}
+              accessibilityRole="button"
+              onPress={() => router.push("/coach/history")}
+              style={({ pressed }) => [
+                styles.historyLink,
+                { backgroundColor: colors.surface, borderColor: colors.line },
+                pressed ? styles.pressed : null,
+              ]}
+              testID="coach-session-history-link"
+            >
+              <Ionicons color={colors.brand} name="time-outline" size={18} />
+
+              <AivoText style={[styles.historyLabel, { color: colors.ink }]}>
+                {t("coach.session.historyTitle")}
+              </AivoText>
+
+              <Ionicons color={colors.muted} name="chevron-forward" size={18} />
+            </Pressable>
 
             {recommendations.length > 0 ? (
               <View style={styles.section}>
@@ -362,6 +383,23 @@ const styles = StyleSheet.create({
   },
   factorText: {
     ...Typography.caption,
+  },
+  historyLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: CoachSpacing.md,
+    minHeight: 52,
+    padding: CoachSpacing.md,
+    borderRadius: CoachRadius.md,
+    borderWidth: 1,
+  },
+  historyLabel: {
+    ...Typography.body,
+    fontWeight: "600",
+    flex: 1,
+  },
+  pressed: {
+    opacity: 0.6,
   },
   section: {
     gap: CoachSpacing.md,

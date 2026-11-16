@@ -63,4 +63,18 @@ describe("the copy of the coach", () => {
   it("has an English sentence for the coach entry of the home screen", () => {
     expect(en["mobile.coach.title"]).toBe("AI coach");
   });
+
+  it("has an English sentence for the session history", () => {
+    expect(en["coach.session.historyTitle"]).toBe("Workout history");
+    expect(en["coach.session.detailTitle"]).toBe("Session detail");
+    expect(en["coach.session.historyEmpty"]).toBe("You have not trained yet.");
+    expect(en["coach.session.minutes"]).toBe("{minutes} min");
+    expect(en["coach.session.issueCount"]).toBe("{count} times");
+  });
+
+  it("keeps the Vietnamese sentence of the session history", () => {
+    expect(vi["coach.session.historyTitle"]).toBe("Lịch sử buổi tập");
+    expect(vi["coach.session.historyEmpty"]).toBe("Bạn chưa có buổi tập nào.");
+    expect(vi["coach.session.minutes"]).toBe("{minutes} phút");
+  });
 });

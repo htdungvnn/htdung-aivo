@@ -1,17 +1,15 @@
-import NavigationPlaceholder from "@/features/navigation/navigation-placeholder";
+import { AnalysisDimensionScreen } from "@/features/analysis/screens/analysis-dimension-screen";
 
 /**
- * A screen of the app that is not built yet.
+ * The screen of a single dimension of the analysis.
  *
- * The route exists so a deep link to it opens the right destination instead
- * of a screen that does not exist.
+ * The dimension comes from the URL, so the screen refuses anything it does
+ * not know instead of rendering a broken screen.
  */
-export default function PlaceholderRoute({
+export default function AnalysisDimensionRoute({
   params,
 }: {
-  params: Record<string, string | string[]>;
+  params: { dimension: string };
 }) {
-  void params;
-
-  return <NavigationPlaceholder />;
+  return <AnalysisDimensionScreen dimension={params.dimension} />;
 }

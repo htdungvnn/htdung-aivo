@@ -20,7 +20,12 @@ import { paletteFor } from "@aivo/theme";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
+import { useAuth } from "@/features/auth/hooks/use-auth";
+import { useFailureMessage } from "@/features/settings/use-failure-message";
+
+import { askCoach } from "../api";
 import { COACH_CHAT_SAMPLES } from "../chat-samples";
+import { useCoachConversations } from "../hooks/use-coach-chat";
 
 /**
  * The chat of the coach.
@@ -33,25 +38,49 @@ import { COACH_CHAT_SAMPLES } from "../chat-samples";
 export function CoachChatScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const { mode } = useThemeMode();
+  const { getToken } = useAuth();
+  const failureMessage = useFailureMessage();
   const colors = paletteFor(mode);
   const [question, setQuestion] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const history = useCoachConversations();
 
   const ask = useCallback(
-    (text: string) => {
+    async (text: string) => {
       const trimmed = text.trim();
 
-      if (!trimmed) {
+      if (!trimmed || isSending) {
         return;
       }
 
-      router.push({
-        pathname: "/coach/chat/[conversationId]",
-        params: { conversationId: "new", question: trimmed },
-      });
+      const token = await getToken();
+      if (!token) {
+        return;
+      }
+
+      setIsSending(true);
+      setErrorMessage(null);
+
+      try {
+        // The conversation does not exist yet: the server creates it with the
+        // first question and returns its identifier.
+        const result = await askCoach(token, { message: trimmed, locale });
+
+        router.replace({
+          pathname: "/coach/chat/[conversationId]",
+          params: { conversationId: result.conversationId },
+        });
+      } catch (caught) {
+        setErrorMessage(failureMessage(caught, "coach.chat.failed"));
+      } finally {
+        setIsSending(false);
+      }
     },
-    [router],
+    [failureMessage, getToken, isSending, locale, router],
   );
 
   return (
@@ -79,9 +108,9 @@ export function CoachChatScreen() {
         <View style={styles.field}>
           <AivoInput
             accessibilityLabel={t("coach.chat.placeholder")}
-            editable
+            editable={!isSending}
             onChangeText={setQuestion}
-            onSubmitEditing={() => ask(question)}
+            onSubmitEditing={() => void ask(question)}
             placeholder={t("coach.chat.placeholder")}
             placeholderTextColor={colors.muted}
             returnKeyType="send"
@@ -97,23 +126,86 @@ export function CoachChatScreen() {
           />
 
           <Pressable
+            accessibilityLabel={
+              isSending ? t("coach.chat.sendingLabel") : t("coach.chat.send")
+            }
             accessibilityRole="button"
-            disabled={!question.trim()}
-            onPress={() => ask(question)}
+            disabled={isSending || !question.trim()}
+            onPress={() => void ask(question)}
             style={({ pressed }) => [
               styles.send,
-              { backgroundColor: question.trim() ? colors.brand : colors.mist },
+              {
+                backgroundColor:
+                  !isSending && question.trim() ? colors.brand : colors.mist,
+              },
               pressed ? styles.pressed : null,
             ]}
             testID="coach-chat-send"
           >
             <Ionicons
-              color={question.trim() ? colors.onBrandSurface : colors.muted}
+              color={
+                !isSending && question.trim()
+                  ? colors.onBrandSurface
+                  : colors.muted
+              }
               name="arrow-up"
               size={18}
             />
           </Pressable>
         </View>
+
+        {errorMessage ? (
+          <AivoText
+            accessibilityLiveRegion="polite"
+            style={[styles.error, { color: colors.danger }]}
+            testID="coach-chat-error"
+          >
+            {errorMessage}
+          </AivoText>
+        ) : null}
+
+        {/*
+          The conversations the user already had. They are the way back into a
+          conversation the user wants to continue.
+        */}
+        {history.conversations.length > 0 ? (
+          <View style={styles.samples}>
+            <AivoText style={[styles.label, { color: colors.muted }]}>
+              {t("coach.chat.history")}
+            </AivoText>
+
+            {history.conversations.map((conversation) => (
+              <Pressable
+                accessibilityRole="button"
+                key={conversation.id}
+                onPress={() =>
+                  router.push({
+                    pathname: "/coach/chat/[conversationId]",
+                    params: { conversationId: conversation.id },
+                  })
+                }
+                style={({ pressed }) => [
+                  styles.sample,
+                  { backgroundColor: colors.surface, borderColor: colors.line },
+                  pressed ? styles.pressed : null,
+                ]}
+                testID={`coach-chat-conversation-${conversation.id}`}
+              >
+                <Ionicons color={colors.brand} name="chatbubbles" size={16} />
+
+                <AivoText style={[styles.sampleText, { color: colors.ink }]}>
+                  {conversation.title ?? t("coach.chat.newConversation")}
+                </AivoText>
+
+                <AivoText style={[styles.count, { color: colors.muted }]}>
+                  {t("coach.chat.messages", {
+                    count: conversation.messageCount,
+                  })}
+                </AivoText>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
 
         {/*
           The sample messages: the questions the user can send with a single
@@ -129,7 +221,7 @@ export function CoachChatScreen() {
             <Pressable
               accessibilityRole="button"
               key={sample}
-              onPress={() => ask(t(sample))}
+              onPress={() => void ask(t(sample))}
               style={({ pressed }) => [
                 styles.sample,
                 { backgroundColor: colors.surface, borderColor: colors.line },
@@ -202,6 +294,12 @@ const styles = StyleSheet.create({
   label: {
     ...Typography.eyebrow,
     textTransform: "uppercase",
+  },
+  count: {
+    ...Typography.caption,
+  },
+  error: {
+    ...Typography.caption,
   },
   pressed: {
     opacity: 0.6,

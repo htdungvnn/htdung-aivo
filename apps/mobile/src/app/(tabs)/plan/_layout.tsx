@@ -16,6 +16,7 @@ export default function PlanLayout() {
       <Stack.Screen name="today" />
       <Stack.Screen name="week" />
       <Stack.Screen name="calendar" />
+      <Stack.Screen name="schedule/preferences" />
       <Stack.Screen name="missions" />
       <Stack.Screen name="workout" />
       <Stack.Screen name="workout/exercise" />

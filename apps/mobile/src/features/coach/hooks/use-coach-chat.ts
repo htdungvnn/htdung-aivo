@@ -1,0 +1,202 @@
+import type { CoachChatMessage, CoachConversation } from "@aivo/types";
+import { useCallback, useEffect, useState } from "react";
+
+import { useAuth } from "@/features/auth/hooks/use-auth";
+import { useFailureMessage } from "@/features/settings/use-failure-message";
+import { useLocale } from "@/features/settings/locale-provider";
+
+import {
+  askCoach,
+  getConversation,
+  listConversations,
+  sortMessages,
+} from "../api";
+
+/**
+ * The state of the conversations of the coach.
+ */
+export type CoachConversationsState = {
+  loadState: "loading" | "ready" | "error";
+  conversations: CoachConversation[];
+  errorMessage: string | null;
+  refresh: () => void;
+};
+
+/**
+ * The conversations of the user with the coach.
+ *
+ * The hook owns the loading, the error and the refresh. The screen only
+ * renders what the hook provides.
+ */
+export function useCoachConversations(): CoachConversationsState {
+  const { getToken } = useAuth();
+  const failureMessage = useFailureMessage();
+
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "error">(
+    "loading",
+  );
+  const [conversations, setConversations] = useState<CoachConversation[]>([]);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [nonce, setNonce] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+
+    const load = async () => {
+      const token = await getToken();
+      if (!token) {
+        return;
+      }
+
+      try {
+        const result = await listConversations(token);
+
+        if (!active) {
+          return;
+        }
+        setConversations(result);
+        setLoadState("ready");
+      } catch (caught) {
+        if (!active) {
+          return;
+        }
+        setErrorMessage(failureMessage(caught, "coach.loadFailed"));
+        setLoadState("error");
+      }
+    };
+
+    void load();
+
+    return () => {
+      active = false;
+    };
+  }, [getToken, nonce, failureMessage]);
+
+  const refresh = useCallback(() => {
+    setNonce((current) => current + 1);
+  }, []);
+
+  return { loadState, conversations, errorMessage, refresh };
+}
+
+/**
+ * The state of one conversation of the coach.
+ */
+export type CoachConversationState = {
+  loadState: "loading" | "ready" | "error";
+  messages: CoachChatMessage[];
+  errorMessage: string | null;
+  isSending: boolean;
+  aiUnavailable: boolean;
+  sendError: string | null;
+  send: (message: string) => Promise<boolean>;
+  refresh: () => void;
+};
+
+/**
+ * One conversation of the coach.
+ *
+ * The hook owns the messages and the state of the question. The answer always
+ * comes from the server, so the screen never writes one of its own.
+ */
+export function useCoachConversation(conversationId: string): CoachConversationState {
+  const { getToken } = useAuth();
+  const failureMessage = useFailureMessage();
+  const { locale } = useLocale();
+
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "error">(
+    "loading",
+  );
+  const [messages, setMessages] = useState<CoachChatMessage[]>([]);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSending, setIsSending] = useState(false);
+  const [aiUnavailable, setAiUnavailable] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [nonce, setNonce] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+
+    const load = async () => {
+      const token = await getToken();
+      if (!token) {
+        return;
+      }
+
+      try {
+        const result = await getConversation(token, conversationId);
+
+        if (!active) {
+          return;
+        }
+        setMessages(sortMessages(result.messages));
+        setLoadState("ready");
+      } catch (caught) {
+        if (!active) {
+          return;
+        }
+        setErrorMessage(failureMessage(caught, "coach.loadFailed"));
+        setLoadState("error");
+      }
+    };
+
+    void load();
+
+    return () => {
+      active = false;
+    };
+  }, [conversationId, getToken, nonce, failureMessage]);
+
+  const send = useCallback(
+    async (message: string) => {
+      const trimmed = message.trim();
+
+      if (!trimmed) {
+        return false;
+      }
+
+      const token = await getToken();
+      if (!token) {
+        return false;
+      }
+
+      setIsSending(true);
+      setSendError(null);
+
+      try {
+        const result = await askCoach(token, {
+          message: trimmed,
+          conversationId,
+          locale,
+        });
+
+        setMessages((current) =>
+          sortMessages([...current, result.question, result.reply]),
+        );
+        setAiUnavailable(result.aiUnavailable);
+        return true;
+      } catch (caught) {
+        setSendError(failureMessage(caught, "coach.chat.failed"));
+        return false;
+      } finally {
+        setIsSending(false);
+      }
+    },
+    [conversationId, failureMessage, getToken, locale],
+  );
+
+  const refresh = useCallback(() => {
+    setNonce((current) => current + 1);
+  }, []);
+
+  return {
+    loadState,
+    messages,
+    errorMessage,
+    isSending,
+    aiUnavailable,
+    sendError,
+    send,
+    refresh,
+  };
+}

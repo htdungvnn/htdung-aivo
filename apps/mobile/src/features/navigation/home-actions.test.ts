@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { HOME_ACTIONS, PROFILE_ROWS } from "@/features/navigation/home-actions";
+import { PROFILE_SECTIONS } from "@aivo/settings-content";
+
+import { HOME_ACTIONS } from "@/features/navigation/home-actions";
 
 /**
  * The actions of the signed-in home screen.
@@ -37,18 +39,26 @@ describe("the actions of the home screen", () => {
 
 /**
  * The profile destination owns the sign-out.
+ *
+ * The rows of the profile come from the shared catalog, so the Web app and
+ * the Mobile app show the same sections in the same order.
  */
-describe("the rows of the profile", () => {
-  it("carries the sign-out", () => {
-    const signOut = PROFILE_ROWS.find((row) => row.id === "sign-out");
+describe("the sections of the profile", () => {
+  it("carries the weight of the user", () => {
+    const personal = PROFILE_SECTIONS.find((section) => section.id === "personal");
 
-    expect(signOut).toBeDefined();
-    expect(signOut?.href).toBeNull();
+    expect(personal?.href).toBe("/profile/personal");
   });
 
-  it("reaches the settings of the app", () => {
-    const settings = PROFILE_ROWS.find((row) => row.id === "settings");
+  it("carries the goals of the user", () => {
+    const goals = PROFILE_SECTIONS.find((section) => section.id === "goals");
 
-    expect(settings?.href).toBe("/profile/settings");
+    expect(goals?.href).toBe("/profile/goals");
+  });
+
+  it("never carries a route twice", () => {
+    const routes = PROFILE_SECTIONS.map((section) => section.href);
+
+    expect(new Set(routes).size).toBe(routes.length);
   });
 });

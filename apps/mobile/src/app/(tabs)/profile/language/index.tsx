@@ -1,11 +1,11 @@
-import { SettingsScreen } from "@/features/settings/settings-screen";
+import { LanguageScreen } from "@/features/profile/screens/language-screen";
 
 /**
- * The language of the app.
+ * The `language` route of the profile.
  *
- * The language is chosen together with the other preferences, so the route
- * opens the settings screen.
+ * The screen belongs to the signed-in area, so the data of the user never
+ * leaves it.
  */
 export default function LanguageRoute() {
-  return <SettingsScreen />;
+  return <LanguageScreen />;
 }

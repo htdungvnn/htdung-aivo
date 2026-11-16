@@ -6,6 +6,7 @@ import {
   deviceTimeZone,
   getAnalysisOverview,
   getBodyAnalysis,
+  readAnalysisDimension,
 } from "./api";
 
 const originalFetch = globalThis.fetch;
@@ -50,6 +51,40 @@ describe("analysis api client", () => {
 
     const [url] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
     expect(url).toContain(`tz=${encodeURIComponent(deviceTimeZone())}`);
+  });
+
+  it("reads one dimension of the analysis", async () => {
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
+      jsonResponse({
+        period: "30d",
+        from: "2026-10-16",
+        to: "2026-11-14",
+        body: { currentWeightKg: 76 },
+      }),
+    );
+
+    const domain = await readAnalysisDimension("session-token", "body", "30d");
+
+    const [url] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(url).toContain("/analysis/body");
+    expect(domain.body).toEqual({ currentWeightKg: 76 });
+    expect(domain.from).toBe("2026-10-16");
+  });
+
+  it("reads the workout dimension from the plural path", async () => {
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
+      jsonResponse({
+        period: "30d",
+        from: "2026-10-16",
+        to: "2026-11-14",
+        workout: { completedSessions: 12 },
+      }),
+    );
+
+    await readAnalysisDimension("session-token", "workout", "30d");
+
+    const [url] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(url).toContain("/analysis/workouts");
   });
 
   it("offers the named periods of the screen", () => {

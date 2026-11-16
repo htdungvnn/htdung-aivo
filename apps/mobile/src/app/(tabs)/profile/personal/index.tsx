@@ -1,11 +1,12 @@
-import NavigationPlaceholder from "@/features/navigation/navigation-placeholder";
+import { BodyScreen } from "@/features/body/screens/body-screen";
 
 /**
- * A screen of the app that is not built yet.
+ * The personal data route.
  *
- * The route exists so a deep link to it opens the right destination instead
- * of a screen that does not exist.
+ * The screen records the measurements of the body. The data is sensitive, so
+ * the screen never leaves the signed-in area and never sends a measurement
+ * anywhere but the AIVO API.
  */
-export default function PlaceholderRoute() {
-  return <NavigationPlaceholder />;
+export default function PersonalRoute() {
+  return <BodyScreen />;
 }

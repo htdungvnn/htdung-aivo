@@ -1,11 +1,8 @@
-import NavigationPlaceholder from "@/features/navigation/navigation-placeholder";
+import { FoodLibraryScreen } from "@/features/nutrition/screens/nutrition-food-library-screen";
 
 /**
- * A screen of the app that is not built yet.
- *
- * The route exists so a deep link to it opens the right destination instead
- * of a screen that does not exist.
+ * The manual entry of a meal.
  */
-export default function PlaceholderRoute() {
-  return <NavigationPlaceholder />;
+export default function NutritionFoodLibraryRoute() {
+  return <FoodLibraryScreen />;
 }

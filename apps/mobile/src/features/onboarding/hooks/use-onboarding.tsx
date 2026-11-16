@@ -11,10 +11,19 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
   type ReactNode,
 } from "react";
+
+import {
+  backTo,
+  INITIAL_ONBOARDING_FLOW_STATE,
+  mergeAnswers,
+  onboardingFlowReducer,
+  type OnboardingLoadState,
+} from "@aivo/onboarding-content";
 
 import { useLocale } from "@/features/settings/locale-provider";
 import { useFailureMessage } from "@/features/settings/use-failure-message";
@@ -27,8 +36,7 @@ import {
 } from "../api";
 import { useAuth } from "../../auth/hooks/use-auth";
 
-/** The load state of the onboarding state. */
-export type OnboardingLoadState = "loading" | "ready" | "error";
+export type { OnboardingLoadState };
 
 /** The value exposed by {@link useOnboarding}. */
 export type OnboardingContextValue = {
@@ -50,6 +58,8 @@ export type OnboardingContextValue = {
   update: (answers: Partial<OnboardingProfile>) => void;
   /** Set the step of the flow. */
   setStep: (step: OnboardingStep) => void;
+  /** Go back to the previous step of the flow. */
+  goBack: () => void;
   /** Save the answers and move to the given step. */
   saveDraft: (
     answers: OnboardingProfile,
@@ -70,19 +80,23 @@ const OnboardingContext = createContext<OnboardingContextValue | null>(null);
  *
  * The server owns the onboarding state. The provider only mirrors it, and every
  * write goes through the API so a reload never loses the answers.
+ *
+ * The transitions of the flow live in `@aivo/onboarding-content`, so the Web
+ * app and the Mobile app cannot drift apart. Only the transport differs: this
+ * provider calls the API with the bearer token of the session.
  */
 export function OnboardingProvider({ children }: { children: ReactNode }) {
   const { getToken, state: authState } = useAuth();
   const { t } = useLocale();
   const failureMessage = useFailureMessage();
 
-  const [loadState, setLoadState] = useState<OnboardingLoadState>("loading");
+  const [flow, dispatch] = useReducer(
+    onboardingFlowReducer,
+    INITIAL_ONBOARDING_FLOW_STATE,
+  );
+  const { loadState, profile, draft, step, isBusy } = flow;
   const [state, setState] = useState<OnboardingStateResponse | null>(null);
-  const [profile, setProfile] = useState<OnboardingProfile>({});
-  const [draft, setDraft] = useState<OnboardingProfile>({});
-  const [step, setStep] = useState<OnboardingStep>("WELCOME");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isBusy, setIsBusy] = useState(false);
 
   const loadedRef = useRef(false);
 
@@ -100,25 +114,26 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   );
 
   const reload = useCallback(async () => {
-    setLoadState("loading");
+    dispatch({ type: "loading" });
     try {
       const token = await getToken();
       if (!token) {
         setState(null);
-        setLoadState("error");
+        dispatch({ type: "failed" });
         setErrorMessage(t("onboarding.needSignIn"));
         return;
       }
       const result = await getOnboardingState(token);
       setState(result);
-      setProfile(result.profile);
-      setDraft(result.profile);
-      setStep(result.currentStep);
+      dispatch({
+        type: "loaded",
+        profile: result.profile,
+        step: result.currentStep,
+      });
       setErrorMessage(null);
-      setLoadState("ready");
     } catch (caught) {
       setErrorMessage(toMessage(caught, "onboarding.loadFailed"));
-      setLoadState("error");
+      dispatch({ type: "failed" });
     }
   }, [getToken, t, toMessage]);
 
@@ -132,40 +147,43 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
 
   const saveDraft = useCallback(
     async (answers: OnboardingProfile, target: OnboardingStep) => {
-      setIsBusy(true);
+      dispatch({ type: "busy" });
       setErrorMessage(null);
       try {
         const token = await getToken();
         if (!token) {
           setErrorMessage(t("onboarding.needSignIn"));
+          dispatch({ type: "settled" });
           return false;
         }
-        const merged = { ...profile, ...answers };
+        const merged = mergeAnswers(profile, answers);
         const result = await saveOnboardingDraft(token, merged, target);
         setState(result);
-        setProfile(result.profile);
-        setDraft(result.profile);
-        setStep(target);
+        dispatch({
+          type: "saved",
+          profile: result.profile,
+          step: target,
+        });
         return true;
       } catch (caught) {
         setErrorMessage(
           toMessage(caught, "onboarding.couldNotSave"),
         );
+        dispatch({ type: "settled" });
         return false;
-      } finally {
-        setIsBusy(false);
       }
     },
     [getToken, profile, t, toMessage],
   );
 
   const complete = useCallback(async (): Promise<PlanSummary | null> => {
-    setIsBusy(true);
+    dispatch({ type: "busy" });
     setErrorMessage(null);
     try {
       const token = await getToken();
       if (!token) {
         setErrorMessage(t("onboarding.needSignIn"));
+        dispatch({ type: "settled" });
         return null;
       }
       const result = await completeOnboarding(token);
@@ -178,14 +196,14 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
             }
           : current,
       );
+      dispatch({ type: "settled" });
       return result.plan;
     } catch (caught) {
       setErrorMessage(
         toMessage(caught, "onboarding.couldNotFinish"),
       );
+      dispatch({ type: "settled" });
       return null;
-    } finally {
-      setIsBusy(false);
     }
   }, [getToken, t, toMessage]);
 
@@ -204,8 +222,19 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   }, [getToken]);
 
   const update = useCallback((answers: Partial<OnboardingProfile>) => {
-    setDraft((current) => ({ ...current, ...answers }));
+    dispatch({ type: "updated", answers });
   }, []);
+
+  const setStep = useCallback((next: OnboardingStep) => {
+    dispatch({ type: "step", step: next });
+  }, []);
+
+  const goBack = useCallback(() => {
+    const previous = backTo(step);
+    if (previous) {
+      dispatch({ type: "step", step: previous });
+    }
+  }, [step]);
 
   const value = useMemo<OnboardingContextValue>(
     () => ({
@@ -218,6 +247,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       isBusy,
       update,
       setStep,
+      goBack,
       saveDraft,
       complete,
       dismiss,
@@ -232,6 +262,8 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       errorMessage,
       isBusy,
       update,
+      setStep,
+      goBack,
       saveDraft,
       complete,
       dismiss,

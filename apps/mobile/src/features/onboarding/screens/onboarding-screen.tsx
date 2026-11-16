@@ -43,6 +43,7 @@ import type {
 import { formatHeight, formatWeight } from "@aivo/units";
 
 import { AivoInput } from "@/components/aivo-input";
+import { AivoLogo } from "@/components/aivo-logo";
 import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 
@@ -87,6 +88,7 @@ export function OnboardingScreen() {
     isBusy,
     update,
     setStep,
+    goBack,
     saveDraft,
     complete,
     dismiss,
@@ -173,7 +175,7 @@ export function OnboardingScreen() {
           <Pressable
             accessibilityLabel={t("a11y.goBack")}
             accessibilityRole="button"
-            onPress={() => setStep(previousStep(step) as OnboardingStep)}
+            onPress={goBack}
             style={({ pressed }) => [
               styles.skipButton,
               pressed && styles.pressed,
@@ -282,6 +284,7 @@ function Welcome({ onStart }: { onStart: () => void }) {
         { paddingTop: insets.top + OnboardingSpacing.xxl },
       ]}
     >
+      <AivoLogo withName testID="onboarding-logo" />
       <AivoText style={styles.welcomeTitle}>{stepTitles(locale).WELCOME}</AivoText>
       <AivoText style={styles.welcomeLead}>{t("onboarding.welcomeLead")}</AivoText>
       <Pressable
@@ -916,6 +919,7 @@ function useStyles() {
           paddingHorizontal: OnboardingSpacing.xl,
           paddingBottom: OnboardingSpacing.xxl,
           justifyContent: "center",
+          gap: OnboardingSpacing.md,
         },
         welcomeTitle: {
           color: colors.ink,

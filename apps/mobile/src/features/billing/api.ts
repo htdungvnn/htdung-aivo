@@ -201,6 +201,24 @@ export async function resumeSubscription(
 }
 
 /**
+ * Open the portal where the subscriber manages the payment.
+ */
+export async function openPortal(
+  token: string,
+): Promise<SubscriptionResponse> {
+  const response = await fetch(`${API_BASE_URL}/billing/portal`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    throw await toBillingApiError(response);
+  }
+
+  return (await response.json()) as SubscriptionResponse;
+}
+
+/**
  * Restore the purchases of the user.
  */
 export async function restorePurchases(

@@ -7,9 +7,9 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import type { SubscriptionPlan } from "@aivo/types";
+import type { TranslationKey } from "@aivo/i18n";
+import { formatPrice, planLabel } from "@aivo/billing-content";
 import { paletteFor } from "@aivo/theme";
-import { subscriptionFeatureKey, subscriptionPlanTaglineKey } from "@aivo/i18n";
 
 import { AivoText } from "@/components/aivo-text";
 import { ErrorState } from "@/components/error-state";
@@ -17,14 +17,21 @@ import { ScreenHeader } from "@/components/screen-header";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
-import { useSubscription } from "../hooks/use-subscription";
+import {
+  entitlementRowsOf,
+  subscriptionSummaryOf,
+  trialPresentationOf,
+  useSubscription,
+  usageRowsOf,
+} from "../hooks/use-subscription";
 
 /**
  * The subscription screen of AIVO.
  *
  * The screen shows what the server decided: the plan the user has right now,
- * the entitlements of that plan and the usage of the period. The prices come
- * from the catalogue of the API, so a price is never written twice.
+ * the entitlements of that plan, the state of the trial and the usage of the
+ * period. The prices come from the catalogue of the API, so a price is never
+ * written twice.
  *
  * The purchase itself is not implemented yet: AIVO has no payment provider
  * configured, so the checkout answers with `BILLING_PROVIDER_UNAVAILABLE` and
@@ -35,10 +42,10 @@ export function SubscriptionScreen() {
   const { t } = useLocale();
   const { mode } = useThemeMode();
   const colors = paletteFor(mode);
+  const state = useSubscription();
   const {
     plans,
     subscription,
-    usages,
     isLoading,
     hasError,
     isBusy,
@@ -46,7 +53,14 @@ export function SubscriptionScreen() {
     reload,
     choosePlan,
     toggleCancellation,
-  } = useSubscription();
+    managePayment,
+    restore,
+  } = state;
+
+  const summary = subscriptionSummaryOf(state);
+  const trial = trialPresentationOf(state);
+  const entitlementRows = entitlementRowsOf(state);
+  const metered = usageRowsOf(state);
 
   if (isLoading && plans.length === 0) {
     return (
@@ -79,11 +93,14 @@ export function SubscriptionScreen() {
   }
 
   const currentPlan = subscription?.effectivePlan ?? "FREE";
-  const metered = usages.filter((usage) => usage.limit !== null);
   const noticeMessage = notice
     ? notice === "BILLING_PROVIDER_UNAVAILABLE"
       ? t("subscription.provider.unavailable")
-      : t("subscription.error.internal")
+      : notice === "BILLING_FEATURE_LOCKED"
+        ? t("subscription.paywall.featureLocked")
+        : notice === "BILLING_QUOTA_EXCEEDED"
+          ? t("subscription.paywall.quotaExceeded")
+          : t("subscription.error.internal")
     : null;
 
   return (
@@ -101,18 +118,22 @@ export function SubscriptionScreen() {
         title={t("subscription.title")}
       />
 
-      {subscription?.trial.active ? (
+      {trial.state === "active" || trial.state === "available" ? (
         <View
           style={[styles.trial, { borderColor: colors.brand }]}
-          testID="subscription-trial"
+          testID={
+            trial.state === "active"
+              ? "subscription-trial"
+              : "subscription-trial-available"
+          }
         >
           <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
             {t("subscription.trial.title")}
           </AivoText>
 
           <AivoText style={[styles.headline, { color: colors.ink }]}>
-            {t("subscription.trial.active", {
-              days: subscription.trial.daysRemaining ?? 0,
+            {t(trial.messageKey as TranslationKey, {
+              days: trial.daysRemaining ?? 0,
             })}
           </AivoText>
         </View>
@@ -131,7 +152,6 @@ export function SubscriptionScreen() {
 
       {plans.map((plan) => {
         const isCurrent = plan.plan === currentPlan;
-        const taglineKey = subscriptionPlanTaglineKey(plan.plan);
 
         return (
           <View
@@ -147,29 +167,25 @@ export function SubscriptionScreen() {
             testID={`subscription-plan-${plan.plan}`}
           >
             <AivoText style={[styles.headline, { color: colors.ink }]}>
-              {plan.plan === "FREE"
-                ? t("subscription.plan.free")
-                : plan.plan === "PLUS"
-                  ? t("subscription.plan.plus")
-                  : t("subscription.plan.pro")}
+              {planLabel(plan.plan)}
             </AivoText>
 
-            {taglineKey ? (
+            {summary?.taglineKey && summary.plan === plan.plan ? (
               <AivoText style={[styles.muted, { color: colors.muted }]}>
-                {t(taglineKey)}
+                {t(summary.taglineKey)}
               </AivoText>
             ) : null}
 
             <AivoText style={[styles.price, { color: colors.ink }]}>
               {plan.monthlyPriceVnd === 0
                 ? t("subscription.price.free")
-                : `${new Intl.NumberFormat("vi-VN").format(plan.monthlyPriceVnd)}đ`}
+                : formatPrice(plan.monthlyPriceVnd)}
             </AivoText>
 
             {plan.monthlyPriceVnd > 0 ? (
               <AivoText style={[styles.muted, { color: colors.muted }]}>
                 {t("subscription.price.monthly", {
-                  price: `${new Intl.NumberFormat("vi-VN").format(plan.monthlyPriceVnd)}đ`,
+                  price: formatPrice(plan.monthlyPriceVnd),
                 })}
               </AivoText>
             ) : null}
@@ -203,6 +219,47 @@ export function SubscriptionScreen() {
         );
       })}
 
+      {entitlementRows.length > 0 ? (
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: colors.surface, borderColor: colors.line },
+          ]}
+          testID="subscription-entitlements"
+        >
+          <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
+            {t("subscription.entitlements.title")}
+          </AivoText>
+
+          <AivoText style={[styles.muted, { color: colors.muted }]}>
+            {t("subscription.entitlements.subtitle")}
+          </AivoText>
+
+          {entitlementRows.map((row) => (
+            <View key={row.feature} style={styles.usageRow}>
+              <AivoText style={[styles.usageLabel, { color: colors.ink }]}>
+                {row.labelKey ? t(row.labelKey) : row.feature}
+              </AivoText>
+
+              <AivoText style={[styles.muted, { color: colors.muted }]}>
+                {row.enabled
+                  ? row.limit === null
+                    ? t("subscription.entitlements.unlimited")
+                    : t(
+                        row.window === "MONTHLY"
+                          ? "subscription.entitlements.perMonth"
+                          : row.window === "WEEKLY"
+                            ? "subscription.entitlements.perWeek"
+                            : "subscription.entitlements.perDay",
+                        { count: row.limit },
+                      )
+                  : t("subscription.entitlements.locked")}
+              </AivoText>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
       {metered.length > 0 ? (
         <View
           style={[
@@ -220,13 +277,12 @@ export function SubscriptionScreen() {
           </AivoText>
 
           {metered.map((usage) => {
-            const key = subscriptionFeatureKey(usage.feature);
             const limit = usage.limit ?? 0;
 
             return (
               <View key={usage.feature} style={styles.usageRow}>
                 <AivoText style={[styles.usageLabel, { color: colors.ink }]}>
-                  {key ? t(key) : usage.feature}
+                  {usage.labelKey ? t(usage.labelKey) : usage.feature}
                 </AivoText>
 
                 <AivoText style={[styles.muted, { color: colors.muted }]}>
@@ -269,30 +325,69 @@ export function SubscriptionScreen() {
             {t("subscription.currentPlan")}
           </AivoText>
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: isBusy }}
-            disabled={isBusy}
-            onPress={() => toggleCancellation()}
-            style={[styles.retry, { borderColor: colors.line }]}
-            testID="subscription-toggle-cancellation"
-          >
-            <AivoText style={[styles.retryText, { color: colors.ink }]}>
-              {subscription.subscription.cancelAtPeriodEnd
-                ? t("subscription.action.resume")
-                : t("subscription.action.cancel")}
-            </AivoText>
-          </Pressable>
+          <AivoText style={[styles.muted, { color: colors.muted }]}>
+            {summary ? t(summary.statusKey) : null}
+          </AivoText>
+
+          <View style={styles.actions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: isBusy }}
+              disabled={isBusy}
+              onPress={() => toggleCancellation()}
+              style={[styles.retry, { borderColor: colors.line }]}
+              testID="subscription-toggle-cancellation"
+            >
+              <AivoText style={[styles.retryText, { color: colors.ink }]}>
+                {subscription.subscription.cancelAtPeriodEnd
+                  ? t("subscription.action.resume")
+                  : t("subscription.action.cancel")}
+              </AivoText>
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: isBusy }}
+              disabled={isBusy}
+              onPress={() => managePayment()}
+              style={[styles.retry, { borderColor: colors.line }]}
+              testID="subscription-manage"
+            >
+              <AivoText style={[styles.retryText, { color: colors.ink }]}>
+                {t("subscription.action.manage")}
+              </AivoText>
+            </Pressable>
+          </View>
         </View>
       ) : null}
+
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.surface, borderColor: colors.line },
+        ]}
+        testID="subscription-restore"
+      >
+        <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
+          {t("subscription.action.restore")}
+        </AivoText>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: isBusy }}
+          disabled={isBusy}
+          onPress={() => restore()}
+          style={[styles.retry, { borderColor: colors.line }]}
+          testID="subscription-restore-button"
+        >
+          <AivoText style={[styles.retryText, { color: colors.ink }]}>
+            {t("subscription.action.restore")}
+          </AivoText>
+        </Pressable>
+      </View>
     </ScrollView>
   );
 }
-
-/**
- * The plan of the catalogue, used by the tests of the screen.
- */
-export type SubscriptionScreenPlan = SubscriptionPlan;
 
 const styles = StyleSheet.create({
   screen: {
@@ -312,10 +407,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     letterSpacing: 1,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: "700",
   },
   headline: {
     fontSize: 18,
@@ -362,6 +453,12 @@ const styles = StyleSheet.create({
   buttonText: {
     fontSize: 14,
     fontWeight: "700",
+  },
+  actions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+    marginTop: 16,
   },
   retry: {
     borderWidth: 1,

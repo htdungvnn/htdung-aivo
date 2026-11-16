@@ -1,4 +1,5 @@
 import type {
+  AnalysisDimensionResponse,
   AnalysisOverview,
   AnalysisPeriod,
   BodyAnalysisResponse,
@@ -8,6 +9,12 @@ import type {
   RecoveryAnalysisResponse,
   WorkoutAnalysisResponse,
 } from "@aivo/types";
+import {
+  dimensionPath,
+  narrowDimension,
+  type AnalysisDimension,
+  type DimensionDomain,
+} from "@aivo/analysis-content";
 
 import { API_BASE_URL } from "@/features/auth/constants";
 
@@ -178,4 +185,25 @@ export async function getAnalysisInsights(
   period: AnalysisPeriod,
 ): Promise<InsightListResponse> {
   return read<InsightListResponse>(token, "insights", period);
+}
+
+/**
+ * Read one dimension of the analysis.
+ *
+ * The endpoint of a dimension answers with the domain of that dimension, so
+ * the screen shows exactly what it asked for. The result is narrowed into
+ * the shape the sections of the screen read.
+ */
+export async function readAnalysisDimension(
+  token: string,
+  dimension: AnalysisDimension,
+  period: AnalysisPeriod,
+): Promise<DimensionDomain> {
+  const response = await read<AnalysisDimensionResponse>(
+    token,
+    dimensionPath(dimension),
+    period,
+  );
+
+  return narrowDimension(dimension, response);
 }

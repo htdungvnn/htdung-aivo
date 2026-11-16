@@ -7,7 +7,7 @@ import type {
 
 import { useAuth } from "@/features/auth/hooks/use-auth";
 
-import { getWeeklyReport, getWeeklyReports } from "../api";
+import { getLatestWeeklyReport, getWeeklyReport, getWeeklyReports } from "../api";
 
 /**
  * The state of the history of the weekly reports.
@@ -15,6 +15,13 @@ import { getWeeklyReport, getWeeklyReports } from "../api";
 export type WeeklyReportsState = {
   /** The reports of the history, when they were loaded. */
   reports: WeeklyReportListItem[];
+  /**
+   * The most recent report, when it was loaded.
+   *
+   * The server generates the report of the last completed week when it does
+   * not exist yet, so the screen always opens on the week that just ended.
+   */
+  latest: WeeklyReport | null;
   /** True while the history is loading. */
   isLoading: boolean;
   /** True when the last load failed. */
@@ -48,6 +55,7 @@ export function useWeeklyReports(): WeeklyReportsState {
   const { getToken } = useAuth();
 
   const [reports, setReports] = useState<WeeklyReportListItem[]>([]);
+  const [latest, setLatest] = useState<WeeklyReport | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
@@ -69,6 +77,16 @@ export function useWeeklyReports(): WeeklyReportsState {
       const result = await getWeeklyReports(token);
 
       setReports(result.reports);
+
+      /*
+       * The latest report is a separate read: a failure of it must never
+       * hide the history the user came for.
+       */
+      try {
+        setLatest(await getLatestWeeklyReport(token));
+      } catch {
+        setLatest(null);
+      }
     } catch {
       setHasError(true);
     } finally {
@@ -88,6 +106,7 @@ export function useWeeklyReports(): WeeklyReportsState {
 
   return {
     reports,
+    latest,
     isLoading,
     hasError,
     reload: () => setReloadToken((token) => token + 1),

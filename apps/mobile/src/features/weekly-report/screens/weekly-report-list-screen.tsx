@@ -7,7 +7,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import type { WeeklyReportListItem } from "@aivo/types";
+import type { WeeklyReport, WeeklyReportListItem } from "@aivo/types";
 import { paletteFor } from "@aivo/theme";
 
 import { AivoText } from "@/components/aivo-text";
@@ -29,13 +29,13 @@ import { useWeeklyReports } from "../hooks/use-weekly-reports";
 export function WeeklyReportListScreen({
   onOpen,
 }: {
-  onOpen: (report: WeeklyReportListItem) => void;
+  onOpen: (report: WeeklyReportListItem | WeeklyReport) => void;
 }) {
   const insets = useSafeAreaInsets();
   const { t } = useLocale();
   const { mode } = useThemeMode();
   const colors = paletteFor(mode);
-  const { reports, isLoading, hasError, reload } = useWeeklyReports();
+  const { reports, latest, isLoading, hasError, reload } = useWeeklyReports();
 
   if (isLoading && reports.length === 0) {
     return (
@@ -85,6 +85,35 @@ export function WeeklyReportListScreen({
           <AivoText style={[styles.muted, { color: colors.muted }]}>
             {t("weeklyReport.empty")}
           </AivoText>
+        }
+        ListHeaderComponent={
+          /*
+            The report of the week that just ended comes first: the server
+            generates it when it does not exist yet, so the screen always
+            opens on something.
+          */
+          latest ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => onOpen(latest)}
+              style={[
+                styles.latestCard,
+                { backgroundColor: colors.mist, borderColor: colors.brand },
+              ]}
+              testID="weekly-report-latest"
+            >
+              <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
+                {t("weeklyReport.week", {
+                  from: latest.periodStart,
+                  to: latest.periodEnd,
+                })}
+              </AivoText>
+
+              <AivoText style={[styles.headline, { color: colors.ink }]}>
+                {latest.content.headline}
+              </AivoText>
+            </Pressable>
+          ) : undefined
         }
         renderItem={({ item }) => (
           <Pressable
@@ -148,6 +177,13 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   card: {
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 20,
+    marginTop: 12,
+    gap: 6,
+  },
+  latestCard: {
     borderRadius: 24,
     borderWidth: 1,
     padding: 20,

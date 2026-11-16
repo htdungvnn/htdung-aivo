@@ -1,11 +1,11 @@
-import NavigationPlaceholder from "@/features/navigation/navigation-placeholder";
+import { IntegrationsScreen } from "@/features/profile/screens/integrations-screen";
 
 /**
- * A screen of the app that is not built yet.
+ * The `integrations` route of the profile.
  *
- * The route exists so a deep link to it opens the right destination instead
- * of a screen that does not exist.
+ * The screen belongs to the signed-in area, so the data of the user never
+ * leaves it.
  */
-export default function PlaceholderRoute() {
-  return <NavigationPlaceholder />;
+export default function IntegrationsRoute() {
+  return <IntegrationsScreen />;
 }

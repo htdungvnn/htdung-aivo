@@ -1,17 +1,19 @@
-import NavigationPlaceholder from "@/features/navigation/navigation-placeholder";
+import { SessionDetailScreen } from "@/features/coach/screens/session-detail-screen";
 
 /**
- * A screen of the app that is not built yet.
- *
- * The route exists so a deep link to it opens the right destination instead
- * of a screen that does not exist.
+ * The detail of one workout session.
  */
-export default function PlaceholderRoute({
+export default function CoachSessionDetailRoute({
   params,
 }: {
   params: Record<string, string | string[]>;
 }) {
-  void params;
+  const sessionId = params.sessionId;
+  const id = Array.isArray(sessionId) ? sessionId[0] : sessionId;
 
-  return <NavigationPlaceholder />;
+  if (!id) {
+    return null;
+  }
+
+  return <SessionDetailScreen sessionId={id} />;
 }

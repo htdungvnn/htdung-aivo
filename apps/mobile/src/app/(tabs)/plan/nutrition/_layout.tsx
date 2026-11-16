@@ -13,6 +13,7 @@ export default function PlanNutritionLayout() {
       <Stack.Screen name="today" />
       <Stack.Screen name="meals" />
       <Stack.Screen name="log" />
+      <Stack.Screen name="history" />
       <Stack.Screen name="capture" />
       <Stack.Screen name="scan" />
       <Stack.Screen name="recommendations" />

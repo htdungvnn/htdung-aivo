@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Line as SkiaLine, matchFont, vec } from "@shopify/react-native-skia";
+import { Line as SkiaLine, vec } from "@shopify/react-native-skia";
 import { runOnJS, useAnimatedReaction } from "react-native-reanimated";
 import {
   CartesianChart,
@@ -15,6 +15,7 @@ import { paletteFor, type ThemeMode } from "@aivo/theme";
 import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 
+import { axisFont } from "./chart-font";
 import {
   pivotSeries,
   shortDateLabel,
@@ -65,7 +66,6 @@ function chartColors(mode: ThemeMode) {
  * The axis of Victory Native draws its labels with a Skia font, so the chart
  * needs one. The system font keeps the chart free of an asset.
  */
-const axisFont = matchFont({ fontSize: 10 });
 
 export function AivoLineChart({
   series,
@@ -78,6 +78,7 @@ export function AivoLineChart({
   const { locale } = useLocale();
   const { rows, slots } = useMemo(() => pivotSeries(series), [series]);
   const domain = yDomainOf(series);
+  const font = axisFont();
 
   const [pressedIndex, setPressedIndex] = useState<number | null>(null);
 
@@ -126,7 +127,7 @@ export function AivoLineChart({
           domainPadding={{ top: 12, bottom: 12 }}
           xAxis={{
             formatXLabel: (value) => shortDateLabel(locale, String(value)),
-            font: axisFont,
+            font,
             labelColor: colors.muted,
             lineColor: colors.line,
             tickCount: 4,
@@ -134,7 +135,7 @@ export function AivoLineChart({
           yAxis={[
             {
               domain: yDomain ?? undefined,
-              font: axisFont,
+              font,
               formatYLabel: (value) => Math.round(Number(value)).toString(),
               labelColor: colors.muted,
               lineColor: colors.line,

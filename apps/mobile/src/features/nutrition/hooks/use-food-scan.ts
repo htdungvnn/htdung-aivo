@@ -6,7 +6,12 @@ import { useLocale } from "@/features/settings/locale-provider";
 import { useFailureMessage } from "@/features/settings/use-failure-message";
 
 import { useAuth } from "../../auth/hooks/use-auth";
-import { createMeal, scanFood, type MealFoodInput } from "../api";
+import {
+  createMeal,
+  getScan,
+  scanFood,
+  type MealFoodInput,
+} from "../api";
 import { prepareFoodPhoto } from "../scan/prepare-photo";
 
 /**
@@ -117,7 +122,13 @@ export function useFoodScan(): FoodScanState {
 
       try {
         const prepared = await prepareFoodPhoto(photoUri);
-        const result = await scanFood(token, prepared.blob, mealType);
+        const created = await scanFood(token, prepared.blob, mealType);
+
+        /*
+         * The scan is read back from the server, so the confirmation always
+         * shows the stored analysis and never a guess of the client.
+         */
+        const result = await getScan(token, created.id);
 
         setScan(result);
         setCandidates(

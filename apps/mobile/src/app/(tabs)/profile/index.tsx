@@ -11,11 +11,8 @@ import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { FeatureRadius, FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
 import { paletteFor } from "@aivo/theme";
+import { PROFILE_SECTIONS } from "@aivo/settings-content";
 import { useAuth } from "@/features/auth/hooks/use-auth";
-import {
-  PROFILE_ROWS,
-  type ProfileRowIcon,
-} from "@/features/navigation/home-actions";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
@@ -23,8 +20,9 @@ import { useThemeMode } from "@/features/settings/theme-provider";
  * The Profile destination.
  *
  * The Profile answers the question "how is AIVO configured for me?". The
- * sections of the profile are collected here as the features are built; the
- * settings are already working.
+ * sections of the profile are collected here, and the catalog of the
+ * sections is shared with the Web app, so a feature never exists on one
+ * platform and not on the other.
  *
  * The rows live in a panel and carry an icon, so they read as a settings
  * list and not as a stack of bare links.
@@ -54,73 +52,79 @@ export default function ProfileScreen() {
         </ThemedText>
 
         <Panel style={styles.panel}>
-          {PROFILE_ROWS.map((row, index) => {
-            const isLast = index === PROFILE_ROWS.length - 1;
+          {PROFILE_SECTIONS.map((section, index) => {
+            const isLast = index === PROFILE_SECTIONS.length - 1;
 
             return (
               <Pressable
                 accessibilityRole="button"
-                key={row.id}
-                onPress={() => {
-                  if (row.href) {
-                    router.push(row.href);
-                  } else {
-                    void logout();
-                  }
-                }}
+                key={section.id}
+                onPress={() => router.push(section.href as never)}
                 style={({ pressed }) => [
                   styles.row,
                   isLast ? null : styles.rowBorder,
                   isLast ? null : { borderBottomColor: colors.line },
                   pressed ? styles.pressed : null,
                 ]}
-                testID={row.testID}
+                testID={`profile-${section.id}-link`}
               >
-                <View
-                  style={[
-                    styles.rowIcon,
-                    {
-                      backgroundColor:
-                        row.id === "sign-out" ? colors.mist : colors.surfaceAlt,
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    color={row.id === "sign-out" ? colors.danger : colors.brand}
-                    name={ICON_NAMES[row.icon]}
-                    size={18}
-                  />
+                <View style={[styles.rowIcon, { backgroundColor: colors.surfaceAlt }]}>
+                  <Ionicons color={colors.brand} name="chevron-forward" size={16} />
                 </View>
 
-                <AivoText
-                  style={[
-                    styles.rowLabel,
-                    row.id === "sign-out" ? { color: colors.danger } : null,
-                  ]}
-                >
-                  {t(row.labelKey)}
-                </AivoText>
+                <AivoText style={styles.rowLabel}>{t(section.labelKey)}</AivoText>
 
-                {row.href ? (
-                  <Ionicons color={colors.muted} name="chevron-forward" size={18} />
-                ) : null}
+                <Ionicons color={colors.muted} name="chevron-forward" size={18} />
               </Pressable>
             );
           })}
+        </Panel>
+
+        <Panel style={styles.panel}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/profile/settings")}
+            style={({ pressed }) => [
+              styles.row,
+              styles.rowBorder,
+              { borderBottomColor: colors.line },
+              pressed ? styles.pressed : null,
+            ]}
+            testID="profile-settings-link"
+          >
+            <View style={[styles.rowIcon, { backgroundColor: colors.surfaceAlt }]}>
+              <Ionicons color={colors.brand} name="options-outline" size={18} />
+            </View>
+
+            <AivoText style={styles.rowLabel}>{t("mobile.settings")}</AivoText>
+
+            <Ionicons color={colors.muted} name="chevron-forward" size={18} />
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              void logout();
+            }}
+            style={({ pressed }) => [
+              styles.row,
+              pressed ? styles.pressed : null,
+            ]}
+            testID="profile-sign-out"
+          >
+            <View style={[styles.rowIcon, { backgroundColor: colors.mist }]}>
+              <Ionicons color={colors.danger} name="log-out-outline" size={18} />
+            </View>
+
+            <AivoText style={[styles.rowLabel, { color: colors.danger }]}>
+              {t("auth.signOut")}
+            </AivoText>
+          </Pressable>
         </Panel>
       </ScrollView>
     </ThemedView>
   );
 }
-
-/**
- * The names of the icons of the rows.
- */
-const ICON_NAMES: Record<ProfileRowIcon, keyof typeof Ionicons.glyphMap> = {
-  diamond: "diamond-outline",
-  options: "options-outline",
-  "log-out": "log-out-outline",
-};
 
 const styles = StyleSheet.create({
   container: {

@@ -4,8 +4,12 @@ import {
   BillingApiError,
   cancelSubscription,
   getBillingPlans,
+  getEntitlements,
   getSubscription,
+  getTrial,
   getUsage,
+  openPortal,
+  restorePurchases,
   resumeSubscription,
   startCheckout,
 } from "./api";
@@ -128,6 +132,83 @@ describe("the billing api client", () => {
     await expect(cancelSubscription("session-token")).rejects.toBeInstanceOf(
       BillingApiError,
     );
+  });
+
+  it("reads the entitlements of the user", async () => {
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
+      jsonResponse({ plan: "FREE", status: "FREE", entitlements: [] }),
+    );
+
+    const result = await getEntitlements("session-token");
+
+    expect(result.plan).toBe("FREE");
+
+    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0];
+
+    expect(url).toContain("/billing/entitlements");
+    expect(init.headers.authorization).toBe("Bearer session-token");
+  });
+
+  it("reads the state of the trial of the user", async () => {
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
+      jsonResponse({
+        trial: {
+          eligible: true,
+          active: false,
+          daysRemaining: null,
+          trialDays: 7,
+        },
+      }),
+    );
+
+    const result = await getTrial("session-token");
+
+    expect(result.eligible).toBe(true);
+
+    const [url] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+
+    expect(url).toContain("/billing/trial");
+  });
+
+  it("opens the portal of the subscriber", async () => {
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
+      jsonResponse({
+        subscription: null,
+        effectivePlan: "FREE",
+        effectiveStatus: "FREE",
+        entitlements: [],
+        trial: { eligible: true, active: false, daysRemaining: null, trialDays: 7 },
+      }),
+    );
+
+    await openPortal("session-token");
+
+    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0];
+
+    expect(url).toContain("/billing/portal");
+    expect(init.method).toBe("POST");
+  });
+
+  it("restores the purchases of the user", async () => {
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
+      jsonResponse({
+        subscription: null,
+        effectivePlan: "FREE",
+        effectiveStatus: "FREE",
+        entitlements: [],
+        trial: { eligible: true, active: false, daysRemaining: null, trialDays: 7 },
+      }),
+    );
+
+    await restorePurchases("session-token");
+
+    const [url, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0];
+
+    expect(url).toContain("/billing/restore");
+    expect(init.method).toBe("POST");
   });
 
   it("resumes the subscription of the user", async () => {

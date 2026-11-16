@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { authErrorMessage } from "@aivo/i18n";
 
 import { AivoInput } from "@/components/aivo-input";
+import { AivoLogo } from "@/components/aivo-logo";
 import { AivoText } from "@/components/aivo-text";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -138,7 +139,7 @@ export default function LoginScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <ThemedView style={styles.hero}>
-          <ThemedText type="title">AIVO</ThemedText>
+          <AivoLogo withName testID="login-logo" />
           <ThemedText type="subtitle" themeColor="textSecondary">
             {t("auth.yourAiHealthCoach")}
           </ThemedText>

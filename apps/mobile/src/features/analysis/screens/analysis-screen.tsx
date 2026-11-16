@@ -6,55 +6,45 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import type { TranslationKey } from "@aivo/i18n";
+import {
+  ANALYSIS_DIMENSIONS,
+  mobileDimensionKey,
+  periodKey,
+} from "@aivo/analysis-content";
 
 import { AivoText } from "@/components/aivo-text";
 import { ScreenHeader } from "@/components/screen-header";
 import { Typography } from "@/constants/typography";
 import { useLocale } from "@/features/settings/locale-provider";
-import { useThemeMode } from "@/features/settings/theme-provider";
 
 import { ANALYSIS_PERIODS } from "../api";
-import { AivoBarChart } from "../charts/aivo-bar-chart";
-import { AivoLineChart } from "../charts/aivo-line-chart";
 import { useAnalysis } from "../hooks/use-analysis";
+import { MIN_TOUCH_TARGET, useAnalysisColors } from "../theme";
+import { AnalysisRadius, AnalysisSpacing } from "../scale";
 import {
-  confidenceKey,
-  goalKey,
-  insightTypeKey,
-  periodKey,
-  trendKey,
-} from "../keys";
-import {
-  MIN_TOUCH_TARGET,
-  useAnalysisColors,
-} from "../theme";
-import {
-  AnalysisRadius,
-  AnalysisSpacing,
-} from "../scale";
-import {
-  bodyMetrics,
-  movementMetrics,
-  nutritionMetrics,
-  recoveryMetrics,
-  workoutMetrics,
-  type DisplayMetric,
-} from "../view-model";
+  BodySection,
+  GoalSection,
+  InsightsSection,
+  MovementSection,
+  NutritionSection,
+  RecoverySection,
+  WorkoutSection,
+} from "../sections";
 
 /**
  * The analysis screen.
  *
- * The screen is a report of what the data shows. Every number comes from the
- * server, and a metric that could not be calculated is shown as missing
+ * The screen is a report of what the data shows. Every number comes from
+ * the server, and a metric that could not be calculated is shown as missing
  * instead of as a zero.
  */
 export function AnalysisScreen() {
   const insets = useSafeAreaInsets();
-  const { locale, t } = useLocale();
-  const { mode } = useThemeMode();
+  const router = useRouter();
+  const { t } = useLocale();
   const colors = useAnalysisColors();
   const styles = useStyles();
   const { overview, isLoading, hasError, period, setPeriod, reload } =
@@ -88,8 +78,6 @@ export function AnalysisScreen() {
   if (!overview) {
     return null;
   }
-
-  const { body, goal, nutrition, workout, insights } = overview;
 
   return (
     <ScrollView
@@ -133,185 +121,55 @@ export function AnalysisScreen() {
         </Pressable>
       ) : null}
 
-      <Section title={t("analysis.section.body")}>
-        <MetricGrid metrics={bodyMetrics(locale, overview)} />
+      <View
+        accessibilityLabel={t("mobile.analysis.open")}
+        accessibilityRole="tablist"
+        style={styles.periodRow}
+        testID="analysis-dimensions"
+      >
+        {ANALYSIS_DIMENSIONS.map((dimension) => (
+          <Pressable
+            accessibilityRole="button"
+            key={dimension}
+            onPress={() =>
+              router.push(`/progress/analysis/${dimension}`)
+            }
+            style={styles.dimensionButton}
+            testID={`analysis-dimension-${dimension}`}
+          >
+            <AivoText style={styles.dimensionButtonText}>
+              {t(mobileDimensionKey(dimension))}
+            </AivoText>
+          </Pressable>
+        ))}
+      </View>
 
-        {body.weightSeries.points.length === 0 ? (
-          <AivoText style={styles.emptyText}>{t("analysis.chart.empty")}</AivoText>
-        ) : (
-          <AivoLineChart
-            label={t("analysis.chart.summary", {
-              label: t("analysis.chart.weightTitle"),
-              from: overview.from,
-              to: overview.to,
-            })}
-            mode={mode}
-            series={[body.weightSeries, body.weightMovingAverageSeries]}
-            target={body.targetWeightKg}
-          />
-        )}
+      <BodySection body={overview.body} from={overview.from} to={overview.to} />
 
-        <AivoText style={styles.metaText}>
-          {t(trendKey(body.weightTrend.direction))} ·{" "}
-          {t("analysis.metric.confidence")}: {t(confidenceKey(body.confidence))}
-        </AivoText>
-      </Section>
+      <GoalSection goal={overview.goal} />
 
-      <Section title={t("analysis.section.goal")}>
-        <View style={styles.progressHeader}>
-          <AivoText style={styles.progressLabel}>{t(goalKey(goal.type))}</AivoText>
-          <AivoText style={styles.progressValue}>
-            {goal.progressPercent === null
-              ? t("analysis.missing")
-              : `${Math.round(goal.progressPercent * 100)}%`}
-          </AivoText>
-        </View>
+      <NutritionSection
+        from={overview.from}
+        nutrition={overview.nutrition}
+        to={overview.to}
+      />
 
-        <View
-          accessibilityLabel={t(goalKey(goal.type))}
-          accessibilityRole="progressbar"
-          accessibilityValue={{
-            min: 0,
-            max: 100,
-            now: Math.round((goal.progressPercent ?? 0) * 100),
-          }}
-          style={styles.progressTrack}
-          testID="analysis-goal-progress"
-        >
-          <View
-            style={[
-              styles.progressFill,
-              {
-                backgroundColor: colors.brand,
-                width: `${(goal.progressPercent ?? 0) * 100}%`,
-              },
-            ]}
-          />
-        </View>
-      </Section>
+      <WorkoutSection
+        from={overview.from}
+        to={overview.to}
+        workout={overview.workout}
+      />
 
-      <Section title={t("analysis.section.nutrition")}>
-        <MetricGrid metrics={nutritionMetrics(locale, overview)} />
+      <MovementSection
+        from={overview.from}
+        movement={overview.movement}
+        to={overview.to}
+      />
 
-        {nutrition.caloriesSeries.points.length === 0 ? (
-          <AivoText style={styles.emptyText}>{t("analysis.chart.empty")}</AivoText>
-        ) : (
-          <AivoLineChart
-            label={t("analysis.chart.summary", {
-              label: t("analysis.chart.caloriesTitle"),
-              from: overview.from,
-              to: overview.to,
-            })}
-            mode={mode}
-            series={[nutrition.caloriesSeries]}
-            target={nutrition.targetCalories}
-          />
-        )}
-      </Section>
+      <RecoverySection recovery={overview.recovery} />
 
-      <Section title={t("analysis.section.workout")}>
-        <MetricGrid metrics={workoutMetrics(locale, overview)} />
-
-        {workout.weeklyFrequencySeries.points.length === 0 ? (
-          <AivoText style={styles.emptyText}>{t("analysis.chart.empty")}</AivoText>
-        ) : (
-          <AivoBarChart
-            label={t("analysis.chart.summary", {
-              label: t("analysis.chart.sessionsTitle"),
-              from: overview.from,
-              to: overview.to,
-            })}
-            mode={mode}
-            series={[workout.weeklyFrequencySeries]}
-          />
-        )}
-      </Section>
-
-      <Section title={t("analysis.section.movement")}>
-        <MetricGrid metrics={movementMetrics(locale, overview)} />
-      </Section>
-
-      <Section title={t("analysis.section.recovery")}>
-        <MetricGrid metrics={recoveryMetrics(locale, overview)} />
-      </Section>
-
-      <Section title={t("analysis.section.insights")}>
-        {insights.length === 0 ? (
-          <AivoText style={styles.emptyText}>{t("analysis.insights.empty")}</AivoText>
-        ) : (
-          insights.map((insight) => (
-            <View
-              key={insight.id}
-              style={styles.insight}
-              testID="analysis-insight"
-            >
-              <AivoText style={styles.insightKind}>
-                {t(insightTypeKey(insight.type))}
-              </AivoText>
-              <AivoText style={styles.insightTitle}>{insight.title}</AivoText>
-              <AivoText style={styles.insightMessage}>{insight.message}</AivoText>
-            </View>
-          ))
-        )}
-      </Section>
+      <InsightsSection insights={overview.insights} />
     </ScrollView>
-  );
-}
-
-/**
- * One section of the analysis.
- */
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  const styles = useStyles();
-
-  return (
-    <View style={styles.section}>
-      <AivoText style={styles.sectionTitle}>{title}</AivoText>
-      {children}
-    </View>
-  );
-}
-
-/**
- * One metric of the analysis.
- */
-function Metric({ label, value }: { label: string; value: string }) {
-  const styles = useStyles();
-
-  return (
-    <View style={styles.metric}>
-      <AivoText style={styles.metricLabel}>{label}</AivoText>
-      <AivoText style={styles.metricValue}>{value}</AivoText>
-    </View>
-  );
-}
-
-/**
- * The grid of the metrics of a section.
- *
- * A metric that could not be calculated is shown as missing instead of as a
- * zero, so the visitor never reads a value the data does not support.
- */
-function MetricGrid({ metrics }: { metrics: DisplayMetric[] }) {
-  const styles = useStyles();
-  const { t } = useLocale();
-
-  return (
-    <View style={styles.metricGrid}>
-      {metrics.map((metric) => (
-        <Metric
-          key={metric.label}
-          label={t(metric.label as TranslationKey)}
-          value={
-            metric.value === null
-              ? t("analysis.missing")
-              : metric.isTranslationKey
-                ? t(metric.value as TranslationKey)
-                : metric.value
-          }
-        />
-      ))}
-    </View>
   );
 }
 
@@ -370,10 +228,6 @@ function useStyles() {
           paddingHorizontal: AnalysisSpacing.lg,
           gap: AnalysisSpacing.lg,
         },
-        eyebrow: {
-          ...Typography.eyebrow,
-          color: colors.muted,
-        },
         title: {
           ...Typography.title,
           color: colors.ink,
@@ -406,6 +260,20 @@ function useStyles() {
         periodButtonTextActive: {
           color: colors.onBrand,
         },
+        dimensionButton: {
+          minHeight: MIN_TOUCH_TARGET,
+          alignItems: "center",
+          justifyContent: "center",
+          paddingHorizontal: AnalysisSpacing.lg,
+          borderRadius: AnalysisRadius.pill,
+          borderWidth: 1,
+          borderColor: colors.line,
+        },
+        dimensionButtonText: {
+          ...Typography.caption,
+          fontWeight: "700",
+          color: colors.muted,
+        },
         notice: {
           backgroundColor: colors.mist,
           borderRadius: AnalysisRadius.lg,
@@ -429,103 +297,6 @@ function useStyles() {
           color: colors.accentInk,
           fontSize: 15,
           fontWeight: "700",
-        },
-        section: {
-          backgroundColor: colors.surface,
-          borderRadius: AnalysisRadius.xl,
-          borderWidth: 1,
-          borderColor: colors.line,
-          padding: AnalysisSpacing.lg,
-          gap: AnalysisSpacing.md,
-        },
-        sectionTitle: {
-          color: colors.brand,
-          fontSize: 12,
-          fontWeight: "700",
-          letterSpacing: 1.2,
-          opacity: 0.8,
-        },
-        metricGrid: {
-          flexDirection: "row",
-          flexWrap: "wrap",
-          gap: AnalysisSpacing.sm,
-        },
-        metric: {
-          flexGrow: 1,
-          flexBasis: "45%",
-          backgroundColor: colors.mist,
-          borderRadius: AnalysisRadius.lg,
-          paddingHorizontal: AnalysisSpacing.md,
-          paddingVertical: AnalysisSpacing.sm,
-        },
-        metricLabel: {
-          ...Typography.caption,
-          color: colors.muted,
-        },
-        metricValue: {
-          color: colors.ink,
-          fontSize: 18,
-          fontWeight: "700",
-          marginTop: 2,
-        },
-        emptyText: {
-          color: colors.muted,
-          fontSize: 15,
-          lineHeight: 22,
-        },
-        metaText: {
-          ...Typography.caption,
-          color: colors.muted,
-        },
-        progressHeader: {
-          flexDirection: "row",
-          alignItems: "baseline",
-          justifyContent: "space-between",
-          gap: AnalysisSpacing.md,
-        },
-        progressLabel: {
-          color: colors.ink,
-          fontSize: 15,
-          fontWeight: "600",
-        },
-        progressValue: {
-          color: colors.ink,
-          fontSize: 18,
-          fontWeight: "700",
-        },
-        progressTrack: {
-          height: 10,
-          borderRadius: AnalysisRadius.pill,
-          backgroundColor: colors.mist,
-          overflow: "hidden",
-        },
-        progressFill: {
-          height: "100%",
-          borderRadius: AnalysisRadius.pill,
-        },
-        insight: {
-          backgroundColor: colors.mist,
-          borderRadius: AnalysisRadius.lg,
-          borderWidth: 1,
-          borderColor: colors.line,
-          padding: AnalysisSpacing.md,
-          gap: 4,
-        },
-        insightKind: {
-          ...Typography.caption,
-          color: colors.brand,
-          fontWeight: "700",
-          letterSpacing: 0.8,
-          opacity: 0.8,
-        },
-        insightTitle: {
-          color: colors.ink,
-          fontSize: 15,
-          fontWeight: "600",
-        },
-        insightMessage: {
-          ...Typography.small,
-          color: colors.muted,
         },
       }),
     [colors],

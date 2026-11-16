@@ -1,11 +1,8 @@
-import NavigationPlaceholder from "@/features/navigation/navigation-placeholder";
+import { SessionHistoryScreen } from "@/features/coach/screens/session-history-screen";
 
 /**
- * A screen of the app that is not built yet.
- *
- * The route exists so a deep link to it opens the right destination instead
- * of a screen that does not exist.
+ * The history of the workout sessions.
  */
-export default function PlaceholderRoute() {
-  return <NavigationPlaceholder />;
+export default function CoachSessionHistoryRoute() {
+  return <SessionHistoryScreen />;
 }

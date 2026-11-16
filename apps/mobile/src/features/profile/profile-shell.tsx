@@ -1,0 +1,65 @@
+import { ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { ScreenHeader } from "@/components/screen-header";
+import { FeatureSpacing } from "@/constants/feature-scale";
+import { MaxContentWidth } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
+
+/**
+ * The shell of a profile sub-page.
+ *
+ * Every sub-page of the profile answers the same question in the same way:
+ * a title, a sentence that says what the page is for, and then the panels.
+ * The shell owns that rhythm, so a sub-page never re-invents the header.
+ *
+ * The shell handles the safe area on both ends, so a sub-page never has to
+ * remember the insets of the device.
+ */
+export function ProfileScreenShell({
+  children,
+  description,
+  title,
+}: {
+  children: React.ReactNode;
+  description: string;
+  title: string;
+}) {
+  const insets = useSafeAreaInsets();
+  const colors = useTheme();
+
+  return (
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: colors.background,
+          paddingTop: insets.top + FeatureSpacing.xl,
+        },
+      ]}
+    >
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: insets.bottom + FeatureSpacing.xl },
+        ]}
+      >
+        <ScreenHeader description={description} title={title} />
+
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  content: {
+    gap: FeatureSpacing.lg,
+    maxWidth: MaxContentWidth,
+    alignSelf: "center",
+    paddingHorizontal: FeatureSpacing.xl,
+  },
+});

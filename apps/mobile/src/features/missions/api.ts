@@ -2,6 +2,7 @@ import type {
   DailyMission,
   DailyMissionsResponse,
   StreakCalendarResponse,
+  StreakDetailResponse,
 } from "@aivo/types";
 
 import { API_BASE_URL } from "@/features/auth/constants";
@@ -106,6 +107,24 @@ export async function getStreakCalendar(
   }
 
   return (await response.json()) as StreakCalendarResponse;
+}
+
+/**
+ * Read the streak of the user.
+ *
+ * The endpoint answers with the summary of the streak: the current streak,
+ * the longest one, the freezes and the level.
+ */
+export async function getStreak(token: string): Promise<StreakDetailResponse> {
+  const response = await fetch(`${API_BASE_URL}/missions/streak`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    throw await toMissionsApiError(response);
+  }
+
+  return (await response.json()) as StreakDetailResponse;
 }
 
 /**

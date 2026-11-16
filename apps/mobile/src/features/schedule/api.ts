@@ -134,6 +134,34 @@ export async function getSchedulePreferences(
 }
 
 /**
+ * Store the preferences of the schedule.
+ *
+ * Only the fields the client sends are changed, so the screen never
+ * overwrites a preference it never read.
+ */
+export async function saveSchedulePreferences(
+  token: string,
+  preferences: Partial<SchedulePreferences>,
+): Promise<SchedulePreferences> {
+  const response = await fetch(`${API_BASE_URL}/schedule/preferences`, {
+    method: "PUT",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(preferences),
+  });
+
+  if (!response.ok) {
+    throw await toScheduleApiError(response);
+  }
+
+  const body = (await response.json()) as { preferences: SchedulePreferences };
+
+  return body.preferences;
+}
+
+/**
  * The answer of an endpoint that changes one activity.
  */
 export type ScheduleItemMutation = {
@@ -141,6 +169,39 @@ export type ScheduleItemMutation = {
   conflicts: ScheduleDayResponse["conflicts"];
   suggestion: { startTime: string; endTime: string } | null;
 };
+
+/**
+ * Add an activity to the schedule.
+ *
+ * The answer carries the conflicts the activity creates and the suggestion of
+ * the engine, so the user decides instead of being corrected.
+ */
+export async function createScheduleItem(
+  token: string,
+  input: {
+    date: string;
+    type: ScheduleItem["type"];
+    title: string;
+    description?: string;
+    startTime: string;
+    durationMinutes: number;
+  },
+): Promise<ScheduleItemMutation> {
+  const response = await fetch(`${API_BASE_URL}/schedule/items`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    throw await toScheduleApiError(response);
+  }
+
+  return (await response.json()) as ScheduleItemMutation;
+}
 
 /**
  * Update one activity of the schedule.

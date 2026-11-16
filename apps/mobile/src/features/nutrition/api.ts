@@ -136,6 +136,25 @@ export async function scanFood(
 }
 
 /**
+ * Read a scan of the user.
+ */
+export async function getScan(
+  token: string,
+  scanId: string,
+): Promise<FoodScan> {
+  const response = await fetch(
+    `${API_BASE_URL}/nutrition/scans/${encodeURIComponent(scanId)}`,
+    { headers: { authorization: `Bearer ${token}` } },
+  );
+
+  if (!response.ok) {
+    throw await toNutritionApiError(response);
+  }
+
+  return (await response.json()) as FoodScan;
+}
+
+/**
  * Log a meal, either from a confirmed scan or by hand.
  */
 export async function createMeal(
@@ -155,6 +174,36 @@ export async function createMeal(
     },
     body: JSON.stringify(input),
   });
+
+  if (!response.ok) {
+    throw await toNutritionApiError(response);
+  }
+
+  return (await response.json()) as Meal;
+}
+
+/**
+ * Update a meal.
+ *
+ * The foods of the meal are sent again, so the diary of the day always
+ * matches the meal the user sees.
+ */
+export async function updateMeal(
+  token: string,
+  mealId: string,
+  input: { type: MealType; foods: MealFoodInput[] },
+): Promise<Meal> {
+  const response = await fetch(
+    `${API_BASE_URL}/nutrition/meals/${encodeURIComponent(mealId)}`,
+    {
+      method: "PUT",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+  );
 
   if (!response.ok) {
     throw await toNutritionApiError(response);

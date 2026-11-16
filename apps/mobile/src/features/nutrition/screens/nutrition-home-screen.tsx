@@ -153,6 +153,24 @@ export function NutritionHomeScreen() {
         />
       </View>
 
+      <View style={styles.secondaryRow}>
+        <Button
+          label={t("nutrition.library.title")}
+          onPress={() => router.push("/plan/nutrition/log")}
+          size="sm"
+          testID="nutrition-food-library-cta"
+          variant="secondary"
+        />
+
+        <Button
+          label={t("nutrition.history.title")}
+          onPress={() => router.push("/plan/nutrition/history")}
+          size="sm"
+          testID="nutrition-meal-history-cta"
+          variant="secondary"
+        />
+      </View>
+
       <View style={styles.section}>
         <NutritionLabel>{t("nutrition.todaysMeals")}</NutritionLabel>
 

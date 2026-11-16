@@ -7,8 +7,10 @@ import type { MealPlan, MealType } from "@aivo/types";
 import { mealTypeLabels } from "@aivo/nutrition-content";
 
 import { AivoText } from "@/components/aivo-text";
+import { Paywall } from "@/components/paywall";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useFailureMessage } from "@/features/settings/use-failure-message";
+import { usePaywall } from "@/features/billing/hooks/use-paywall";
 
 import { useAuth } from "../../auth/hooks/use-auth";
 import {
@@ -57,6 +59,7 @@ export function NutritionMealPlanScreen() {
   const [isBuilding, setIsBuilding] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const paywall = usePaywall();
 
   useEffect(() => {
     let active = true;
@@ -106,11 +109,15 @@ export function NutritionMealPlanScreen() {
       const created = await createMealPlan(token, { period, meals });
       setPlan(created);
     } catch (caught) {
+      if (paywall.read(caught) !== null) {
+        return;
+      }
+
       setErrorMessage(failureMessage(caught, "nutrition.unableToBuild"));
     } finally {
       setIsBuilding(false);
     }
-  }, [meals, period, getToken, failureMessage]);
+  }, [meals, period, getToken, failureMessage, paywall]);
 
   const replace = useCallback(
     async (mealId: string) => {
@@ -243,6 +250,20 @@ export function NutritionMealPlanScreen() {
           </AivoText>
         </Pressable>
       </View>
+
+      {paywall.reason ? (
+        <Paywall
+          actionLabel={t("subscription.paywall.cta")}
+          description={t(
+            paywall.reason === "quotaExceeded"
+              ? "subscription.paywall.quotaExceeded"
+              : "subscription.paywall.featureLocked",
+          )}
+          onAction={() => router.push("/profile/subscription")}
+          testID="nutrition-plan-paywall"
+          title={t("subscription.paywall.title")}
+        />
+      ) : null}
 
       {plan ? (
         plan.days.map((day) => (

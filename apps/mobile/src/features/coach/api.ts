@@ -1,5 +1,10 @@
 import type {
   BodyStateResponse,
+  CoachChatMessage,
+  CoachChatResponse,
+  CoachConversation,
+  CoachConversationListResponse,
+  CoachConversationResponse,
   CoachRecommendationResponse,
   ExerciseId,
   WorkoutSession,
@@ -134,6 +139,29 @@ export async function listWorkoutSessions(
 }
 
 /**
+ * One workout session of the user.
+ *
+ * The identifier is the one the device generated: the server looks the
+ * session up by that identifier, so the list and the detail speak about the
+ * same session.
+ */
+export async function getWorkoutSession(
+  token: string,
+  sessionId: string,
+): Promise<WorkoutSession> {
+  const response = await fetch(
+    `${API_BASE_URL}/coach/workout-sessions/${encodeURIComponent(sessionId)}`,
+    { headers: { authorization: `Bearer ${token}` } },
+  );
+
+  if (!response.ok) {
+    throw await toCoachApiError(response);
+  }
+
+  return (await response.json()) as WorkoutSession;
+}
+
+/**
  * The body state of the user.
  */
 export async function getBodyState(token: string): Promise<BodyStateResponse> {
@@ -163,4 +191,87 @@ export async function getRecommendations(
   }
 
   return (await response.json()) as CoachRecommendationResponse;
+}
+
+/**
+ * The conversations of the user with the coach.
+ */
+export async function listConversations(
+  token: string,
+): Promise<CoachConversation[]> {
+  const response = await fetch(`${API_BASE_URL}/coach/chat/conversations`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    throw await toCoachApiError(response);
+  }
+
+  const body = (await response.json()) as CoachConversationListResponse;
+
+  return body.conversations;
+}
+
+/**
+ * One conversation of the user, with its messages.
+ */
+export async function getConversation(
+  token: string,
+  conversationId: string,
+): Promise<CoachConversationResponse> {
+  const response = await fetch(
+    `${API_BASE_URL}/coach/chat/conversations/${encodeURIComponent(conversationId)}`,
+    { headers: { authorization: `Bearer ${token}` } },
+  );
+
+  if (!response.ok) {
+    throw await toCoachApiError(response);
+  }
+
+  return (await response.json()) as CoachConversationResponse;
+}
+
+/**
+ * Ask the coach a question.
+ *
+ * The conversation is absent when the user starts a new one, so the server
+ * creates it and returns its identifier.
+ */
+export async function askCoach(
+  token: string,
+  input: {
+    message: string;
+    conversationId?: string;
+    locale: "vi" | "en";
+  },
+): Promise<CoachChatResponse> {
+  const response = await fetch(`${API_BASE_URL}/coach/chat`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      message: input.message,
+      ...(input.conversationId ? { conversationId: input.conversationId } : {}),
+      locale: input.locale,
+    }),
+  });
+
+  if (!response.ok) {
+    throw await toCoachApiError(response);
+  }
+
+  return (await response.json()) as CoachChatResponse;
+}
+
+/**
+ * The messages of a conversation, oldest first.
+ */
+export function sortMessages(
+  messages: readonly CoachChatMessage[],
+): CoachChatMessage[] {
+  return [...messages].sort((left, right) =>
+    left.createdAt.localeCompare(right.createdAt),
+  );
 }

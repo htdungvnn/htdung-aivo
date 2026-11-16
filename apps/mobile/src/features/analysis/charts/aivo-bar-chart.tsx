@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
-import { matchFont } from "@shopify/react-native-skia";
 import {
   Bar,
   CartesianChart,
@@ -12,6 +11,7 @@ import { paletteFor, type ThemeMode } from "@aivo/theme";
 
 import { useLocale } from "@/features/settings/locale-provider";
 
+import { axisFont } from "./chart-font";
 import {
   pivotSeries,
   shortDateLabel,
@@ -52,13 +52,11 @@ function chartColors(mode: ThemeMode) {
 }
 
 /**
- * The font the axis uses.
+ * The bar chart of AIVO.
  *
- * The axis of Victory Native draws its labels with a Skia font, so the chart
- * needs one. The system font keeps the chart free of an asset.
+ * The component is presentation only: it draws the series the server sent and
+ * never calculates a value of its own.
  */
-const axisFont = matchFont({ fontSize: 10 });
-
 export function AivoBarChart({
   series,
   height = 200,
@@ -69,7 +67,7 @@ export function AivoBarChart({
   const { locale } = useLocale();
   const { rows, slots } = useMemo(() => pivotSeries(series), [series]);
   const domain = yDomainOf(series);
-
+  const font = axisFont();
   if (rows.length === 0) {
     return null;
   }
@@ -87,7 +85,7 @@ export function AivoBarChart({
         domainPadding={{ top: 12, bottom: 12 }}
         xAxis={{
           formatXLabel: (value) => shortDateLabel(locale, String(value)),
-          font: axisFont,
+          font,
           labelColor: colors.muted,
           lineColor: colors.line,
           tickCount: 4,
@@ -95,7 +93,7 @@ export function AivoBarChart({
         yAxis={[
           {
             domain: domain ?? undefined,
-            font: axisFont,
+            font,
             formatYLabel: (value) => Math.round(Number(value)).toString(),
             labelColor: colors.muted,
             lineColor: colors.line,

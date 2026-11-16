@@ -1,11 +1,11 @@
-import { SettingsScreen } from "@/features/settings/settings-screen";
+import { AppearanceScreen } from "@/features/profile/screens/appearance-screen";
 
 /**
- * The appearance of the app.
+ * The `appearance` route of the profile.
  *
- * The theme is chosen together with the other preferences, so the route
- * opens the settings screen.
+ * The screen belongs to the signed-in area, so the data of the user never
+ * leaves it.
  */
 export default function AppearanceRoute() {
-  return <SettingsScreen />;
+  return <AppearanceScreen />;
 }
