@@ -1185,9 +1185,10 @@ Never compute a metric in a component, and never let a model compute one.
 
 ### The design system
 
-`packages/theme` holds the color tokens and `packages/i18n` holds the
-dictionaries and the formatters. Both clients read them, so a change of a
-color or of a sentence lands in one place.
+`packages/theme` holds the color tokens, the geometry of the AIVO mark and
+`packages/i18n` holds the dictionaries and the formatters. Both clients read
+them, so a change of a color, of a sentence or of the logo lands in one
+place.
 
 `packages/ui` holds the shared **Web** primitives: `Button`, `Card`, `Panel`,
 `EmptyState` and `ErrorState`. They render DOM elements, so the Mobile

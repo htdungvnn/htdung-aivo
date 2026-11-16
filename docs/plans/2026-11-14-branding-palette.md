@@ -101,8 +101,12 @@ plus the screens and charts that read them.
 
 ### 7. Assets
 
-Regenerate from `docs/features/aivo-logo.png`: the app icon, the splash icon,
-the Android adaptive icons and the favicon.
+Regenerate from the shared geometry of `packages/theme/src/mark.ts`: the app
+icon, the splash icon, the Android adaptive icons and the favicon.
+
+> Superseded: the assets were once cropped out of the master bitmap
+> `docs/features/aivo-logo.png`. They are now rasterized from the shared
+> geometry, so the icon of the home screen is the logo of the interface.
 
 ## Risks
 

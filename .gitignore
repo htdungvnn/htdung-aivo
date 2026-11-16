@@ -56,3 +56,6 @@ skills-lock.json
 
 # Isolated worktrees
 .worktrees/
+
+# The intermediate trace of the AIVO mark
+packages/theme/src/.mark-geometry.json

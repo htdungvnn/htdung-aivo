@@ -34,7 +34,6 @@ const PLACEHOLDERS = [
   "plan/workout/session/[sessionId]",
   "plan/nutrition/today",
   "plan/nutrition/meals",
-  "plan/nutrition/log",
   "plan/nutrition/capture",
   "plan/missions",
   "plan/week",

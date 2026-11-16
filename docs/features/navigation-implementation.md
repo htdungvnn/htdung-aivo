@@ -74,6 +74,7 @@ A route outside the app belongs to no destination.
 /plan/nutrition
 /plan/nutrition/today
 /plan/nutrition/meals
+/plan/nutrition/meal-plan
 /plan/nutrition/log
 /plan/nutrition/capture
 /plan/missions
@@ -116,7 +117,7 @@ placeholders.
 | Destination | Implemented                                     |
 | ----------- | ----------------------------------------------- |
 | `home`      | `/home`                                        |
-| `plan`      | `/plan`, `/plan/today`, `/plan/week`, `/plan/nutrition` |
+| `plan`      | `/plan`, `/plan/today`, `/plan/week`, `/plan/nutrition`, `/plan/nutrition/meal-plan` |
 | `coach`     | `/coach`                                       |
 | `progress`  | `/progress`, `/progress/reports`, `/progress/reports/weekly/:reportId` |
 | `profile`   | `/profile`, `/profile/subscription`            |
