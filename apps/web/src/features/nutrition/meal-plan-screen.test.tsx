@@ -195,6 +195,55 @@ describe("MealPlanScreen", () => {
     );
   });
 
+  it("asks for an upgrade when the plan does not carry the feature", async () => {
+    const { ApiError } = await import("./api");
+    createMealPlan.mockRejectedValue(
+      new ApiError("BILLING_FEATURE_LOCKED", "Locked"),
+    );
+    const user = userEvent.setup();
+    render(<MealPlanScreen />);
+
+    await user.click(screen.getByTestId("nutrition-plan-build"));
+
+    expect(
+      await screen.findByTestId("nutrition-plan-paywall"),
+    ).toHaveTextContent("Tính năng này cần một gói của AIVO.");
+  });
+
+  it("asks for an upgrade when the quota of the period is exhausted", async () => {
+    const { ApiError } = await import("./api");
+    createMealPlan.mockRejectedValue(
+      new ApiError("BILLING_QUOTA_EXCEEDED", "Quota"),
+    );
+    const user = userEvent.setup();
+    render(<MealPlanScreen />);
+
+    await user.click(screen.getByTestId("nutrition-plan-build"));
+
+    expect(
+      await screen.findByTestId("nutrition-plan-paywall"),
+    ).toHaveTextContent("Bạn đã dùng hết mức của tính năng này trong chu kỳ này.");
+  });
+
+  it("opens the plans from the paywall", async () => {
+    const { ApiError } = await import("./api");
+    createMealPlan.mockRejectedValue(
+      new ApiError("BILLING_FEATURE_LOCKED", "Locked"),
+    );
+    const user = userEvent.setup();
+    render(<MealPlanScreen />);
+
+    await user.click(screen.getByTestId("nutrition-plan-build"));
+
+    await user.click(
+      await screen.findByRole("button", { name: "Xem các gói" }),
+    );
+
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith("/profile/subscription");
+    });
+  });
+
   it("sends an unauthenticated visitor to the login screen", async () => {
     const { ApiError } = await import("./api");
     createMealPlan.mockRejectedValue(

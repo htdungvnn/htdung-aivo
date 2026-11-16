@@ -8,10 +8,12 @@ import { WeeklyReportScreen } from "./weekly-report-screen";
 
 const getWeeklyReports = vi.fn();
 const getWeeklyReport = vi.fn();
+const getLatestWeeklyReport = vi.fn();
 
 vi.mock("./api", () => ({
   getWeeklyReports: () => getWeeklyReports(),
   getWeeklyReport: (id: string) => getWeeklyReport(id),
+  getLatestWeeklyReport: () => getLatestWeeklyReport(),
 }));
 
 const report: WeeklyReport = {
@@ -145,6 +147,52 @@ const report: WeeklyReport = {
 describe("the history of the weekly reports", () => {
   beforeEach(() => {
     getWeeklyReports.mockReset();
+    getLatestWeeklyReport.mockReset();
+    getLatestWeeklyReport.mockResolvedValue(null);
+  });
+
+  it("opens on the report of the week that just ended", async () => {
+    getWeeklyReports.mockResolvedValue({ reports: [] });
+    getLatestWeeklyReport.mockResolvedValue({
+      ...report,
+      content: {
+        ...report.content,
+        headline: "Một tuần đều đặn",
+      },
+    });
+
+    render(<WeeklyReportList />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("weekly-report-latest")).toBeInTheDocument();
+    });
+
+    expect(screen.getByText("Một tuần đều đặn")).toBeInTheDocument();
+  });
+
+  it("keeps the history when the latest report cannot be read", async () => {
+    getWeeklyReports.mockResolvedValue({
+      reports: [
+        {
+          id: "report-1",
+          periodStart: "2026-11-02",
+          periodEnd: "2026-11-08",
+          headline: "Một tuần đều đặn",
+          completionRate: 0.57,
+          score: 78,
+          generatedAt: "2026-11-09T02:00:00.000Z",
+        },
+      ],
+    });
+    getLatestWeeklyReport.mockRejectedValue(new Error("boom"));
+
+    render(<WeeklyReportList />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("weekly-report-list")).toBeInTheDocument();
+    });
+
+    expect(screen.queryByTestId("weekly-report-latest")).not.toBeInTheDocument();
   });
 
   it("shows an empty state when no report exists", async () => {

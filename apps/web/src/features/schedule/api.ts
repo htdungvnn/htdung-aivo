@@ -133,6 +133,36 @@ export type ScheduleItemMutation = {
 };
 
 /**
+ * Add an activity to the schedule.
+ *
+ * The answer carries the conflicts the activity creates and the suggestion of
+ * the engine, so the user decides instead of being corrected.
+ */
+export async function createScheduleItem(
+  input: {
+    date: string;
+    type: ScheduleItem["type"];
+    title: string;
+    description?: string;
+    startTime: string;
+    durationMinutes: number;
+  },
+): Promise<ScheduleItemMutation> {
+  const response = await fetch(`${API_BASE_URL}/schedule/items`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    throw await toScheduleError(response);
+  }
+
+  return (await response.json()) as ScheduleItemMutation;
+}
+
+/**
  * Update one activity of the schedule.
  */
 export async function updateScheduleItem(

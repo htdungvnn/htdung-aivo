@@ -1,26 +1,60 @@
 /**
  * The AIVO mark.
  *
- * A rising arc inside a rounded square: the product turns signals into an
+ * The green letterform of the logo: a rising "A" that turns signals into an
  * upward trend. The mark carries no text, so it never duplicates the word
  * next to it.
+ *
+ * The geometry of the mark comes from `@aivo/theme`, so the Mobile app draws
+ * the same shape with its own renderer. The two clients never drift apart.
+ */
+import { AIVO_MARK_PATH, AIVO_MARK_VIEW_BOX } from "@aivo/theme";
+
+/**
+ * The bare mark of AIVO.
+ *
+ * The mark is drawn in the current color, so a caller places it on any
+ * surface of the palette without recoloring it.
+ *
+ * @param size The size of the mark, in pixels.
+ * @param className The classes of the `svg` element.
+ */
+export function BrandMark({
+  size = 18,
+  className,
+}: {
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      fill="currentColor"
+      height={size}
+      viewBox={AIVO_MARK_VIEW_BOX}
+      width={size}
+    >
+      <path d={AIVO_MARK_PATH} fillRule="evenodd" />
+    </svg>
+  );
+}
+
+/**
+ * The logo of AIVO: the mark on the navy field.
+ *
+ * The tile carries the mark green, so the logo never changes with the
+ * theme.
+ *
+ * @param className The classes of the tile.
  */
 export function Logo({ className }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`grid h-8 w-8 shrink-0 place-items-center rounded-[var(--radius-control)] bg-brand-deep ${className ?? ""}`}
+      className={`grid h-8 w-8 shrink-0 place-items-center rounded-[var(--radius-control)] bg-brand-deep text-[var(--color-mark)] ${className ?? ""}`}
     >
-      <svg fill="none" height="18" viewBox="0 0 18 18" width="18">
-        <path
-          d="M3.5 12.5c2.6 0 3.4-3.4 5.2-4.9 1.5-1.2 3.4-1.3 5.3-1.4"
-          stroke="var(--color-mark)"
-          strokeLinecap="round"
-          strokeWidth="2"
-        />
-        <circle cx="3.5" cy="12.5" fill="var(--color-mark)" r="1.6" />
-        <circle cx="14" cy="6.2" fill="var(--color-mark)" r="1.6" />
-      </svg>
+      <BrandMark />
     </span>
   );
 }

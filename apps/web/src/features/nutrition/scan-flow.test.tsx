@@ -15,10 +15,12 @@ vi.mock("next/navigation", () => ({
 
 const scanFood = vi.fn();
 const createMeal = vi.fn();
+const getScan = vi.fn();
 
 vi.mock("./api", () => ({
   scanFood: (file: File, mealType: string) => scanFood(file, mealType),
   createMeal: (input: unknown) => createMeal(input),
+  getScan: (scanId: string) => getScan(scanId),
   ApiError: class ApiError extends Error {
     readonly code: string;
 
@@ -81,8 +83,10 @@ describe("ScanFlow", () => {
     push.mockReset();
     scanFood.mockReset();
     createMeal.mockReset();
+    getScan.mockReset();
 
     scanFood.mockResolvedValue(scan);
+    getScan.mockResolvedValue(scan);
     createMeal.mockResolvedValue({ id: "meal-1" });
   });
 
@@ -182,11 +186,15 @@ describe("ScanFlow", () => {
   });
 
   it("asks for a review when the analysis was not confident", async () => {
-    scanFood.mockResolvedValue({
+    const unsure = {
       ...scan,
       confidence: "NEEDS_REVIEW",
       candidates: [{ ...scan.candidates[0]!, confidence: "NEEDS_REVIEW" }],
-    });
+    };
+
+    scanFood.mockResolvedValue(unsure);
+    getScan.mockResolvedValue(unsure);
+
     const user = userEvent.setup();
     render(<ScanFlow />);
 

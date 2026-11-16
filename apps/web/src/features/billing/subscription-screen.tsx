@@ -3,13 +3,22 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type {
+  EntitlementsResponse,
   FeatureUsage,
   PlanPricing,
   SubscriptionPlan,
   SubscriptionResponse,
   TrialState,
 } from "@aivo/types";
-import { subscriptionFeatureKey, subscriptionPlanTaglineKey } from "@aivo/i18n";
+import {
+  entitlementRows,
+  formatPrice,
+  paywallReason,
+  planLabel,
+  subscriptionSummary,
+  trialPresentation,
+  usageRows,
+} from "@aivo/billing-content";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
@@ -19,19 +28,23 @@ import { ErrorState } from "@aivo/ui";
 import {
   cancelSubscription,
   getBillingPlans,
+  getEntitlements,
   getSubscription,
+  getTrial,
   getUsage,
+  openPortal,
+  restorePurchases,
   resumeSubscription,
   startCheckout,
 } from "./api";
-import { formatPrice, planLabel } from "./view-model";
 
 /**
  * The subscription screen of AIVO.
  *
  * The screen shows what the server decided: the plan the user has right now,
- * the entitlements of that plan and the usage of the period. The prices come
- * from the catalogue of the API, so a price is never written twice.
+ * the entitlements of that plan, the state of the trial and the usage of the
+ * period. The prices come from the catalogue of the API, so a price is never
+ * written twice.
  *
  * The purchase itself is not implemented yet: AIVO has no payment provider
  * configured, so the checkout answers with `BILLING_PROVIDER_UNAVAILABLE` and
@@ -48,7 +61,11 @@ export function SubscriptionScreen() {
   const [subscription, setSubscription] = useState<SubscriptionResponse | null>(
     null,
   );
+  const [entitlements, setEntitlements] = useState<EntitlementsResponse | null>(
+    null,
+  );
   const [usages, setUsages] = useState<FeatureUsage[]>([]);
+  const [trialState, setTrialState] = useState<TrialState | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
   const [busyPlan, setBusyPlan] = useState<SubscriptionPlan | null>(null);
@@ -58,15 +75,23 @@ export function SubscriptionScreen() {
 
     setLoadState("loading");
 
-    void Promise.all([getBillingPlans(), getSubscription(), getUsage()])
-      .then(([planList, current, usage]) => {
+    void Promise.all([
+      getBillingPlans(),
+      getSubscription(),
+      getEntitlements(),
+      getTrial(),
+      getUsage(),
+    ])
+      .then(([planList, current, allowed, trial, usage]) => {
         if (!active) {
           return;
         }
 
         setPlans(planList.plans);
         setSubscription(current);
+        setEntitlements(allowed);
         setUsages(usage.usages);
+        setTrialState(trial);
         setLoadState("ready");
       })
       .catch((caught) => {
@@ -100,16 +125,22 @@ export function SubscriptionScreen() {
             ? String((caught as { code: unknown }).code)
             : null;
 
+        const reason = paywallReason(code);
+
         setNoticeMessage(
-          code === "BILLING_PROVIDER_UNAVAILABLE"
-            ? t("subscription.provider.unavailable")
-            : t("subscription.error.internal"),
+          reason === "quotaExceeded"
+            ? t("subscription.paywall.quotaExceeded")
+            : reason === "featureLocked"
+              ? t("subscription.paywall.featureLocked")
+              : code === "BILLING_PROVIDER_UNAVAILABLE"
+                ? t("subscription.provider.unavailable")
+                : t("subscription.error.internal"),
         );
       } finally {
         setBusyPlan(null);
       }
     },
-    [failureMessage],
+    [failureMessage, t],
   );
 
   const toggleCancellation = useCallback(async () => {
@@ -129,7 +160,49 @@ export function SubscriptionScreen() {
     } catch {
       setNoticeMessage(t("subscription.error.internal"));
     }
-  }, [subscription, failureMessage]);
+  }, [subscription, failureMessage, t]);
+
+  const managePayment = useCallback(async () => {
+    setNoticeMessage(null);
+    setErrorMessage(null);
+
+    try {
+      const result = await openPortal();
+      setSubscription(result);
+    } catch (caught) {
+      const code =
+        caught instanceof Error && "code" in caught
+          ? String((caught as { code: unknown }).code)
+          : null;
+
+      setNoticeMessage(
+        code === "BILLING_PROVIDER_UNAVAILABLE"
+          ? t("subscription.provider.unavailable")
+          : t("subscription.error.internal"),
+      );
+    }
+  }, [failureMessage, t]);
+
+  const restore = useCallback(async () => {
+    setNoticeMessage(null);
+    setErrorMessage(null);
+
+    try {
+      const result = await restorePurchases();
+      setSubscription(result);
+    } catch (caught) {
+      const code =
+        caught instanceof Error && "code" in caught
+          ? String((caught as { code: unknown }).code)
+          : null;
+
+      setNoticeMessage(
+        code === "BILLING_PROVIDER_UNAVAILABLE"
+          ? t("subscription.provider.unavailable")
+          : t("subscription.error.internal"),
+      );
+    }
+  }, [failureMessage, t]);
 
   if (loadState === "loading") {
     return (
@@ -159,9 +232,14 @@ export function SubscriptionScreen() {
     );
   }
 
-  const trial: TrialState | null = subscription?.trial ?? null;
+  const summary = subscriptionSummary(subscription);
+  // The dedicated endpoint owns the trial, so its answer is the one the
+  // screen shows. The trial of the subscription is only the fallback for a
+  // server that did not answer the dedicated endpoint.
+  const trial = trialPresentation(trialState ?? subscription?.trial ?? null);
   const currentPlan = subscription?.effectivePlan ?? "FREE";
-  const metered = usages.filter((usage) => usage.limit !== null);
+  const rows = entitlementRows(entitlements?.entitlements ?? []);
+  const metered = usageRows(usages);
 
   return (
     <div className="min-h-screen bg-canvas px-6 py-10 text-ink">
@@ -175,7 +253,7 @@ export function SubscriptionScreen() {
           </p>
         </header>
 
-        {trial?.active ? (
+        {trial.state === "active" ? (
           <section
             className="rounded-[var(--radius-panel)] border border-brand/30 bg-brand/10 p-6"
             data-testid="subscription-trial"
@@ -184,7 +262,23 @@ export function SubscriptionScreen() {
               {t("subscription.trial.title")}
             </h2>
             <p className="mt-2 text-[1.0625rem] font-semibold text-ink">
-              {t("subscription.trial.active", {
+              {t(trial.messageKey, {
+                days: trial.daysRemaining ?? 0,
+              })}
+            </p>
+          </section>
+        ) : null}
+
+        {trial.state === "available" ? (
+          <section
+            className="rounded-[var(--radius-panel)] border border-brand/30 bg-brand/10 p-6"
+            data-testid="subscription-trial-available"
+          >
+            <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+              {t("subscription.trial.title")}
+            </h2>
+            <p className="mt-2 text-[1.0625rem] font-semibold text-ink">
+              {t(trial.messageKey, {
                 days: trial.daysRemaining ?? 0,
               })}
             </p>
@@ -220,8 +314,8 @@ export function SubscriptionScreen() {
                 <h2 className="text-lg font-bold text-ink">{planLabel(plan.plan)}</h2>
 
                 <p className="mt-1 text-sm text-muted">
-                  {subscriptionPlanTaglineKey(plan.plan)
-                    ? t(subscriptionPlanTaglineKey(plan.plan)!)
+                  {summary?.taglineKey && summary.plan === plan.plan
+                    ? t(summary.taglineKey)
                     : null}
                 </p>
 
@@ -258,6 +352,48 @@ export function SubscriptionScreen() {
           })}
         </section>
 
+        {rows.length > 0 ? (
+          <section
+            className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
+            data-testid="subscription-entitlements"
+          >
+            <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+              {t("subscription.entitlements.title")}
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              {t("subscription.entitlements.subtitle")}
+            </p>
+
+            <ul className="mt-6 flex flex-col gap-3">
+              {rows.map((row) => (
+                <li
+                  className="flex items-baseline justify-between gap-4"
+                  key={row.feature}
+                >
+                  <span className="text-sm font-semibold text-ink">
+                    {row.labelKey ? t(row.labelKey) : row.feature}
+                  </span>
+
+                  <span className="text-sm text-muted">
+                    {row.enabled
+                      ? row.limit === null
+                        ? t("subscription.entitlements.unlimited")
+                        : t(
+                            row.window === "MONTHLY"
+                              ? "subscription.entitlements.perMonth"
+                              : row.window === "WEEKLY"
+                                ? "subscription.entitlements.perWeek"
+                                : "subscription.entitlements.perDay",
+                            { count: row.limit },
+                          )
+                      : t("subscription.entitlements.locked")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
         {metered.length > 0 ? (
           <section
             className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
@@ -271,41 +407,36 @@ export function SubscriptionScreen() {
             </p>
 
             <ul className="mt-6 flex flex-col gap-3">
-              {metered.map((usage) => {
-                const key = subscriptionFeatureKey(usage.feature);
-                const label = key ? t(key) : usage.feature;
-                const limit = usage.limit ?? 0;
-                const ratio = limit === 0 ? 0 : Math.min(1, usage.used / limit);
+              {metered.map((usage) => (
+                <li key={usage.feature}>
+                  <div className="flex items-baseline justify-between gap-4">
+                    <span className="text-sm font-semibold text-ink">
+                      {usage.labelKey ? t(usage.labelKey) : usage.feature}
+                    </span>
+                    <span className="text-sm text-muted">
+                      {t("subscription.usage.used")} {usage.used} / {usage.limit}
+                    </span>
+                  </div>
 
-                return (
-                  <li key={usage.feature}>
-                    <div className="flex items-baseline justify-between gap-4">
-                      <span className="text-sm font-semibold text-ink">
-                        {label}
-                      </span>
-                      <span className="text-sm text-muted">
-                        {t("subscription.usage.used")} {usage.used} / {limit}
-                      </span>
-                    </div>
-
+                  <div
+                    aria-hidden="true"
+                    className="mt-2 h-2 w-full overflow-hidden rounded-full bg-mist"
+                  >
                     <div
-                      aria-hidden="true"
-                      className="mt-2 h-2 w-full overflow-hidden rounded-full bg-mist"
-                    >
-                      <div
-                        className="h-full rounded-full bg-brand-surface"
-                        style={{ width: `${Math.round(ratio * 100)}%` }}
-                      />
-                    </div>
+                      className="h-full rounded-full bg-brand-surface"
+                      style={{
+                        width: `${Math.round((usage.ratio ?? 0) * 100)}%`,
+                      }}
+                    />
+                  </div>
 
-                    <p className="mt-1 text-xs text-muted">
-                      {t("subscription.usage.resetsAt", {
-                        date: usage.resetsAt.slice(0, 10),
-                      })}
-                    </p>
-                  </li>
-                );
-              })}
+                  <p className="mt-1 text-xs text-muted">
+                    {t("subscription.usage.resetsAt", {
+                      date: usage.resetsAt.slice(0, 10),
+                    })}
+                  </p>
+                </li>
+              ))}
             </ul>
           </section>
         ) : null}
@@ -323,17 +454,49 @@ export function SubscriptionScreen() {
               {planLabel(subscription.effectivePlan)}
             </p>
 
-            <button
-              className="mt-6 rounded-full border border-line px-6 py-3 text-sm font-semibold text-ink"
-              onClick={() => toggleCancellation()}
-              type="button"
-            >
-              {subscription.subscription.cancelAtPeriodEnd
-                ? t("subscription.action.resume")
-                : t("subscription.action.cancel")}
-            </button>
+            <p className="mt-1 text-sm text-muted">
+              {summary ? t(summary.statusKey) : null}
+            </p>
+
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button
+                className="rounded-full border border-line px-6 py-3 text-sm font-semibold text-ink"
+                onClick={() => toggleCancellation()}
+                type="button"
+              >
+                {subscription.subscription.cancelAtPeriodEnd
+                  ? t("subscription.action.resume")
+                  : t("subscription.action.cancel")}
+              </button>
+
+              <button
+                className="rounded-full border border-line px-6 py-3 text-sm font-semibold text-ink"
+                data-testid="subscription-manage"
+                onClick={() => managePayment()}
+                type="button"
+              >
+                {t("subscription.action.manage")}
+              </button>
+            </div>
           </section>
         ) : null}
+
+        <section
+          className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
+          data-testid="subscription-restore"
+        >
+          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+            {t("subscription.action.restore")}
+          </h2>
+
+          <button
+            className="mt-4 rounded-full border border-line px-6 py-3 text-sm font-semibold text-ink"
+            onClick={() => restore()}
+            type="button"
+          >
+            {t("subscription.action.restore")}
+          </button>
+        </section>
       </div>
     </div>
   );

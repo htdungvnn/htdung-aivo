@@ -1,7 +1,7 @@
 "use client";
 
 import type { OnboardingProfile, OnboardingStep } from "@aivo/types";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   formatHeight,
@@ -13,6 +13,7 @@ import { formatNumber } from "@aivo/i18n";
 
 import {
   activityOptions,
+  backTo,
   DAYS_OPTIONS,
   DURATION_OPTIONS,
   equipmentOptions,
@@ -20,9 +21,12 @@ import {
   fieldsetLabels,
   foodContextOptions,
   goalOptions,
+  INITIAL_ONBOARDING_FLOW_STATE,
   locationOptions,
+  mergeAnswers,
   nextStep,
   nutritionOptions,
+  onboardingFlowReducer,
   physiologicalOptions,
   preferenceOptions,
   previousStep,
@@ -53,26 +57,28 @@ import { OnboardingShell } from "./components/onboarding-shell";
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
-/** The state of the onboarding screen. */
-type LoadState = "loading" | "ready" | "error";
-
 /**
  * The onboarding screen.
  *
  * The screen owns the answers of the current session and writes them to the
  * server as the user advances. The server stays authoritative: the state is
  * loaded from the API on mount, never from local storage.
+ *
+ * The transitions of the flow live in `@aivo/onboarding-content`, so the Web
+ * app and the Mobile app cannot drift apart. Only the transport differs:
+ * this screen calls the API with the cookie of the session.
  */
 export function OnboardingFlow() {
   const router = useRouter();
   const { locale, t } = useLocale();
   const failureMessage = useFailureMessage();
 
-  const [loadState, setLoadState] = useState<LoadState>("loading");
-  const [profile, setProfile] = useState<OnboardingProfile>({});
-  const [step, setStep] = useState<OnboardingStep>("WELCOME");
+  const [flow, dispatch] = useReducer(
+    onboardingFlowReducer,
+    INITIAL_ONBOARDING_FLOW_STATE,
+  );
+  const { loadState, profile, draft, step, isBusy } = flow;
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isPlanReady, setIsPlanReady] = useState(false);
   const [plan, setPlan] = useState<{
@@ -101,11 +107,11 @@ export function OnboardingFlow() {
           router.replace("/home");
           return;
         }
-        setProfile(state.profile);
-        setStep(
-          state.currentStep === "WELCOME" ? "WELCOME" : state.currentStep,
-        );
-        setLoadState("ready");
+        dispatch({
+          type: "loaded",
+          profile: state.profile,
+          step: state.currentStep === "WELCOME" ? "WELCOME" : state.currentStep,
+        });
       })
       .catch((caught) => {
         if (!active) {
@@ -116,7 +122,7 @@ export function OnboardingFlow() {
           return;
         }
         setErrorMessage(failureMessage(caught, "common.somethingWentWrong"));
-        setLoadState("error");
+        dispatch({ type: "failed" });
       });
 
     return () => {
@@ -129,28 +135,34 @@ export function OnboardingFlow() {
    */
   const advance = useCallback(
     async (answers: OnboardingProfile, target: OnboardingStep) => {
-      setIsSaving(true);
+      dispatch({ type: "busy" });
       setErrorMessage(null);
       try {
-        const merged = { ...profile, ...answers };
+        const merged = mergeAnswers(profile, answers);
         const state = await saveOnboardingDraft(merged, target);
-        setProfile(state.profile);
-        setStep(target);
+        dispatch({
+          type: "saved",
+          profile: state.profile,
+          step: target,
+        });
       } catch (caught) {
         setErrorMessage(failureMessage(caught, "onboarding.couldNotSave"));
-      } finally {
-        setIsSaving(false);
+        dispatch({ type: "settled" });
       }
     },
     [profile, failureMessage],
   );
 
   const goBack = useCallback(() => {
-    const previous = previousStep(step);
+    const previous = backTo(step);
     if (previous) {
-      setStep(previous);
+      dispatch({ type: "step", step: previous });
     }
   }, [step]);
+
+  const update = useCallback((answers: Partial<OnboardingProfile>) => {
+    dispatch({ type: "updated", answers });
+  }, []);
 
   const buildPlan = useCallback(async () => {
     setIsGenerating(true);
@@ -222,16 +234,19 @@ export function OnboardingFlow() {
 
       <div className="mt-8">
         {step === "WELCOME" ? (
-          <Welcome onStart={() => setStep("PRIMARY_GOAL")} />
+          <Welcome
+            onStart={() => dispatch({ type: "step", step: "PRIMARY_GOAL" })}
+          />
         ) : (
           <StepView
+            draft={draft}
             errorMessage={errorMessage}
             isGenerating={isGenerating}
-            isSaving={isSaving}
+            isSaving={isBusy}
             onBack={goBack}
             onBuildPlan={buildPlan}
             onSubmit={advance}
-            profile={profile}
+            onUpdate={update}
             step={step}
           />
         )}
@@ -297,16 +312,17 @@ function StepContext({ step }: { step: OnboardingStep }) {
  */
 function StepView({
   step,
-  profile,
+  draft,
   errorMessage,
   isSaving,
   isGenerating,
   onBack,
   onBuildPlan,
   onSubmit,
+  onUpdate,
 }: {
   step: OnboardingStep;
-  profile: OnboardingProfile;
+  draft: OnboardingProfile;
   errorMessage: string | null;
   isSaving: boolean;
   isGenerating: boolean;
@@ -316,17 +332,11 @@ function StepView({
     answers: OnboardingProfile,
     target: OnboardingStep,
   ) => Promise<void>;
+  onUpdate: (answers: Partial<OnboardingProfile>) => void;
 }) {
   const { locale, t } = useLocale();
-  const [draft, setDraft] = useState<OnboardingProfile>(profile);
 
-  useEffect(() => {
-    setDraft(profile);
-  }, [profile]);
-
-  const update = useCallback((answers: Partial<OnboardingProfile>) => {
-    setDraft((current) => ({ ...current, ...answers }));
-  }, []);
+  const update = onUpdate;
 
   const title = stepTitles(locale)[step] ?? "";
   const lead = stepLeads(locale)[step];

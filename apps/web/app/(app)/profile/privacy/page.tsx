@@ -1,13 +1,18 @@
-"use client";
+import type { Metadata } from "next";
 
-import { NavigationPlaceholder } from "@/src/features/navigation/navigation-placeholder";
+import { PrivacyScreen } from "@/src/features/profile/privacy-screen";
+
+export const metadata: Metadata = {
+  title: "Profile — AIVO",
+  description: "The preferences of your AIVO account.",
+};
 
 /**
- * A screen of the app that is not built yet.
+ * The `privacy` route of the profile.
  *
- * The route exists so a deep link to it opens the right destination instead
- * of a page that does not exist.
+ * The screen belongs to the signed-in area, so the data of the user never
+ * leaves it.
  */
-export default function PlaceholderPage() {
-  return <NavigationPlaceholder />;
+export default function PrivacyPage() {
+  return <PrivacyScreen />;
 }

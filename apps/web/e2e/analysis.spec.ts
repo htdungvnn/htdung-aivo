@@ -263,7 +263,9 @@ test.describe("the analysis dashboard", () => {
 
     await page.goto("/progress");
 
-    await expect(page.getByTestId("analysis-nutrition")).toContainText("1850 kcal");
+    await expect(page.getByTestId("analysis-nutrition")).toContainText(
+      "1.850 kcal",
+    );
     await expect(page.getByTestId("analysis-workout")).toContainText("12");
     await expect(page.getByTestId("analysis-recovery")).toContainText("Khá ổn");
   });

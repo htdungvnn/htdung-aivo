@@ -1,19 +1,20 @@
-"use client";
-
-import { NavigationPlaceholder } from "@/src/features/navigation/navigation-placeholder";
+import { CoachConversationScreen } from "@/src/features/coach/chat-screen";
 
 /**
- * A screen of the app that is not built yet.
+ * One conversation with the coach.
  *
- * The route exists so a deep link to it opens the right destination instead
- * of a page that does not exist.
+ * The route resolves the conversation the server owns: the identifier in the
+ * path is never trusted, and a conversation of another user is not found.
  */
-export default function PlaceholderPage({
+export default function CoachConversationPage({
   params,
 }: {
   params: Record<string, string | string[]>;
 }) {
-  void params;
+  const conversationId = params["conversationId"];
+  const id = Array.isArray(conversationId)
+    ? (conversationId[0] ?? "")
+    : (conversationId ?? "");
 
-  return <NavigationPlaceholder />;
+  return <CoachConversationScreen conversationId={id} />;
 }

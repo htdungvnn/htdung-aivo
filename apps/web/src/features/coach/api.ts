@@ -21,6 +21,8 @@ async function toCoachError(response: Response): Promise<ApiError> {
   return toApiError(response, "COACH_INTERNAL_ERROR" as never);
 }
 
+export { ApiError };
+
 /**
  * The workout sessions of the user.
  */
@@ -36,6 +38,28 @@ export async function getWorkoutSessions(): Promise<WorkoutSession[]> {
   const body = (await response.json()) as WorkoutSessionListResponse;
 
   return body.sessions;
+}
+
+/**
+ * One workout session of the user.
+ *
+ * The identifier is the one of the server, not the one the device generated:
+ * the server looks the session up by the identifier of the device, so the
+ * list and the detail speak about the same session.
+ */
+export async function getWorkoutSession(
+  sessionId: string,
+): Promise<WorkoutSession> {
+  const response = await fetch(
+    `${API_BASE_URL}/coach/workout-sessions/${encodeURIComponent(sessionId)}`,
+    { credentials: "include" },
+  );
+
+  if (!response.ok) {
+    throw await toCoachError(response);
+  }
+
+  return (await response.json()) as WorkoutSession;
 }
 
 /**

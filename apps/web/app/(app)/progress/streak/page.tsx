@@ -1,13 +1,11 @@
-"use client";
-
-import { NavigationPlaceholder } from "@/src/features/navigation/navigation-placeholder";
+import { StreakScreen } from "@/src/features/missions/streak-screen";
 
 /**
- * A screen of the app that is not built yet.
+ * The streak of the user.
  *
- * The route exists so a deep link to it opens the right destination instead
- * of a page that does not exist.
+ * The route answers the same question as `/home/streak`: the progress
+ * destination shows the history of the streak next to the other records.
  */
-export default function PlaceholderPage() {
-  return <NavigationPlaceholder />;
+export default function ProgressStreakPage() {
+  return <StreakScreen />;
 }

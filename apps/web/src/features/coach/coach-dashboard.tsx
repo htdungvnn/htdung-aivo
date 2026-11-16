@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 import type {
   BodyState,
@@ -197,9 +198,19 @@ export function CoachDashboard() {
         </section>
 
         <section>
-          <h2 className="text-sm font-semibold tracking-wide text-brand/70">
-            {t("coach.sessions")}
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+              {t("coach.sessions")}
+            </h2>
+
+            <Link
+              className="text-sm font-semibold text-brand"
+              data-testid="coach-sessions-link"
+              href="/coach/history"
+            >
+              {t("coach.session.historyTitle")}
+            </Link>
+          </div>
 
           {sessions.length === 0 ? (
             <p className="mt-4 text-[1.0625rem] leading-relaxed text-muted">
@@ -213,7 +224,11 @@ export function CoachDashboard() {
                   data-testid="coach-session-row"
                   key={session.id}
                 >
-                  <div className="min-w-0">
+                  <Link
+                    className="min-w-0 flex-1"
+                    data-testid={`coach-session-link-${session.id}`}
+                    href={`/plan/workout/session/${encodeURIComponent(session.sessionId)}`}
+                  >
                     <p className="text-[1.0625rem] font-semibold text-ink">
                       {t("coach.sessionSummary", {
                         reps: session.summary.totalReps,
@@ -223,7 +238,7 @@ export function CoachDashboard() {
                     <p className="mt-1 text-sm text-muted">
                       {new Date(session.completedAt).toLocaleDateString()}
                     </p>
-                  </div>
+                  </Link>
                   <span className="shrink-0 text-sm text-muted">
                     {Math.round(session.durationSeconds / 60)} min
                   </span>

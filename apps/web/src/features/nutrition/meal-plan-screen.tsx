@@ -19,6 +19,9 @@ import {
 } from "./components/meal-plan-view";
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
+import { usePaywall } from "@/src/features/billing/use-paywall";
+
+import { Paywall } from "@aivo/ui";
 
 /**
  * The meal plan screen.
@@ -42,6 +45,7 @@ export function MealPlanScreen() {
   const [isBuilding, setIsBuilding] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const paywall = usePaywall();
 
   useEffect(() => {
     let active = true;
@@ -87,11 +91,15 @@ export function MealPlanScreen() {
         router.replace("/login");
         return;
       }
+      if (paywall.read(caught) !== null) {
+        return;
+      }
+
       setErrorMessage(failureMessage(caught, "nutrition.unableToBuild"));
     } finally {
       setIsBuilding(false);
     }
-  }, [budgetAmount, meals, period, router, failureMessage]);
+  }, [budgetAmount, meals, period, router, failureMessage, paywall]);
 
   const replace = useCallback(
     async (mealId: string, reason: ReplacementReason) => {
@@ -222,6 +230,20 @@ export function MealPlanScreen() {
             {isBuilding ? t("nutrition.buildingYourPlan") : t("nutrition.buildYourPlan")}
           </button>
         </section>
+
+        {paywall.reason ? (
+          <Paywall
+            actionLabel={t("subscription.paywall.cta")}
+            description={t(
+              paywall.reason === "quotaExceeded"
+                ? "subscription.paywall.quotaExceeded"
+                : "subscription.paywall.featureLocked",
+            )}
+            onAction={() => router.push("/profile/subscription")}
+            testId="nutrition-plan-paywall"
+            title={t("subscription.paywall.title")}
+          />
+        ) : null}
 
         {plan ? (
           <MealPlanView

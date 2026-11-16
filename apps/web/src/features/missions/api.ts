@@ -1,4 +1,8 @@
-import type { DailyMissionsResponse, StreakCalendarResponse } from "@aivo/types";
+import type {
+  DailyMissionsResponse,
+  StreakCalendarResponse,
+  StreakDetailResponse,
+} from "@aivo/types";
 
 import { API_BASE_URL, ApiError, toApiError } from "@/src/lib/api";
 
@@ -62,6 +66,24 @@ export async function getStreakCalendar(
   }
 
   return (await response.json()) as StreakCalendarResponse;
+}
+
+/**
+ * Read the streak of the user.
+ *
+ * The endpoint answers with the summary of the streak: the current streak,
+ * the longest one, the freezes and the level.
+ */
+export async function getStreak(): Promise<StreakDetailResponse> {
+  const response = await fetch(`${API_BASE_URL}/missions/streak`, {
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    throw await toApiError(response, "MISSIONS_INTERNAL_ERROR");
+  }
+
+  return (await response.json()) as StreakDetailResponse;
 }
 
 /**

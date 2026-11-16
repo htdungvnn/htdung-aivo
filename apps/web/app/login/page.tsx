@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { emailSchema } from "@aivo/validation";
 import { authErrorMessage } from "@aivo/i18n";
+import { AIVO_BRAND_NAME } from "@aivo/theme";
 
 import { buildOAuthStartUrl } from "@/src/features/auth/api";
 import { useAuth } from "@/src/features/auth/hooks/use-auth";
@@ -12,6 +13,7 @@ import {
   RETURN_PATH_QUERY,
   useReturnPath,
 } from "@/src/features/auth/hooks/use-return-path";
+import { Logo } from "@/src/features/landing/components/logo";
 import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
@@ -65,8 +67,9 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-canvas px-6 py-10">
       <section className="w-full max-w-md rounded-[var(--radius-control)] border border-line bg-surface p-8 shadow-[var(--shadow-lift)]">
-        <div className="mb-8 text-center">
-          <h1 className="text-2xl font-semibold text-ink">AIVO</h1>
+        <div className="mb-8 flex flex-col items-center gap-3 text-center">
+          <Logo />
+          <h1 className="text-2xl font-semibold text-ink">{AIVO_BRAND_NAME}</h1>
           <p className="mt-1 text-sm text-muted">{t("auth.yourAiHealthCoach")}</p>
         </div>
 

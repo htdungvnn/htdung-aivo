@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
-import type { DashboardResponse } from "@aivo/types";
+import type { DashboardBodyMetric, DashboardResponse } from "@aivo/types";
 import { formatNumber, formatWeight } from "@aivo/i18n";
 import { Card, ErrorState, Panel } from "@aivo/ui";
 
@@ -11,6 +11,7 @@ import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
 import { DASHBOARD_PERIODS, getDashboard } from "./api";
+import { BodyMetricSwitch } from "./components/body-metric-switch";
 import {
   actionKey,
   actionReasonKey,
@@ -40,12 +41,16 @@ export function Dashboard() {
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [period, setPeriod] = useState<DashboardResponse["period"]>("30d");
+  const [bodyMetric, setBodyMetric] = useState<DashboardBodyMetric>("weight");
   const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const load = useCallback(
-    (requestedPeriod: DashboardResponse["period"]) => {
+    (
+      requestedPeriod: DashboardResponse["period"],
+      requestedBodyMetric: DashboardBodyMetric,
+    ) => {
       let active = true;
 
       // The previous period stays on the screen while the new one loads, so
@@ -53,7 +58,7 @@ export function Dashboard() {
       setIsRefreshing(true);
       setErrorMessage(null);
 
-      void getDashboard(requestedPeriod)
+      void getDashboard(requestedPeriod, requestedBodyMetric)
         .then((result) => {
           if (!active) {
             return;
@@ -85,7 +90,7 @@ export function Dashboard() {
     [failureMessage],
   );
 
-  useEffect(() => load(period), [load, period]);
+  useEffect(() => load(period, bodyMetric), [load, period, bodyMetric]);
 
   if (loadState === "loading") {
     return (
@@ -106,7 +111,7 @@ export function Dashboard() {
                 ? errorMessage
                 : undefined
             }
-            onRetry={() => load(period)}
+            onRetry={() => load(period, bodyMetric)}
             retryLabel={t("common.tryAgain")}
           />
         </div>
@@ -284,6 +289,17 @@ export function Dashboard() {
           </div>
 
           <div className="mt-7">
+            {/*
+              The switch lets the user read the weight or the body mass
+              index. The server decides which one the chart shows, so the
+              switch only offers a metric the data of the user supports.
+            */}
+            <BodyMetricSwitch
+              available={body.availableMetrics}
+              onSelect={setBodyMetric}
+              selected={body.metric}
+            />
+
             {body.series.points.length === 0 ? (
               <p
                 className="text-[1.0625rem] leading-relaxed text-muted"
@@ -293,7 +309,11 @@ export function Dashboard() {
               </p>
             ) : (
               <AivoLineChart
-                label={t("dashboard.body.title")}
+                label={
+                  body.metric === "bmi"
+                    ? t("dashboard.body.metric.bmi")
+                    : t("dashboard.body.title")
+                }
                 series={[body.series, body.movingAverageSeries]}
                 target={goal.targetWeightKg}
               />

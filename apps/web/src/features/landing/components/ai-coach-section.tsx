@@ -3,6 +3,7 @@
 import { Reveal } from "./reveal";
 import { SectionHeader } from "./section-header";
 import { Container } from "./section";
+import { BrandMark } from "@/src/features/landing/components/logo";
 import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
@@ -71,33 +72,8 @@ export function AiCoachSection() {
           <Reveal delay={120}>
             <div className="rounded-[var(--radius-panel)] border border-white/12 bg-white/[0.06] p-5 shadow-[var(--shadow-panel)] sm:p-7">
               <div className="flex items-center gap-2.5 border-b border-white/10 pb-5">
-                <span className="grid h-8 w-8 place-items-center rounded-[var(--radius-control)] bg-accent">
-                  <svg
-                    aria-hidden="true"
-                    fill="none"
-                    height="16"
-                    viewBox="0 0 18 18"
-                    width="16"
-                  >
-                    <path
-                      d="M3.5 12.5c2.6 0 3.4-3.4 5.2-4.9 1.5-1.2 3.4-1.3 5.3-1.4"
-                      stroke="var(--color-accent-ink)"
-                      strokeLinecap="round"
-                      strokeWidth="2"
-                    />
-                    <circle
-                      cx="3.5"
-                      cy="12.5"
-                      fill="var(--color-accent-ink)"
-                      r="1.6"
-                    />
-                    <circle
-                      cx="14"
-                      cy="6.2"
-                      fill="var(--color-accent-ink)"
-                      r="1.6"
-                    />
-                  </svg>
+                <span className="grid h-8 w-8 place-items-center rounded-[var(--radius-control)] bg-accent text-[var(--color-accent-ink)]">
+                  <BrandMark size={16} />
                 </span>
                 <p className="text-sm font-semibold text-white">
                   {t("landing.aivoCoach")}

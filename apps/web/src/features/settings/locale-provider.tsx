@@ -80,16 +80,22 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
  * The hook reads the language from the provider. Outside of the provider it
  * falls back to the default language of AIVO, so a component that is
  * rendered on its own still speaks Vietnamese.
+ *
+ * The fallback is a single frozen object: a new object on every render would
+ * rebuild every callback that depends on the language, and a screen that
+ * loads in an effect would reload itself forever.
  */
+const FALLBACK_LOCALE_CONTEXT: LocaleContextValue = {
+  locale: DEFAULT_LOCALE,
+  setLocale: () => undefined,
+  t: (key, vars) => translateKey(DEFAULT_LOCALE, key, vars),
+};
+
 export function useLocale(): LocaleContextValue {
   const context = useContext(LocaleContext);
 
   if (context === null) {
-    return {
-      locale: DEFAULT_LOCALE,
-      setLocale: () => undefined,
-      t: (key, vars) => translateKey(DEFAULT_LOCALE, key, vars),
-    };
+    return FALLBACK_LOCALE_CONTEXT;
   }
 
   return context;

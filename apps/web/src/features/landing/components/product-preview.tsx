@@ -2,6 +2,7 @@
 
 import { formatNumber } from "@aivo/i18n";
 
+import { BrandMark } from "@/src/features/landing/components/logo";
 import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
@@ -101,23 +102,8 @@ function CoachCard() {
   return (
     <div className="w-full rounded-[var(--radius-card)] border border-line/70 bg-surface p-5 shadow-[var(--shadow-lift)]">
       <div className="flex items-center gap-2">
-        <span className="grid h-6 w-6 place-items-center rounded-[var(--radius-control)] bg-brand">
-          <svg
-            aria-hidden="true"
-            fill="none"
-            height="13"
-            viewBox="0 0 18 18"
-            width="13"
-          >
-            <path
-              d="M3.5 12.5c2.6 0 3.4-3.4 5.2-4.9 1.5-1.2 3.4-1.3 5.3-1.4"
-              stroke="var(--color-on-brand)"
-              strokeLinecap="round"
-              strokeWidth="2"
-            />
-            <circle cx="3.5" cy="12.5" fill="var(--color-on-brand)" r="1.6" />
-            <circle cx="14" cy="6.2" fill="var(--color-on-brand)" r="1.6" />
-          </svg>
+        <span className="grid h-6 w-6 place-items-center rounded-[var(--radius-control)] bg-brand text-[var(--color-on-brand)]">
+          <BrandMark size={13} />
         </span>
         <p className="text-[0.8125rem] font-semibold text-brand/70">
           {t("landing.aiCoachCard")}

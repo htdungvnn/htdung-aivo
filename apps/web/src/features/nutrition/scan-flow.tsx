@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import type { FoodScan, MealType } from "@aivo/types";
 import { scanFailedNotice } from "@aivo/nutrition-content";
 
-import { ApiError, createMeal, scanFood } from "./api";
+import { ApiError, createMeal, getScan, scanFood } from "./api";
 import {
   CaptureStep,
   ConfirmStep,
@@ -40,7 +40,14 @@ export function ScanFlow() {
       setErrorMessage(null);
 
       try {
-        const result = await scanFood(file, mealType);
+        const created = await scanFood(file, mealType);
+
+        /*
+         * The scan is read back from the server, so the confirmation always
+         * shows the stored analysis and never a guess of the client.
+         */
+        const result = await getScan(created.id);
+
         setScan(result);
         setCandidates(
           result.candidates.map((candidate) => ({

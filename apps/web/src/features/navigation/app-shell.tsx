@@ -17,8 +17,10 @@ import {
   QUICK_ACTIONS,
   resolveSurface,
 } from "@aivo/navigation";
+import { AIVO_BRAND_NAME } from "@aivo/theme";
 import type { QuickActionId } from "@aivo/types";
 
+import { Logo } from "@/src/features/landing/components/logo";
 import { useLocale } from "@/src/features/settings/locale-provider";
 
 import { PrimaryNavigation } from "./primary-navigation";
@@ -84,24 +86,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 track("navigation_tab_opened", { destination: "home" })
               }
             >
-              <span
-                aria-hidden="true"
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-[var(--radius-control)] bg-brand-deep"
-              >
-                <svg fill="none" height="18" viewBox="0 0 18 18" width="18">
-                  <path
-                    d="M3.5 12.5c2.6 0 3.4-3.4 5.2-4.9 1.5-1.2 3.4-1.3 5.3-1.4"
-                    stroke="var(--color-mark)"
-                    strokeLinecap="round"
-                    strokeWidth="2"
-                  />
-                  <circle cx="3.5" cy="12.5" fill="var(--color-mark)" r="1.6" />
-                  <circle cx="14" cy="6.2" fill="var(--color-mark)" r="1.6" />
-                </svg>
-              </span>
+              <Logo />
               {surface === "sidebar" ? (
                 <span className="text-sm font-semibold tracking-wide text-brand">
-                  AIVO
+                  {AIVO_BRAND_NAME}
                 </span>
               ) : null}
             </Link>

@@ -207,8 +207,10 @@ async function mockNutrition(page: Page) {
     },
   );
 
+  // The scan is read back from the server before the confirmation, so the
+  // mock answers both the creation and the read of a scan.
   await page.route(
-    (url) => isApi(url) && url.pathname === "/nutrition/scans",
+    (url) => isApi(url) && url.pathname.startsWith("/nutrition/scans"),
     async (route: Route) => {
       await fulfillJson(route, 200, scan);
     },
@@ -273,8 +275,14 @@ async function mockNutrition(page: Page) {
     async (route: Route) => {
       if (route.request().method() === "POST") {
         model.plan = plan;
+        await fulfillJson(route, 201, model.plan);
+
+        return;
       }
-      await fulfillJson(route, 200, model.plan ?? plan);
+
+      // The list of the plans answers with the plans themselves, so the
+      // client reads `plans` and not the plan.
+      await fulfillJson(route, 200, { plans: model.plan ? [model.plan] : [] });
     },
   );
 }

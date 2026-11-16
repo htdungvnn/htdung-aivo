@@ -18,6 +18,7 @@ import {
 } from "@aivo/navigation";
 import type { PrimaryDestination } from "@aivo/types";
 
+import { BrandMark } from "@/src/features/landing/components/logo";
 import { useLocale } from "@/src/features/settings/locale-provider";
 
 import { useNavigationEvents } from "./navigation-events";
@@ -92,16 +93,7 @@ export function PrimaryNavigation({
                 aria-hidden="true"
                 className="grid h-5 w-5 shrink-0 place-items-center"
               >
-                <svg fill="none" height="18" viewBox="0 0 18 18" width="18">
-                  <path
-                    d="M3.5 12.5c2.6 0 3.4-3.4 5.2-4.9 1.5-1.2 3.4-1.3 5.3-1.4"
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    strokeWidth="2"
-                  />
-                  <circle cx="3.5" cy="12.5" fill="currentColor" r="1.6" />
-                  <circle cx="14" cy="6.2" fill="currentColor" r="1.6" />
-                </svg>
+                <BrandMark />
               </span>
             ) : (
               <Icon

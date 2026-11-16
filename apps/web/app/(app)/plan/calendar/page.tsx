@@ -1,13 +1,13 @@
 "use client";
 
-import { NavigationPlaceholder } from "@/src/features/navigation/navigation-placeholder";
+import { ScheduleCalendarScreen } from "@/src/features/schedule/schedule-calendar-screen";
 
 /**
- * A screen of the app that is not built yet.
+ * The calendar of the schedule.
  *
- * The route exists so a deep link to it opens the right destination instead
- * of a page that does not exist.
+ * The page shows the week the API built and lets the user add an activity
+ * and move an activity to another day.
  */
-export default function PlaceholderPage() {
-  return <NavigationPlaceholder />;
+export default function PlanCalendarPage() {
+  return <ScheduleCalendarScreen />;
 }

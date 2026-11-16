@@ -379,6 +379,16 @@ test.describe("the navigation", () => {
     await expect(page).toHaveURL(/\/progress$/);
   });
 
+  test("opens the meal plan on its own path", async ({ page }) => {
+    // The meal plan is reached from the Meals destination. A redirect from
+    // this path back to the Meals destination would trap the user in a loop,
+    // so the path answers with the plan itself.
+    await page.goto("/plan/nutrition/meal-plan");
+
+    await expect(page).toHaveURL(/\/plan\/nutrition\/meal-plan$/);
+    await expect(page.getByTestId("nutrition-plan-build")).toBeVisible();
+  });
+
   test("sends a signed-out visitor to the sign-in screen", async ({ page }) => {
     await page.unroute(
       (url) => isApi(url) && url.pathname === "/auth/session",
