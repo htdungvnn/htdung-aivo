@@ -69,9 +69,23 @@ describe("the route tree", () => {
   it("keeps the implemented screens out of the placeholder list", () => {
     const placeholders = placeholderRoutes().map((route) => route.pattern);
 
-    expect(placeholders).toContain("/progress/streak");
+    expect(placeholders).toContain("/progress/goals");
+    expect(placeholders).not.toContain("/progress/streak");
+    expect(placeholders).not.toContain("/home/streak");
+    expect(placeholders).not.toContain("/progress/analysis/:dimension");
     expect(placeholders).not.toContain("/plan/nutrition");
+    expect(placeholders).not.toContain("/plan/nutrition/meal-plan");
     expect(placeholders).not.toContain("/home");
+  });
+
+  it("resolves the meal plan to the Plan destination", () => {
+    // The Meals destination links to the meal plan. The plan is a screen of
+    // its own, so the path resolves to a route and never to a placeholder.
+    const resolved = resolveNavigationRoute("/plan/nutrition/meal-plan");
+
+    expect(resolved?.route.pattern).toBe("/plan/nutrition/meal-plan");
+    expect(resolved?.route.destination).toBe("plan");
+    expect(resolved?.route.placeholder).toBe(false);
   });
 
   it("has no duplicate pattern", () => {

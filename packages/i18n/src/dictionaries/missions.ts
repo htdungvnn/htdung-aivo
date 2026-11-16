@@ -164,3 +164,13 @@ export function missionKindKey(kind: string): TranslationKey {
 export function missionLevelTitleKey(title: string): TranslationKey {
   return `missions.level.${title}` as TranslationKey;
 }
+
+/**
+ * The key of the state of a day of the calendar.
+ *
+ * The state is a fact of the domain, so the dictionary stays the only place
+ * where the copy of a day lives.
+ */
+export function streakDayStateKey(state: string): TranslationKey {
+  return `missions.calendar.${state.toLowerCase()}` as TranslationKey;
+}

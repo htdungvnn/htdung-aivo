@@ -11,6 +11,7 @@
 
 export * from "./calculate";
 export * from "./copy";
+export * from "./diary";
 export * from "./foods";
 export * from "./meals";
 export * from "./types";

@@ -6,10 +6,12 @@
  */
 
 import type { AnalysisErrorCode } from "./analysis";
+import type { BodyErrorCode } from "./body";
 import type { CoachErrorCode } from "./coach";
 import type { DashboardErrorCode } from "./dashboard";
 import type { MissionsErrorCode } from "./missions";
 import type { OnboardingErrorCode } from "./onboarding";
+import type { ProfileErrorCode } from "./profile";
 import type { NutritionErrorCode } from "./nutrition";
 import type { ScheduleErrorCode } from "./schedule";
 import type { SubscriptionErrorCode } from "./subscription";
@@ -42,6 +44,24 @@ export type AuthIdentity = {
   emailVerified: boolean;
   createdAt: string;
   updatedAt: string;
+};
+
+/**
+ * One identity of the user, as the clients show it.
+ *
+ * The identifier of the provider is never part of the contract: it belongs
+ * to the provider and AIVO has no use for it.
+ */
+export type AuthIdentitySummary = {
+  provider: AuthProvider;
+  email: string | null;
+  emailVerified: boolean;
+  createdAt: string;
+};
+
+/** The response of `GET /auth/identities`. */
+export type AuthIdentitiesResponse = {
+  identities: AuthIdentitySummary[];
 };
 
 /** A server-side session. */
@@ -112,21 +132,25 @@ export type AuthState =
 export type ApiErrorCode =
   | AnalysisErrorCode
   | AuthErrorCode
+  | BodyErrorCode
   | DashboardErrorCode
   | MissionsErrorCode
   | OnboardingErrorCode
   | NutritionErrorCode
   | CoachErrorCode
+  | ProfileErrorCode
   | ScheduleErrorCode
   | SubscriptionErrorCode
   | WeeklyReportErrorCode;
 
 export * from "./analysis";
+export * from "./body";
 export * from "./coach";
 export * from "./dashboard";
 export * from "./missions";
 export * from "./navigation";
 export * from "./onboarding";
+export * from "./profile";
 export * from "./nutrition";
 export * from "./schedule";
 export * from "./subscription";

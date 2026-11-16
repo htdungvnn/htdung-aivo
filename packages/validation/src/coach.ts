@@ -157,3 +157,43 @@ export type WorkoutSessionUploadInput = z.infer<
   typeof workoutSessionUploadSchema
 >;
 export type WorkoutSessionQueryInput = z.infer<typeof workoutSessionQuerySchema>;
+
+/**
+ * The longest message the coach accepts, in characters.
+ *
+ * The bound keeps one message from filling the whole context of the model and
+ * keeps the cost of one answer bounded.
+ */
+export const MAX_CHAT_MESSAGE_LENGTH = 2000;
+
+/** The number of the messages of a conversation that are sent to the model. */
+export const MAX_CHAT_HISTORY_MESSAGES = 12;
+
+/** The body of `POST /coach/chat`. */
+export const coachChatMessageSchema = z.object({
+  /**
+   * The conversation the message belongs to.
+   *
+   * It is absent when the user starts a new conversation. The server never
+   * creates a conversation for another user.
+   */
+  conversationId: z.string().trim().min(1).max(64).optional(),
+  /** The question of the user. */
+  message: z
+    .string()
+    .trim()
+    .min(1, "The message cannot be empty.")
+    .max(MAX_CHAT_MESSAGE_LENGTH),
+  /** The locale the answer is written in. */
+  locale: z.enum(["vi", "en"]).default("vi"),
+});
+
+/** The query of `GET /coach/chat/conversations`. */
+export const coachConversationQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
+
+export type CoachChatMessageInput = z.infer<typeof coachChatMessageSchema>;
+export type CoachConversationQueryInput = z.infer<
+  typeof coachConversationQuerySchema
+>;

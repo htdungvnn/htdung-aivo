@@ -170,6 +170,30 @@ export const schedule = {
     "schedule.preferences.saved": "Đã lưu tùy chọn lịch",
     "schedule.preferences.saveFailed": "Không lưu được tùy chọn lịch",
     "schedule.preferences.none": "Không có",
+    "schedule.preferences.addWindow": "Thêm khung giờ",
+    "schedule.preferences.removeWindow": "Bỏ khung giờ này",
+    "schedule.preferences.windowStart": "Bắt đầu",
+    "schedule.preferences.windowEnd": "Kết thúc",
+    "schedule.add.title": "Thêm hoạt động",
+    "schedule.add.description":
+      "AIVO sẽ kiểm tra xung đột và gợi ý khung giờ trống nếu cần.",
+    "schedule.add.name": "Tên hoạt động",
+    "schedule.add.namePlaceholder": "Ví dụ: Đi bộ buổi tối",
+    "schedule.add.kind": "Loại hoạt động",
+    "schedule.add.start": "Bắt đầu",
+    "schedule.add.duration": "Thời lượng (phút)",
+    "schedule.add.submit": "Thêm vào lịch",
+    "schedule.add.submitting": "Đang thêm...",
+    "schedule.add.added": "Đã thêm hoạt động vào lịch.",
+    "schedule.add.failed": "Không thêm được hoạt động",
+    "schedule.add.cancel": "Hủy",
+    "schedule.move.title": "Dời hoạt động",
+    "schedule.move.description": "Chọn ngày và khung giờ mới.",
+    "schedule.move.day": "Ngày",
+    "schedule.move.submit": "Dời lịch",
+    "schedule.move.moved": "Đã dời hoạt động.",
+    "schedule.move.failed": "Không dời được hoạt động",
+    "schedule.calendar.title": "Lịch của tôi",
     "schedule.preferences.workoutTime.MORNING": "Buổi sáng",
     "schedule.preferences.workoutTime.AFTERNOON": "Buổi chiều",
     "schedule.preferences.workoutTime.EVENING": "Buổi tối",
@@ -331,6 +355,30 @@ export const schedule = {
     "schedule.preferences.saveFailed":
       "The schedule preferences could not be saved",
     "schedule.preferences.none": "None",
+    "schedule.preferences.addWindow": "Add a window",
+    "schedule.preferences.removeWindow": "Remove this window",
+    "schedule.preferences.windowStart": "Start",
+    "schedule.preferences.windowEnd": "End",
+    "schedule.add.title": "Add an activity",
+    "schedule.add.description":
+      "AIVO checks the conflicts and suggests a free window when it needs one.",
+    "schedule.add.name": "Activity name",
+    "schedule.add.namePlaceholder": "For example: an evening walk",
+    "schedule.add.kind": "Kind of activity",
+    "schedule.add.start": "Start",
+    "schedule.add.duration": "Length in minutes",
+    "schedule.add.submit": "Add to the schedule",
+    "schedule.add.submitting": "Adding...",
+    "schedule.add.added": "The activity has been added to the schedule.",
+    "schedule.add.failed": "The activity could not be added",
+    "schedule.add.cancel": "Cancel",
+    "schedule.move.title": "Move the activity",
+    "schedule.move.description": "Pick the new day and the new window.",
+    "schedule.move.day": "Day",
+    "schedule.move.submit": "Move it",
+    "schedule.move.moved": "The activity has been moved.",
+    "schedule.move.failed": "The activity could not be moved",
+    "schedule.calendar.title": "My schedule",
     "schedule.preferences.workoutTime.MORNING": "Morning",
     "schedule.preferences.workoutTime.AFTERNOON": "Afternoon",
     "schedule.preferences.workoutTime.EVENING": "Evening",
@@ -382,6 +430,15 @@ export function scheduleReasonKey(reason: ScheduleReason): TranslationKey {
  */
 export function scheduleDayKey(weekday: number): TranslationKey {
   return `schedule.day.${weekday}` as TranslationKey;
+}
+
+/**
+ * The key of the label of a preferred moment of the day.
+ */
+export function scheduleWorkoutTimeKey(
+  time: "MORNING" | "AFTERNOON" | "EVENING" | "NO_PREFERENCE",
+): TranslationKey {
+  return `schedule.preferences.workoutTime.${time}` as TranslationKey;
 }
 
 /**

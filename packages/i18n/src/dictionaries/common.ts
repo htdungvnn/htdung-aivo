@@ -26,6 +26,7 @@ export const common = {
     "common.percentOfTarget": "{percent}% mục tiêu",
     "common.minutesShort": "{minutes} phút",
     "common.daysShort": "{days} ngày",
+    "common.view": "Xem",
   },
   en: {
     "common.loading": "Loading...",
@@ -47,5 +48,6 @@ export const common = {
     "common.percentOfTarget": "{percent}% of your target",
     "common.minutesShort": "{minutes} min",
     "common.daysShort": "{days} days",
+    "common.view": "View",
   },
 } as const;

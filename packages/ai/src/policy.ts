@@ -128,6 +128,11 @@ export const AI_FEATURE_POLICIES: Record<string, AiPolicy> = {
     maxAttempts: 2,
     budget: "HIGH",
   },
+  "COACH.CHAT": {
+    tier: "BALANCED_TEXT",
+    maxAttempts: 3,
+    budget: "MEDIUM",
+  },
   "ANALYTICS.INSIGHT_EXPLANATION": {
     tier: "CHEAP_TEXT",
     maxAttempts: 2,

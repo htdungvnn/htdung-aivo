@@ -55,7 +55,9 @@ export type VerifyOtpRequest = z.infer<typeof verifyOtpSchema>;
 export type ExchangeCodeRequest = z.infer<typeof exchangeCodeSchema>;
 
 export * from "./analysis";
+export * from "./body";
 export * from "./onboarding";
+export * from "./profile";
 export * from "./nutrition";
 export * from "./coach";
 export * from "./dashboard";

@@ -37,12 +37,13 @@ export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
   // Home.
   { pattern: "/home", destination: "home", placeholder: false },
   { pattern: "/home/missions", destination: "home", placeholder: true },
-  { pattern: "/home/streak", destination: "home", placeholder: true },
+  { pattern: "/home/streak", destination: "home", placeholder: false },
 
   // Plan.
   { pattern: "/plan", destination: "plan", placeholder: false },
   { pattern: "/plan/today", destination: "plan", placeholder: false },
-  { pattern: "/plan/calendar", destination: "plan", placeholder: true },
+  { pattern: "/plan/calendar", destination: "plan", placeholder: false },
+  { pattern: "/plan/schedule/preferences", destination: "plan", placeholder: false },
   { pattern: "/plan/workout", destination: "plan", placeholder: true },
   { pattern: "/plan/workout/:workoutId", destination: "plan", placeholder: true },
   {
@@ -53,12 +54,18 @@ export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
   {
     pattern: "/plan/workout/session/:sessionId",
     destination: "plan",
-    placeholder: true,
+    placeholder: false,
   },
   { pattern: "/plan/nutrition", destination: "plan", placeholder: false },
   { pattern: "/plan/nutrition/today", destination: "plan", placeholder: true },
   { pattern: "/plan/nutrition/meals", destination: "plan", placeholder: true },
-  { pattern: "/plan/nutrition/log", destination: "plan", placeholder: true },
+  {
+    pattern: "/plan/nutrition/meal-plan",
+    destination: "plan",
+    placeholder: false,
+  },
+  { pattern: "/plan/nutrition/log", destination: "plan", placeholder: false },
+  { pattern: "/plan/nutrition/history", destination: "plan", placeholder: false },
   { pattern: "/plan/nutrition/capture", destination: "plan", placeholder: true },
   { pattern: "/plan/missions", destination: "plan", placeholder: true },
   { pattern: "/plan/week", destination: "plan", placeholder: false },
@@ -66,25 +73,31 @@ export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
   // Coach.
   { pattern: "/coach", destination: "coach", placeholder: false },
   { pattern: "/coach/chat", destination: "coach", placeholder: false },
-  { pattern: "/coach/chat/:conversationId", destination: "coach", placeholder: true },
-  { pattern: "/coach/history", destination: "coach", placeholder: true },
+  { pattern: "/coach/chat/new", destination: "coach", placeholder: false },
+  {
+    pattern: "/coach/chat/:conversationId",
+    destination: "coach",
+    placeholder: false,
+  },
+  { pattern: "/coach/history", destination: "coach", placeholder: false },
 
   // Meals.
   { pattern: "/meals", destination: "meals", placeholder: false },
 
   // Progress.
   { pattern: "/progress", destination: "progress", placeholder: false },
-  { pattern: "/progress/analysis", destination: "progress", placeholder: true },
+  { pattern: "/progress/analysis", destination: "progress", placeholder: false },
   {
     pattern: "/progress/analysis/:dimension",
     destination: "progress",
-    placeholder: true,
+    placeholder: false,
   },
   { pattern: "/progress/goals", destination: "progress", placeholder: true },
-  { pattern: "/progress/streak", destination: "progress", placeholder: true },
+  { pattern: "/progress/streak", destination: "progress", placeholder: false },
   { pattern: "/progress/achievements", destination: "progress", placeholder: true },
   { pattern: "/progress/records", destination: "progress", placeholder: true },
   { pattern: "/progress/reports", destination: "progress", placeholder: false },
+  { pattern: "/progress/reports/preferences", destination: "progress", placeholder: false },
   {
     pattern: "/progress/reports/weekly/:reportId",
     destination: "progress",
@@ -93,15 +106,15 @@ export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
 
   // Profile.
   { pattern: "/profile", destination: "profile", placeholder: false },
-  { pattern: "/profile/personal", destination: "profile", placeholder: true },
-  { pattern: "/profile/goals", destination: "profile", placeholder: true },
-  { pattern: "/profile/preferences", destination: "profile", placeholder: true },
-  { pattern: "/profile/integrations", destination: "profile", placeholder: true },
-  { pattern: "/profile/notifications", destination: "profile", placeholder: true },
-  { pattern: "/profile/appearance", destination: "profile", placeholder: true },
-  { pattern: "/profile/language", destination: "profile", placeholder: true },
-  { pattern: "/profile/email", destination: "profile", placeholder: true },
-  { pattern: "/profile/privacy", destination: "profile", placeholder: true },
+  { pattern: "/profile/personal", destination: "profile", placeholder: false },
+  { pattern: "/profile/goals", destination: "profile", placeholder: false },
+  { pattern: "/profile/preferences", destination: "profile", placeholder: false },
+  { pattern: "/profile/integrations", destination: "profile", placeholder: false },
+  { pattern: "/profile/notifications", destination: "profile", placeholder: false },
+  { pattern: "/profile/appearance", destination: "profile", placeholder: false },
+  { pattern: "/profile/language", destination: "profile", placeholder: false },
+  { pattern: "/profile/email", destination: "profile", placeholder: false },
+  { pattern: "/profile/privacy", destination: "profile", placeholder: false },
   { pattern: "/profile/support", destination: "profile", placeholder: true },
   { pattern: "/profile/subscription", destination: "profile", placeholder: false },
 ] as const;

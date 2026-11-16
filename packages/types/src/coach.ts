@@ -203,6 +203,79 @@ export type WorkoutSessionListResponse = {
 };
 
 /**
+ * Who wrote a message of a conversation.
+ *
+ * The role is a fact about the conversation, never a claim about the identity
+ * of the user.
+ */
+export type CoachChatRole = "user" | "coach";
+
+/**
+ * One message of a conversation with the coach.
+ *
+ * The coach never produces a number: the answer carries the numbers the
+ * deterministic engine calculated, and the model only writes the sentence
+ * around them.
+ */
+export type CoachChatMessage = {
+  id: string;
+  conversationId: string;
+  role: CoachChatRole;
+  /** The text of the message. */
+  content: string;
+  /** The moment the message was written. */
+  createdAt: string;
+};
+
+/**
+ * A conversation with the coach.
+ *
+ * A conversation is scoped to one user: the messages of another user are
+ * never returned.
+ */
+export type CoachConversation = {
+  id: string;
+  /** The title of the conversation, when the user gave one. */
+  title: string | null;
+  /** The locale the conversation is written in. */
+  locale: "vi" | "en";
+  /** The number of the messages of the conversation. */
+  messageCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** The response of `GET /coach/chat/conversations`. */
+export type CoachConversationListResponse = {
+  conversations: CoachConversation[];
+};
+
+/** The response of `GET /coach/chat/conversations/:conversationId`. */
+export type CoachConversationResponse = {
+  conversation: CoachConversation;
+  messages: CoachChatMessage[];
+};
+
+/**
+ * The response of `POST /coach/chat`.
+ *
+ * The answer is always present. When the model could not be reached, the
+ * answer is the deterministic fallback of the coach and `aiUnavailable` is
+ * true, so the user is never left without a reply.
+ */
+export type CoachChatResponse = {
+  conversationId: string;
+  /** The answer of the coach. */
+  answer: string;
+  /** The message the user sent, with its identifier. */
+  question: CoachChatMessage;
+  /** The answer of the coach, with its identifier. */
+  reply: CoachChatMessage;
+  /** True when the model could not be reached. */
+  aiUnavailable: boolean;
+};
+
+/**
  * Stable, public coach error codes.
  *
  * These are safe to expose to clients. Internal failures must always map to
@@ -215,4 +288,7 @@ export type CoachErrorCode =
   | "COACH_METRICS_OUT_OF_RANGE"
   | "COACH_NO_PLAN"
   | "COACH_AI_UNAVAILABLE"
+  | "COACH_CONVERSATION_NOT_FOUND"
+  | "COACH_MESSAGE_TOO_LONG"
+  | "COACH_RATE_LIMITED"
   | "COACH_INTERNAL_ERROR";

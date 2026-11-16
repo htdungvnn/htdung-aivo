@@ -373,8 +373,26 @@ export type RecoveryAnalysisResponse = {
 /** The response of `GET /analysis/insights`. */
 export type InsightListResponse = {
   period: AnalysisPeriod;
+  /** The first day of the period, as `YYYY-MM-DD`. */
+  from: string;
+  /** The last day of the period, as `YYYY-MM-DD`. */
+  to: string;
   insights: AnalysisInsight[];
 };
+
+/**
+ * The response of any `/analysis/<dimension>` endpoint.
+ *
+ * Every dimension answers with its own domain, so a client reads the union
+ * and narrows it with the dimension it asked for.
+ */
+export type AnalysisDimensionResponse =
+  | BodyAnalysisResponse
+  | NutritionAnalysisResponse
+  | WorkoutAnalysisResponse
+  | MovementAnalysisResponse
+  | RecoveryAnalysisResponse
+  | InsightListResponse;
 
 /**
  * Stable, public analysis error codes.

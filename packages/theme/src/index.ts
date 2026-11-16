@@ -7,9 +7,24 @@
  */
 
 import { darkPalette, lightPalette, type ThemePalette } from "./colors";
+import {
+  AIVO_BRAND_NAME,
+  AIVO_LETTERFORM_PATH,
+  AIVO_MARK_PATH,
+  AIVO_MARK_SIZE,
+  AIVO_MARK_VIEW_BOX,
+} from "./mark";
 
 export { darkPalette, lightPalette };
 export type { ThemePalette };
+
+export {
+  AIVO_BRAND_NAME,
+  AIVO_LETTERFORM_PATH,
+  AIVO_MARK_PATH,
+  AIVO_MARK_SIZE,
+  AIVO_MARK_VIEW_BOX,
+};
 
 /** The two theme modes of AIVO. */
 export type ThemeMode = "dark" | "light";

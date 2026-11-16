@@ -106,6 +106,16 @@ export {
 } from "./load";
 
 export {
+  sessionExerciseView,
+  sessionView,
+  sessionViews,
+  sortFormIssues,
+  validRepRate,
+  type SessionExerciseView,
+  type SessionView,
+} from "./session";
+
+export {
   estimateRecovery,
   readinessCategory,
   type RecoveryEstimate,

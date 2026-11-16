@@ -2,6 +2,7 @@ import { a11y } from "./a11y";
 import { analysis } from "./analysis";
 import { app } from "./app";
 import { auth } from "./auth";
+import { body } from "./body";
 import { coach } from "./coach";
 import { common } from "./common";
 import { dashboard } from "./dashboard";
@@ -33,6 +34,7 @@ export const vi = {
   ...nav.vi,
   ...navigation.vi,
   ...settings.vi,
+  ...body.vi,
   ...a11y.vi,
   ...landing.vi,
   ...nutrition.vi,
@@ -66,6 +68,7 @@ export const en: Record<TranslationKey, string> = {
   ...nav.en,
   ...navigation.en,
   ...settings.en,
+  ...body.en,
   ...a11y.en,
   ...landing.en,
   ...nutrition.en,

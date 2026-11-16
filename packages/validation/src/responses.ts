@@ -88,6 +88,24 @@ export const sessionResponseSchema = z.object({
   session: sessionSummarySchema,
 });
 
+/**
+ * One identity of the user, as the clients show it.
+ *
+ * The identifier of the provider never leaves the server: the clients only
+ * need to know which sign-in methods are linked to the account.
+ */
+export const authIdentitySummarySchema = z.object({
+  provider: z.enum(["google", "facebook", "email"]),
+  email: z.string().nullable(),
+  emailVerified: z.boolean(),
+  createdAt: z.string(),
+});
+
+/** The body of `GET /auth/identities`. */
+export const authIdentitiesResponseSchema = z.object({
+  identities: z.array(authIdentitySummarySchema),
+});
+
 /** A food inside a meal. */
 export const mealFoodSchema = z.object({
   id: z.string(),

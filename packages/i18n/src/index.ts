@@ -23,11 +23,14 @@ import {
   schedulePriorityKey,
   scheduleReasonKey,
   scheduleSkipReasonKey,
+  scheduleWorkoutTimeKey,
 } from "./dictionaries/schedule";
 import {
   subscriptionFeatureKey,
   subscriptionPlanTaglineKey,
+  type SubscriptionCopyKey,
 } from "./dictionaries/subscription";
+import { streakDayStateKey } from "./dictionaries/missions";
 import {
   weeklyDeliveryDayKey,
   weeklyDetailLevelKey,
@@ -78,7 +81,9 @@ export {
   schedulePriorityKey,
   scheduleReasonKey,
   scheduleSkipReasonKey,
+  scheduleWorkoutTimeKey,
   shortDateLabel,
+  streakDayStateKey,
   subscriptionFeatureKey,
   subscriptionPlanTaglineKey,
   vi,
@@ -97,7 +102,7 @@ export {
   weeklyTrendKey,
   weeklyUnitKey,
 };
-export type { Locale, TranslationKey, TranslationVars };
+export type { Locale, SubscriptionCopyKey, TranslationKey, TranslationVars };
 
 /**
  * Translate a key into the given locale.

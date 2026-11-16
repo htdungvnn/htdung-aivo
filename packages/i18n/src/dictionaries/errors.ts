@@ -65,6 +65,12 @@ export const errors = {
     "errors.COACH_NO_PLAN": "Chưa có kế hoạch tập luyện.",
     "errors.COACH_AI_UNAVAILABLE":
       "Huấn luyện viên AI đang bận. Vui lòng thử lại sau.",
+    "errors.COACH_CONVERSATION_NOT_FOUND":
+      "Không tìm thấy cuộc trò chuyện này.",
+    "errors.COACH_MESSAGE_TOO_LONG":
+      "Câu hỏi của bạn quá dài. Vui lòng rút gọn lại.",
+    "errors.COACH_RATE_LIMITED":
+      "Bạn hỏi hơi nhiều. Vui lòng đợi một chút.",
     "errors.COACH_INTERNAL_ERROR": "Đã xảy ra lỗi. Vui lòng thử lại.",
     "errors.ONBOARDING_INCOMPLETE": "Bạn chưa hoàn tất thiết lập.",
     "errors.ONBOARDING_ALREADY_COMPLETED": "Bạn đã hoàn tất thiết lập rồi.",
@@ -136,6 +142,12 @@ export const errors = {
     "errors.COACH_NO_PLAN": "There is no training plan yet.",
     "errors.COACH_AI_UNAVAILABLE":
       "The AI coach is busy. Please try again later.",
+    "errors.COACH_CONVERSATION_NOT_FOUND":
+      "That conversation could not be found.",
+    "errors.COACH_MESSAGE_TOO_LONG":
+      "Your question is too long. Please shorten it.",
+    "errors.COACH_RATE_LIMITED":
+      "You are asking a lot. Please wait a moment.",
     "errors.COACH_INTERNAL_ERROR": "Something went wrong. Please try again.",
     "errors.ONBOARDING_INCOMPLETE": "You have not finished the setup yet.",
     "errors.ONBOARDING_ALREADY_COMPLETED": "You have already finished the setup.",

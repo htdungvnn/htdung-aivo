@@ -80,6 +80,7 @@ export const analysis = {
     "mobile.analysis.workout": "Tập luyện",
     "mobile.analysis.movement": "Kỹ thuật",
     "mobile.analysis.recovery": "Hồi phục",
+    "mobile.analysis.insights": "Nhận xét",
   },
   en: {
     "analysis.title": "Analysis",
@@ -154,5 +155,6 @@ export const analysis = {
     "mobile.analysis.workout": "Workout",
     "mobile.analysis.movement": "Movement",
     "mobile.analysis.recovery": "Recovery",
+    "mobile.analysis.insights": "Insights",
   },
 } as const;

@@ -66,6 +66,21 @@ export const subscription = {
     "subscription.usage.remaining": "Còn lại",
     "subscription.usage.resetsAt": "Tính lại {date}",
     "subscription.usage.unlimited": "Không giới hạn",
+    "subscription.entitlements.title": "Tính năng trong gói",
+    "subscription.entitlements.subtitle":
+      "Những tính năng gói của bạn đang mở, và những tính năng cần nâng cấp.",
+    "subscription.entitlements.included": "Đã có",
+    "subscription.entitlements.locked": "Cần nâng cấp",
+    "subscription.entitlements.unlimited": "Không giới hạn",
+    "subscription.entitlements.perMonth": "{count} / tháng",
+    "subscription.entitlements.perWeek": "{count} / tuần",
+    "subscription.entitlements.perDay": "{count} / ngày",
+    "subscription.paywall.title": "Nâng cấp gói của bạn",
+    "subscription.paywall.featureLocked":
+      "Tính năng này cần một gói của AIVO. Bạn có thể nâng cấp bất cứ lúc nào.",
+    "subscription.paywall.quotaExceeded":
+      "Bạn đã dùng hết mức của tính năng này trong chu kỳ này. Nâng cấp để dùng tiếp.",
+    "subscription.paywall.cta": "Xem các gói",
     "subscription.feature.aiCoach": "AI Coach",
     "subscription.feature.nutritionScan": "Quét món ăn bằng AI",
     "subscription.feature.mealRecommendation": "Gợi ý bữa ăn",
@@ -138,6 +153,21 @@ export const subscription = {
     "subscription.usage.remaining": "Left",
     "subscription.usage.resetsAt": "Resets {date}",
     "subscription.usage.unlimited": "Unlimited",
+    "subscription.entitlements.title": "Features in your plan",
+    "subscription.entitlements.subtitle":
+      "What your plan unlocks today, and what needs an upgrade.",
+    "subscription.entitlements.included": "Included",
+    "subscription.entitlements.locked": "Needs an upgrade",
+    "subscription.entitlements.unlimited": "Unlimited",
+    "subscription.entitlements.perMonth": "{count} / month",
+    "subscription.entitlements.perWeek": "{count} / week",
+    "subscription.entitlements.perDay": "{count} / day",
+    "subscription.paywall.title": "Upgrade your plan",
+    "subscription.paywall.featureLocked":
+      "This feature needs an AIVO plan. You can upgrade at any time.",
+    "subscription.paywall.quotaExceeded":
+      "You used up the limit of this feature for this period. Upgrade to keep going.",
+    "subscription.paywall.cta": "See the plans",
     "subscription.feature.aiCoach": "AI Coach",
     "subscription.feature.nutritionScan": "AI food scan",
     "subscription.feature.mealRecommendation": "Meal recommendations",
