@@ -11,6 +11,7 @@ import { DASHBOARD_ROUTES } from "../features/dashboard/dashboard.routes";
 import { MISSIONS_ROUTES } from "../features/missions/missions.routes";
 import { NUTRITION_ROUTES } from "../features/nutrition/nutrition.routes";
 import { ONBOARDING_ROUTES } from "../features/onboarding/onboarding.routes";
+import { PROFILE_ROUTES } from "../features/profile/profile.routes";
 import { SCHEDULE_ROUTES } from "../features/schedule/schedule.routes";
 import { WEEKLY_REPORT_ROUTES } from "../features/weekly-report/weekly-report.routes";
 
@@ -32,6 +33,7 @@ const FEATURE_MOUNTS = [
   { mount: "/nutrition", routes: NUTRITION_ROUTES },
   { mount: "/coach", routes: COACH_ROUTES },
   { mount: "/body", routes: BODY_ROUTES },
+  { mount: "/profile", routes: PROFILE_ROUTES },
   { mount: "/analysis", routes: ANALYSIS_ROUTES },
   { mount: "/dashboard", routes: DASHBOARD_ROUTES },
   { mount: "/missions", routes: MISSIONS_ROUTES },
@@ -93,6 +95,11 @@ const DOCUMENTATION = {
     {
       name: "Body",
       description: "The measurements of the weight of the user.",
+    },
+    {
+      name: "Profile",
+      description:
+        "The preferences of the user: the goal, the target weight and the unit system.",
     },
     {
       name: "Analysis",

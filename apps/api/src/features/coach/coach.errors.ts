@@ -59,6 +59,27 @@ export const coachErrors = {
       503,
     );
   },
+  conversationNotFound(): CoachError {
+    return new CoachError(
+      "COACH_CONVERSATION_NOT_FOUND",
+      "The conversation was not found.",
+      404,
+    );
+  },
+  messageTooLong(): CoachError {
+    return new CoachError(
+      "COACH_MESSAGE_TOO_LONG",
+      "The message is too long.",
+      400,
+    );
+  },
+  rateLimited(): CoachError {
+    return new CoachError(
+      "COACH_RATE_LIMITED",
+      "You are sending questions too quickly. Please wait a moment.",
+      429,
+    );
+  },
   internal(): CoachError {
     return new CoachError(
       "COACH_INTERNAL_ERROR",

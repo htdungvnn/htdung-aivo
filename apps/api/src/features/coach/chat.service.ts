@@ -1,0 +1,299 @@
+import type {
+  CoachChatMessage,
+  CoachChatResponse,
+  CoachConversation,
+} from "@aivo/types";
+import { MAX_CHAT_HISTORY_MESSAGES } from "@aivo/validation";
+
+import type {
+  CoachChatRepository,
+  CoachConversationRow,
+} from "../../db/types";
+import type { FeatureGuard } from "../billing/billing.guard";
+import type {
+  CoachChatAiProvider,
+  CoachChatTurn,
+} from "./chat.ai.provider";
+import { chatHistory, CoachChatContextBuilder } from "./chat.context";
+import { coachErrors } from "./coach.errors";
+
+/**
+ * The dependencies of the chat service.
+ */
+export type CoachChatServiceDependencies = {
+  repository: CoachChatRepository;
+  /** The builder of the facts the coach may talk about. */
+  contextBuilder: CoachChatContextBuilder;
+  /** The provider of the answer. It may be unavailable. */
+  aiProvider: CoachChatAiProvider | null;
+  /** The moment the service considers to be now. */
+  now: () => Date;
+  /** The generator of the identifiers of the server. */
+  generateId: () => string;
+  /**
+   * The guard of the paid features.
+   *
+   * An answer of the coach costs an inference, so it is metered. The guard
+   * is optional so that the service stays usable without billing.
+   */
+  guard?: FeatureGuard | null;
+};
+
+/**
+ * The service of the chat of the coach.
+ *
+ * The service owns the conversation: it stores the question, asks the model
+ * for an answer and stores the answer. It never calculates a number itself:
+ * the facts of the answer come from the context builder, which reads the
+ * owning domains.
+ *
+ * The answer is always present. When the model is unavailable, the service
+ * answers with the deterministic fallback of the coach, so a user is never
+ * left without a reply.
+ */
+export class CoachChatService {
+  private readonly repository: CoachChatRepository;
+  private readonly contextBuilder: CoachChatContextBuilder;
+  private readonly aiProvider: CoachChatAiProvider | null;
+  private readonly now: () => Date;
+  private readonly generateId: () => string;
+  private readonly guard: FeatureGuard | null;
+
+  constructor(dependencies: CoachChatServiceDependencies) {
+    this.repository = dependencies.repository;
+    this.contextBuilder = dependencies.contextBuilder;
+    this.aiProvider = dependencies.aiProvider;
+    this.now = dependencies.now;
+    this.generateId = dependencies.generateId;
+    this.guard = dependencies.guard ?? null;
+  }
+
+  /**
+   * The conversations of the user, most recent first.
+   */
+  async listConversations(
+    userId: string,
+    limit: number | null,
+  ): Promise<CoachConversation[]> {
+    const rows = await this.repository.listConversations(userId, limit);
+
+    return rows.map(toConversation);
+  }
+
+  /**
+   * One conversation of the user, with its messages.
+   */
+  async getConversation(
+    userId: string,
+    conversationId: string,
+  ): Promise<{ conversation: CoachConversation; messages: CoachChatMessage[] }> {
+    const conversation = await this.repository.findConversation(
+      userId,
+      conversationId,
+    );
+
+    if (!conversation) {
+      throw coachErrors.conversationNotFound();
+    }
+
+    const rows = await this.repository.listMessages(userId, conversationId, null);
+
+    return {
+      conversation: toConversation(conversation),
+      messages: rows.map(toMessage),
+    };
+  }
+
+  /**
+   * Ask the coach a question.
+   *
+   * The question is stored before the model runs, so a conversation always
+   * holds what the user wrote even when the answer fails.
+   */
+  async ask(input: {
+    userId: string;
+    conversationId?: string | undefined;
+    message: string;
+    locale: "vi" | "en";
+  }): Promise<CoachChatResponse> {
+    const conversation = await this.resolveConversation(input);
+
+    const question = await this.repository.createMessage({
+      id: this.generateId(),
+      conversationId: conversation.id,
+      userId: input.userId,
+      role: "user",
+      content: input.message,
+      now: this.now().toISOString(),
+    });
+
+    const history = await this.repository.listMessages(
+      input.userId,
+      conversation.id,
+      MAX_CHAT_HISTORY_MESSAGES,
+    );
+
+    const turns: CoachChatTurn[] = history
+      .filter((message) => message.id !== question.id)
+      .map((message) => ({ role: message.role, content: message.content }));
+
+    const { answer, aiUnavailable } = await this.answer(input, turns);
+
+    const reply = await this.repository.createMessage({
+      id: this.generateId(),
+      conversationId: conversation.id,
+      userId: input.userId,
+      role: "coach",
+      content: answer,
+      now: this.now().toISOString(),
+    });
+
+    await this.repository.touchConversation(
+      input.userId,
+      conversation.id,
+      this.now().toISOString(),
+    );
+
+    return {
+      conversationId: conversation.id,
+      answer,
+      question: toMessage(question),
+      reply: toMessage(reply),
+      aiUnavailable,
+    };
+  }
+
+  /**
+   * The conversation the question belongs to.
+   *
+   * A conversation of another user is never found: the identifier of a
+   * conversation is not a credential.
+   */
+  private async resolveConversation(input: {
+    userId: string;
+    conversationId?: string | undefined;
+    locale: "vi" | "en";
+  }): Promise<CoachConversationRow> {
+    if (input.conversationId) {
+      const existing = await this.repository.findConversation(
+        input.userId,
+        input.conversationId,
+      );
+
+      if (!existing) {
+        throw coachErrors.conversationNotFound();
+      }
+
+      return existing;
+    }
+
+    return this.repository.createConversation({
+      id: this.generateId(),
+      userId: input.userId,
+      title: null,
+      locale: input.locale,
+      now: this.now().toISOString(),
+    });
+  }
+
+  /**
+   * Ask the model for the answer.
+   *
+   * The quota of the feature is reserved before the model runs and released
+   * when it fails, so a failing provider call never costs the user a unit.
+   */
+  private async answer(
+    input: {
+      userId: string;
+      message: string;
+      locale: "vi" | "en";
+    },
+    turns: CoachChatTurn[],
+  ): Promise<{ answer: string; aiUnavailable: boolean }> {
+    if (!this.aiProvider) {
+      return {
+        answer: fallbackAnswer(input.locale),
+        aiUnavailable: true,
+      };
+    }
+
+    const context = await this.contextBuilder.build(
+      input.userId,
+      input.locale,
+    );
+
+    const reservation = this.guard
+      ? await this.guard.reserve(input.userId, "AI_COACH")
+      : null;
+
+    try {
+      const answer = await this.aiProvider.answer({
+        question: input.message,
+        history: chatHistory(turns, MAX_CHAT_HISTORY_MESSAGES),
+        context,
+      });
+
+      await reservation?.commit();
+
+      if (!answer) {
+        return {
+          answer: fallbackAnswer(input.locale),
+          aiUnavailable: true,
+        };
+      }
+
+      return { answer: answer.content, aiUnavailable: false };
+    } catch (error) {
+      await reservation?.release();
+
+      // The guard refuses the request when the quota is exhausted. That is a
+      // decision the client has to show, so it travels up.
+      throw error;
+    }
+  }
+}
+
+/**
+ * Map a stored conversation to the contract of the clients.
+ */
+function toConversation(row: CoachConversationRow): CoachConversation {
+  return {
+    id: row.id,
+    title: row.title,
+    locale: row.locale,
+    messageCount: row.messageCount,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+/**
+ * Map a stored message to the contract of the clients.
+ */
+function toMessage(row: {
+  id: string;
+  conversationId: string;
+  role: "user" | "coach";
+  content: string;
+  createdAt: string;
+}): CoachChatMessage {
+  return {
+    id: row.id,
+    conversationId: row.conversationId,
+    role: row.role,
+    content: row.content,
+    createdAt: row.createdAt,
+  };
+}
+
+/**
+ * The answer of the coach when the model could not be reached.
+ *
+ * The fallback is written by the server, so it is never empty and it never
+ * shows the raw message of a failure.
+ */
+function fallbackAnswer(locale: "vi" | "en"): string {
+  return locale === "vi"
+    ? "Mình chưa kịp trả lời ngay. Bạn thử gửi lại câu hỏi nhé."
+    : "I could not answer just now. Try sending your question again.";
+}

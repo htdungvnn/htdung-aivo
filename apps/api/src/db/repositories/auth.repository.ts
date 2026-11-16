@@ -182,6 +182,19 @@ export function createD1AuthRepository(db: D1Database): AuthRepository {
       return row ? mapIdentity(row) : null;
     },
 
+    async listIdentitiesByUser(userId: string): Promise<IdentityRow[]> {
+      const result = await db
+        .prepare(
+          `SELECT ${identityColumns} FROM auth_identity
+           WHERE user_id = ?1
+           ORDER BY created_at ASC`,
+        )
+        .bind(userId)
+        .all<Record<string, unknown>>();
+
+      return result.results.map(mapIdentity);
+    },
+
     async createIdentity(input: CreateIdentityInput): Promise<IdentityRow> {
       await db
         .prepare(

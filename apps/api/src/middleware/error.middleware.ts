@@ -2,9 +2,11 @@ import type { ApiErrorCode } from "@aivo/types";
 
 import { AuthError } from "../features/auth/auth.errors";
 import { AnalysisError } from "../features/analysis/analysis.errors";
+import { BodyError } from "../features/body/body.errors";
 import { CoachError } from "../features/coach/coach.errors";
 import { MissionsError } from "../features/missions/missions.errors";
 import { OnboardingError } from "../features/onboarding/onboarding.errors";
+import { ProfileError } from "../features/profile/profile.errors";
 import { NutritionError } from "../features/nutrition/nutrition.errors";
 import { ScheduleError } from "../features/schedule/schedule.errors";
 import { SubscriptionError } from "../features/billing/billing.errors";
@@ -67,6 +69,12 @@ export function toErrorResponse(error: unknown): Response {
     return errorResponse(error.code, error.message, error.status);
   }
   if (error instanceof SubscriptionError) {
+    return errorResponse(error.code, error.message, error.status);
+  }
+  if (error instanceof BodyError) {
+    return errorResponse(error.code, error.message, error.status);
+  }
+  if (error instanceof ProfileError) {
     return errorResponse(error.code, error.message, error.status);
   }
   return errorResponse(

@@ -289,6 +289,78 @@ describe("GET /auth/session", () => {
   });
 });
 
+describe("GET /auth/identities", () => {
+  it("rejects a request without a credential", async () => {
+    const { app } = createApp();
+
+    const response = await app.request("/identities");
+
+    expect(response.status).toBe(401);
+    expect((await json(response)).error).toMatchObject({
+      code: "SESSION_INVALID",
+    });
+  });
+
+  it("returns the sign-in methods linked to the account", async () => {
+    const { app, emailService } = createApp();
+
+    await app.request("/email/otp/request", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "hello@example.com" }),
+    });
+    const code = emailService.sent[0]!.code;
+
+    const verify = await app.request("/email/otp/verify", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "hello@example.com", code }),
+    });
+    const cookie = verify.headers.get("set-cookie") ?? "";
+    const token = cookie.split("aivo_session=")[1]?.split(";")[0] ?? "";
+
+    const response = await app.request("/identities", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    expect(response.status).toBe(200);
+    const body = await json(response);
+    const identities = body.identities as {
+      provider: string;
+      email: string | null;
+    }[];
+
+    expect(identities).toHaveLength(1);
+    expect(identities[0]?.provider).toBe("email");
+    expect(identities[0]?.email).toBe("hello@example.com");
+  });
+
+  it("never returns the identifier of the provider", async () => {
+    const { app, emailService } = createApp();
+
+    await app.request("/email/otp/request", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "hello@example.com" }),
+    });
+    const code = emailService.sent[0]!.code;
+
+    const verify = await app.request("/email/otp/verify", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "hello@example.com", code }),
+    });
+    const cookie = verify.headers.get("set-cookie") ?? "";
+    const token = cookie.split("aivo_session=")[1]?.split(";")[0] ?? "";
+
+    const response = await app.request("/identities", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    expect(JSON.stringify(await json(response))).not.toContain("providerUserId");
+  });
+});
+
 describe("POST /auth/logout", () => {
   it("revokes the session so it can no longer be used", async () => {
     const { app, emailService } = createApp();

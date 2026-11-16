@@ -7,9 +7,14 @@ import type {
   BodyWeightMeasurementRow,
   CoachRecommendationRow,
   CompleteMealPlanMealInput,
+  CoachChatMessageRow,
+  CoachChatRepository,
+  CoachConversationRow,
   CoachRepository,
   CreateAiUsageInput,
   CreateBodyStateInput,
+  CreateCoachChatMessageInput,
+  CreateCoachConversationInput,
   CreateCoachRecommendationInput,
   CreateExchangeCodeInput,
   CreateFoodPreferenceInput,
@@ -123,6 +128,11 @@ export function createMemoryAuthRepository(): AuthRepository {
         }
       }
       return null;
+    },
+    async listIdentitiesByUser(userId) {
+      return [...identities.values()]
+        .filter((identity) => identity.userId === userId)
+        .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
     },
     async createIdentity(input: CreateIdentityInput) {
       const row: IdentityRow = {
@@ -350,6 +360,19 @@ export function createMemoryOnboardingRepository(): OnboardingRepository & {
         createdAt: existing?.createdAt ?? input.now,
         updatedAt: input.now,
         completedAt: existing?.completedAt ?? null,
+      };
+      profiles.set(input.userId, row);
+      return row;
+    },
+    async updateProfile(input) {
+      const existing = profiles.get(input.userId);
+      if (!existing) {
+        throw new Error("The onboarding profile does not exist.");
+      }
+      const row: OnboardingProfileRow = {
+        ...existing,
+        data: input.data,
+        updatedAt: input.now,
       };
       profiles.set(input.userId, row);
       return row;
@@ -810,6 +833,93 @@ export function createMemoryCoachRepository(): CoachRepository {
       return rows.sort((left, right) =>
         right.createdAt.localeCompare(left.createdAt),
       )[0]!;
+    },
+  };
+}
+
+/**
+ * An in-memory repository of the conversations of the coach.
+ *
+ * The fake reproduces the ownership rule of the real repository: a
+ * conversation of another user is never found.
+ */
+export function createMemoryCoachChatRepository(): CoachChatRepository {
+  const conversations = new Map<string, CoachConversationRow>();
+  const messages = new Map<string, CoachChatMessageRow[]>();
+
+  const key = (userId: string, conversationId: string) =>
+    `${userId}:${conversationId}`;
+
+  return {
+    async createConversation(input: CreateCoachConversationInput) {
+      const row: CoachConversationRow = {
+        id: input.id,
+        userId: input.userId,
+        title: input.title,
+        locale: input.locale,
+        messageCount: 0,
+        createdAt: input.now,
+        updatedAt: input.now,
+      };
+
+      conversations.set(key(input.userId, input.id), row);
+      messages.set(key(input.userId, input.id), []);
+
+      return row;
+    },
+    async findConversation(userId, conversationId) {
+      const row = conversations.get(key(userId, conversationId));
+
+      if (!row) {
+        return null;
+      }
+
+      return {
+        ...row,
+        messageCount: messages.get(key(userId, conversationId))?.length ?? 0,
+      };
+    },
+    async listConversations(userId, limit) {
+      const rows = [...conversations.values()]
+        .filter((row) => row.userId === userId)
+        .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
+        .map((row) => ({
+          ...row,
+          messageCount: messages.get(key(userId, row.id))?.length ?? 0,
+        }));
+
+      return limit === null ? rows : rows.slice(0, limit);
+    },
+    async touchConversation(userId, conversationId, now) {
+      const row = conversations.get(key(userId, conversationId));
+
+      if (row) {
+        conversations.set(key(userId, conversationId), { ...row, updatedAt: now });
+      }
+    },
+    async createMessage(input: CreateCoachChatMessageInput) {
+      const row: CoachChatMessageRow = {
+        id: input.id,
+        conversationId: input.conversationId,
+        userId: input.userId,
+        role: input.role,
+        content: input.content,
+        createdAt: input.now,
+      };
+
+      const list = messages.get(key(input.userId, input.conversationId)) ?? [];
+      list.push(row);
+      messages.set(key(input.userId, input.conversationId), list);
+
+      return row;
+    },
+    async listMessages(userId, conversationId, limit) {
+      const list = messages.get(key(userId, conversationId)) ?? [];
+
+      return limit === null ? [...list] : list.slice(-limit);
+    },
+    async countMessages(userId, conversationId) {
+      return messages.get(key(userId, conversationId))?.length ?? 0;
     },
   };
 }

@@ -4,6 +4,7 @@ import { AUTH_ROUTES } from "../features/auth/auth.routes";
 import { ANALYSIS_ROUTES } from "../features/analysis/analysis.routes";
 import { BILLING_ROUTES } from "../features/billing/billing.routes";
 import { BODY_ROUTES } from "../features/body/body.routes";
+import { PROFILE_ROUTES } from "../features/profile/profile.routes";
 import { COACH_ROUTES } from "../features/coach/coach.routes";
 import { DASHBOARD_ROUTES } from "../features/dashboard/dashboard.routes";
 import { MISSIONS_ROUTES } from "../features/missions/missions.routes";
@@ -103,6 +104,9 @@ describe("the OpenAPI document", () => {
       ),
       ...COACH_ROUTES.map((route) => toOpenApiPath(`/coach${route.path}`)),
       ...BODY_ROUTES.map((route) => toOpenApiPath(`/body${route.path}`)),
+      ...PROFILE_ROUTES.map((route) =>
+        toOpenApiPath(`/profile${route.path}`),
+      ),
       ...ANALYSIS_ROUTES.map((route) =>
         toOpenApiPath(`/analysis${route.path}`),
       ),
@@ -141,6 +145,9 @@ describe("the OpenAPI document", () => {
       ),
       ...COACH_ROUTES.map((route) => toOpenApiPath(`/coach${route.path}`)),
       ...BODY_ROUTES.map((route) => toOpenApiPath(`/body${route.path}`)),
+      ...PROFILE_ROUTES.map((route) =>
+        toOpenApiPath(`/profile${route.path}`),
+      ),
       ...ANALYSIS_ROUTES.map((route) =>
         toOpenApiPath(`/analysis${route.path}`),
       ),

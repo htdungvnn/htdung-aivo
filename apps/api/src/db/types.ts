@@ -1,6 +1,7 @@
 import type {
   AuthProvider,
   BodyState,
+  CoachChatRole,
   CoachRecommendation,
   ConfidenceLevel,
   Currency,
@@ -192,6 +193,8 @@ export interface AuthRepository {
     userId: string,
     provider: AuthProvider,
   ): Promise<IdentityRow | null>;
+  /** Every identity of the user, one row per linked sign-in method. */
+  listIdentitiesByUser(userId: string): Promise<IdentityRow[]>;
   createIdentity(input: CreateIdentityInput): Promise<IdentityRow>;
 
   createSession(input: CreateSessionInput): Promise<SessionRow>;
@@ -264,6 +267,19 @@ export type SaveOnboardingProfileInput = {
   now: string;
 };
 
+/**
+ * The data required to update the answers of a user who finished the
+ * onboarding.
+ *
+ * Unlike a draft, an update never touches the status, the step or the
+ * dismissal: the onboarding of a user who finished it stays finished.
+ */
+export type UpdateOnboardingProfileInput = {
+  userId: string;
+  data: OnboardingProfile;
+  now: string;
+};
+
 /** The data required to store the initial plan. */
 export type CreateInitialPlanInput = {
   id: string;
@@ -281,6 +297,7 @@ export type CreateInitialPlanInput = {
 export interface OnboardingRepository {
   findProfile(userId: string): Promise<OnboardingProfileRow | null>;
   saveProfile(input: SaveOnboardingProfileInput): Promise<OnboardingProfileRow>;
+  updateProfile(input: UpdateOnboardingProfileInput): Promise<OnboardingProfileRow>;
   completeProfile(userId: string, now: string): Promise<void>;
   createInitialPlan(input: CreateInitialPlanInput): Promise<InitialPlanRow>;
   findInitialPlan(userId: string): Promise<InitialPlanRow | null>;
@@ -546,6 +563,47 @@ export type CoachRecommendationRow = {
   createdAt: string;
 };
 
+/** A conversation with the coach, as stored in D1. */
+export type CoachConversationRow = {
+  id: string;
+  userId: string;
+  title: string | null;
+  locale: "vi" | "en";
+  /** The number of the messages of the conversation. */
+  messageCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** A message of a conversation, as stored in D1. */
+export type CoachChatMessageRow = {
+  id: string;
+  conversationId: string;
+  userId: string;
+  role: CoachChatRole;
+  content: string;
+  createdAt: string;
+};
+
+/** The data required to create a conversation. */
+export type CreateCoachConversationInput = {
+  id: string;
+  userId: string;
+  title: string | null;
+  locale: "vi" | "en";
+  now: string;
+};
+
+/** The data required to store a message of a conversation. */
+export type CreateCoachChatMessageInput = {
+  id: string;
+  conversationId: string;
+  userId: string;
+  role: CoachChatRole;
+  content: string;
+  now: string;
+};
+
 /** The data required to store a workout session. */
 export type CreateWorkoutSessionInput = {
   id: string;
@@ -621,6 +679,48 @@ export interface CoachRepository {
   findLatestRecommendation(
     userId: string,
   ): Promise<CoachRecommendationRow | null>;
+}
+
+/**
+ * The persistence contract of the chat of the coach.
+ *
+ * The chat owns the conversations of the user. A conversation of another user
+ * is never found, so a client that guesses an identifier reads nothing.
+ */
+export interface CoachChatRepository {
+  createConversation(
+    input: CreateCoachConversationInput,
+  ): Promise<CoachConversationRow>;
+  /** The conversation of a user, if it is theirs. */
+  findConversation(
+    userId: string,
+    conversationId: string,
+  ): Promise<CoachConversationRow | null>;
+  /** The conversations of a user, most recent first. */
+  listConversations(
+    userId: string,
+    limit: number | null,
+  ): Promise<CoachConversationRow[]>;
+  /** Mark a conversation as updated, so it moves to the top of the list. */
+  touchConversation(
+    userId: string,
+    conversationId: string,
+    now: string,
+  ): Promise<void>;
+  createMessage(
+    input: CreateCoachChatMessageInput,
+  ): Promise<CoachChatMessageRow>;
+  /** The messages of a conversation, oldest first. */
+  listMessages(
+    userId: string,
+    conversationId: string,
+    limit: number | null,
+  ): Promise<CoachChatMessageRow[]>;
+  /** The number of the messages of a conversation. */
+  countMessages(
+    userId: string,
+    conversationId: string,
+  ): Promise<number>;
 }
 
 /** A measurement of the body of the user, as stored in D1. */

@@ -1,14 +1,26 @@
 import { Hono } from "hono";
 import { resolver } from "hono-openapi";
 import {
+  coachChatMessageSchema,
+  coachConversationQuerySchema,
   workoutSessionQuerySchema,
   workoutSessionUploadSchema,
 } from "@aivo/validation";
 
-import type { CoachRepository } from "../../db/types";
+import type {
+  BodyRepository,
+  CoachChatRepository,
+  CoachRepository,
+  NutritionRepository,
+  OnboardingRepository,
+} from "../../db/types";
 import { getAuthContext, requireAuth } from "../../middleware/auth.middleware";
 import type { AuthVariables } from "../../middleware/auth.middleware";
 import { errorResponse } from "../../middleware/error.middleware";
+import {
+  consumeRateLimit,
+  type RateLimitContext,
+} from "../../middleware/rate-limit";
 import { errorResponses, jsonResponse } from "../../openapi/components";
 import { pathParameters, queryParameters } from "../../openapi/parameters";
 import {
@@ -23,9 +35,15 @@ import type { AuthRepository } from "../../db/types";
 import type { FeatureGuard } from "../billing/billing.guard";
 import type { CoachAiProvider } from "./ai.provider";
 import { BodyStateService } from "./body-state.service";
+import type { CoachChatAiProvider } from "./chat.ai.provider";
+import { CoachChatContextBuilder } from "./chat.context";
+import { CoachChatService } from "./chat.service";
 import { CoachError } from "./coach.errors";
 import {
   coachBodyStateResponseSchema,
+  coachChatResponseSchema,
+  coachConversationDetailSchema,
+  coachConversationListSchema,
   coachRecommendationsResponseSchema,
   coachWorkoutSessionListSchema,
   coachWorkoutSessionSchema,
@@ -35,6 +53,18 @@ import { SessionService } from "./session.service";
 
 /** The environment of the coach routes. */
 type CoachEnv = { Variables: AuthVariables };
+
+/**
+ * The rate limit of the chat of the coach.
+ *
+ * One question costs one inference, so the number of the questions of a user
+ * is bounded to a small number per minute.
+ */
+const CHAT_RATE_LIMIT = {
+  bucket: "coach-chat",
+  limit: 10,
+  windowMs: 60_000,
+} as const;
 
 /**
  * The dependencies of the coach routes.
@@ -57,6 +87,31 @@ export type CoachRouteDependencies = {
    * recommendations and reports that the AI was unavailable.
    */
   aiProvider: CoachAiProvider | null;
+  /**
+   * The provider of the answer of the chat.
+   *
+   * It is optional: without it the coach answers with the deterministic
+   * fallback and reports that the AI was unavailable.
+   */
+  chatAiProvider: CoachChatAiProvider | null;
+  /**
+   * The repository of the conversations of the coach.
+   */
+  chatRepository: CoachChatRepository;
+  /**
+   * The builder of the facts the coach may talk about.
+   *
+   * The builder reads the owning domains, so the chat never stores a second
+   * copy of the data of the user.
+   */
+  contextBuilder: CoachChatContextBuilder;
+  /**
+   * The rate limit of the chat.
+   *
+   * The chat costs an inference per question, so the number of the questions
+   * of a user is bounded.
+   */
+  rateLimitContext: RateLimitContext;
   now: () => Date;
   generateId: () => string;
   /**
@@ -328,6 +383,195 @@ export const COACH_ROUTES: RouteSpecification<
       return c.json({ recommendations, aiUnavailable });
     },
   },
+
+  /**
+   * Ask the coach a question.
+   */
+  {
+    method: "post",
+    path: "/chat",
+    spec: {
+      operationId: "askCoach",
+      summary: "Ask the coach a question",
+      description:
+        "Asks the coach a question. The question and the answer are stored in a conversation, so the client can continue it. The facts the coach talks about are calculated by the deterministic engine of the server: the model never produces a number.",
+      tags: ["Coach"],
+      security: SESSION_SECURITY,
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: resolver(coachChatMessageSchema),
+          },
+        },
+      },
+      responses: {
+        200: jsonResponse("The answer of the coach.", coachChatResponseSchema),
+        400: errorResponses[400],
+        401: errorResponses[401],
+        404: errorResponses[404],
+        429: errorResponses[429],
+        500: errorResponses[500],
+      },
+    },
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
+
+      const body = await c.req.json().catch(() => null);
+      const parsed = coachChatMessageSchema.safeParse(body);
+
+      if (!parsed.success) {
+        return errorResponse(
+          "INVALID_REQUEST",
+          "The question is invalid.",
+          400,
+        );
+      }
+
+      const auth = getAuthContext(c);
+
+      const rateLimit = await consumeRateLimit(
+        deps.rateLimitContext,
+        CHAT_RATE_LIMIT,
+        auth.userId,
+      );
+
+      if (!rateLimit.allowed) {
+        return errorResponse(
+          "COACH_RATE_LIMITED",
+          "You are sending questions too quickly. Please wait a moment.",
+          429,
+        );
+      }
+
+      const service = new CoachChatService({
+        repository: deps.chatRepository,
+        contextBuilder: deps.contextBuilder,
+        aiProvider: deps.chatAiProvider,
+        now: deps.now,
+        generateId: deps.generateId,
+        guard: deps.guard,
+      });
+
+      const result = await service.ask({
+        userId: auth.userId,
+        conversationId: parsed.data.conversationId,
+        message: parsed.data.message,
+        locale: parsed.data.locale,
+      });
+
+      return c.json(result);
+    },
+  },
+
+  /**
+   * The conversations of the user.
+   */
+  {
+    method: "get",
+    path: "/chat/conversations",
+    spec: {
+      operationId: "listCoachConversations",
+      summary: "List the conversations with the coach",
+      description:
+        "Lists the conversations of the user with the coach, most recent first.",
+      tags: ["Coach"],
+      security: SESSION_SECURITY,
+      parameters: queryParameters(coachConversationQuerySchema),
+      responses: {
+        200: jsonResponse(
+          "The conversations of the user.",
+          coachConversationListSchema,
+        ),
+        400: errorResponses[400],
+        401: errorResponses[401],
+        500: errorResponses[500],
+      },
+    },
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
+
+      const parsed = coachConversationQuerySchema.safeParse(c.req.query());
+
+      if (!parsed.success) {
+        return errorResponse("INVALID_REQUEST", "The query is invalid.", 400);
+      }
+
+      const auth = getAuthContext(c);
+
+      const service = new CoachChatService({
+        repository: deps.chatRepository,
+        contextBuilder: deps.contextBuilder,
+        aiProvider: deps.chatAiProvider,
+        now: deps.now,
+        generateId: deps.generateId,
+        guard: deps.guard,
+      });
+
+      const conversations = await service.listConversations(
+        auth.userId,
+        parsed.data.limit ?? null,
+      );
+
+      return c.json({ conversations });
+    },
+  },
+
+  /**
+   * One conversation of the user, with its messages.
+   */
+  {
+    method: "get",
+    path: "/chat/conversations/:conversationId",
+    spec: {
+      operationId: "readCoachConversation",
+      summary: "Read a conversation with the coach",
+      description:
+        "Returns one conversation of the user with the coach and its messages. A conversation of another user is not found.",
+      tags: ["Coach"],
+      security: SESSION_SECURITY,
+      parameters: pathParameters(["conversationId"]),
+      responses: {
+        200: jsonResponse(
+          "The conversation and its messages.",
+          coachConversationDetailSchema,
+        ),
+        401: errorResponses[401],
+        404: errorResponses[404],
+        500: errorResponses[500],
+      },
+    },
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
+
+      const auth = getAuthContext(c);
+
+      const service = new CoachChatService({
+        repository: deps.chatRepository,
+        contextBuilder: deps.contextBuilder,
+        aiProvider: deps.chatAiProvider,
+        now: deps.now,
+        generateId: deps.generateId,
+        guard: deps.guard,
+      });
+
+      const result = await service.getConversation(
+        auth.userId,
+        pathParameter(c, "conversationId"),
+      );
+
+      return c.json(result);
+    },
+  },
 ];
 
 /**
@@ -339,6 +583,14 @@ export type CoachRoutesOptions = {
   repository: CoachRepository;
   /** The provider of the explanation. It is optional. */
   aiProvider?: CoachAiProvider | null;
+  /** The provider of the answer of the chat. It is optional. */
+  chatAiProvider?: CoachChatAiProvider | null;
+  /** The repository of the conversations of the coach. */
+  chatRepository: CoachChatRepository;
+  /** The builder of the facts the coach may talk about. */
+  contextBuilder: CoachChatContextBuilder;
+  /** The rate limit of the chat. */
+  rateLimitContext: RateLimitContext;
   now: () => Date;
   generateId?: () => string;
   /**
@@ -380,6 +632,10 @@ export function createCoachRoutes(options: CoachRoutesOptions) {
       now: options.now,
     },
     aiProvider: options.aiProvider ?? null,
+    chatAiProvider: options.chatAiProvider ?? null,
+    chatRepository: options.chatRepository,
+    contextBuilder: options.contextBuilder,
+    rateLimitContext: options.rateLimitContext,
     now: options.now,
     generateId: options.generateId ?? (() => crypto.randomUUID()),
     guard: options.guard ?? null,

@@ -3,11 +3,16 @@ import { describe, expect, it } from "vitest";
 import {
   createClock,
   createMemoryAuthRepository,
+  createMemoryBodyRepository,
+  createMemoryCoachChatRepository,
   createMemoryCoachRepository,
+  createMemoryNutritionRepository,
+  createMemoryOnboardingRepository,
   createRecordingEmailService,
 } from "../../../test/fakes/memory";
 import { createTestConfig } from "../../../test/fakes/config";
 import { createAuthRoutes } from "../auth/auth.routes";
+import { CoachChatContextBuilder } from "./chat.context";
 
 import { createCoachRoutes } from "./coach.routes";
 
@@ -18,6 +23,7 @@ function createApp() {
   const clock = createClock(new Date("2026-01-01T00:00:00.000Z"));
   const authRepository = createMemoryAuthRepository();
   const repository = createMemoryCoachRepository();
+  const chatRepository = createMemoryCoachChatRepository();
   const emailService = createRecordingEmailService();
   const config = createTestConfig();
 
@@ -37,10 +43,31 @@ function createApp() {
     config,
     authRepository,
     repository,
+    chatRepository,
+    contextBuilder: new CoachChatContextBuilder({
+      bodyRepository: createMemoryBodyRepository(),
+      coachRepository: repository,
+      nutritionRepository: createMemoryNutritionRepository(),
+      onboardingRepository: createMemoryOnboardingRepository(),
+      now: clock.now,
+    }),
+    rateLimitContext: {
+      repository: { consume: async () => ({ allowed: true, remaining: 0 }) },
+      secret: config.sessionSecret,
+      now: clock.now,
+    },
     now: clock.now,
   });
 
-  return { app, authApp, clock, repository, emailService, config };
+  return {
+    app,
+    authApp,
+    clock,
+    repository,
+    chatRepository,
+    emailService,
+    config,
+  };
 }
 
 /**
@@ -270,5 +297,158 @@ describe("the coach routes", () => {
 
     expect(body.error.code).toBe("SESSION_INVALID");
     expect(body.error.message.length).toBeGreaterThan(0);
+  });
+});
+
+describe("the chat of the coach", () => {
+  it("refuses an unauthenticated question", async () => {
+    const context = createApp();
+
+    const response = await context.app.request("/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message: "Hôm nay tôi nên tập gì?" }),
+    });
+
+    expect(response.status).toBe(401);
+  });
+
+  it("rejects an empty question", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const response = await context.app.request("/chat", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ message: "   " }),
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  it("answers with the deterministic fallback when the model is unavailable", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const response = await context.app.request("/chat", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ message: "Hôm nay tôi nên tập gì?", locale: "en" }),
+    });
+
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as {
+      conversationId: string;
+      answer: string;
+      aiUnavailable: boolean;
+    };
+
+    expect(body.answer.length).toBeGreaterThan(0);
+    expect(body.aiUnavailable).toBe(true);
+  });
+
+  it("stores the question and the answer in the conversation", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const response = await context.app.request("/chat", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ message: "Hôm nay tôi nên tập gì?" }),
+    });
+
+    const body = (await response.json()) as { conversationId: string };
+
+    const conversation = await context.app.request(
+      `/chat/conversations/${body.conversationId}`,
+      { headers: { authorization: `Bearer ${token}` } },
+    );
+
+    expect(conversation.status).toBe(200);
+
+    const detail = (await conversation.json()) as {
+      conversation: { id: string };
+      messages: { role: string; content: string }[];
+    };
+
+    expect(detail.conversation.id).toBe(body.conversationId);
+    expect(detail.messages).toHaveLength(2);
+    expect(detail.messages[0]?.role).toBe("user");
+    expect(detail.messages[1]?.role).toBe("coach");
+  });
+
+  it("lists the conversations of the user", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    await context.app.request("/chat", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ message: "Hôm nay tôi nên tập gì?" }),
+    });
+
+    const response = await context.app.request("/chat/conversations", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as { conversations: unknown[] };
+
+    expect(body.conversations).toHaveLength(1);
+  });
+
+  it("does not find the conversation of another user", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const created = await context.app.request("/chat", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ message: "Hôm nay tôi nên tập gì?" }),
+    });
+
+    const body = (await created.json()) as { conversationId: string };
+
+    const response = await context.app.request(
+      `/chat/conversations/${body.conversationId}`,
+    );
+
+    expect(response.status).toBe(401);
+  });
+
+  it("refuses a question of another conversation", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const response = await context.app.request("/chat", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        message: "Hôm nay tôi nên tập gì?",
+        conversationId: "conversation-of-another-user",
+      }),
+    });
+
+    expect(response.status).toBe(404);
   });
 });

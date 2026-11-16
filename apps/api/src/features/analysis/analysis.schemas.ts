@@ -244,5 +244,7 @@ export const recoveryAnalysisResponseSchema = z.object({
 /** The response of `GET /analysis/insights`. */
 export const insightListResponseSchema = z.object({
   period: z.enum(["7d", "30d", "3m", "6m", "1y", "all"]),
+  from: z.string(),
+  to: z.string(),
   insights: z.array(analysisInsightSchema),
 });

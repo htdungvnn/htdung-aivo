@@ -6,6 +6,7 @@ import { createD1AuthRepository } from "./db/repositories/auth.repository";
 import { createD1AiUsageRepository } from "./db/repositories/ai-usage.repository";
 import { createD1BodyRepository } from "./db/repositories/body.repository";
 import { createD1CoachRepository } from "./db/repositories/coach.repository";
+import { createD1CoachChatRepository } from "./db/repositories/coach-chat.repository";
 import { createD1MissionRepository } from "./db/repositories/mission.repository";
 import { createD1NutritionRepository } from "./db/repositories/nutrition.repository";
 import { createD1OnboardingRepository } from "./db/repositories/onboarding.repository";
@@ -27,6 +28,8 @@ import { createOnboardingRoutes } from "./features/onboarding/onboarding.routes"
 import { createCoachRoutes } from "./features/coach/coach.routes";
 import { resolveCoachConfig } from "./features/coach/coach.config";
 import { CloudflareCoachAiProvider } from "./features/coach/ai.provider";
+import { CloudflareCoachChatAiProvider } from "./features/coach/chat.ai.provider";
+import { CoachChatContextBuilder } from "./features/coach/chat.context";
 import { createBodyRoutes } from "./features/body/body.routes";
 import { createAnalysisRoutes } from "./features/analysis/analysis.routes";
 import { resolveAnalysisConfig } from "./features/analysis/analysis.config";
@@ -34,6 +37,7 @@ import { createDashboardRoutes } from "./features/dashboard/dashboard.routes";
 import { resolveDashboardConfig } from "./features/dashboard/dashboard.config";
 import { createMissionsRoutes } from "./features/missions/missions.routes";
 import { resolveMissionsConfig } from "./features/missions/missions.config";
+import { createProfileRoutes } from "./features/profile/profile.routes";
 import { createScheduleRoutes } from "./features/schedule/schedule.routes";
 import { resolveScheduleConfig } from "./features/schedule/schedule.config";
 import { CloudflareScheduleAiProvider } from "./features/schedule/schedule.ai.provider";
@@ -252,8 +256,42 @@ function buildCoachRoutes(env: CloudflareBindings) {
     aiProvider: env.AI
       ? new CloudflareCoachAiProvider(buildAiRouter(env))
       : null,
+    chatAiProvider: env.AI
+      ? new CloudflareCoachChatAiProvider(buildAiRouter(env))
+      : null,
+    chatRepository: createD1CoachChatRepository(env.DB),
+    contextBuilder: new CoachChatContextBuilder({
+      bodyRepository: createD1BodyRepository(env.DB),
+      coachRepository: createD1CoachRepository(env.DB),
+      nutritionRepository: createD1NutritionRepository(env.DB),
+      onboardingRepository: createD1OnboardingRepository(env.DB),
+      now: () => new Date(),
+    }),
+    rateLimitContext: {
+      repository: createD1RateLimitRepository(env.DB),
+      secret: config.sessionSecret,
+      now: () => new Date(),
+    },
     now: () => new Date(),
     guard: buildFeatureGuard(env),
+  });
+}
+
+/**
+ * Build the profile routes for the current environment.
+ *
+ * The profile routes read the session of the caller and the answers of the
+ * onboarding, so they share the authentication repository with the
+ * authentication routes.
+ */
+function buildProfileRoutes(env: CloudflareBindings) {
+  const config = resolveAuthConfig(env as unknown as Record<string, unknown>);
+
+  return createProfileRoutes({
+    config,
+    authRepository: createD1AuthRepository(env.DB),
+    repository: createD1OnboardingRepository(env.DB),
+    now: () => new Date(),
   });
 }
 
@@ -262,8 +300,7 @@ function buildCoachRoutes(env: CloudflareBindings) {
  *
  * The body routes read the session of the caller, so they share the
  * authentication repository with the authentication routes.
- */
-function buildBodyRoutes(env: CloudflareBindings) {
+ */function buildBodyRoutes(env: CloudflareBindings) {
   const config = resolveAuthConfig(env as unknown as Record<string, unknown>);
 
   return createBodyRoutes({
@@ -495,6 +532,13 @@ app.use("/coach/*", createCors(["GET", "PUT", "POST", "DELETE", "OPTIONS"]));
  */
 app.use("/body", createCors(["GET", "POST", "OPTIONS"]));
 app.use("/body/*", createCors(["GET", "POST", "OPTIONS"]));
+
+/**
+ * The profile routes use the same origin allowlist as the authentication
+ * routes, because the web client authenticates with the session cookie.
+ */
+app.use("/profile", createCors(["GET", "PUT", "OPTIONS"]));
+app.use("/profile/*", createCors(["GET", "PUT", "OPTIONS"]));
 app.use("/analysis", createCors(["GET", "OPTIONS"]));
 app.use("/analysis/*", createCors(["GET", "OPTIONS"]));
 
@@ -614,13 +658,23 @@ app.all("/body", (c) => {
   const request = new Request(url, c.req.raw);
   return bodyApp.fetch(request, c.env, c.executionCtx);
 });
-
 app.all("/body/*", (c) => {
   const bodyApp = buildBodyRoutes(c.env);
   const url = new URL(c.req.url);
   url.pathname = url.pathname.replace(/^\/body/, "") || "/";
   const request = new Request(url, c.req.raw);
   return bodyApp.fetch(request, c.env, c.executionCtx);
+});
+
+/**
+ * The profile routes are mounted the same way.
+ */
+app.all("/profile/*", (c) => {
+  const profileApp = buildProfileRoutes(c.env);
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.replace(/^\/profile/, "") || "/";
+  const request = new Request(url, c.req.raw);
+  return profileApp.fetch(request, c.env, c.executionCtx);
 });
 
 /**

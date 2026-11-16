@@ -291,11 +291,18 @@ export class AnalysisService {
   async getInsights(
     userId: string,
     request: AnalysisRequest,
-  ): Promise<{ period: AnalysisPeriod; insights: AnalysisInsight[] }> {
+  ): Promise<{
+    period: AnalysisPeriod;
+    from: string;
+    to: string;
+    insights: AnalysisInsight[];
+  }> {
     const context = await this.buildContext(userId, request);
 
     return {
       period: request.period,
+      from: context.range.from,
+      to: context.range.to,
       insights: this.buildInsights(context),
     };
   }

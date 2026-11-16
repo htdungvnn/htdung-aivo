@@ -10,6 +10,7 @@ import type {
   OnboardingProfileRow,
   OnboardingRepository,
   SaveOnboardingProfileInput,
+  UpdateOnboardingProfileInput,
 } from "../types";
 
 type D1Result<T> = { results?: T[] } | undefined;
@@ -127,6 +128,34 @@ export function createD1OnboardingRepository(
       const stored = await this.findProfile(input.userId);
       if (!stored) {
         throw new Error("Onboarding profile could not be read after saving.");
+      }
+      return stored;
+    },
+
+    /**
+     * Update the answers of a user without touching the lifecycle of the
+     * onboarding.
+     *
+     * A user who finished the onboarding keeps the status, the step and the
+     * dismissal: only the answers themselves change. The statement is scoped
+     * to the user, so a user can never update the answers of another one.
+     */
+    async updateProfile(
+      input: UpdateOnboardingProfileInput,
+    ): Promise<OnboardingProfileRow> {
+      const data = JSON.stringify(input.data);
+      await db
+        .prepare(
+          `UPDATE onboarding_profile
+           SET data = ?2, updated_at = ?3
+           WHERE user_id = ?1`,
+        )
+        .bind(input.userId, data, input.now)
+        .run();
+
+      const stored = await this.findProfile(input.userId);
+      if (!stored) {
+        throw new Error("Onboarding profile could not be read after updating.");
       }
       return stored;
     },

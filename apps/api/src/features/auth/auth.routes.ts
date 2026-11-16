@@ -1,6 +1,7 @@
 import type { AuthProvider } from "@aivo/types";
 import { Hono } from "hono";
 import {
+  authIdentitiesResponseSchema,
   exchangeCodeSchema,
   otpRequestResponseSchema,
   otpVerifyResponseSchema,
@@ -79,6 +80,8 @@ export type AuthRouteDependencies = {
   exchangeService: ExchangeService;
   oauthService: OAuthService;
   rateLimitContext: RateLimitContext;
+  /** The persistence of the identities of the users. */
+  repository: AuthRepository;
 };
 
 /** Rate limit rules applied to the authentication endpoints. */
@@ -578,6 +581,51 @@ export const AUTH_ROUTES: RouteSpecification<AuthEnv, AuthRouteDependencies>[] =
     },
 
     /**
+     * Return the identities of the signed-in user.
+     */
+    {
+      method: "get",
+      path: "/identities",
+      spec: {
+        operationId: "readIdentities",
+        summary: "Read the linked sign-in methods",
+        description:
+          "Returns the sign-in methods linked to the account of the caller. The identifier of the provider never leaves the server: the clients only need to know which methods are linked.",
+        tags: ["Authentication"],
+        security: SESSION_SECURITY,
+        responses: {
+          200: jsonResponse(
+            "The linked sign-in methods of the user.",
+            authIdentitiesResponseSchema,
+          ),
+          401: errorResponses[401],
+        },
+      },
+      handler: (deps) => async (c) => {
+        const token = readSessionToken(c, deps.config.sessionCookieName);
+        if (!token) {
+          return errorResponse(
+            "SESSION_INVALID",
+            "Authentication is required.",
+            401,
+          );
+        }
+
+        const { user } = await deps.sessions.validate(token);
+        const rows = await deps.repository.listIdentitiesByUser(user.id);
+
+        return c.json({
+          identities: rows.map((row) => ({
+            provider: row.provider,
+            email: row.email,
+            emailVerified: row.emailVerified,
+            createdAt: row.createdAt,
+          })),
+        });
+      },
+    },
+
+    /**
      * Revoke the current session.
      */
     {
@@ -635,6 +683,7 @@ export function createAuthRoutes(options: AuthRoutesOptions) {
   const dependencies: AuthRouteDependencies = {
     config: options.config,
     rateLimitContext,
+    repository: options.repository,
     otpService: new OtpService({
       config: options.config,
       repository: options.repository,

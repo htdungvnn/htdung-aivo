@@ -136,4 +136,43 @@ export const coachWorkoutSessionListSchema = z.object({
   sessions: z.array(coachWorkoutSessionSchema),
 });
 
+/** One message of a conversation. */
+export const coachChatMessageSchema = z.object({
+  id: z.string(),
+  conversationId: z.string(),
+  role: z.enum(["user", "coach"]),
+  content: z.string(),
+  createdAt: z.string(),
+});
+
+/** A conversation with the coach. */
+export const coachConversationSchema = z.object({
+  id: z.string(),
+  title: z.string().nullable(),
+  locale: z.enum(["vi", "en"]),
+  messageCount: z.number().int().min(0),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+/** The response of `GET /coach/chat/conversations`. */
+export const coachConversationListSchema = z.object({
+  conversations: z.array(coachConversationSchema),
+});
+
+/** The response of `GET /coach/chat/conversations/:conversationId`. */
+export const coachConversationDetailSchema = z.object({
+  conversation: coachConversationSchema,
+  messages: z.array(coachChatMessageSchema),
+});
+
+/** The response of `POST /coach/chat`. */
+export const coachChatResponseSchema = z.object({
+  conversationId: z.string(),
+  answer: z.string(),
+  question: coachChatMessageSchema,
+  reply: coachChatMessageSchema,
+  aiUnavailable: z.boolean(),
+});
+
 export { workoutSessionQuerySchema, workoutSessionUploadSchema, resolver };
