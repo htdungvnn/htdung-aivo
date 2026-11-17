@@ -14,21 +14,23 @@ export const Typography = {
   /** The hero of a screen. 34 px, for the one moment a screen opens. */
   display: {
     fontSize: 36,
-    lineHeight: 42,
+    // The large roles keep 1.3 times their size, so the stacked marks of a
+    // Vietnamese capital (Ắ, Ầ, Ỗ) are never clipped on the first line.
+    lineHeight: 48,
     fontWeight: "800",
     letterSpacing: -1,
   },
   /** The title of a screen. 30 px. */
   title: {
     fontSize: 30,
-    lineHeight: 36,
+    lineHeight: 40,
     fontWeight: "800",
     letterSpacing: -0.8,
   },
   /** The title of a section. 24 px. */
   heading: {
     fontSize: 24,
-    lineHeight: 30,
+    lineHeight: 32,
     fontWeight: "700",
     letterSpacing: -0.5,
   },
@@ -66,7 +68,7 @@ export const Typography = {
   /** A number the user came for. 30 px. */
   metric: {
     fontSize: 30,
-    lineHeight: 34,
+    lineHeight: 40,
     fontWeight: "800",
     letterSpacing: -1,
   },

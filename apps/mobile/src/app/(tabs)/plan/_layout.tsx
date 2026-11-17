@@ -26,6 +26,7 @@ export default function PlanLayout() {
       <Stack.Screen name="workout/[workoutId]" />
       <Stack.Screen name="workout/[workoutId]/start" />
       <Stack.Screen name="workout/session/[sessionId]" />
+      <Stack.Screen name="workout/history" />
       <Stack.Screen name="nutrition" />
     </Stack>
   );

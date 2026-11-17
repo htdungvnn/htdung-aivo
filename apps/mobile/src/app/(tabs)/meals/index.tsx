@@ -9,6 +9,7 @@ import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { Typography } from "@/constants/typography";
 import { paletteFor } from "@aivo/theme";
 import { MealRecommendationPanel } from "@/features/nutrition/components/meal-recommendation-panel";
+import { FinishSetupPrompt } from "@/features/onboarding/components/finish-setup-prompt";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
@@ -48,6 +49,8 @@ export default function MealsScreen() {
           title={t("nutrition.aiMenu.title")}
         />
 
+        <FinishSetupPrompt testID="meals-finish-setup" />
+
         <MealRecommendationPanel />
 
         {/*
@@ -61,7 +64,7 @@ export default function MealsScreen() {
 
           <Button
             label={t("nutrition.mealPlan")}
-            onPress={() => router.push("/plan/nutrition/meal-plan")}
+            onPress={() => router.push("/meals/plan")}
             testID="meals-open-plan"
             variant="secondary"
           />
@@ -78,6 +81,7 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     paddingHorizontal: Spacing.four,
+    width: "100%",
     maxWidth: MaxContentWidth,
     alignSelf: "center",
     gap: Spacing.four,

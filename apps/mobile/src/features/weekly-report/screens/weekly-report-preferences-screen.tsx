@@ -1,5 +1,11 @@
 import { useMemo } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { WeeklyReportDetailLevel } from "@aivo/types";
@@ -7,7 +13,6 @@ import { weeklyDeliveryDayKey, weeklyDetailLevelKey } from "@aivo/i18n";
 import { paletteFor } from "@aivo/theme";
 
 import { AivoText } from "@/components/aivo-text";
-import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
 import { Panel } from "@/components/panel";
 import { ScreenHeader } from "@/components/screen-header";
@@ -34,7 +39,12 @@ const DETAIL_LEVELS: readonly WeeklyReportDetailLevel[] = [
  * email carries. The server owns the report and the delivery, so the screen
  * only declares the preference.
  */
-export function WeeklyReportPreferencesScreen() {
+export function WeeklyReportPreferencesScreen({
+  eyebrowKey = "navigation.progress",
+}: {
+  /** The destination the preferences are opened from. */
+  eyebrowKey?: "navigation.progress" | "navigation.profile";
+} = {}) {
   const insets = useSafeAreaInsets();
   const { t } = useLocale();
   const { mode } = useThemeMode();
@@ -78,11 +88,12 @@ export function WeeklyReportPreferencesScreen() {
       testID="weekly-report-preferences"
     >
       <ScreenHeader
-        eyebrow={t("navigation.progress")}
+        eyebrow={t(eyebrowKey)}
         title={t("weeklyReport.preferences.title")}
       />
 
-      <Panel title={t("weeklyReport.preferences.title")}>
+      {/* The header carries the title, so the panel does not repeat it. */}
+      <Panel>
         <ToggleRow
           label={t("weeklyReport.preferences.enabled")}
           onChange={(enabled) => void save({ enabled })}
@@ -104,25 +115,13 @@ export function WeeklyReportPreferencesScreen() {
 
           <View style={styles.chipRow}>
             {[0, 1, 2, 3, 4, 5, 6].map((day) => (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected: preferences.deliveryDay === day }}
+              <Chip
                 key={day}
+                label={t(weeklyDeliveryDayKey(day))}
                 onPress={() => void save({ deliveryDay: day })}
-                style={[
-                  styles.chip,
-                  {
-                    borderColor: colors.line,
-                    backgroundColor:
-                      preferences.deliveryDay === day ? colors.mist : "transparent",
-                  },
-                ]}
+                selected={preferences.deliveryDay === day}
                 testID={`weekly-report-delivery-day-${day}`}
-              >
-                <AivoText style={[styles.chipText, { color: colors.ink }]}>
-                  {t(weeklyDeliveryDayKey(day))}
-                </AivoText>
-              </Pressable>
+              />
             ))}
           </View>
         </View>
@@ -134,25 +133,13 @@ export function WeeklyReportPreferencesScreen() {
 
           <View style={styles.chipRow}>
             {[6, 7, 8, 12, 18, 20].map((hour) => (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected: preferences.deliveryHour === hour }}
+              <Chip
                 key={hour}
+                label={`${String(hour).padStart(2, "0")}:00`}
                 onPress={() => void save({ deliveryHour: hour })}
-                style={[
-                  styles.chip,
-                  {
-                    borderColor: colors.line,
-                    backgroundColor:
-                      preferences.deliveryHour === hour ? colors.mist : "transparent",
-                  },
-                ]}
+                selected={preferences.deliveryHour === hour}
                 testID={`weekly-report-delivery-hour-${hour}`}
-              >
-                <AivoText style={[styles.chipText, { color: colors.ink }]}>
-                  {String(hour).padStart(2, "0")}:00
-                </AivoText>
-              </Pressable>
+              />
             ))}
           </View>
         </View>
@@ -164,25 +151,13 @@ export function WeeklyReportPreferencesScreen() {
 
           <View style={styles.chipRow}>
             {DETAIL_LEVELS.map((level) => (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected: preferences.detailLevel === level }}
+              <Chip
                 key={level}
+                label={t(weeklyDetailLevelKey(level))}
                 onPress={() => void save({ detailLevel: level })}
-                style={[
-                  styles.chip,
-                  {
-                    borderColor: colors.line,
-                    backgroundColor:
-                      preferences.detailLevel === level ? colors.mist : "transparent",
-                  },
-                ]}
+                selected={preferences.detailLevel === level}
                 testID={`weekly-report-detail-level-${level}`}
-              >
-                <AivoText style={[styles.chipText, { color: colors.ink }]}>
-                  {t(weeklyDetailLevelKey(level))}
-                </AivoText>
-              </Pressable>
+              />
             ))}
           </View>
         </View>
@@ -240,18 +215,74 @@ function ToggleRow({
   const colors = paletteFor(mode);
   const styles = useStyles(colors);
 
+  // A native switch, like the email screen: the toggle used to be a round
+  // button labelled "✓" or "—", which read as an action, not as a setting.
   return (
     <View style={styles.toggleRow}>
-      <AivoText style={[styles.body, { color: colors.ink }]}>{label}</AivoText>
+      <AivoText style={[styles.body, { color: colors.ink, flex: 1 }]}>
+        {label}
+      </AivoText>
 
-      <Button
-        label={value ? "✓" : "—"}
-        onPress={() => onChange(!value)}
-        size="sm"
-        variant={value ? "primary" : "secondary"}
+      <Switch
+        accessibilityLabel={label}
+        onValueChange={onChange}
         testID={testID}
+        thumbColor={colors.surface}
+        trackColor={{ false: colors.line, true: colors.brandSurface }}
+        value={value}
       />
     </View>
+  );
+}
+
+/**
+ * One choice of a preference.
+ *
+ * The selected choice carries the border and the text of the brand, like the
+ * choices of the other screens, so the selection never rests on a faint
+ * change of the background alone.
+ */
+function Chip({
+  label,
+  selected,
+  onPress,
+  testID,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  testID: string;
+}) {
+  const { mode } = useThemeMode();
+  const colors = paletteFor(mode);
+  const styles = useStyles(colors);
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[
+        styles.chip,
+        {
+          borderColor: selected ? colors.brand : colors.line,
+          backgroundColor: selected ? colors.mist : "transparent",
+        },
+      ]}
+      testID={testID}
+    >
+      <AivoText
+        style={[
+          styles.chipText,
+          {
+            color: selected ? colors.brand : colors.ink,
+            fontWeight: selected ? "700" : "500",
+          },
+        ]}
+      >
+        {label}
+      </AivoText>
+    </Pressable>
   );
 }
 

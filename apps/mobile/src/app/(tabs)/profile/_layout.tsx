@@ -18,6 +18,7 @@ export default function ProfileLayout() {
       <Stack.Screen name="integrations" />
       <Stack.Screen name="language" />
       <Stack.Screen name="notifications" />
+      <Stack.Screen name="notifications/report" />
       <Stack.Screen name="personal" />
       <Stack.Screen name="preferences" />
       <Stack.Screen name="privacy" />

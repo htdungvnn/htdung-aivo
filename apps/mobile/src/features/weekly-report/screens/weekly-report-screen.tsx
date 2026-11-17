@@ -504,7 +504,8 @@ const styles = StyleSheet.create({
   },
   headline: {
     fontSize: 28,
-    lineHeight: 34,
+    // 1.3 times the size, so the stacked marks of Vietnamese are not clipped.
+    lineHeight: 37,
     fontWeight: "800",
     letterSpacing: -0.8,
   },

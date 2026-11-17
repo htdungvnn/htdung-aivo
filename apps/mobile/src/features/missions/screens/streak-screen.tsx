@@ -165,7 +165,9 @@ const styles = StyleSheet.create({
   streak: {
     ...Typography.metric,
     fontSize: 34,
-    lineHeight: 38,
+    // The streak copy is written in capitals, and a stacked mark on a
+    // capital (Ắ, Ỗ) needs 1.5 times the size; 1.35 still clipped it.
+    lineHeight: 52,
   },
   muted: {
     ...Typography.small,

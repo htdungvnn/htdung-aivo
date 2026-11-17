@@ -70,7 +70,10 @@ export function CoachChatScreen() {
         // first question and returns its identifier.
         const result = await askCoach(token, { message: trimmed, locale });
 
-        router.replace({
+        // The conversation is pushed on top of the chat. A replace swapped
+        // out the root of the Coach tab, so after the first question there
+        // was no way back to the chat to start a new conversation.
+        router.push({
           pathname: "/coach/chat/[conversationId]",
           params: { conversationId: result.conversationId },
         });

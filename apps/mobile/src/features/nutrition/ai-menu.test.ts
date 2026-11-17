@@ -43,10 +43,13 @@ describe("the AI menu of the Meals destination", () => {
     expect(panel).toContain("meal-time-input");
   });
 
-  it("keeps the plan of the user one tap away", () => {
+  it("keeps the plan of the user one tap away, inside the Meals tab", () => {
+    // The plan used to open in the Plan tab, so the tab bar switched under
+    // the user and the back button led to the Plan instead of the menu.
     const meals = readFileSync(join(process.cwd(), MEALS), "utf8");
 
-    expect(meals).toContain("/plan/nutrition/meal-plan");
+    expect(meals).toContain('router.push("/meals/plan")');
+    expect(meals).not.toContain("/plan/nutrition/meal-plan");
   });
 });
 

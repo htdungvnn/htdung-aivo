@@ -48,7 +48,10 @@ export const PLAN_SECTIONS: readonly PlanSection[] = [
   {
     id: "workout",
     labelKey: "dashboard.card.workout",
-    href: "/plan/workout/exercise",
+    // The workout home: the readiness, the start of a session and the
+    // history. The row used to skip it and open the exercise picker, so the
+    // readiness and the history were unreachable from the Plan.
+    href: "/plan/workout",
     icon: "barbell-outline",
     testID: "plan-section-workout",
   },

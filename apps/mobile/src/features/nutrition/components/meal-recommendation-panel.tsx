@@ -243,15 +243,12 @@ export function MealRecommendationPanel() {
 
   return (
     <View style={styles.root} testID="meal-recommendation-panel">
+      {/*
+        The Meals screen carries the title and the sentence of the AI menu in
+        its header, so the panel opens on the first choice instead of
+        repeating them.
+      */}
       <Panel>
-        <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
-          {t("nutrition.aiMenu.title")}
-        </AivoText>
-
-        <AivoText style={[styles.subtitle, { color: colors.muted }]}>
-          {t("nutrition.aiMenu.subtitle")}
-        </AivoText>
-
         {/*
           The budget. The empty choice means "no limit", so the user is never
           forced to pick a number.

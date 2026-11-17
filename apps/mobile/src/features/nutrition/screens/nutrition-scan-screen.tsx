@@ -18,13 +18,13 @@ import {
 
 import { AivoInput } from "@/components/aivo-input";
 import { AivoText } from "@/components/aivo-text";
+import { ScreenHeader } from "@/components/screen-header";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { useFoodScan } from "../hooks/use-food-scan";
 import {
   NutritionError,
   NutritionLabel,
-  NutritionTitle,
 } from "../components/typography";
 import {
   MIN_TOUCH_TARGET,
@@ -80,7 +80,8 @@ export function NutritionScanScreen() {
       keyboardShouldPersistTaps="handled"
       style={styles.screen}
     >
-      <NutritionTitle>{t("nutrition.scanMyFood")}</NutritionTitle>
+      {/* A pushed screen always has a way back. */}
+      <ScreenHeader eyebrow={t("nutrition.title")} title={t("nutrition.scanMyFood")} />
 
       {step === "capture" ? (
         <>
@@ -274,7 +275,10 @@ export function NutritionScanScreen() {
             onPress={() => {
               void confirm().then((logged) => {
                 if (logged) {
-                  router.replace("/plan/nutrition");
+                  // Back to the diary that opened the scan. A replace put a
+                  // second diary on the stack, so the back button showed the
+                  // diary again.
+                  router.dismissTo("/plan/nutrition");
                 }
               });
             }}

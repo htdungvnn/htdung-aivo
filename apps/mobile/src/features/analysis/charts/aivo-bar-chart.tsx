@@ -15,6 +15,7 @@ import { axisFont } from "./chart-font";
 import {
   pivotSeries,
   shortDateLabel,
+  yAxisLabel,
   yDomainOf,
   type ChartRow,
   type ChartSeriesSlot,
@@ -94,7 +95,8 @@ export function AivoBarChart({
           {
             domain: domain ?? undefined,
             font,
-            formatYLabel: (value) => Math.round(Number(value)).toString(),
+            formatYLabel: (value) =>
+              yAxisLabel(locale, Number(value), domain, 4),
             labelColor: colors.muted,
             lineColor: colors.line,
             tickCount: 4,

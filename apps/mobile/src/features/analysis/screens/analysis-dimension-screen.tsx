@@ -129,7 +129,11 @@ export function AnalysisDimensionScreen({
 
       <Pressable
         accessibilityRole="button"
-        onPress={() => router.replace("/progress")}
+        // Back to the overview the dimension was opened from. A replace put a
+        // second overview on the stack of the Progress tab.
+        onPress={() =>
+          router.canGoBack() ? router.back() : router.replace("/progress")
+        }
         style={styles.backButton}
         testID="analysis-dimension-back"
       >

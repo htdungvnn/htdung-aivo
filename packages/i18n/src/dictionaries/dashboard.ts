@@ -85,6 +85,8 @@ export const dashboard = {
     "dashboard.action.open": "Mở",
     "dashboard.action.reason.start_workout":
       "Bạn còn {current} buổi trong kế hoạch tuần này.",
+    "dashboard.action.reason.start_workout_unplanned":
+      "Một buổi tập ngắn hôm nay giúp bạn giữ nhịp.",
     "dashboard.action.reason.log_meal": "Chưa có bữa ăn nào hôm nay.",
     "dashboard.action.reason.add_protein": "Còn thiếu {current} g protein so với mục tiêu.",
     "dashboard.action.reason.ask_coach": "Hỏi huấn luyện viên về kế hoạch của bạn.",
@@ -166,6 +168,8 @@ export const dashboard = {
     "dashboard.action.open": "Open",
     "dashboard.action.reason.start_workout":
       "You still have {current} sessions left in this week's plan.",
+    "dashboard.action.reason.start_workout_unplanned":
+      "A short session today keeps your rhythm going.",
     "dashboard.action.reason.log_meal": "Nothing has been eaten today yet.",
     "dashboard.action.reason.add_protein":
       "You are {current} g of protein short of your target.",

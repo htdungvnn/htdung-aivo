@@ -26,6 +26,7 @@ import { useDashboard } from "../hooks/use-dashboard";
 import {
   actionKey,
   actionReasonKey,
+  actionRoute,
   actionValues,
   briefKey,
   briefValues,
@@ -128,9 +129,7 @@ export function DashboardContent() {
 
   return (
     <View style={styles.content}>
-      <AivoText style={styles.eyebrow}>
-        {t("mobile.dashboard.title").toUpperCase()}
-      </AivoText>
+      {/* The title stands alone: the eyebrow above it said the same words. */}
       <AivoText style={styles.title}>{t("dashboard.title")}</AivoText>
 
       <View
@@ -433,11 +432,14 @@ export function DashboardContent() {
               {t(actionKey(action.kind), actionValues(action.values))}
             </AivoText>
             <AivoText style={styles.recommendationReason}>
-              {t(actionReasonKey(action.kind), actionValues(action.values))}
+              {t(
+                actionReasonKey(action.kind, action.values),
+                actionValues(action.values),
+              )}
             </AivoText>
             <Pressable
               accessibilityRole="button"
-              onPress={() => router.push(routeOf(action.route) as never)}
+              onPress={() => router.navigate(actionRoute(action.kind) as never)}
               style={styles.recommendationButton}
               testID={`dashboard-recommendation-${action.id}`}
             >
@@ -450,20 +452,6 @@ export function DashboardContent() {
       </Section>
     </View>
   );
-}
-
-/**
- * The path of a feature of the app.
- */
-function routeOf(route: "coach" | "nutrition" | "analysis"): string {
-  switch (route) {
-    case "coach":
-      return "/coach";
-    case "nutrition":
-      return "/plan/nutrition";
-    default:
-      return "/progress";
-  }
 }
 
 /**

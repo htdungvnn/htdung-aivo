@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { Typography } from "@/constants/typography";
 /**
  * The type scale of the Mobile app.
  *
@@ -32,7 +33,6 @@ const SOURCES = [
   "src/features/schedule/screens/schedule-today-screen.tsx",
   "src/features/schedule/screens/schedule-week-screen.tsx",
 ];
-
 /**
  * The sizes that the specification forbids in the body of the app.
  *
@@ -40,12 +40,10 @@ const SOURCES = [
  * the product.
  */
 const FORBIDDEN = [11, 10, 9, 8];
-
 describe("the type scale of the Mobile app", () => {
   it("never renders a body below 14 px", () => {
     for (const source of SOURCES) {
       const content = readFileSync(join(process.cwd(), source), "utf8");
-
       for (const size of FORBIDDEN) {
         expect(content, `${source} must not use ${size}px`).not.toContain(
           `fontSize: ${size},`,
@@ -53,13 +51,11 @@ describe("the type scale of the Mobile app", () => {
       }
     }
   });
-
   it("reads the roles of the shared scale", () => {
     const content = readFileSync(
       join(process.cwd(), "src/constants/typography.ts"),
       "utf8",
     );
-
     for (const role of [
       "display",
       "title",
@@ -74,15 +70,34 @@ describe("the type scale of the Mobile app", () => {
       expect(content, role).toContain(`${role}: {`);
     }
   });
-
   it("keeps the body of the scale at 14 px and above", () => {
     const content = readFileSync(
       join(process.cwd(), "src/constants/typography.ts"),
       "utf8",
     );
-
     expect(content).toContain("fontSize: 16,");
     expect(content).toContain("fontSize: 14,");
     expect(content).not.toContain("fontSize: 13,");
+  });
+});
+
+/**
+ * The large roles leave room for the stacked marks of Vietnamese.
+ *
+ * A Vietnamese capital can carry two marks on top of each other: Ắ, Ầ, Ỗ.
+ * They rise far above the cap height, and iOS clips whatever sits above the
+ * line box of the first line. With a line height of 1.12 times the size, the
+ * streak card read "BAT ĐAU CHUOI" where the dictionary says "BẮT ĐẦU CHUỖI".
+ *
+ * 1.3 is enough for sentence case, which is how the roles are used. A large
+ * line written entirely in capitals needs 1.5, as the streak card does.
+ */
+const LARGE_ROLES = ["display", "title", "heading", "metric"] as const;
+
+describe("the line height of the large roles", () => {
+  it.each(LARGE_ROLES)("%s leaves room for the stacked marks", (role) => {
+    const { fontSize, lineHeight } = Typography[role];
+
+    expect(lineHeight / fontSize).toBeGreaterThanOrEqual(1.3);
   });
 });

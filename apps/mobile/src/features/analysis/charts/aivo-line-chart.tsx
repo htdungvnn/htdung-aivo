@@ -19,6 +19,7 @@ import { axisFont } from "./chart-font";
 import {
   pivotSeries,
   shortDateLabel,
+  yAxisLabel,
   yDomainOf,
   type ChartRow,
   type ChartSeriesSlot,
@@ -102,7 +103,8 @@ export function AivoLineChart({
         runOnJS(onIndexChange)(index >= 0 ? index : null);
       }
     },
-    [onIndexChange],
+    // No dependency list: Reanimated ignores it on native and warned on
+    // every render of a chart. `onIndexChange` is stable.
   );
 
   const pressedRow = pressedIndex === null ? undefined : rows[pressedIndex];
@@ -136,7 +138,8 @@ export function AivoLineChart({
             {
               domain: yDomain ?? undefined,
               font,
-              formatYLabel: (value) => Math.round(Number(value)).toString(),
+              formatYLabel: (value) =>
+                yAxisLabel(locale, Number(value), yDomain, 4),
               labelColor: colors.muted,
               lineColor: colors.line,
               tickCount: 4,

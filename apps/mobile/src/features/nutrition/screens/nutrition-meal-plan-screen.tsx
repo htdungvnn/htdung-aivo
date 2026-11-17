@@ -7,6 +7,7 @@ import type { MealPlan, MealType } from "@aivo/types";
 import { mealTypeLabels } from "@aivo/nutrition-content";
 
 import { AivoText } from "@/components/aivo-text";
+import { ScreenHeader } from "@/components/screen-header";
 import { Paywall } from "@/components/paywall";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useFailureMessage } from "@/features/settings/use-failure-message";
@@ -22,7 +23,6 @@ import {
 import {
   NutritionError,
   NutritionLabel,
-  NutritionTitle,
 } from "../components/typography";
 import {
   MIN_TOUCH_TARGET,
@@ -181,7 +181,11 @@ export function NutritionMealPlanScreen() {
       ]}
       style={styles.screen}
     >
-      <NutritionTitle>{t("nutrition.mealPlan")}</NutritionTitle>
+      {/*
+        A pushed screen always has a way back. The eyebrow names the
+        nutrition, because the plan opens from the Plan and from the Meals.
+      */}
+      <ScreenHeader eyebrow={t("nutrition.title")} title={t("nutrition.mealPlan")} />
 
       <View style={styles.card}>
         <NutritionLabel>{t("nutrition.howLong").toUpperCase()}</NutritionLabel>
@@ -332,7 +336,11 @@ export function NutritionMealPlanScreen() {
 
       <Pressable
         accessibilityRole="button"
-        onPress={() => router.replace("/plan/nutrition")}
+        // The diary of today lives in the Plan. `navigate` returns to it when
+        // the plan was opened from the diary, and switches to the Plan when
+        // the plan was opened from the Meals tab, instead of stacking a
+        // second diary on top of the plan.
+        onPress={() => router.navigate("/plan/nutrition")}
         style={({ pressed }) => [
           styles.outlineButton,
           pressed && styles.pressed,

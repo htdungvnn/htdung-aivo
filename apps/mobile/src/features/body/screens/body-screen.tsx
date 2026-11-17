@@ -15,6 +15,7 @@ import {
   measuredAtLabel,
   weightLabel,
 } from "@aivo/body-content";
+import { shortDateLabel } from "@aivo/i18n";
 import { parseOptionalNumber } from "@aivo/validation";
 import { paletteFor } from "@aivo/theme";
 
@@ -31,6 +32,7 @@ import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
 import { useBodyHistory, useSaveBodyMeasurement } from "../hooks/use-body";
+import { MEASUREMENT_DAYS, measurementMoment } from "../measurement-moment";
 
 /**
  * The weight screen of the profile.
@@ -58,20 +60,18 @@ export function BodyScreen() {
   const [weight, setWeight] = useState("");
   const [bodyFat, setBodyFat] = useState("");
   const [waist, setWaist] = useState("");
-  const [measuredAt, setMeasuredAt] = useState(() =>
-    toLocalInputValue(new Date()),
-  );
+  // The day of the measurement, counted back from today. The form used to
+  // ask for a typed `datetime-local` string such as "2026-11-17T11:37".
+  const [daysAgo, setDaysAgo] = useState<number>(0);
 
   const [weightError, setWeightError] = useState<string | null>(null);
   const [bodyFatError, setBodyFatError] = useState<string | null>(null);
   const [waistError, setWaistError] = useState<string | null>(null);
-  const [dateError, setDateError] = useState<string | null>(null);
 
   const submit = useCallback(async () => {
     setWeightError(null);
     setBodyFatError(null);
     setWaistError(null);
-    setDateError(null);
     saver.reset();
 
     const parsedWeight = parseOptionalNumber(weight, {
@@ -96,11 +96,7 @@ export function BodyScreen() {
       return;
     }
 
-    const moment = new Date(measuredAt);
-    if (Number.isNaN(moment.getTime())) {
-      setDateError(t("body.invalidDate"));
-      return;
-    }
+    const moment = measurementMoment(new Date(), daysAgo);
 
     const stored = await saver.save({
       weightKg: parsedWeight,
@@ -116,9 +112,25 @@ export function BodyScreen() {
     setWeight("");
     setBodyFat("");
     setWaist("");
-    setMeasuredAt(toLocalInputValue(new Date()));
+    setDaysAgo(0);
     history.refresh();
-  }, [bodyFat, history, measuredAt, saver, t, waist, weight]);
+  }, [bodyFat, daysAgo, history, saver, t, waist, weight]);
+
+  /** The label of a day of the measurement, in the language of the user. */
+  const dayLabel = (days: number): string => {
+    if (days === 0) {
+      return t("common.today");
+    }
+
+    if (days === 1) {
+      return t("common.yesterday");
+    }
+
+    const date = measurementMoment(new Date(), days);
+    const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+    return shortDateLabel(locale, iso);
+  };
 
   const rows = historyRows(history.measurements);
   const change = changeSinceLastLabel(locale, history.measurements);
@@ -154,13 +166,29 @@ export function BodyScreen() {
               value={weight}
             />
 
-            <Field
-              error={dateError}
-              label={t("body.measuredAt")}
-              onChange={setMeasuredAt}
-              testID="body-measured-at-input"
-              value={measuredAt}
-            />
+            <View style={styles.field}>
+              <AivoText style={[styles.fieldLabel, { color: colors.ink }]}>
+                {t("body.measuredAt")}
+              </AivoText>
+
+              <View
+                accessibilityLabel={t("body.measuredAt")}
+                accessibilityRole="radiogroup"
+                style={styles.dayRow}
+                testID="body-measured-at-input"
+              >
+                {MEASUREMENT_DAYS.map((days) => (
+                  <Button
+                    key={days}
+                    label={dayLabel(days)}
+                    onPress={() => setDaysAgo(days)}
+                    size="sm"
+                    testID={`body-measured-at-${days}`}
+                    variant={daysAgo === days ? "primary" : "secondary"}
+                  />
+                ))}
+              </View>
+            </View>
 
             <Field
               error={bodyFatError}
@@ -349,23 +377,12 @@ function Field({
   );
 }
 
-/**
- * A moment, as the value of a `datetime-local` field.
- *
- * The field carries the local time of the device, because that is the
- * calendar the user thinks in.
- */
-function toLocalInputValue(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-
-  return `${year}-${month}-${day}T${hours}:${minutes}`;
-}
-
 const styles = StyleSheet.create({
+  dayRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: FeatureSpacing.sm,
+  },
   container: {
     flex: 1,
   },

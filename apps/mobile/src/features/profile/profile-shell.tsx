@@ -58,6 +58,10 @@ const styles = StyleSheet.create({
   },
   content: {
     gap: FeatureSpacing.lg,
+    // A centered column with a maximum width shrinks to its content unless
+    // it is told to fill the screen first: the notifications rendered one
+    // letter per line before this width was set.
+    width: "100%",
     maxWidth: MaxContentWidth,
     alignSelf: "center",
     paddingHorizontal: FeatureSpacing.xl,

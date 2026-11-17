@@ -23,7 +23,7 @@ import { ScreenHeader } from "@/components/screen-header";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { useMealHistory } from "../hooks/use-meal-history";
-import { NutritionError, NutritionLabel } from "../components/typography";
+import { NutritionError } from "../components/typography";
 import { MIN_TOUCH_TARGET, useNutritionColors } from "../theme";
 import { NutritionRadius, NutritionSpacing } from "../scale";
 
@@ -51,6 +51,7 @@ export function MealHistoryScreen() {
     loadState,
     meals,
     errorMessage,
+    endDay,
     fromDay,
     spanDays,
     setSpanDays,
@@ -78,15 +79,21 @@ export function MealHistoryScreen() {
     >
       <ScreenHeader
         description={t("nutrition.history.description")}
-        eyebrow={t("navigation.progress")}
+        eyebrow={t("navigation.plan")}
         title={t("nutrition.history.title")}
       />
 
       <Panel>
-        <NutritionLabel>{t("nutrition.history.range").toUpperCase()}</NutritionLabel>
-
+        {/*
+          The sentence of the window carries both ends of the range. It used
+          to be printed as a label without its values, so the screen showed
+          "TỪ {FROM} ĐẾN {TO}" above the first day alone.
+        */}
         <AivoText style={styles.range} testID="nutrition-history-range">
-          {longDateLabel(locale, fromDay)}
+          {t("nutrition.history.range", {
+            from: longDateLabel(locale, fromDay),
+            to: longDateLabel(locale, endDay),
+          })}
         </AivoText>
 
         <View style={styles.chipRow}>

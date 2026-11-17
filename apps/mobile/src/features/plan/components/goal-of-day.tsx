@@ -98,10 +98,19 @@ export function GoalOfDay() {
         />
       </View>
 
+      {/*
+        A day without a mission says so, and a day with every mission done
+        celebrates it. Both used to read "Còn 0 nhiệm vụ để hoàn thành mục
+        tiêu hôm nay".
+      */}
       <AivoText style={[styles.muted, { color: colors.muted }]}>
-        {remaining === 1
-          ? t("missions.goal.oneMissionLeft")
-          : t("missions.goal.missionsLeft", { count: remaining })}
+        {progress.totalMissionCount === 0
+          ? t("missions.empty")
+          : remaining === 0
+            ? t("missions.goal.complete")
+            : remaining === 1
+              ? t("missions.goal.oneMissionLeft")
+              : t("missions.goal.missionsLeft", { count: remaining })}
       </AivoText>
     </Panel>
   );

@@ -490,7 +490,10 @@ export function Dashboard() {
                   {t(actionKey(action.kind), actionValues(action.values))}
                 </p>
                 <p className="text-sm leading-relaxed text-muted">
-                  {t(actionReasonKey(action.kind), actionValues(action.values))}
+                  {t(
+                    actionReasonKey(action.kind, action.values),
+                    actionValues(action.values),
+                  )}
                 </p>
                 <Link
                   className="mt-1 w-fit rounded-full bg-brand-surface px-5 py-2.5 text-sm font-semibold text-white"

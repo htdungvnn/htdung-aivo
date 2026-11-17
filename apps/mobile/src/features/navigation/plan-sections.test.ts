@@ -31,8 +31,17 @@ describe("the Plan destination", () => {
 
     expect(hrefs).toContain("/plan/today");
     expect(hrefs).toContain("/plan/week");
-    expect(hrefs).toContain("/plan/workout/exercise");
+    expect(hrefs).toContain("/plan/workout");
     expect(hrefs).toContain("/plan/missions");
+  });
+
+  it("opens the workout home, not the exercise picker", () => {
+    // The workout home carries the readiness, the start of a session and
+    // the history. The row used to open the picker, one level deeper, so
+    // the readiness and the history were not reachable from the Plan.
+    const workout = PLAN_SECTIONS.find((section) => section.id === "workout");
+
+    expect(workout?.href).toBe("/plan/workout");
   });
 
   it("does not carry the nutrition, which has a tab of its own", () => {

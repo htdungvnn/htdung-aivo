@@ -57,7 +57,7 @@ export const settings = {
     "settings.preferences.reportPreferences": "Tuần báo cáo",
     "settings.preferences.reportPreferencesDescription":
       "Chọn ngày và giờ báo cáo tuần của bạn đến.",
-    "settings.preferences.openReportPreferences": "Mở tuy chọn báo cáo",
+    "settings.preferences.openReportPreferences": "Mở tùy chọn báo cáo",
 
     // The notifications.
     "settings.notifications.title": "Thông báo",
@@ -83,7 +83,7 @@ export const settings = {
       "AIVO chưa gửi thông báo đẩy. Khi có, bạn sẽ bật được ở đây.",
     "settings.notifications.loadFailed": "Không tải được cài đặt thông báo.",
     "settings.notifications.saveFailed": "Không lưu được cài đặt thông báo.",
-    "settings.notifications.openReportPreferences": "Mở tuy chọn báo cáo",
+    "settings.notifications.openReportPreferences": "Mở tùy chọn báo cáo",
 
     // The privacy.
     "settings.privacy.title": "Quyền riêng tư và dữ liệu",

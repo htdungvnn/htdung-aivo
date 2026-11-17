@@ -13,6 +13,7 @@ import { Typography } from "@/constants/typography";
 import { paletteFor } from "@aivo/theme";
 import { PROFILE_SECTIONS } from "@aivo/settings-content";
 import { useAuth } from "@/features/auth/hooks/use-auth";
+import { PROFILE_ICONS } from "@/features/profile/profile-icons";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
@@ -69,7 +70,11 @@ export default function ProfileScreen() {
                 testID={`profile-${section.id}-link`}
               >
                 <View style={[styles.rowIcon, { backgroundColor: colors.surfaceAlt }]}>
-                  <Ionicons color={colors.brand} name="chevron-forward" size={16} />
+                  <Ionicons
+                    color={colors.brand}
+                    name={PROFILE_ICONS[section.id]}
+                    size={18}
+                  />
                 </View>
 
                 <AivoText style={styles.rowLabel}>{t(section.labelKey)}</AivoText>
@@ -96,7 +101,13 @@ export default function ProfileScreen() {
               <Ionicons color={colors.brand} name="options-outline" size={18} />
             </View>
 
-            <AivoText style={styles.rowLabel}>{t("mobile.settings")}</AivoText>
+            {/*
+              The tab itself is named "Cài đặt", so this row names what it
+              opens: the coach voice and the choices kept on this device.
+            */}
+            <AivoText style={styles.rowLabel}>
+              {t("mobile.settings.device")}
+            </AivoText>
 
             <Ionicons color={colors.muted} name="chevron-forward" size={18} />
           </Pressable>
@@ -133,6 +144,7 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     paddingHorizontal: Spacing.four,
+    width: "100%",
     maxWidth: MaxContentWidth,
     alignSelf: "center",
     gap: Spacing.four,

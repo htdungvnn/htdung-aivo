@@ -1,3 +1,5 @@
+import { useLocalSearchParams } from "expo-router";
+
 import { CoachConversationScreen } from "@/features/coach/screens/coach-conversation-screen";
 
 /**
@@ -6,15 +8,12 @@ import { CoachConversationScreen } from "@/features/coach/screens/coach-conversa
  * The route resolves the conversation the server owns: the identifier in the
  * path is never trusted, and a conversation of another user is not found.
  */
-export default function CoachConversationRoute({
-  params,
-}: {
-  params: Record<string, string | string[]>;
-}) {
-  const conversationId = params["conversationId"];
-  const id = Array.isArray(conversationId)
-    ? (conversationId[0] ?? "")
-    : (conversationId ?? "");
+export default function CoachConversationRoute() {
+  const { conversationId } = useLocalSearchParams<{ conversationId: string }>();
 
-  return <CoachConversationScreen conversationId={id} />;
+  return (
+    <CoachConversationScreen
+      conversationId={typeof conversationId === "string" ? conversationId : ""}
+    />
+  );
 }

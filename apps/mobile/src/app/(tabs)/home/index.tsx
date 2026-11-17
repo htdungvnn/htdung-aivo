@@ -7,7 +7,10 @@ import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { useScreenLayout } from "@/hooks/use-screen-layout";
 import { DashboardContent } from "@/features/dashboard/screens/dashboard-screen";
 import { HOME_ACTIONS } from "@/features/navigation/home-actions";
+import { FinishSetupPrompt } from "@/features/onboarding/components/finish-setup-prompt";
 import { useLocale } from "@/features/settings/locale-provider";
+import { useThemeMode } from "@/features/settings/theme-provider";
+import { paletteFor } from "@aivo/theme";
 
 /**
  * The home screen of the signed-in area.
@@ -24,6 +27,8 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const layout = useScreenLayout();
   const { t } = useLocale();
+  const { mode } = useThemeMode();
+  const colors = paletteFor(mode);
 
   return (
     <ScrollView
@@ -34,7 +39,9 @@ export default function HomeScreen() {
           paddingBottom: insets.bottom + BottomTabInset + Spacing.three,
         },
       ]}
-      style={styles.container}
+      // The canvas is painted on the scroll view, so the screen never shows
+      // the black of the window below a short dashboard or a bounce.
+      style={[styles.container, { backgroundColor: colors.canvas }]}
     >
       <View
         style={[
@@ -54,6 +61,8 @@ export default function HomeScreen() {
         ))}
       </View>
 
+      <FinishSetupPrompt testID="home-finish-setup" />
+
       <DashboardContent />
     </ScrollView>
   );
@@ -66,6 +75,7 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     paddingHorizontal: Spacing.four,
+    width: "100%",
     maxWidth: MaxContentWidth,
     alignSelf: "center",
     gap: Spacing.four,

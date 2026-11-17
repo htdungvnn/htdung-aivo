@@ -12,6 +12,7 @@ import { Typography } from "@/constants/typography";
 import { paletteFor } from "@aivo/theme";
 import { StreakCard } from "@/features/missions/components/streak-card";
 import { PLAN_SECTIONS } from "@/features/navigation/plan-sections";
+import { FinishSetupPrompt } from "@/features/onboarding/components/finish-setup-prompt";
 import { GoalOfDay } from "@/features/plan/components/goal-of-day";
 import { MealPlanOfDay } from "@/features/plan/components/meal-plan-of-day";
 import { PlanOfDay } from "@/features/plan/components/plan-of-day";
@@ -53,6 +54,8 @@ export default function PlanScreen() {
           eyebrow={t("navigation.plan")}
           title={t("plan.title")}
         />
+
+        <FinishSetupPrompt testID="plan-finish-setup" />
 
         <GoalOfDay />
 
@@ -102,6 +105,7 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     paddingHorizontal: Spacing.four,
+    width: "100%",
     maxWidth: MaxContentWidth,
     alignSelf: "center",
     gap: Spacing.four,

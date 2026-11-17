@@ -270,6 +270,43 @@ describe("buildRecommendations", () => {
     expect(recommendations[0]?.route).toBe("coach");
   });
 
+  it("counts the sessions that are left in the plan of the week", () => {
+    // The sentence reads "you still have {current} sessions left", so the
+    // value is what is left, not the size of the plan.
+    const [action] = buildRecommendations(
+      makeInput({
+        workoutSessionsToday: 0,
+        plannedSessionsThisWeek: 4,
+        sessionsThisWeek: 1,
+      }),
+    );
+
+    expect(action?.values.current).toBe(3);
+  });
+
+  it("never counts a negative number of sessions left", () => {
+    const [action] = buildRecommendations(
+      makeInput({
+        workoutSessionsToday: 0,
+        plannedSessionsThisWeek: 2,
+        sessionsThisWeek: 5,
+      }),
+    );
+
+    expect(action?.values.current).toBe(0);
+  });
+
+  it("leaves the sessions left missing without a plan", () => {
+    // Without a plan the number is unknown, and the client then writes the
+    // sentence that has no number instead of printing "{current}".
+    const [action] = buildRecommendations(
+      makeInput({ workoutSessionsToday: 0, plannedSessionsThisWeek: null }),
+    );
+
+    expect(action?.kind).toBe("start_workout");
+    expect(action?.values.current).toBeNull();
+  });
+
   it("proposes a protein action when the protein is missing", () => {
     const recommendations = buildRecommendations(makeInput());
 

@@ -90,8 +90,14 @@ export function AnalysisScreen() {
       ]}
       style={styles.screen}
     >
+      {/*
+        The overview is the root of the Progress tab, so it has nothing to go
+        back to. The eyebrow names the destination instead of repeating the
+        title.
+      */}
       <ScreenHeader
-        eyebrow={t("mobile.analysis.open")}
+        canGoBack={false}
+        eyebrow={t("navigation.progress")}
         title={t("analysis.title")}
       />
 

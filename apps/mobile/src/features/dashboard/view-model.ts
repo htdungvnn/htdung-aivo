@@ -37,8 +37,42 @@ export function actionKey(kind: RecommendationKind): TranslationKey {
 /**
  * The key of the reason of a recommended action.
  */
-export function actionReasonKey(kind: RecommendationKind): TranslationKey {
+export function actionReasonKey(
+  kind: RecommendationKind,
+  values: DashboardBriefValues = {},
+): TranslationKey {
+  // Without a plan the number of sessions left is unknown. The sentence with
+  // the number used to print the raw "{current}" placeholder.
+  if (
+    kind === "start_workout" &&
+    (values.current === undefined || values.current === null)
+  ) {
+    return "dashboard.action.reason.start_workout_unplanned" as TranslationKey;
+  }
+
   return `dashboard.action.reason.${kind}` as TranslationKey;
+}
+
+/**
+ * The screen a recommended action opens.
+ *
+ * The route follows what the action is about, as the cross-feature map of
+ * the navigation specification says: the workout of the day lives in the
+ * Plan, and only the question to the coach opens the chat. The workout used
+ * to open the chat of the Coach.
+ */
+export function actionRoute(kind: RecommendationKind): string {
+  switch (kind) {
+    case "start_workout":
+      return "/plan/workout";
+    case "log_meal":
+    case "add_protein":
+      return "/plan/nutrition";
+    case "ask_coach":
+      return "/coach";
+    default:
+      return "/progress";
+  }
 }
 
 /**

@@ -15,6 +15,8 @@ import {
 } from "@aivo/nutrition-content";
 
 import { AivoText } from "@/components/aivo-text";
+import { ScreenHeader } from "@/components/screen-header";
+import { FinishSetupPrompt } from "@/features/onboarding/components/finish-setup-prompt";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useFailureMessage } from "@/features/settings/use-failure-message";
 
@@ -23,7 +25,6 @@ import { createMeal, getRecommendations } from "../api";
 import {
   NutritionError,
   NutritionLabel,
-  NutritionTitle,
 } from "../components/typography";
 import {
   MIN_TOUCH_TARGET,
@@ -156,7 +157,7 @@ export function NutritionRecommendationsScreen() {
             grams: ingredient.grams,
           })),
         });
-        router.replace("/plan/nutrition");
+        router.dismissTo("/plan/nutrition");
       } catch (caught) {
         setErrorMessage(failureMessage(caught, "nutrition.unableToLog"));
       }
@@ -183,7 +184,14 @@ export function NutritionRecommendationsScreen() {
       keyboardShouldPersistTaps="handled"
       style={styles.screen}
     >
-      <NutritionTitle>{t("nutrition.whatShouldIEat")}</NutritionTitle>
+      {/* A pushed screen always has a way back. */}
+      <ScreenHeader
+        eyebrow={t("nutrition.title")}
+        title={t("nutrition.whatShouldIEat")}
+      />
+
+      {/* The recommendations need the nutrition target of the profile. */}
+      <FinishSetupPrompt testID="recommendations-finish-setup" />
 
       <View style={styles.card}>
         <NutritionLabel>{t("nutrition.meal").toUpperCase()}</NutritionLabel>

@@ -45,6 +45,8 @@ export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
   { pattern: "/plan/calendar", destination: "plan", placeholder: false },
   { pattern: "/plan/schedule/preferences", destination: "plan", placeholder: false },
   { pattern: "/plan/workout", destination: "plan", placeholder: true },
+  // Before `:workoutId`, so "history" is never read as the id of a workout.
+  { pattern: "/plan/workout/history", destination: "plan", placeholder: false },
   { pattern: "/plan/workout/:workoutId", destination: "plan", placeholder: true },
   {
     pattern: "/plan/workout/:workoutId/start",
@@ -83,6 +85,7 @@ export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
 
   // Meals.
   { pattern: "/meals", destination: "meals", placeholder: false },
+  { pattern: "/meals/plan", destination: "meals", placeholder: false },
 
   // Progress.
   { pattern: "/progress", destination: "progress", placeholder: false },
@@ -111,6 +114,11 @@ export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
   { pattern: "/profile/preferences", destination: "profile", placeholder: false },
   { pattern: "/profile/integrations", destination: "profile", placeholder: false },
   { pattern: "/profile/notifications", destination: "profile", placeholder: false },
+  {
+    pattern: "/profile/notifications/report",
+    destination: "profile",
+    placeholder: false,
+  },
   { pattern: "/profile/appearance", destination: "profile", placeholder: false },
   { pattern: "/profile/language", destination: "profile", placeholder: false },
   { pattern: "/profile/email", destination: "profile", placeholder: false },

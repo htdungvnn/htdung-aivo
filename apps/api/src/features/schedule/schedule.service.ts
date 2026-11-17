@@ -49,6 +49,7 @@ import type {
 } from "../../db/types";
 
 import type { FeatureGuard } from "../billing/billing.guard";
+import { SubscriptionError } from "../billing/billing.errors";
 import type { ScheduleAiProvider } from "./schedule.ai.provider";
 import type { ScheduleConfig } from "./schedule.config";
 import { ScheduleError } from "./schedule.errors";
@@ -692,9 +693,25 @@ export class ScheduleService {
 
     // The wording costs an inference, so the quota is reserved before it runs
     // and released when it fails.
-    const reservation = this.guard
-      ? await this.guard.reserve(userId, "AI_SCHEDULE")
-      : null;
+    //
+    // The wording is optional: a plan without it is still the plan. A locked
+    // feature or an exhausted quota therefore leaves the explanation empty
+    // instead of failing the day. The Free plan carries one wording a week
+    // and a day has several activities, so the refusal used to fail the
+    // whole schedule of every Free user.
+    let reservation: Awaited<ReturnType<FeatureGuard["reserve"]>> | null = null;
+
+    if (this.guard) {
+      try {
+        reservation = await this.guard.reserve(userId, "AI_SCHEDULE");
+      } catch (error) {
+        if (error instanceof SubscriptionError) {
+          return null;
+        }
+
+        throw error;
+      }
+    }
 
     try {
       const content = await this.aiProvider.rewrite({

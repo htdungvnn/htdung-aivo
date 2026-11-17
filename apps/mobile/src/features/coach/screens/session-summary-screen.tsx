@@ -138,7 +138,10 @@ export function SessionSummaryScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("mobile.coach.backToCoach")}
-          onPress={() => router.replace("/coach")}
+          // The summary is the last screen of a workout of the Plan, so the
+          // way out returns to the workout home of the Plan. It used to open
+          // the chat of the Coach tab, and the workout stack stayed behind.
+          onPress={() => router.dismissTo("/plan/workout")}
           style={({ pressed }) => [
             styles.button,
             {

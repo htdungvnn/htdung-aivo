@@ -117,7 +117,7 @@ export function PreferencesScreen() {
 
         <Button
           label={t("settings.preferences.openReportPreferences")}
-          onPress={() => router.push("/progress/reports/preferences")}
+          onPress={() => router.push("/profile/notifications/report")}
           variant="secondary"
         />
       </Panel>

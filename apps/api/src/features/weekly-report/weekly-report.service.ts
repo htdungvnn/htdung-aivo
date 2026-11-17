@@ -39,6 +39,7 @@ import type {
 } from "../../db/types";
 
 import type { FeatureGuard } from "../billing/billing.guard";
+import { SubscriptionError } from "../billing/billing.errors";
 import type { WeeklyReportAiProvider } from "./weekly-report.ai.provider";
 import type { WeeklyReportConfig } from "./weekly-report.config";
 import { WeeklyReportError } from "./weekly-report.errors";
@@ -425,9 +426,23 @@ export class WeeklyReportService {
 
     // The wording costs an inference, so the quota is reserved before it runs
     // and released when it fails.
-    const reservation = this.guard
-      ? await this.guard.reserve(userId, "AI_WEEKLY_REPORT")
-      : null;
+    //
+    // An exhausted quota keeps the report of the engine: the plan carries the
+    // feature, so `isEnabled` passes, but the reservation is still refused
+    // once the window is used up, and the refusal used to fail the report.
+    let reservation: Awaited<ReturnType<FeatureGuard["reserve"]>> | null = null;
+
+    if (this.guard) {
+      try {
+        reservation = await this.guard.reserve(userId, "AI_WEEKLY_REPORT");
+      } catch (error) {
+        if (error instanceof SubscriptionError) {
+          return { ...deterministic, aiGeneratedAt: null };
+        }
+
+        throw error;
+      }
+    }
 
     try {
       const rewritten = await this.aiProvider.rewrite({

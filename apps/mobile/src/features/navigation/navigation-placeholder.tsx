@@ -46,6 +46,7 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     paddingHorizontal: Spacing.four,
+    width: "100%",
     maxWidth: MaxContentWidth,
     alignSelf: "center",
     gap: Spacing.three,

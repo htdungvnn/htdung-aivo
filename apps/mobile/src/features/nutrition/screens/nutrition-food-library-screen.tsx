@@ -274,7 +274,7 @@ export function FoodLibraryScreen() {
         onPress={() => {
           void submit(mealType).then((logged) => {
             if (logged) {
-              router.replace("/plan/nutrition");
+              router.dismissTo("/plan/nutrition");
             }
           });
         }}

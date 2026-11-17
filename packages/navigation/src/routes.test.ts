@@ -88,6 +88,21 @@ describe("the route tree", () => {
     expect(resolved?.route.placeholder).toBe(false);
   });
 
+  it("keeps a screen of a destination inside that destination", () => {
+    // The workout history, the meal plan of the Meals and the report
+    // preferences of the Profile have a route in the destination they are
+    // opened from, so opening them never switches the tab.
+    expect(resolveNavigationRoute("/plan/workout/history")?.route).toEqual({
+      pattern: "/plan/workout/history",
+      destination: "plan",
+      placeholder: false,
+    });
+    expect(resolveNavigationRoute("/meals/plan")?.route.destination).toBe("meals");
+    expect(
+      resolveNavigationRoute("/profile/notifications/report")?.route.destination,
+    ).toBe("profile");
+  });
+
   it("has no duplicate pattern", () => {
     const patterns = NAVIGATION_ROUTES.map((route) => route.pattern);
 

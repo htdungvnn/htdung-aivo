@@ -87,7 +87,10 @@ export function CoachHomeScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: insets.bottom + CoachSpacing.xxl },
+          {
+            paddingTop: insets.top + CoachSpacing.lg,
+            paddingBottom: insets.bottom + CoachSpacing.xxl,
+          },
         ]}
       >
         <ScreenHeader
@@ -130,7 +133,7 @@ export function CoachHomeScreen() {
             <Pressable
               accessibilityLabel={t("coach.session.a11y.openDetail")}
               accessibilityRole="button"
-              onPress={() => router.push("/coach/history")}
+              onPress={() => router.push("/plan/workout/history")}
               style={({ pressed }) => [
                 styles.historyLink,
                 { backgroundColor: colors.surface, borderColor: colors.line },

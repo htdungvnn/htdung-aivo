@@ -17,6 +17,10 @@ export const onboarding = {
     "onboarding.loadFailed": "Không tải được câu trả lời của bạn",
     "onboarding.backToTheApp": "Quay lại ứng dụng",
     "onboarding.continueLater": "Để sau nữa",
+    "onboarding.resume.title": "Hoàn thành hồ sơ của bạn",
+    "onboarding.resume.description":
+      "AIVO cần vài câu trả lời để lập nhiệm vụ, lịch tập và mục tiêu dinh dưỡng cho bạn.",
+    "onboarding.resume.cta": "Tiếp tục thiết lập",
     "onboarding.tryAgain": "Thử lại",
     "onboarding.targetWeight": "Cân nặng mục tiêu",
     "onboarding.targetWeightQuestion": "Bạn có cân nặng mục tiêu không?",
@@ -80,6 +84,10 @@ export const onboarding = {
     "onboarding.loadFailed": "We couldn't load your answers",
     "onboarding.backToTheApp": "Back to the app",
     "onboarding.continueLater": "Continue later",
+    "onboarding.resume.title": "Finish your profile",
+    "onboarding.resume.description":
+      "AIVO needs a few answers to set your missions, your schedule and your nutrition target.",
+    "onboarding.resume.cta": "Continue the setup",
     "onboarding.tryAgain": "Try again",
     "onboarding.targetWeight": "Target weight",
     "onboarding.targetWeightQuestion": "Do you have a target weight?",

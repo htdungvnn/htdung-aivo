@@ -644,7 +644,15 @@ export function buildRecommendations(
       kind: "start_workout",
       route: "coach",
       values: {
-        current: input.plannedSessionsThisWeek,
+        // The sessions that are left in the plan of the week. The value used
+        // to be the size of the plan, while the sentence says "left".
+        current:
+          input.plannedSessionsThisWeek === null
+            ? null
+            : Math.max(
+                0,
+                input.plannedSessionsThisWeek - (input.sessionsThisWeek ?? 0),
+              ),
         previous: input.sessionsThisWeek,
         unit: "sessions",
       },

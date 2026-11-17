@@ -15,6 +15,9 @@ import { createTestConfig } from "../../../test/fakes/config";
 import { createAuthRoutes } from "../auth/auth.routes";
 import { createOnboardingRoutes } from "../onboarding/onboarding.routes";
 
+import type { FeatureGuard } from "../billing/billing.guard";
+import { subscriptionErrors } from "../billing/billing.errors";
+
 import { resolveScheduleConfig } from "./schedule.config";
 import { createScheduleRoutes } from "./schedule.routes";
 import type {
@@ -25,7 +28,7 @@ import type {
 /**
  * Build the schedule routes and the routes they share.
  */
-function createApp(aiProvider?: ScheduleAiProvider) {
+function createApp(aiProvider?: ScheduleAiProvider, guard?: FeatureGuard) {
   const clock = createClock(new Date("2026-11-14T04:00:00.000Z"));
   const authRepository = createMemoryAuthRepository();
   const scheduleRepository = createMemoryScheduleRepository();
@@ -67,6 +70,7 @@ function createApp(aiProvider?: ScheduleAiProvider) {
     aiProvider: aiProvider ?? null,
     scheduleConfig: resolveScheduleConfig({}),
     now: clock.now,
+    ...(guard ? { guard } : {}),
   });
 
   return {
@@ -543,6 +547,54 @@ describe("the schedule routes", () => {
         "Buổi tối là khung giờ bạn thường tập.",
       );
     }
+  });
+
+  it("keeps the plan of the engine when the quota of the wording is exhausted", async () => {
+    // The Free plan carries one AI wording per week, and a day has several
+    // activities: the second reservation is refused. The refusal used to
+    // escape the wording and fail the whole day, so the Plan of a Free user
+    // showed "Không tải được lịch" instead of the plan of the engine.
+    let granted = 0;
+    const guard = {
+      reserve: async () => {
+        if (granted >= 1) {
+          throw subscriptionErrors.quotaExceeded("AI_SCHEDULE");
+        }
+
+        granted += 1;
+
+        return {
+          feature: "AI_SCHEDULE",
+          commit: async () => undefined,
+          release: async () => undefined,
+        };
+      },
+    } as unknown as FeatureGuard;
+
+    const context = createApp(
+      { rewrite: async () => ({ explanation: "Một câu giải thích." }) },
+      guard,
+    );
+    const token = await signIn(context);
+
+    const today = await context.app.request("/today", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    const week = await context.app.request("/week", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    expect(today.status).toBe(200);
+    expect(week.status).toBe(200);
+
+    const body = (await today.json()) as {
+      items: { explanation: string | null }[];
+    };
+
+    expect(body.items.length).toBeGreaterThan(1);
+    // The one granted wording is kept; the refused ones fall back to the
+    // reason of the engine, which the client renders.
+    expect(body.items.filter((item) => item.explanation !== null).length).toBe(1);
   });
 
   it("never lets the model change a time of the plan", async () => {

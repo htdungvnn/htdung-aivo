@@ -37,12 +37,14 @@ export function ExerciseGuideScreen() {
         <ScrollView
           contentContainerStyle={[
             styles.content,
-            { paddingBottom: insets.bottom + CoachSpacing.xxl },
+            {
+              paddingTop: insets.top + CoachSpacing.lg,
+              paddingBottom: insets.bottom + CoachSpacing.xxl,
+            },
           ]}
         >
           <ScreenHeader
-            description={t("coach.exercise.pickerEyebrow")}
-            eyebrow={t("mobile.coach.title")}
+            eyebrow={t("coach.exercise.pickerEyebrow")}
             title={t("coach.exercise.pickerQuestion")}
           />
         </ScrollView>
@@ -59,12 +61,14 @@ export function ExerciseGuideScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: insets.bottom + CoachSpacing.xxl },
+          {
+            paddingTop: insets.top + CoachSpacing.lg,
+            paddingBottom: insets.bottom + CoachSpacing.xxl,
+          },
         ]}
       >
         <ScreenHeader
-          description={t("coach.guide.formTitle")}
-          eyebrow={t("coach.guide.cameraTitle")}
+          eyebrow={t("coach.guide.formTitle")}
           title={name}
         />
 

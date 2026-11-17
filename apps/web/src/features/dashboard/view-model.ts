@@ -37,7 +37,19 @@ export function actionKey(kind: RecommendationKind): TranslationKey {
 /**
  * The key of the reason of a recommended action.
  */
-export function actionReasonKey(kind: RecommendationKind): TranslationKey {
+export function actionReasonKey(
+  kind: RecommendationKind,
+  values: DashboardBriefValues = {},
+): TranslationKey {
+  // Without a plan the number of sessions left is unknown. The sentence with
+  // the number used to print the raw "{current}" placeholder.
+  if (
+    kind === "start_workout" &&
+    (values.current === undefined || values.current === null)
+  ) {
+    return "dashboard.action.reason.start_workout_unplanned" as TranslationKey;
+  }
+
   return `dashboard.action.reason.${kind}` as TranslationKey;
 }
 

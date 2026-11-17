@@ -27,7 +27,12 @@ import { useWorkoutSessions } from "../hooks/use-workout-sessions";
  * The detail of a session lives on its own screen, so a session can be
  * opened from a deep link and from the list.
  */
-export function SessionHistoryScreen() {
+export function SessionHistoryScreen({
+  eyebrowKey = "navigation.plan",
+}: {
+  /** The destination the history is opened from. */
+  eyebrowKey?: "navigation.plan" | "navigation.coach";
+} = {}) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { locale, t } = useLocale();
@@ -38,10 +43,12 @@ export function SessionHistoryScreen() {
 
   return (
     <ScrollView
+      // The canvas is painted on the scroll view, not on its content, so a
+      // short list never leaves the lower half of the screen black.
+      style={{ flex: 1, backgroundColor: colors.canvas }}
       contentContainerStyle={[
         styles.content,
         {
-          backgroundColor: colors.canvas,
           paddingTop: insets.top + FeatureSpacing.lg,
           paddingBottom: insets.bottom + FeatureSpacing.xxl,
         },
@@ -49,7 +56,7 @@ export function SessionHistoryScreen() {
     >
       <ScreenHeader
         description={t("coach.session.historyDescription")}
-        eyebrow={t("navigation.coach")}
+        eyebrow={t(eyebrowKey)}
         title={t("coach.session.historyTitle")}
       />
 

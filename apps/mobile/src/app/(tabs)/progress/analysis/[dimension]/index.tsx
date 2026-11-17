@@ -1,3 +1,5 @@
+import { useLocalSearchParams } from "expo-router";
+
 import { AnalysisDimensionScreen } from "@/features/analysis/screens/analysis-dimension-screen";
 
 /**
@@ -6,10 +8,12 @@ import { AnalysisDimensionScreen } from "@/features/analysis/screens/analysis-di
  * The dimension comes from the URL, so the screen refuses anything it does
  * not know instead of rendering a broken screen.
  */
-export default function AnalysisDimensionRoute({
-  params,
-}: {
-  params: { dimension: string };
-}) {
-  return <AnalysisDimensionScreen dimension={params.dimension} />;
+export default function AnalysisDimensionRoute() {
+  const { dimension } = useLocalSearchParams<{ dimension: string }>();
+
+  return (
+    <AnalysisDimensionScreen
+      dimension={typeof dimension === "string" ? dimension : ""}
+    />
+  );
 }

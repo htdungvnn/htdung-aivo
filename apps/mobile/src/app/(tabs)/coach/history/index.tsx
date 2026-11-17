@@ -1,8 +1,11 @@
-import { SessionHistoryScreen } from "@/features/coach/screens/session-history-screen";
+import { Redirect } from "expo-router";
 
 /**
- * The history of the workout sessions.
+ * The former address of the workout history.
+ *
+ * The history moved to the Plan, next to the workout home and the sessions
+ * it lists. The address keeps working for a link that still points here.
  */
 export default function CoachSessionHistoryRoute() {
-  return <SessionHistoryScreen />;
+  return <Redirect href="/plan/workout/history" />;
 }

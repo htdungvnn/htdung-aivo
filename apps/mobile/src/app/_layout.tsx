@@ -9,6 +9,7 @@ import { useReturnPath } from "@/features/auth/hooks/use-return-path";
 import { isAllowedReturnPath } from "@/features/auth/return-path";
 import { VoicePreferencesProvider } from "@/features/coach/voice-provider";
 import { resolveOnboardingGuard } from "@/features/onboarding/guard";
+import { canResumeOnboarding } from "@/features/onboarding/resume";
 import {
   OnboardingProvider,
   useOnboarding,
@@ -100,7 +101,12 @@ function RootNavigator() {
               they are not registered in the root stack: a screen that is
               registered here would be hoisted out of its tab and lose its
               place in the navigation of the destination. */}
-          <Stack.Protected guard={needsOnboarding} redirectTo="/home">
+          {/* The onboarding stays open until it is completed, so a user who
+              chose "continue later" can come back to it from the app. */}
+          <Stack.Protected
+            guard={isAuthenticated && canResumeOnboarding(onboardingState)}
+            redirectTo="/home"
+          >
             <Stack.Screen name="(onboarding)" />
           </Stack.Protected>
 

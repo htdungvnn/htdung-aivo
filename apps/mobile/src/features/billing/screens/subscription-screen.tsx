@@ -107,9 +107,9 @@ export function SubscriptionScreen() {
     <ScrollView
       contentContainerStyle={[
         styles.content,
-        { paddingBottom: insets.bottom + 24 },
+        { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 },
       ]}
-      style={[styles.screen, { backgroundColor: colors.canvas }]}
+      style={[styles.screen, { backgroundColor: colors.canvas, paddingTop: 0 }]}
       testID="subscription-screen"
     >
       <ScreenHeader
@@ -176,19 +176,17 @@ export function SubscriptionScreen() {
               </AivoText>
             ) : null}
 
+            {/*
+              The price is written once, with its period. It used to be
+              printed twice: "79.000đ" and, under it, "79.000đ / tháng".
+            */}
             <AivoText style={[styles.price, { color: colors.ink }]}>
               {plan.monthlyPriceVnd === 0
                 ? t("subscription.price.free")
-                : formatPrice(plan.monthlyPriceVnd)}
+                : t("subscription.price.monthly", {
+                    price: formatPrice(plan.monthlyPriceVnd),
+                  })}
             </AivoText>
-
-            {plan.monthlyPriceVnd > 0 ? (
-              <AivoText style={[styles.muted, { color: colors.muted }]}>
-                {t("subscription.price.monthly", {
-                  price: formatPrice(plan.monthlyPriceVnd),
-                })}
-              </AivoText>
-            ) : null}
 
             <Pressable
               accessibilityRole="button"

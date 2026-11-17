@@ -1,11 +1,8 @@
-import NavigationPlaceholder from "@/features/navigation/navigation-placeholder";
+import { MissionsScreen } from "@/features/missions/screens/missions-screen";
 
 /**
- * A screen of the app that is not built yet.
- *
- * The route exists so a deep link to it opens the right destination instead
- * of a screen that does not exist.
+ * The daily missions, opened from the Home destination.
  */
-export default function PlaceholderRoute() {
-  return <NavigationPlaceholder />;
+export default function HomeMissionsRoute() {
+  return <MissionsScreen eyebrowKey="navigation.home" />;
 }

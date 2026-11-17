@@ -8,6 +8,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { WeeklyReport, WeeklyReportListItem } from "@aivo/types";
+import { shortDateLabel } from "@aivo/i18n";
 import { paletteFor } from "@aivo/theme";
 
 import { AivoText } from "@/components/aivo-text";
@@ -32,7 +33,7 @@ export function WeeklyReportListScreen({
   onOpen: (report: WeeklyReportListItem | WeeklyReport) => void;
 }) {
   const insets = useSafeAreaInsets();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const { mode } = useThemeMode();
   const colors = paletteFor(mode);
   const { reports, latest, isLoading, hasError, reload } = useWeeklyReports();
@@ -69,7 +70,10 @@ export function WeeklyReportListScreen({
 
   return (
     <View
-      style={[styles.screen, { backgroundColor: colors.canvas }]}
+      style={[
+        styles.screen,
+        { backgroundColor: colors.canvas, paddingTop: insets.top + 24 },
+      ]}
       testID="weekly-report-list"
     >
       <ScreenHeader
@@ -79,7 +83,9 @@ export function WeeklyReportListScreen({
 
       <FlatList
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-        data={reports}
+        // The latest report is the card above the list, so the list leaves
+        // it out: the week that just ended used to be listed twice.
+        data={latest ? reports.filter((report) => report.id !== latest.id) : reports}
         keyExtractor={(report) => report.id}
         ListEmptyComponent={
           <AivoText style={[styles.muted, { color: colors.muted }]}>
@@ -104,8 +110,8 @@ export function WeeklyReportListScreen({
             >
               <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
                 {t("weeklyReport.week", {
-                  from: latest.periodStart,
-                  to: latest.periodEnd,
+                  from: shortDateLabel(locale, latest.periodStart),
+                  to: shortDateLabel(locale, latest.periodEnd),
                 })}
               </AivoText>
 
@@ -127,8 +133,8 @@ export function WeeklyReportListScreen({
           >
             <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
               {t("weeklyReport.week", {
-                from: item.periodStart,
-                to: item.periodEnd,
+                from: shortDateLabel(locale, item.periodStart),
+                to: shortDateLabel(locale, item.periodEnd),
               })}
             </AivoText>
 

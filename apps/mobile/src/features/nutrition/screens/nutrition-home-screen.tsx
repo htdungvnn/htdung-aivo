@@ -11,6 +11,8 @@ import { Button } from "@/components/button";
 import { ScreenHeader } from "@/components/screen-header";
 import { useLocale } from "@/features/settings/locale-provider";
 
+import { FinishSetupPrompt } from "@/features/onboarding/components/finish-setup-prompt";
+
 import { useNutritionDiary } from "../hooks/use-nutrition-diary";
 import {
   NutritionBar,
@@ -128,6 +130,9 @@ export function NutritionHomeScreen() {
         )}
       </View>
 
+      {/* Without a target, the way to get one sits right under the card. */}
+      {target ? null : <FinishSetupPrompt testID="nutrition-finish-setup" />}
+
       <Button
         icon={<Ionicons name="camera" size={20} color={colors.onBrandSurface} />}
         label={t("nutrition.scanMyFood")}
@@ -146,7 +151,7 @@ export function NutritionHomeScreen() {
 
         <Button
           label={t("nutrition.mealPlan")}
-          onPress={() => router.push("/meals")}
+          onPress={() => router.push("/plan/nutrition/meal-plan")}
           size="sm"
           testID="nutrition-meal-plan-cta"
           variant="secondary"
