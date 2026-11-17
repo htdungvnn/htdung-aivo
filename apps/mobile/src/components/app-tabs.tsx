@@ -10,7 +10,9 @@ import { Colors } from "@/constants/theme";
 /**
  * The tab bar of the signed-in area.
  *
- * The bar carries the five primary destinations of the app. The native tab
+ * The bar carries five destinations: iOS folds a sixth one into a "More"
+ * tab, so the Progress moved into the AI assistant as its analysis and the
+ * fifth tab is the settings (the Profile). The native tab
  * bar is kept, because it is the platform correct bottom navigation on iOS
  * and on Android, and it keeps a navigation stack per destination, so the
  * state of a destination survives a switch to another one.
@@ -55,16 +57,6 @@ export default function AppTabs({ hidden = false }: { hidden?: boolean }) {
           {t("navigation.meals")}
         </NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={TAB_ICONS.meals.sf} md={TAB_ICONS.meals.md} />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="progress">
-        <NativeTabs.Trigger.Label>
-          {t("navigation.progress")}
-        </NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          sf={TAB_ICONS.progress.sf}
-          md={TAB_ICONS.progress.md}
-        />
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="profile">

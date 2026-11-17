@@ -52,12 +52,13 @@ export const TAB_ICONS = {
     sf: { default: "fork.knife", selected: "fork.knife" },
     md: { default: "restaurant", selected: "restaurant" },
   },
-  progress: {
-    sf: { default: "chart.bar.xaxis", selected: "chart.bar.fill" },
-    md: { default: "monitoring", selected: "monitoring" },
-  },
+  // The fifth tab is labelled "Cài đặt", so it draws a gear. The Progress has
+  // no tab of its own on mobile: it is the analysis of the AI assistant.
   profile: {
-    sf: { default: "person", selected: "person.fill" },
-    md: { default: "person_outline", selected: "person" },
+    sf: { default: "gearshape", selected: "gearshape.fill" },
+    md: { default: "settings", selected: "settings" },
   },
-} as const satisfies Record<Exclude<PrimaryDestination, "coach">, TabIcon>;
+} as const satisfies Record<
+  Exclude<PrimaryDestination, "coach" | "progress">,
+  TabIcon
+>;

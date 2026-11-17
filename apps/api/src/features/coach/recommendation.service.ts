@@ -8,6 +8,7 @@ import { MUSCLE_GROUP_FAMILY } from "@aivo/coach-content";
 
 import type { CoachRepository, CoachRecommendationRow } from "../../db/types";
 import type { FeatureGuard } from "../billing/billing.guard";
+import { SubscriptionError } from "../billing/billing.errors";
 import type { CoachAiProvider } from "./ai.provider";
 import { coachErrors } from "./coach.errors";
 
@@ -346,9 +347,23 @@ export class RecommendationService {
 
     // The explanation of the coach costs an inference, so the quota is
     // reserved before it runs and released when it fails.
-    const reservation = this.guard
-      ? await this.guard.reserve(userId, "AI_COACH")
-      : null;
+    //
+    // The explanation is optional: the recommendations of the engine are
+    // already stored. A locked coach or an exhausted quota therefore reports
+    // the explanation as unavailable instead of failing the request.
+    let reservation: Awaited<ReturnType<FeatureGuard["reserve"]>> | null = null;
+
+    if (this.guard) {
+      try {
+        reservation = await this.guard.reserve(userId, "AI_COACH");
+      } catch (error) {
+        if (error instanceof SubscriptionError) {
+          return false;
+        }
+
+        throw error;
+      }
+    }
 
     try {
       const summary = await this.aiProvider.summarize({

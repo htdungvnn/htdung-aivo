@@ -20,6 +20,7 @@ import { ErrorState } from "@/components/error-state";
 import { ScreenHeader } from "@/components/screen-header";
 import { FeatureRadius, FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
+import { FeaturePaywall } from "@/features/billing/components/feature-paywall";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
@@ -130,6 +131,11 @@ export function CoachConversationScreen({
           {t("coach.chat.aiUnavailable")}
         </AivoText>
       ) : null}
+
+      <FeaturePaywall
+        reason={conversation.paywallReason}
+        testID="coach-conversation-paywall"
+      />
 
       {conversation.sendError ? (
         <AivoText

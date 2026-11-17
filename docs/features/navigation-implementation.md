@@ -361,6 +361,38 @@ second overlay only delayed the first frame of the interface.
 
 ---
 
+## 10.1 Deviation: five tabs on Mobile (2026-11-17)
+
+Section 4 of the specification asks for six bottom destinations. On iOS a
+sixth tab is folded into a system "More" tab: the Progress and the Profile
+were hidden behind a list labelled in English. At the request of the product
+owner the Mobile app now carries five tabs.
+
+| Before | After (Mobile only) |
+| --- | --- |
+| Home, Plan, Coach, Meals, Progress, Profile | Home, Plan, Trợ lý AI, Meals, Cài đặt |
+| `/progress` | `/coach/analysis`, the "Phân tích" view of the assistant |
+| `/progress/analysis/:dimension` | `/coach/analysis/:dimension` |
+| `/progress/reports`, `/preferences`, `/weekly/:reportId` | `/coach/reports/...` |
+| `/progress/streak` | `/coach/streak` |
+| Profile tab, person icon | "Cài đặt" tab, gear icon |
+
+- The assistant opens with a switch between "Trò chuyện" and "Phân tích"
+  (`apps/mobile/src/features/coach/components/coach-segments.tsx`).
+- Every `/progress/...` address still works: `apps/mobile/src/app/progress/`
+  redirects to the new routes, so the link of the weekly report email opens
+  the report.
+- The Web client keeps its six destinations; `packages/navigation` keeps the
+  `/progress` routes and gained the `/coach/analysis` routes.
+- The Home lost its two buttons (the coach and the settings) and the dashboard
+  lost the "what to do next" section and the steps, which AIVO has no source
+  for (`stepsTracked` is always `false`). The API contract is unchanged.
+
+`apps/mobile/src/features/navigation/five-tabs.test.ts` keeps the tab bar and
+the redirects.
+
+---
+
 ## 11. The Rules for New Features
 
 A new screen is placed in the destination its question belongs to. It never

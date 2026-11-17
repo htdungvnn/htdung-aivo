@@ -5,7 +5,7 @@ import { WeeklyReportScreen } from "@/features/weekly-report/screens/weekly-repo
 /**
  * The weekly report of a week.
  */
-export default function WeeklyReportRoute() {
+export default function CoachWeeklyReportRoute() {
   const { reportId } = useLocalSearchParams<{ reportId: string }>();
 
   if (typeof reportId !== "string" || reportId.length === 0) {

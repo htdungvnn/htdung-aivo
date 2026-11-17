@@ -1,7 +1,10 @@
 import type { CoachChatMessage, CoachConversation } from "@aivo/types";
 import { useCallback, useEffect, useState } from "react";
 
+import type { PaywallReason } from "@aivo/billing-content";
+
 import { useAuth } from "@/features/auth/hooks/use-auth";
+import { usePaywall } from "@/features/billing/hooks/use-paywall";
 import { useFailureMessage } from "@/features/settings/use-failure-message";
 import { useLocale } from "@/features/settings/locale-provider";
 
@@ -89,6 +92,8 @@ export type CoachConversationState = {
   isSending: boolean;
   aiUnavailable: boolean;
   sendError: string | null;
+  /** The reason of the paywall, when the last question was refused by it. */
+  paywallReason: PaywallReason | null;
   send: (message: string) => Promise<boolean>;
   refresh: () => void;
 };
@@ -113,6 +118,8 @@ export function useCoachConversation(conversationId: string): CoachConversationS
   const [aiUnavailable, setAiUnavailable] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
+  // `read` is stable; the object of the hook is new on every render.
+  const { reason: paywallReason, read: readPaywall } = usePaywall();
 
   useEffect(() => {
     let active = true;
@@ -176,13 +183,16 @@ export function useCoachConversation(conversationId: string): CoachConversationS
         setAiUnavailable(result.aiUnavailable);
         return true;
       } catch (caught) {
-        setSendError(failureMessage(caught, "coach.chat.failed"));
+        // A locked coach or an exhausted quota is a paywall, not an error.
+        if (readPaywall(caught) === null) {
+          setSendError(failureMessage(caught, "coach.chat.failed"));
+        }
         return false;
       } finally {
         setIsSending(false);
       }
     },
-    [conversationId, failureMessage, getToken, locale],
+    [conversationId, failureMessage, getToken, locale, readPaywall],
   );
 
   const refresh = useCallback(() => {
@@ -196,6 +206,7 @@ export function useCoachConversation(conversationId: string): CoachConversationS
     isSending,
     aiUnavailable,
     sendError,
+    paywallReason,
     send,
     refresh,
   };

@@ -6,7 +6,6 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AivoText } from "@/components/aivo-text";
@@ -27,15 +26,7 @@ import { MissionsWidget } from "@/features/missions/components/missions-widget";
 import { DASHBOARD_PERIODS } from "../api";
 import { BodyMetricSwitch } from "../components/body-metric-switch";
 import { useDashboard } from "../hooks/use-dashboard";
-import {
-  actionKey,
-  actionReasonKey,
-  actionRoute,
-  actionValues,
-  briefKey,
-  briefValues,
-  periodKey,
-} from "../view-model";
+import { briefKey, briefValues, periodKey } from "../view-model";
 import {
   MIN_TOUCH_TARGET,
   useDashboardColors,
@@ -79,7 +70,6 @@ export function DashboardScreen() {
  * scrolls does not nest a second scroll view inside the first one.
  */
 export function DashboardContent() {
-  const router = useRouter();
   const { locale, t } = useLocale();
   const { mode } = useThemeMode();
   const colors = useDashboardColors();
@@ -210,25 +200,25 @@ export function DashboardContent() {
                 : number(Math.round(today.calories.consumedCalories))
             }
           />
+          {/*
+            The nutrition of the day, against the macro targets. It takes the
+            place of the steps, which AIVO has no source for.
+          */}
           <AivoRing
             accessibilityLabel={progressLabel(
-              t("dashboard.card.steps"),
-              today.activity.progress,
+              t("dashboard.card.nutrition"),
+              today.nutrition.progress,
             )}
-            caption={
-              today.activity.stepGoal === null
-                ? undefined
-                : t("dashboard.chart.ofTarget", {
-                    target: number(today.activity.stepGoal),
-                  })
-            }
+            caption="%"
             color={colors.series}
-            label={t("dashboard.card.steps")}
+            label={t("dashboard.card.nutrition")}
             mode={mode}
-            progress={today.activity.progress}
-            testID="dashboard-ring-steps"
+            progress={today.nutrition.progress}
+            testID="dashboard-ring-nutrition"
             value={
-              today.activity.steps === null ? "—" : number(today.activity.steps)
+              today.nutrition.progress === null
+                ? "—"
+                : number(Math.round(today.nutrition.progress * 100))
             }
           />
           <AivoRing
@@ -273,18 +263,6 @@ export function DashboardContent() {
           />
         </View>
 
-        {today.activity.state !== "ready" ? (
-          <AivoText style={styles.emptyText} testID="dashboard-steps-note">
-            {today.activity.stepsTracked
-              ? t("dashboard.steps.insufficient")
-              : today.activity.stepGoal === null
-                ? // Without a goal the sentence read "the goal is — steps".
-                  t("dashboard.steps.notTrackedNoGoal")
-                : t("dashboard.steps.notTracked", {
-                    goal: number(today.activity.stepGoal),
-                  })}
-          </AivoText>
-        ) : null}
       </Section>
 
       <Section title={t("dashboard.score.title")}>
@@ -577,35 +555,11 @@ export function DashboardContent() {
         )}
       </Section>
 
-      <Section title={t("dashboard.section.recommendations")}>
-        {dashboard.recommendations.map((action) => (
-          <View
-            key={action.id}
-            style={styles.recommendation}
-            testID="dashboard-recommendation"
-          >
-            <AivoText style={styles.recommendationTitle}>
-              {t(actionKey(action.kind), actionValues(action.values))}
-            </AivoText>
-            <AivoText style={styles.recommendationReason}>
-              {t(
-                actionReasonKey(action.kind, action.values),
-                actionValues(action.values),
-              )}
-            </AivoText>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.navigate(actionRoute(action.kind) as never)}
-              style={styles.recommendationButton}
-              testID={`dashboard-recommendation-${action.id}`}
-            >
-              <AivoText style={styles.recommendationButtonText}>
-                {t("dashboard.action.open")}
-              </AivoText>
-            </Pressable>
-          </View>
-        ))}
-      </Section>
+      {/*
+        The section of the next actions was removed at the request of the
+        product owner. The API still sends the recommendations, so the Web
+        client and a later screen can use them.
+      */}
     </View>
   );
 }
@@ -858,37 +812,6 @@ function useStyles() {
         insightMessage: {
           ...Typography.small,
           color: colors.muted,
-        },
-        recommendation: {
-          backgroundColor: colors.mist,
-          borderRadius: DashboardRadius.lg,
-          borderWidth: 1,
-          borderColor: colors.line,
-          padding: DashboardSpacing.md,
-          gap: 6,
-        },
-        recommendationTitle: {
-          ...Typography.body,
-          fontWeight: "700",
-          color: colors.ink,
-        },
-        recommendationReason: {
-          ...Typography.small,
-          color: colors.muted,
-        },
-        recommendationButton: {
-          minHeight: MIN_TOUCH_TARGET,
-          alignSelf: "flex-start",
-          alignItems: "center",
-          justifyContent: "center",
-          paddingHorizontal: DashboardSpacing.xl,
-          borderRadius: DashboardRadius.pill,
-          backgroundColor: colors.brandSurface,
-        },
-        recommendationButtonText: {
-          ...Typography.small,
-          fontWeight: "700",
-          color: colors.onBrand,
         },
       }),
     [colors],

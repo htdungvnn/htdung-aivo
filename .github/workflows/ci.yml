@@ -3,8 +3,8 @@ name: CI
 # The quality gate for pull requests and for pushes to main.
 #
 # Every job in this workflow is required: the branch protection rules should
-# require `Lint`, `Type check`, `Test`, `Build`, `Security` and
-# `Web end-to-end tests` to pass before a pull request can be merged.
+# require `Lint`, `Type check`, `Test`, `Build`, `Security`, `Web end-to-end
+# tests` and `Mobile CI` to pass before a pull request can be merged.
 
 on:
   pull_request:
@@ -30,54 +30,37 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: read
     outputs:
       api: ${{ steps.filter.outputs.api }}
       web: ${{ steps.filter.outputs.web }}
       mobile: ${{ steps.filter.outputs.mobile }}
       packages: ${{ steps.filter.outputs.packages }}
+      migrations: ${{ steps.filter.outputs.migrations }}
       any: ${{ steps.filter.outputs.any }}
-      turbo-base: ${{ steps.turbo-base.outputs.value }}
+      turbo-base: ${{ steps.base.outputs.value }}
     steps:
       - name: Check out the repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
+          # The full history is required, so that the reference commit of the
+          # comparison and the reference of the Turborepo filter exist locally.
           fetch-depth: 0
 
-      # `base` is ignored for pull request events, where the action always
-      # compares against the merge base with the pull request target branch.
-      # For a push to main the comparison is against the previous commit of
-      # the branch, which is exactly the set of files this release changes.
+      # The comparison base is resolved in two cases.
       #
-      # `github.event.before` is the all-zero SHA when a branch is created, so
-      # the base falls back to the merge base with the default branch in that
-      # case.
-      - name: Resolve the comparison base
-        id: base
-        run: |
-          set -euo pipefail
-          before="${{ github.event.before }}"
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "value=${{ github.event.pull_request.base.ref }}" >> "$GITHUB_OUTPUT"
-          elif [ -z "$before" ] || printf '%s' "$before" | grep -qE '^0+$'; then
-            echo "value=main" >> "$GITHUB_OUTPUT"
-          else
-            echo "value=$before" >> "$GITHUB_OUTPUT"
-          fi
-
-      # The Turborepo filter needs a reference that is an ancestor of HEAD.
-      #
-      # On a pull request `origin/main` is correct: Turborepo diffs HEAD
-      # against the merge base with it, which is exactly the change set of
+      # On a pull request the base is `origin/main`. The checkout of a pull
+      # request is the merge commit of the pull request, and the difference
+      # against the merge base with `origin/main` is exactly the change set of
       # the pull request.
       #
-      # On a push to main `origin/main` is *not* correct. The push already
-      # advanced `origin/main` to HEAD, so the diff would be empty and every
-      # quality job would silently run zero tasks. The previous commit of the
-      # push is used instead, so the release is validated against what it
-      # actually changed.
-      - name: Resolve the Turborepo filter base
-        id: turbo-base
+      # On a push to main the base is the commit before the push. `origin/main`
+      # is *not* usable here: the push already advanced it to HEAD, so the
+      # difference would be empty and every quality job would silently run
+      # zero tasks. `github.event.before` is the all-zero SHA when the branch
+      # is created, and it is empty for a manual dispatch, so both cases fall
+      # back to `origin/main`.
+      - name: Resolve the comparison base
+        id: base
         run: |
           set -euo pipefail
           if [ "${{ github.event_name }}" = "pull_request" ]; then
@@ -91,32 +74,21 @@ jobs:
             fi
           fi
 
+      # The detection reads the changed files from git.
+      #
+      # The `dorny/paths-filter` action is not used on a pull request. It reads
+      # the changed files from the GitHub API when a token is available, and
+      # the API describes the pull request while the checkout holds the merge
+      # commit of the pull request. The two disagree, so the action reported
+      # "Detected 0 changed files" and every quality job was silently skipped.
+      #
+      # The git based detection also works for a pull request from a fork,
+      # where the token of the repository is not available.
       - name: Filter the changed workspaces
         id: filter
-        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
-        with:
-          base: ${{ steps.base.outputs.value }}
-          filters: |
-            api:
-              - 'apps/api/**'
-            web:
-              - 'apps/web/**'
-            mobile:
-              - 'apps/mobile/**'
-            packages:
-              - 'packages/**'
-              - 'package.json'
-              - 'pnpm-lock.yaml'
-              - 'pnpm-workspace.yaml'
-              - 'turbo.json'
-            any:
-              - 'apps/**'
-              - 'packages/**'
-              - 'package.json'
-              - 'pnpm-lock.yaml'
-              - 'pnpm-workspace.yaml'
-              - 'turbo.json'
-              - '.github/workflows/**'
+        run: |
+          set -euo pipefail
+          bash scripts/ci/detect-changes.sh "${{ steps.base.outputs.value }}" >> "$GITHUB_OUTPUT"
 
   lint:
     name: Lint
@@ -127,7 +99,7 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          # The full history is required so that the reference commit of the
+          # The full history is required, so that the reference commit of the
           # Turborepo filter exists locally.
           fetch-depth: 0
 
@@ -146,7 +118,11 @@ jobs:
       - name: Cache the Turborepo cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          path: node_modules/.cache/turbo
+          # Turborepo writes its cache to `.turbo/cache` in the workspace root,
+          # not to `node_modules/.cache/turbo`. The wrong path made the action
+          # report "Path Validation Error: Path(s) specified in the action for
+          # caching do(es) not exist" and save no cache at all.
+          path: .turbo/cache
           key: turbo-${{ github.sha }}-${{ hashFiles('turbo.json', 'pnpm-lock.yaml') }}
           restore-keys: |
             turbo-${{ github.sha }}-
@@ -164,7 +140,7 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          # The full history is required so that the reference commit of the
+          # The full history is required, so that the reference commit of the
           # Turborepo filter exists locally.
           fetch-depth: 0
 
@@ -183,7 +159,7 @@ jobs:
       - name: Cache the Turborepo cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          path: node_modules/.cache/turbo
+          path: .turbo/cache
           key: turbo-${{ github.sha }}-${{ hashFiles('turbo.json', 'pnpm-lock.yaml') }}
           restore-keys: |
             turbo-${{ github.sha }}-
@@ -201,7 +177,7 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          # The full history is required so that the reference commit of the
+          # The full history is required, so that the reference commit of the
           # Turborepo filter exists locally.
           fetch-depth: 0
 
@@ -220,7 +196,7 @@ jobs:
       - name: Cache the Turborepo cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          path: node_modules/.cache/turbo
+          path: .turbo/cache
           key: turbo-${{ github.sha }}-${{ hashFiles('turbo.json', 'pnpm-lock.yaml') }}
           restore-keys: |
             turbo-${{ github.sha }}-
@@ -238,7 +214,7 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          # The full history is required so that the reference commit of the
+          # The full history is required, so that the reference commit of the
           # Turborepo filter exists locally.
           fetch-depth: 0
 
@@ -257,7 +233,7 @@ jobs:
       - name: Cache the Turborepo cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          path: node_modules/.cache/turbo
+          path: .turbo/cache
           key: turbo-${{ github.sha }}-${{ hashFiles('turbo.json', 'pnpm-lock.yaml') }}
           restore-keys: |
             turbo-${{ github.sha }}-
@@ -268,12 +244,18 @@ jobs:
 
   security:
     name: Security
-    needs: changes
-    # The security job always runs. It does not depend on the changed paths,
-    # because a dependency or a secret can be introduced by any file, and a
-    # skipped job would silently weaken the gate.
-    if: ${{ !cancelled() }}
+    # The security job does not depend on the `changes` job. It always runs,
+    # even when the change detection failed, because a dependency or a
+    # credential can be introduced by any file. A skipped job would silently
+    # weaken the gate.
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # `gitleaks/gitleaks-action` reads the commits of a pull request through
+      # the API. Without this permission the action failed with
+      # "RequestError [HttpError]: Resource not accessible by integration" and
+      # the secret scan never ran on a pull request.
+      pull-requests: read
     steps:
       - name: Check out the repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -295,7 +277,7 @@ jobs:
       - name: Audit the dependencies
         run: pnpm audit --audit-level=high
 
-      - name: Scan the repository for secrets
+      - name: Scan the committed history for secrets
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -319,8 +301,7 @@ jobs:
             echo "::error file=apps/api/.dev.vars.example::The example file must be tracked"
             exit 1
           fi
-          # Every secret variable must be present but empty. The base URL is not
-          # a secret, so it may carry a local placeholder value.
+          # Every secret variable must be present but empty.
           for secret in AUTH_SESSION_SECRET GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET \
             FACEBOOK_CLIENT_ID FACEBOOK_CLIENT_SECRET EMAIL_FROM; do
             if ! grep -qE "^${secret}=\$" apps/api/.dev.vars.example; then
@@ -330,13 +311,19 @@ jobs:
           done
           echo "No local secret file is tracked."
 
-      - name: Scan the working tree for secrets
-        # The action above scans the committed history. This step additionally
-        # walks the checked-out files, which catches a credential that was
-        # added in the pull request but has not been committed yet.
-        #
-        # The binary is downloaded from the official release and verified
-        # against the published checksum.
+      # The step above scans the committed history. This step additionally
+      # scans the tracked files of the checkout, which catches a credential
+      # that was added to a tracked file without being committed yet.
+      #
+      # The binary is downloaded from the official release and verified
+      # against the published checksum before it is executed.
+      #
+      # Only the tracked files are scanned. The untracked directories of a
+      # checkout hold the dependencies, the build output and the local agent
+      # state, none of which belongs to the repository. Scanning them reported
+      # false positives, for example the OAuth token of a local agent
+      # configuration.
+      - name: Scan the tracked files for secrets
         env:
           GITLEAKS_VERSION: 8.30.1
         run: |
@@ -350,17 +337,25 @@ jobs:
           # Verify the checksum before the binary is executed.
           expected="$(grep " $archive\$" "$RUNNER_TEMP/checksums.txt" | awk '{print $1}')"
           actual="$(sha256sum "$RUNNER_TEMP/$archive" | awk '{print $1}')"
-          if [ "$expected" != "$actual" ]; then
+          if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
             echo "::error::Checksum mismatch for $archive"
             exit 1
           fi
 
           tar -xz -C "$RUNNER_TEMP" -f "$RUNNER_TEMP/$archive" gitleaks
+
+          # The tracked files are copied into a temporary directory, so that the
+          # scan sees exactly the content of the commit and none of the local
+          # state of the runner.
+          rm -rf "$RUNNER_TEMP/tracked"
+          mkdir -p "$RUNNER_TEMP/tracked"
+          git ls-files -z | tar --null -T - -cf - | tar -xf - -C "$RUNNER_TEMP/tracked"
+
           "$RUNNER_TEMP/gitleaks" detect \
             --config .gitleaks.toml \
             --no-git \
             --redact \
-            --source .
+            --source "$RUNNER_TEMP/tracked"
 
   web-e2e:
     name: Web end-to-end tests

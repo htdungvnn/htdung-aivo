@@ -23,6 +23,8 @@ import {
 } from "@/features/nutrition/api";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
+import { FeaturePaywall } from "@/features/billing/components/feature-paywall";
+import { usePaywall } from "@/features/billing/hooks/use-paywall";
 import { useFailureMessage } from "@/features/settings/use-failure-message";
 
 /** The budgets the panel offers, in thousands of dong. */
@@ -50,6 +52,9 @@ export function MealRecommendationPanel() {
   const colors = paletteFor(mode);
   const { getToken } = useAuth();
   const failureMessage = useFailureMessage();
+  // `read` is stable, so it can sit in the dependencies of `find`, which an
+  // effect runs; the object of the hook is new on every render.
+  const { reason: paywallReason, read: readPaywall } = usePaywall();
 
   const [mealType, setMealType] = useState<MealType>("LUNCH");
   const [budget, setBudget] = useState<number | null>(null);
@@ -158,12 +163,15 @@ export function MealRecommendationPanel() {
         result.recommendations.length === 0 ? t("nutrition.aiMenu.empty") : null,
       );
     } catch (caught) {
-      setHasError(true);
-      setMessage(failureMessage(caught, "nutrition.aiMenu.failed"));
+      // A locked feature or an exhausted quota is a paywall, not an error.
+      if (readPaywall(caught) === null) {
+        setHasError(true);
+        setMessage(failureMessage(caught, "nutrition.aiMenu.failed"));
+      }
     } finally {
       setIsFinding(false);
     }
-  }, [budget, getToken, maxTime, mealType, t, failureMessage]);
+  }, [budget, getToken, maxTime, mealType, t, failureMessage, readPaywall]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -195,11 +203,13 @@ export function MealRecommendationPanel() {
         }),
       );
     } catch (caught) {
-      setMessage(failureMessage(caught, "nutrition.unableToBuild"));
+      if (readPaywall(caught) === null) {
+        setMessage(failureMessage(caught, "nutrition.unableToBuild"));
+      }
     } finally {
       setIsBuilding(false);
     }
-  }, [budget, getToken, maxTime, failureMessage]);
+  }, [budget, getToken, maxTime, failureMessage, readPaywall]);
 
   /**
    * Log a dish as a meal of the day.
@@ -248,6 +258,8 @@ export function MealRecommendationPanel() {
         its header, so the panel opens on the first choice instead of
         repeating them.
       */}
+      <FeaturePaywall reason={paywallReason} testID="meal-recommendation-paywall" />
+
       <Panel>
         {/*
           The budget. The empty choice means "no limit", so the user is never

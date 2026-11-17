@@ -80,6 +80,11 @@ jobs:
       # token the CLI refuses to run, and it does so halfway through the
       # job. The check runs first, so a missing token is reported as a
       # configuration problem instead of a failed build.
+      #
+      # The check also verifies that the project is linked to an Expo project.
+      # A build for an unlinked project fails with
+      # "Project ... is not linked to an Expo project" after the CLI has
+      # already uploaded the sources.
       - name: Check the release configuration
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -90,6 +95,19 @@ jobs:
             echo "Create a personal access token in the Expo dashboard under Account settings, then add it to the mobile environment."
             exit 1
           fi
+
+          project_id="$(jq -r '.expo.extra.eas.projectId // empty' apps/mobile/app.json)"
+          if [ -z "$project_id" ]; then
+            echo "::error::apps/mobile/app.json does not declare extra.eas.projectId."
+            echo "Run 'cd apps/mobile && npx eas-cli init' and commit the result."
+            exit 1
+          fi
+          if ! jq -e --arg id "$project_id" '.projectId == $id' apps/mobile/eas.json > /dev/null 2>&1; then
+            echo "::error::apps/mobile/eas.json does not declare the projectId $project_id."
+            echo "The project id of app.json and the project id of eas.json must be the same."
+            exit 1
+          fi
+          echo "The Expo project is linked as $project_id."
 
       - name: Enable pnpm
         run: corepack enable

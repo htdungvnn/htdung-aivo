@@ -82,12 +82,12 @@ push to `main` is never cancelled, so a release is never interrupted.
 
 | Job         | Depends on | Runs when                                 | What it does                                                |
 | ----------- | ---------- | ----------------------------------------- | ----------------------------------------------------------- |
-| `changes`   | —          | always                                    | Classifies the changed workspaces with `dorny/paths-filter` |
+| `changes`   | —          | always                                    | Classifies the changed workspaces with `scripts/ci/detect-changes.sh` |
 | `lint`      | `changes`  | any workspace changed                     | `turbo run lint --filter=...[$base]`                        |
 | `types`     | `changes`  | any workspace changed                     | `turbo run check-types --filter=...[$base]`                 |
 | `test`      | `changes`  | any workspace changed                     | `turbo run test --filter=...[$base]`                        |
 | `build`     | `changes`  | any workspace changed                     | `turbo run build --filter=...[$base]`                       |
-| `security`  | `changes`  | always                                    | `pnpm audit`, gitleaks scan, secret-file check              |
+| `security`  | —          | always                                    | `pnpm audit`, gitleaks scan, secret-file check              |
 | `web-e2e`   | `changes`  | `apps/web/**` or `packages/**` changed    | Playwright suite against `vite preview`                     |
 | `mobile-ci` | `changes`  | `apps/mobile/**` or `packages/**` changed | Mobile type check, unit tests and Expo dependency check     |
 
@@ -95,6 +95,32 @@ push to `main` is never cancelled, so a release is never interrupted.
 changed since the base reference plus everything that depends on them. This is
 why the quality jobs check out the full history (`fetch-depth: 0`): the
 reference commit has to exist locally for the filter to resolve.
+
+**The change detection reads git, not the GitHub API.** The detection lives in
+`scripts/ci/detect-changes.sh`:
+
+```bash
+bash scripts/ci/detect-changes.sh origin/main >> "$GITHUB_OUTPUT"
+```
+
+It resolves the reference to a commit, compares it with `HEAD` through the
+merge base, and prints one `key=value` line per filter: `api`, `web`,
+`mobile`, `packages`, `migrations` and `any`.
+
+The `dorny/paths-filter` action was removed from both `ci.yml` and
+`preview.yml`. It reads the changed files from the GitHub API when a token is
+available, and the API describes the pull request while the checkout of a
+`pull_request` event holds the **merge commit** of the pull request. The two
+disagree, so the action reported "Detected 0 changed files" and every quality
+job was silently skipped on a pull request. The git based detection also works
+for a pull request from a fork, where the token of the repository is not
+available.
+
+When the reference cannot be resolved at all, every tracked file counts as
+changed and every filter is enabled. That is the safe direction: the gate
+then runs every job instead of skipping it. The same applies when the
+reference and `HEAD` have no common ancestor, which happens only on a
+rewritten history.
 
 **The base reference is not always `origin/main`.** The `changes` job resolves
 it in the `turbo-base` step:
@@ -132,8 +158,8 @@ therefore left to the developer workflow (`pnpm format`) instead of blocking
 every pull request. Adopt a check only after the whole repository is
 formatted once.
 
-**The security job always runs.** It is the one job that is not gated on the
-changed paths, because a dependency or a credential can be introduced by any
+**The security job always runs.** It is the one job that does not depend on the
+`changes` job, because a dependency or a credential can be introduced by any
 file. It performs four checks:
 
 1. `pnpm audit --audit-level=high` — fails on a high or critical advisory.
@@ -143,9 +169,20 @@ file. It performs four checks:
    tracked, that `apps/api/.dev.vars.example` **is** tracked, and that the
    example file contains no assigned values.
 4. A working-tree gitleaks scan — downloads the official release, verifies it
-   against the published SHA-256 checksum, and scans the checked-out files.
-   This catches a credential that was added in the pull request but has not
-   been committed yet.
+   against the published SHA-256 checksum, and scans the **tracked** files of
+   the checkout. This catches a credential that was added to a tracked file
+   without being committed yet.
+
+   The scan copies `git ls-files` into a temporary directory before it runs,
+   so it never sees the dependencies, the build output or the local agent
+   state of the runner. Scanning the checkout directly reported false
+   positives, for example the OAuth token of a local agent configuration.
+
+> The `security` job needs the `pull-requests: read` permission.
+> `gitleaks/gitleaks-action` reads the commits of a pull request through the
+> API. Without the permission the action failed with
+> `RequestError [HttpError]: Resource not accessible by integration` and the
+> secret scan never ran on a pull request.
 
 **The gitleaks allow list lives in `.gitleaks.toml`.** It extends the default
 ruleset and only adds path exclusions and a few placeholder patterns:
@@ -187,6 +224,11 @@ gitleaks detect --config .gitleaks.toml --source .        # git history
 gitleaks detect --config .gitleaks.toml --no-git --source . # working tree
 ```
 
+> The Turborepo cache lives in `.turbo/cache`, not in
+> `node_modules/.cache/turbo`. The cache action reported
+> `Path Validation Error: Path(s) specified in the action for caching do(es)
+> not exist` and saved no cache at all with the wrong path.
+
 > A scan that reports "no leaks found" only proves something when the scanner
 > is known to detect the kind of secret that was planted. Verify the
 > configuration with a positive control before trusting it. Build the fixture
@@ -216,6 +258,27 @@ gitleaks detect --config .gitleaks.toml --no-git --source . # working tree
 | `api-preview` | `apps/api/**` or `packages/**` changed | `wrangler preview --name pr-<n>`, probes `/health`     |
 | `web-preview` | `apps/web/**` or `packages/**` changed | `vinext-cloudflare previews deploy pr-<n>`, probes `/` |
 | `cleanup`     | pull request closed                    | Deletes the previews of the closed pull request        |
+
+**The change detection reads git.** `preview.yml` uses the same
+`scripts/ci/detect-changes.sh` as `ci.yml`, for the same reason. With
+`dorny/paths-filter` the workflow reported "Detected 0 changed files" and no
+preview was ever deployed.
+
+**The web preview points at an API.** `NEXT_PUBLIC_AIVO_API_URL` is inlined
+into the client bundle at build time. Without it the preview bundle calls
+`http://localhost:8787`, which does not exist for a reviewer.
+
+| Variable                  | Purpose                                          |
+| ------------------------- | ------------------------------------------------ |
+| `vars.AIVO_PREVIEW_API_URL` | The API the preview calls. Optional.           |
+| `vars.AIVO_API_URL`         | The fallback when no preview API is configured. |
+
+`AIVO_PREVIEW_API_URL` is useful when the API preview of the same pull
+request should be reviewed. It cannot be a per-pull-request value, because a
+repository variable is a single value; the preview URL of a pull request is
+only known after `api-preview` ran. The fallback to the production API is
+therefore the default, and the API preview of the pull request is linked in the
+pull request comment next to the web preview URL.
 
 **Safety.**
 
@@ -307,6 +370,16 @@ The `preflight` job fails the release when `CLOUDFLARE_API_TOKEN`,
 names the missing value. Without it the pipeline would spend the whole quality
 gate before it failed with an authentication error deep inside a deployment
 step. The check reads the configuration and changes nothing on Cloudflare.
+
+**The migration detection tolerates a manual dispatch.** The `migrate` job
+compares `apps/api/migrations/**` between `github.event.before` and the
+released SHA. On a manual dispatch `github.event.before` is an **empty
+string**, and `git diff` then failed with `fatal: bad revision ''`, which
+stopped the release before the migration.
+
+The job now treats an empty or all-zero reference as "there is no previous
+commit" and applies every pending migration. `wrangler d1 migrations apply` is
+idempotent, so applying the pending migrations is always safe.
 
 **Failure handling.**
 
@@ -466,9 +539,12 @@ satisfies this.
 | `actions/cache`            | `v6` | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` | node24  |
 | `actions/github-script`    | `v9` | `3a2844b7e9c422d3c10d287c895573f7108da1b3` | node24  |
 | `actions/upload-artifact`  | `v7` | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` | node24  |
-| `dorny/paths-filter`       | `v4` | `ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d` | node24  |
 | `gitleaks/gitleaks-action` | `v3` | `e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e` | node24  |
 | `expo/expo-github-action`  | `v9` | `5273c2136bd09c2a341fe3340d3e767ce5a13015` | node24  |
+
+> `dorny/paths-filter` is no longer used. The change detection reads git
+> through `scripts/ci/detect-changes.sh` instead, for the reason described in
+> section 2.1.
 
 > Every action runs on the Node 24 runtime. GitHub removed the Node 20
 > runtime from the hosted runners, so an action that still declares
@@ -519,11 +595,12 @@ by a job that declares that environment.
 Not secret. They hold the public addresses the smoke test checks and the
 public identifiers of the store submissions.
 
-| Name           | Purpose                                                      | Scope                |
-| -------------- | ------------------------------------------------------------ | -------------------- |
-| `AIVO_API_URL` | The public base URL of the API Worker                        | repository variable  |
-| `AIVO_WEB_URL` | The public base URL of the web Worker                        | repository variable  |
-| `ASC_APP_ID`   | The App Store Connect app id, used by the `submit` operation | environment variable |
+| Name                   | Purpose                                                      | Scope                |
+| ---------------------- | ------------------------------------------------------------ | -------------------- |
+| `AIVO_API_URL`         | The public base URL of the API Worker                        | repository variable  |
+| `AIVO_WEB_URL`         | The public base URL of the web Worker                        | repository variable  |
+| `AIVO_PREVIEW_API_URL` | The API the web preview calls. Optional, falls back to `AIVO_API_URL` | repository variable  |
+| `ASC_APP_ID`           | The App Store Connect app id, used by the `submit` operation | environment variable |
 
 ### 4.4 GitHub secrets versus Cloudflare Worker secrets
 
@@ -723,6 +800,13 @@ The first `eas init` adds it.
 
 `apps/mobile/app.json` likewise has no `extra.eas.projectId` yet. The same
 `eas init` adds it.
+
+**The mobile workflow refuses to run without the project link.** The preflight
+step of `mobile.yml` asserts that `apps/mobile/app.json` declares
+`extra.eas.projectId` and that `apps/mobile/eas.json` declares the same id.
+Without the check the CLI fails with "Project ... is not linked to an Expo
+project" only after it has already uploaded the sources, and the failure is
+much harder to read than a preflight error.
 
 ### 6.2 The build profiles
 
@@ -1139,6 +1223,12 @@ rm -rf node_modules/.cache/turbo .turbo
 pnpm turbo run lint --force
 ```
 
+The cache directory of Turborepo is `.turbo/cache` in the workspace root. The
+`actions/cache` step of the workflows uses that path, because
+`node_modules/.cache/turbo` does not exist and the action then reports
+`Path Validation Error: Path(s) specified in the action for caching do(es) not
+exist` and saves no cache at all.
+
 In CI the cache key includes the git SHA and a hash of `turbo.json` and
 `pnpm-lock.yaml`, so a stale result across commits is not expected. If it
 happens, the `restore-keys` fallback may serve an older entry; use
@@ -1153,6 +1243,22 @@ error: failed to find commit "origin/main"
 The checkout is too shallow. The quality jobs check out with
 `fetch-depth: 0`. If the filter selects every package, that is normal when
 many files changed.
+
+**The quality jobs run zero tasks.** That happens when the base reference is
+`origin/main` on a push to `main`: the push already advanced `origin/main` to
+HEAD, so the diff is empty. The `changes` job resolves the base to
+`github.event.before` for that event, and the `turbo-base` output carries it to
+every quality job.
+
+**Every job of a pull request is skipped.** That happens when the change
+detection reports no change. The detection reads git through
+`scripts/ci/detect-changes.sh`, so it only reports no change when the pull
+request genuinely changes nothing. Run the script locally to see what it
+reports:
+
+```bash
+bash scripts/ci/detect-changes.sh origin/main
+```
 
 ### 11.4 `wrangler` fails to authenticate
 
@@ -1227,6 +1333,22 @@ output directories are excluded for that reason.
 > from `inputs`. It discovers `.gitleaks.toml` in the repository root on its
 > own. Passing a `config_path` input has no effect.
 
+**The action fails with `Resource not accessible by integration`.**
+
+```text
+RequestError [HttpError]: Resource not accessible by integration
+```
+
+The `security` job needs the `pull-requests: read` permission. The action
+reads the commits of a pull request through the API, and without the
+permission the request is rejected. The permission is declared on the job:
+
+```yaml
+permissions:
+  contents: read
+  pull-requests: read
+```
+
 ### 11.7 The EAS build fails
 
 | Message                                    | Cause                                         | Fix                                                 |
@@ -1274,6 +1396,15 @@ Error: The wrangler output file does not contain a preview URL.
 - The `previews` block is missing from `apps/api/wrangler.jsonc`. Worker
   Previews require it, even an empty one.
 - The pull request comes from a fork. The preview job is skipped by design.
+
+**No preview job runs at all.** The change detection reports no change. It
+reads git through `scripts/ci/detect-changes.sh`, so it only reports no change
+when the pull request genuinely touches nothing. Run it locally to see what it
+reports:
+
+```bash
+bash scripts/ci/detect-changes.sh origin/main
+```
 
 ### 11.10 The web app calls `http://localhost:8787` in production
 
@@ -1346,6 +1477,9 @@ Everything in this list has to be done once, by a human.
       `PLAY_SERVICE_ACCOUNT_KEY` to `mobile`.
 - [ ] Add the environment variable `ASC_APP_ID` to `mobile`.
 - [ ] Add the repository variables `AIVO_API_URL` and `AIVO_WEB_URL`.
+- [ ] Optionally add the repository variable `AIVO_PREVIEW_API_URL`, so that
+      the web preview of a pull request calls an API other than the production
+      one.
 
 > The `preflight` job of `deploy-production.yml` fails the release and names
 > the missing value, so a push to `main` on an unconfigured repository fails

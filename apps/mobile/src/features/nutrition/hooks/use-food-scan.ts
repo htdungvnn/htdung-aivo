@@ -2,6 +2,9 @@ import type { FoodScan, MealType } from "@aivo/types";
 import * as ImagePicker from "expo-image-picker";
 import { useCallback, useState } from "react";
 
+import type { PaywallReason } from "@aivo/billing-content";
+
+import { usePaywall } from "@/features/billing/hooks/use-paywall";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useFailureMessage } from "@/features/settings/use-failure-message";
 
@@ -44,6 +47,8 @@ export type FoodScanState = {
   isAnalyzing: boolean;
   isSaving: boolean;
   errorMessage: string | null;
+  /** The reason of the paywall, when the last analysis was refused by it. */
+  paywallReason: PaywallReason | null;
   pickPhoto: (source: "camera" | "library") => Promise<void>;
   analyze: (mealType: MealType) => Promise<void>;
   changeGrams: (id: string, grams: number) => void;
@@ -70,11 +75,18 @@ export function useFoodScan(): FoodScanState {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // `read` is stable; the object of the hook is new on every render.
+  const { reason: paywallReason, read: readPaywall } = usePaywall();
 
   const pickPhoto = useCallback(async (source: "camera" | "library") => {
     setErrorMessage(null);
 
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    // The camera needs the permission of the camera. It used to ask for the
+    // photo library whichever source was picked.
+    const permission =
+      source === "camera"
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
       setErrorMessage(t("nutrition.photoPermissionNeeded"));
       return;
@@ -143,12 +155,15 @@ export function useFoodScan(): FoodScanState {
         );
         setStep("confirm");
       } catch (caught) {
-        setErrorMessage(failureMessage(caught, "nutrition.unableToIdentify"));
+        // A locked scan or an exhausted quota is a paywall, not an error.
+        if (readPaywall(caught) === null) {
+          setErrorMessage(failureMessage(caught, "nutrition.unableToIdentify"));
+        }
       } finally {
         setIsAnalyzing(false);
       }
     },
-    [getToken, photoUri, failureMessage],
+    [getToken, photoUri, failureMessage, readPaywall],
   );
 
   const changeGrams = useCallback((id: string, grams: number) => {
@@ -219,6 +234,7 @@ export function useFoodScan(): FoodScanState {
     isAnalyzing,
     isSaving,
     errorMessage,
+    paywallReason,
     pickPhoto,
     analyze,
     changeGrams,

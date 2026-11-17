@@ -7,6 +7,8 @@ import { SessionService } from "./session.service";
 import { BodyStateService } from "./body-state.service";
 import { RecommendationService } from "./recommendation.service";
 import { CoachError } from "./coach.errors";
+import type { FeatureGuard } from "../billing/billing.guard";
+import { subscriptionErrors } from "../billing/billing.errors";
 
 /**
  * A valid upload payload.
@@ -274,6 +276,46 @@ describe("the recommendations", () => {
 
   beforeEach(() => {
     services = createServices();
+  });
+
+  it("keeps the recommendations of the engine when the quota of the coach is exhausted", async () => {
+    // The explanation of the coach is optional. The Free plan carries ten a
+    // week; once they are used, the refused reservation used to escape the
+    // explanation and fail the request, although the recommendations were
+    // already stored.
+    const repository = createMemoryCoachRepository();
+    let counter = 0;
+    const now = new Date("2026-11-13T03:00:00.000Z");
+    const generateId = () => `id-${(counter += 1)}`;
+
+    const sessionService = new SessionService({ repository, now: () => now, generateId });
+    const bodyStateService = new BodyStateService({ repository, now: () => now, generateId });
+    const recommendationService = new RecommendationService({
+      repository,
+      aiProvider: { summarize: async () => ({ summary: "unused" }) } as never,
+      guard: {
+        reserve: async () => {
+          throw subscriptionErrors.quotaExceeded("AI_COACH");
+        },
+      } as unknown as FeatureGuard,
+      now: () => now,
+      generateId,
+    });
+
+    await sessionService.upload("user-1", payload());
+    const state = await bodyStateService.calculate("user-1", "session-1", {
+      sleepHours: 8,
+      soreness: 1,
+      energy: 9,
+      caloriesRemaining: 300,
+      proteinRemainingGrams: 60,
+      hoursSinceLastSession: 96,
+    });
+
+    const result = await recommendationService.recommend("user-1", "session-1", state);
+
+    expect(result.recommendations.length).toBeGreaterThan(0);
+    expect(result.aiUnavailable).toBe(true);
   });
 
   it("recommends a light exercise after a heavy lower body session", async () => {

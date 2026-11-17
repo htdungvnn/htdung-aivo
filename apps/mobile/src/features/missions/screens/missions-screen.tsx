@@ -55,7 +55,7 @@ export function MissionsScreen({ eyebrowKey }: { eyebrowKey: "navigation.plan" |
         onPress={() =>
           eyebrowKey === "navigation.home"
             ? router.push("/home/streak")
-            : router.navigate("/progress/streak")
+            : router.navigate("/coach/streak")
         }
         testID="missions-open-streak"
         variant="secondary"

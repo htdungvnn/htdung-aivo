@@ -93,7 +93,11 @@ jobs:
       - name: Cache the Turborepo cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          path: node_modules/.cache/turbo
+          # Turborepo writes its cache to `.turbo/cache` in the workspace root,
+          # not to `node_modules/.cache/turbo`. The wrong path made the action
+          # report "Path Validation Error: Path(s) specified in the action for
+          # caching do(es) not exist" and save no cache at all.
+          path: .turbo/cache
           key: turbo-${{ github.sha }}-${{ hashFiles('turbo.json', 'pnpm-lock.yaml') }}
           restore-keys: |
             turbo-${{ github.sha }}-
@@ -136,11 +140,28 @@ jobs:
 
       # The migration only runs when a migration file changed in this commit.
       # `wrangler d1 migrations apply` is idempotent, so a re-run is safe.
+      #
+      # `github.event.before` is empty for a manual dispatch, and it is the
+      # all-zero SHA when the branch is created. The comparison used the empty
+      # value directly, so `git diff` failed with
+      # `fatal: bad revision ''` and the release stopped before the migration.
+      #
+      # A manual dispatch has no "previous commit of the push", so the
+      # migrations are applied unconditionally in that case. The command is
+      # idempotent, so applying the pending migrations is always safe.
       - name: Detect the migration changes
         id: changes
+        env:
+          BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          changed="$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" -- apps/api/migrations || true)"
+          if [ -z "${BEFORE:-}" ] || printf '%s' "$BEFORE" | grep -qE '^0+$'; then
+            echo "There is no previous commit to compare against, so every pending migration is applied."
+            echo "apply=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          changed="$(git diff --name-only "$BEFORE" "${{ github.sha }}" -- apps/api/migrations || true)"
           echo "Changed migrations:"
           echo "$changed"
           if [ -n "$changed" ]; then

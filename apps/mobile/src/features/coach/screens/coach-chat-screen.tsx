@@ -14,6 +14,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { AivoInput } from "@/components/aivo-input";
 import { AivoText } from "@/components/aivo-text";
 import { ScreenHeader } from "@/components/screen-header";
+import { FeaturePaywall } from "@/features/billing/components/feature-paywall";
+import { usePaywall } from "@/features/billing/hooks/use-paywall";
+import { CoachSegments } from "@/features/coach/components/coach-segments";
 import { FeatureRadius, FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
 import { paletteFor } from "@aivo/theme";
@@ -46,6 +49,8 @@ export function CoachChatScreen() {
   const [question, setQuestion] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // `read` is stable; the object of the hook is new on every render.
+  const { reason: paywallReason, read: readPaywall } = usePaywall();
 
   const history = useCoachConversations();
 
@@ -78,12 +83,15 @@ export function CoachChatScreen() {
           params: { conversationId: result.conversationId },
         });
       } catch (caught) {
-        setErrorMessage(failureMessage(caught, "coach.chat.failed"));
+        // A locked coach or an exhausted quota is a paywall, not an error.
+        if (readPaywall(caught) === null) {
+          setErrorMessage(failureMessage(caught, "coach.chat.failed"));
+        }
       } finally {
         setIsSending(false);
       }
     },
-    [failureMessage, getToken, isSending, locale, router],
+    [failureMessage, getToken, isSending, locale, readPaywall, router],
   );
 
   return (
@@ -101,6 +109,8 @@ export function CoachChatScreen() {
         ]}
         keyboardShouldPersistTaps="handled"
       >
+        <CoachSegments />
+
         <ScreenHeader
           canGoBack={false}
           description={t("navigation.question.coach")}
@@ -156,6 +166,8 @@ export function CoachChatScreen() {
             />
           </Pressable>
         </View>
+
+        <FeaturePaywall reason={paywallReason} testID="coach-chat-paywall" />
 
         {errorMessage ? (
           <AivoText

@@ -8,7 +8,7 @@ import { mealTypeLabels } from "@aivo/nutrition-content";
 
 import { AivoText } from "@/components/aivo-text";
 import { ScreenHeader } from "@/components/screen-header";
-import { Paywall } from "@/components/paywall";
+import { FeaturePaywall } from "@/features/billing/components/feature-paywall";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useFailureMessage } from "@/features/settings/use-failure-message";
 import { usePaywall } from "@/features/billing/hooks/use-paywall";
@@ -59,7 +59,8 @@ export function NutritionMealPlanScreen() {
   const [isBuilding, setIsBuilding] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const paywall = usePaywall();
+  // `read` is stable; the object of the hook is new on every render.
+  const { reason: paywallReason, read: readPaywall } = usePaywall();
 
   useEffect(() => {
     let active = true;
@@ -109,7 +110,7 @@ export function NutritionMealPlanScreen() {
       const created = await createMealPlan(token, { period, meals });
       setPlan(created);
     } catch (caught) {
-      if (paywall.read(caught) !== null) {
+      if (readPaywall(caught) !== null) {
         return;
       }
 
@@ -117,7 +118,7 @@ export function NutritionMealPlanScreen() {
     } finally {
       setIsBuilding(false);
     }
-  }, [meals, period, getToken, failureMessage, paywall]);
+  }, [meals, period, getToken, failureMessage, readPaywall]);
 
   const replace = useCallback(
     async (mealId: string) => {
@@ -138,12 +139,15 @@ export function NutritionMealPlanScreen() {
         );
         setPlan(updated);
       } catch (caught) {
-        setErrorMessage(failureMessage(caught, "nutrition.unableToSwap"));
+        // The swap is metered (MEAL_REPLACEMENT): a refusal is a paywall.
+        if (readPaywall(caught) === null) {
+          setErrorMessage(failureMessage(caught, "nutrition.unableToSwap"));
+        }
       } finally {
         setIsBusy(false);
       }
     },
-    [getToken, plan, failureMessage],
+    [getToken, plan, failureMessage, readPaywall],
   );
 
   const complete = useCallback(
@@ -255,19 +259,7 @@ export function NutritionMealPlanScreen() {
         </Pressable>
       </View>
 
-      {paywall.reason ? (
-        <Paywall
-          actionLabel={t("subscription.paywall.cta")}
-          description={t(
-            paywall.reason === "quotaExceeded"
-              ? "subscription.paywall.quotaExceeded"
-              : "subscription.paywall.featureLocked",
-          )}
-          onAction={() => router.push("/profile/subscription")}
-          testID="nutrition-plan-paywall"
-          title={t("subscription.paywall.title")}
-        />
-      ) : null}
+      <FeaturePaywall reason={paywallReason} testID="nutrition-plan-paywall" />
 
       {plan ? (
         plan.days.map((day) => (

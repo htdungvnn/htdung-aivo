@@ -11,12 +11,12 @@ import { TAB_ICONS } from "@/features/navigation/tab-icons";
  */
 describe("the icons of the tab bar", () => {
   it("names a vector icon for every destination but the coach", () => {
+    // The Progress has no tab on mobile: it is the analysis of the assistant.
     expect(Object.keys(TAB_ICONS).sort()).toEqual([
       "home",
       "meals",
       "plan",
       "profile",
-      "progress",
     ]);
   });
 
@@ -30,18 +30,12 @@ describe("the icons of the tab bar", () => {
   });
 
   it("marks the selected state with a filled symbol where the platform has one", () => {
-    // The calendar and the chart have no filled Material variant, so the
-    // state of those two is carried by the tint of the bar.
-    const filled = ["home", "profile"];
-
-    for (const [destination, icon] of Object.entries(TAB_ICONS)) {
-      if (!filled.includes(destination)) {
-        continue;
-      }
-
-      expect(icon.sf.selected, destination).not.toBe(icon.sf.default);
-      expect(icon.md.selected, destination).not.toBe(icon.md.default);
-    }
+    // The calendar, the fork and the gear have no filled Material variant, so
+    // their state on Android is carried by the tint of the bar. The gear of
+    // the settings has a filled SF Symbol on iOS.
+    expect(TAB_ICONS.home.sf.selected).not.toBe(TAB_ICONS.home.sf.default);
+    expect(TAB_ICONS.home.md.selected).not.toBe(TAB_ICONS.home.md.default);
+    expect(TAB_ICONS.profile.sf.selected).not.toBe(TAB_ICONS.profile.sf.default);
   });
 
   it("never carries a PNG icon of a generic destination", () => {

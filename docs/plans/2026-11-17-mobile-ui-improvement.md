@@ -208,7 +208,38 @@ English locale, the iPhone SE size, Android, and an onboarded account.
 | P2 | Workout picker | Every exercise has the same icon. |
 | P2 | Dev build | A yellow "Open debugger to view warnings" toast: the warnings are not read yet. |
 
-## 7. Out of scope
+## 7. Map of the Mobile UI to the API (2026-11-17)
+
+Generated from the API clients of `apps/mobile/src/features/*/api.ts` and the
+files that call them, then checked against the guards of the API.
+
+| Tab / section | Screen or hook | Endpoint | Paywall | Notes |
+| --- | --- | --- | --- | --- |
+| Đăng nhập | `use-auth`, `exchange.ts` | `POST /auth/email/otp/request`, `/verify`, `/session/exchange`, `GET /auth/session`, `POST /auth/logout`, `GET /auth/oauth/:provider` | – | |
+| Onboarding | `use-onboarding` | `GET/PUT /onboarding`, `POST /onboarding/dismiss`, `/complete` | – | Reopenable until completed (`resume.ts`). |
+| Trang chủ · Bảng điều khiển | `use-dashboard` | `GET /dashboard` | – | Rings, macro meter, score, charts. Steps and recommendations are sent but not shown. |
+| Trang chủ · Nhiệm vụ, Chuỗi ngày | `use-missions`, `use-streak` | `GET /missions/today`, `/calendar`, `/streak`, `POST /missions/:id/complete` | – | |
+| Kế hoạch · Hôm nay, Tuần, Lịch | `use-schedule`, `use-schedule-calendar` | `GET /schedule/today`, `/week`, `POST/PUT /schedule/items...` | AI wording only | Fails today on the deployed Worker; fixed in the API, needs a deploy. |
+| Kế hoạch · Tùy chọn lịch | `use-schedule-preferences` | `GET/PUT /schedule/preferences` | – | |
+| Kế hoạch · Dinh dưỡng | `use-nutrition-diary`, `use-meal-history`, `use-food-library` | `GET /nutrition/today`, `/history`, `/foods`, `POST/PUT/DELETE /nutrition/meals` | – | |
+| Kế hoạch · Quét món | `use-food-scan` | `POST /nutrition/scans`, `GET /nutrition/scans/:id` | `NUTRITION_SCAN` ✅ | Camera now asks for the camera permission. |
+| Kế hoạch · Tập luyện | `coach-home-screen`, `workout-session-screen`, `use-workout-sessions` | `GET /coach/body-state`, `/coach/recommendations`, `POST/GET /coach/workout-sessions` | AI wording only | An exhausted `AI_COACH` quota now keeps the recommendations of the engine and answers `aiUnavailable: true`; it used to fail the request (fixed in `recommendation.service.ts`, needs a deploy). |
+| Bữa ăn · Gợi ý AI | `meal-recommendation-panel` | `POST /nutrition/recommendations`, `POST /nutrition/meal-plans`, `POST /nutrition/meals` | `MEAL_RECOMMENDATION`, `MEAL_PLAN` ✅ | |
+| Bữa ăn · Kế hoạch bữa ăn | `nutrition-meal-plan-screen` | `GET/POST /nutrition/meal-plans`, `.../replace`, `.../complete` | `MEAL_PLAN`, `MEAL_REPLACEMENT` ✅ | `GET /nutrition/meal-plans/:id` is not used by Mobile. |
+| Trợ lý AI · Trò chuyện | `coach-chat-screen`, `use-coach-chat` | `POST /coach/chat`, `GET /coach/chat/conversations(/:id)` | `AI_COACH` ✅ | |
+| Trợ lý AI · Phân tích | `use-analysis` | `GET /analysis/overview`, `/analysis/:dimension` | history window (server) | `getBodyAnalysis`… are exported but unused: `readAnalysisDimension` covers them. |
+| Trợ lý AI · Báo cáo tuần | `use-weekly-reports`, `use-weekly-report-preferences` | `GET /reports`, `/reports/latest`, `/reports/:id`, `GET/PUT /reports/preferences` | AI wording only | Headline is English (engine). |
+| Cài đặt · Cân nặng | `use-body` | `GET/POST /body/measurements` | – | |
+| Cài đặt · Mục tiêu, Tùy chọn | `use-profile-preferences` | `GET/PUT /profile/preferences` | – | |
+| Cài đặt · Tích hợp | `integrations-screen` | `GET /auth/identities` | – | |
+| Cài đặt · Email | `email-screen` | `GET /auth/session`, `GET/PUT /reports/preferences` | – | |
+| Cài đặt · Gói của bạn | `use-subscription` | `GET /billing/plans`, `/subscription`, `/entitlements`, `/usage`, `/trial`, `POST /billing/checkout`, `/portal`, `/cancel`, `/resume`, `/restore` | – | Checkout answers 501 until a provider exists. |
+| Cài đặt · Thông báo, Quyền riêng tư, Giao diện, Ngôn ngữ, Giọng nói | local | – | – | Stored on the device; only the weekly report is a server setting. |
+
+✅ = the screen now reads `BILLING_FEATURE_LOCKED` / `BILLING_QUOTA_EXCEEDED`
+and shows `FeaturePaywall`. `paywall-coverage.test.ts` keeps the list.
+
+## 8. Out of scope
 
 New product features, payment provider work, push notifications and any change
 to API contracts. The only shared-package change is the optional `icon` field

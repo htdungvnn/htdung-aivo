@@ -8,7 +8,7 @@ import { AnalysisDimensionScreen } from "@/features/analysis/screens/analysis-di
  * The dimension comes from the URL, so the screen refuses anything it does
  * not know instead of rendering a broken screen.
  */
-export default function AnalysisDimensionRoute() {
+export default function CoachAnalysisDimensionRoute() {
   const { dimension } = useLocalSearchParams<{ dimension: string }>();
 
   return (

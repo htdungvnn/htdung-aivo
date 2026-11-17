@@ -17,6 +17,7 @@ import {
 
 import { AivoText } from "@/components/aivo-text";
 import { ScreenHeader } from "@/components/screen-header";
+import { CoachSegments } from "@/features/coach/components/coach-segments";
 import { Typography } from "@/constants/typography";
 import { useLocale } from "@/features/settings/locale-provider";
 
@@ -91,15 +92,40 @@ export function AnalysisScreen() {
       style={styles.screen}
     >
       {/*
-        The overview is the root of the Progress tab, so it has nothing to go
-        back to. The eyebrow names the destination instead of repeating the
-        title.
+        The overview is the second view at the root of the AI assistant, next
+        to the chat, so it has nothing to go back to: the segments switch.
       */}
+      <CoachSegments />
+
       <ScreenHeader
         canGoBack={false}
-        eyebrow={t("navigation.progress")}
+        eyebrow={t("navigation.coach")}
         title={t("analysis.title")}
       />
+
+      {/* The weekly reports and the streak lived in the Progress tab. */}
+      <View style={styles.periodRow}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/coach/reports")}
+          style={styles.dimensionButton}
+          testID="analysis-open-reports"
+        >
+          <AivoText style={styles.dimensionButtonText}>
+            {t("weeklyReport.history.title")}
+          </AivoText>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/coach/streak")}
+          style={styles.dimensionButton}
+          testID="analysis-open-streak"
+        >
+          <AivoText style={styles.dimensionButtonText}>
+            {t("missions.streak.title")}
+          </AivoText>
+        </Pressable>
+      </View>
 
       <View
         accessibilityLabel={t("analysis.title")}
@@ -138,7 +164,10 @@ export function AnalysisScreen() {
             accessibilityRole="button"
             key={dimension}
             onPress={() =>
-              router.push(`/progress/analysis/${dimension}`)
+              router.push({
+                pathname: "/coach/analysis/[dimension]",
+                params: { dimension },
+              })
             }
             style={styles.dimensionButton}
             testID={`analysis-dimension-${dimension}`}

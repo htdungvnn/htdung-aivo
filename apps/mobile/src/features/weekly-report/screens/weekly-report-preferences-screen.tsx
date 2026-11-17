@@ -40,10 +40,10 @@ const DETAIL_LEVELS: readonly WeeklyReportDetailLevel[] = [
  * only declares the preference.
  */
 export function WeeklyReportPreferencesScreen({
-  eyebrowKey = "navigation.progress",
+  eyebrowKey = "analysis.title",
 }: {
-  /** The destination the preferences are opened from. */
-  eyebrowKey?: "navigation.progress" | "navigation.profile";
+  /** The place the preferences are opened from. */
+  eyebrowKey?: "analysis.title" | "navigation.profile";
 } = {}) {
   const insets = useSafeAreaInsets();
   const { t } = useLocale();

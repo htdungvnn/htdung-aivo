@@ -82,6 +82,22 @@ export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
     placeholder: false,
   },
   { pattern: "/coach/history", destination: "coach", placeholder: false },
+  // The analysis of the AI assistant. On mobile the Progress has no tab of
+  // its own: its screens live here, and the `/progress` addresses redirect.
+  { pattern: "/coach/analysis", destination: "coach", placeholder: false },
+  {
+    pattern: "/coach/analysis/:dimension",
+    destination: "coach",
+    placeholder: false,
+  },
+  { pattern: "/coach/reports", destination: "coach", placeholder: false },
+  { pattern: "/coach/reports/preferences", destination: "coach", placeholder: false },
+  {
+    pattern: "/coach/reports/weekly/:reportId",
+    destination: "coach",
+    placeholder: false,
+  },
+  { pattern: "/coach/streak", destination: "coach", placeholder: false },
 
   // Meals.
   { pattern: "/meals", destination: "meals", placeholder: false },

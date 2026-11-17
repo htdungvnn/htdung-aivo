@@ -132,7 +132,7 @@ export function AnalysisDimensionScreen({
         // Back to the overview the dimension was opened from. A replace put a
         // second overview on the stack of the Progress tab.
         onPress={() =>
-          router.canGoBack() ? router.back() : router.replace("/progress")
+          router.canGoBack() ? router.back() : router.replace("/coach/analysis")
         }
         style={styles.backButton}
         testID="analysis-dimension-back"

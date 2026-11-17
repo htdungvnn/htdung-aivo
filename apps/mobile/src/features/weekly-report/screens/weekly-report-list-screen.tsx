@@ -77,7 +77,7 @@ export function WeeklyReportListScreen({
       testID="weekly-report-list"
     >
       <ScreenHeader
-        eyebrow={t("navigation.progress")}
+        eyebrow={t("analysis.title")}
         title={t("weeklyReport.history.title")}
       />
 
@@ -88,9 +88,14 @@ export function WeeklyReportListScreen({
         data={latest ? reports.filter((report) => report.id !== latest.id) : reports}
         keyExtractor={(report) => report.id}
         ListEmptyComponent={
-          <AivoText style={[styles.muted, { color: colors.muted }]}>
-            {t("weeklyReport.empty")}
-          </AivoText>
+          // The latest report is the card above the list, so an empty list
+          // under it is not "no report": the sentence only shows when there
+          // is no report at all.
+          latest ? undefined : (
+            <AivoText style={[styles.muted, { color: colors.muted }]}>
+              {t("weeklyReport.empty")}
+            </AivoText>
+          )
         }
         ListHeaderComponent={
           /*

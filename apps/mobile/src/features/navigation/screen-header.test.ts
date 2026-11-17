@@ -15,7 +15,7 @@ const DESTINATIONS = [
   "src/app/(tabs)/home/_layout.tsx",
   "src/app/(tabs)/plan/_layout.tsx",
   "src/app/(tabs)/coach/_layout.tsx",
-  "src/app/(tabs)/progress/_layout.tsx",
+  "src/app/(tabs)/meals/_layout.tsx",
   "src/app/(tabs)/profile/_layout.tsx",
 ];
 

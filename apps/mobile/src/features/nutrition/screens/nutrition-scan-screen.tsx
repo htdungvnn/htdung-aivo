@@ -19,6 +19,7 @@ import {
 import { AivoInput } from "@/components/aivo-input";
 import { AivoText } from "@/components/aivo-text";
 import { ScreenHeader } from "@/components/screen-header";
+import { FeaturePaywall } from "@/features/billing/components/feature-paywall";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { useFoodScan } from "../hooks/use-food-scan";
@@ -56,6 +57,7 @@ export function NutritionScanScreen() {
     isAnalyzing,
     isSaving,
     errorMessage,
+    paywallReason,
     pickPhoto,
     analyze,
     changeGrams,
@@ -295,6 +297,8 @@ export function NutritionScanScreen() {
           </Pressable>
         </>
       )}
+
+      <FeaturePaywall reason={paywallReason} testID="nutrition-scan-paywall" />
 
       {errorMessage ? <NutritionError>{errorMessage}</NutritionError> : null}
     </ScrollView>

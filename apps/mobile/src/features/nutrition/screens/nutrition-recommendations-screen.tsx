@@ -18,6 +18,8 @@ import { AivoText } from "@/components/aivo-text";
 import { ScreenHeader } from "@/components/screen-header";
 import { FinishSetupPrompt } from "@/features/onboarding/components/finish-setup-prompt";
 import { useLocale } from "@/features/settings/locale-provider";
+import { FeaturePaywall } from "@/features/billing/components/feature-paywall";
+import { usePaywall } from "@/features/billing/hooks/use-paywall";
 import { useFailureMessage } from "@/features/settings/use-failure-message";
 
 import { useAuth } from "../../auth/hooks/use-auth";
@@ -72,6 +74,8 @@ export function NutritionRecommendationsScreen() {
   const { locale, t } = useLocale();
   const { getToken } = useAuth();
   const failureMessage = useFailureMessage();
+  // `read` is stable; the object of the hook is new on every render.
+  const { reason: paywallReason, read: readPaywall } = usePaywall();
 
   const [mealType, setMealType] = useState<MealType>("LUNCH");
   const [budgetAmount, setBudgetAmount] = useState("");
@@ -119,7 +123,10 @@ export function NutritionRecommendationsScreen() {
         if (!active) {
           return;
         }
-        setErrorMessage(failureMessage(caught, "nutrition.noMatch"));
+        // A locked feature or an exhausted quota is a paywall, not an error.
+        if (readPaywall(caught) === null) {
+          setErrorMessage(failureMessage(caught, "nutrition.noMatch"));
+        }
       } finally {
         if (active) {
           setIsLoading(false);
@@ -132,7 +139,7 @@ export function NutritionRecommendationsScreen() {
     return () => {
       active = false;
     };
-  }, [budgetAmount, getToken, mealType, failureMessage]);
+  }, [budgetAmount, getToken, mealType, failureMessage, readPaywall]);
 
   const log = useCallback(
     async (recommendation: MealRecommendation) => {
@@ -314,6 +321,8 @@ export function NutritionRecommendationsScreen() {
           </View>
         ))
       )}
+
+      <FeaturePaywall reason={paywallReason} testID="recommendations-paywall" />
 
       {errorMessage ? <NutritionError>{errorMessage}</NutritionError> : null}
     </ScrollView>
