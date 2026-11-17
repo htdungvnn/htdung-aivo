@@ -6,9 +6,11 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AivoText } from "@/components/aivo-text";
+import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
 import { Panel } from "@/components/panel";
 import { formatNumber } from "@aivo/i18n";
@@ -69,7 +71,16 @@ export function DashboardScreen() {
  * The content is separate from the scroll view, so a screen that already
  * scrolls does not nest a second scroll view inside the first one.
  */
-export function DashboardContent() {
+export function DashboardContent({
+  view = "today",
+}: {
+  /**
+   * The tab of the Home page: the day itself, or the history of the period
+   * (a week by default).
+   */
+  view?: "today" | "history";
+} = {}) {
+  const router = useRouter();
   const { locale, t } = useLocale();
   const { mode } = useThemeMode();
   const colors = useDashboardColors();
@@ -136,23 +147,26 @@ export function DashboardContent() {
 
   return (
     <View style={styles.content}>
-      {/* The title stands alone: the eyebrow above it said the same words. */}
-      <AivoText style={styles.title}>{t("dashboard.title")}</AivoText>
-
-      <View
-        accessibilityLabel={t("dashboard.title")}
-        accessibilityRole="tablist"
-        style={styles.periodRow}
-      >
-        {DASHBOARD_PERIODS.map((candidate) => (
-          <PeriodButton
-            active={candidate === period}
-            key={candidate}
-            label={t(periodKey(candidate))}
-            onPress={() => setPeriod(candidate)}
-          />
-        ))}
-      </View>
+      {/*
+        The period only shapes the history: the cards of today read the day
+        itself, so the choice of the period lives in the history tab.
+      */}
+      {view === "history" ? (
+        <View
+          accessibilityLabel={t("dashboard.view.history")}
+          accessibilityRole="tablist"
+          style={styles.periodRow}
+        >
+          {DASHBOARD_PERIODS.map((candidate) => (
+            <PeriodButton
+              active={candidate === period}
+              key={candidate}
+              label={t(periodKey(candidate))}
+              onPress={() => setPeriod(candidate)}
+            />
+          ))}
+        </View>
+      ) : null}
 
       {hasError ? (
         <Pressable
@@ -165,6 +179,8 @@ export function DashboardContent() {
         </Pressable>
       ) : null}
 
+      {view === "today" ? (
+      <>
       {/*
         The daily missions come first: the streak and the goal of the day are
         what the user opens the app for.
@@ -324,6 +340,22 @@ export function DashboardContent() {
         <AivoText style={styles.metaText}>{t("dashboard.score.hint")}</AivoText>
       </Section>
 
+      <Section title={t("dashboard.section.brief")}>
+        {brief.map((item, index) => (
+          <AivoText
+            key={`${item.kind}-${index}`}
+            style={styles.briefText}
+            testID="dashboard-brief-item"
+          >
+            {t(briefKey(item.kind), briefValues(item.values))}
+          </AivoText>
+        ))}
+      </Section>
+      </>
+      ) : null}
+
+      {view === "history" ? (
+      <>
       <Section title={t("dashboard.section.progress")}>
         <View style={styles.progressHeader}>
           <AivoText style={styles.progressLabel}>
@@ -530,18 +562,6 @@ export function DashboardContent() {
         ) : null}
       </Section>
 
-      <Section title={t("dashboard.section.brief")}>
-        {brief.map((item, index) => (
-          <AivoText
-            key={`${item.kind}-${index}`}
-            style={styles.briefText}
-            testID="dashboard-brief-item"
-          >
-            {t(briefKey(item.kind), briefValues(item.values))}
-          </AivoText>
-        ))}
-      </Section>
-
       <Section title={t("dashboard.section.insights")}>
         {insights.length === 0 ? (
           <AivoText style={styles.emptyText}>{t("dashboard.insights.empty")}</AivoText>
@@ -554,6 +574,16 @@ export function DashboardContent() {
           ))
         )}
       </Section>
+
+      {/* Each finished week has its own report, in the analysis. */}
+      <Button
+        label={t("weeklyReport.history.title")}
+        onPress={() => router.navigate("/coach/reports")}
+        testID="dashboard-open-reports"
+        variant="secondary"
+      />
+      </>
+      ) : null}
 
       {/*
         The section of the next actions was removed at the request of the

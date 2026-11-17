@@ -13,6 +13,7 @@
 export const dashboard = {
   vi: {
     "dashboard.title": "Bảng điều khiển",
+    "dashboard.view.history": "Lịch sử theo tuần",
     "dashboard.greeting": "Chào buổi sáng",
     "dashboard.loading": "Đang tải bảng điều khiển...",
     "dashboard.loadFailed": "Không tải được bảng điều khiển",
@@ -107,6 +108,7 @@ export const dashboard = {
   },
   en: {
     "dashboard.title": "Dashboard",
+    "dashboard.view.history": "Weekly history",
     "dashboard.greeting": "Good morning",
     "dashboard.loading": "Loading your dashboard...",
     "dashboard.loadFailed": "Could not load your dashboard",

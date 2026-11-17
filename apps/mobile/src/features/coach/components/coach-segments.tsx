@@ -1,90 +1,30 @@
-import { Pressable, StyleSheet, View } from "react-native";
 import { usePathname, useRouter } from "expo-router";
-import { paletteFor } from "@aivo/theme";
 
-import { AivoText } from "@/components/aivo-text";
-import { FeatureRadius } from "@/constants/feature-scale";
-import { Typography } from "@/constants/typography";
+import { SegmentedTabs } from "@/components/segmented-tabs";
 import { useLocale } from "@/features/settings/locale-provider";
-import { useThemeMode } from "@/features/settings/theme-provider";
 
 /**
  * The two views of the AI assistant.
  *
  * The chat answers "what should I do", and the analysis shows what the
- * answer is based on. The two are peers at the root of the tab, so
- * switching replaces one by the other instead of stacking them: the back
- * gesture never walks between the two views.
+ * answer is based on. Each view has its own route, so a link can open the
+ * analysis directly; switching replaces one by the other instead of
+ * stacking them.
  */
-const SEGMENTS = [
-  { id: "chat", href: "/coach", labelKey: "coach.segment.chat" },
-  { id: "analysis", href: "/coach/analysis", labelKey: "analysis.title" },
-] as const;
-
 export function CoachSegments() {
   const router = useRouter();
   const pathname = usePathname();
   const { t } = useLocale();
-  const { mode } = useThemeMode();
-  const colors = paletteFor(mode);
-
-  const active = pathname.startsWith("/coach/analysis") ? "analysis" : "chat";
 
   return (
-    <View
-      accessibilityRole="tablist"
-      style={[styles.root, { backgroundColor: colors.mist }]}
-      testID="coach-segments"
-    >
-      {SEGMENTS.map((segment) => {
-        const selected = segment.id === active;
-
-        return (
-          <Pressable
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            key={segment.id}
-            onPress={() => {
-              if (!selected) {
-                router.replace(segment.href);
-              }
-            }}
-            style={[
-              styles.segment,
-              selected ? { backgroundColor: colors.brandSurface } : null,
-            ]}
-            testID={`coach-segment-${segment.id}`}
-          >
-            <AivoText
-              style={[
-                styles.label,
-                { color: selected ? colors.onBrandSurface : colors.muted },
-              ]}
-            >
-              {t(segment.labelKey)}
-            </AivoText>
-          </Pressable>
-        );
-      })}
-    </View>
+    <SegmentedTabs
+      onChange={(id) => router.replace(id === "analysis" ? "/coach/analysis" : "/coach")}
+      tabs={[
+        { id: "chat", label: t("coach.segment.chat") },
+        { id: "analysis", label: t("analysis.title") },
+      ]}
+      testID="coach-segment"
+      value={pathname.startsWith("/coach/analysis") ? "analysis" : "chat"}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  root: {
-    flexDirection: "row",
-    borderRadius: FeatureRadius.pill,
-    padding: 4,
-    gap: 4,
-  },
-  segment: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: FeatureRadius.pill,
-  },
-  label: {
-    ...Typography.label,
-  },
-});

@@ -46,7 +46,15 @@ const PLAN_MEALS: MealType[] = ["BREAKFAST", "LUNCH", "DINNER"];
  * The panel never ranks a dish and never calculates a calorie: every number
  * comes from the server.
  */
-export function MealRecommendationPanel() {
+export function MealRecommendationPanel({
+  view,
+}: {
+  /**
+   * The tab of the Meals page. The panel stays mounted across both tabs, so
+   * the constraints chosen in the setup drive the dishes of today.
+   */
+  view: "setup" | "today";
+}) {
   const { locale, t } = useLocale();
   const { mode } = useThemeMode();
   const colors = paletteFor(mode);
@@ -254,13 +262,16 @@ export function MealRecommendationPanel() {
   return (
     <View style={styles.root} testID="meal-recommendation-panel">
       {/*
-        The Meals screen carries the title and the sentence of the AI menu in
-        its header, so the panel opens on the first choice instead of
-        repeating them.
+        The page holds two tabs. "Thiết lập bữa ăn" carries the constraints
+        (budget, preparation time, meal) and the menu of the day that matches
+        the goal. "Bữa ăn hôm nay" carries the dishes those constraints
+        recommend. The state lives here, so switching keeps what the user
+        chose and the dishes always follow the current setup.
       */}
       <FeaturePaywall reason={paywallReason} testID="meal-recommendation-paywall" />
 
-      <Panel>
+      {view === "setup" ? (
+      <Panel testID="meal-setup-panel">
         {/*
           The budget. The empty choice means "no limit", so the user is never
           forced to pick a number.
@@ -394,7 +405,8 @@ export function MealRecommendationPanel() {
         ) : null}
 
         {/*
-          The meal the dish is for.
+          The meal the dishes of today are for. The menu covers the whole
+          day, so it does not read this choice.
         */}
         <AivoText style={[styles.label, { color: colors.muted }]}>
           {t("nutrition.meal").toUpperCase()}
@@ -413,18 +425,20 @@ export function MealRecommendationPanel() {
             ),
           )}
         </View>
-
-        {remaining ? (
-          <AivoText style={[styles.remaining, { color: colors.brand }]}>
-            {t("nutrition.aiMenu.remaining", {
-              calories: formatNumber(locale, remaining.calories),
-              protein: formatNumber(locale, remaining.protein),
-            })}
-          </AivoText>
-        ) : null}
       </Panel>
+      ) : null}
 
-      {isFinding ? (
+      {/* What is left of the day, above the dishes that fill it. */}
+      {view === "today" && remaining ? (
+        <AivoText style={[styles.remaining, { color: colors.brand }]}>
+          {t("nutrition.aiMenu.remaining", {
+            calories: formatNumber(locale, remaining.calories),
+            protein: formatNumber(locale, remaining.protein),
+          })}
+        </AivoText>
+      ) : null}
+
+      {view !== "today" ? null : isFinding ? (
         <AivoText style={[styles.muted, { color: colors.muted }]}>
           {t("nutrition.aiMenu.finding")}
         </AivoText>
@@ -507,8 +521,10 @@ export function MealRecommendationPanel() {
       )}
 
       {/*
-        The menu that matches the goal, built with the same constraints.
+        The menu of the day that matches the goal, built with the same
+        constraints. It belongs to the setup of the meals.
       */}
+      {view === "setup" ? (
       <Panel testID="meal-menu-panel">
         <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
           {t("nutrition.aiMenu.menuTitle")}
@@ -561,6 +577,7 @@ export function MealRecommendationPanel() {
           </AivoText>
         </Pressable>
       </Panel>
+      ) : null}
 
       {message ? (
         <AivoText style={[styles.muted, { color: colors.muted }]}>

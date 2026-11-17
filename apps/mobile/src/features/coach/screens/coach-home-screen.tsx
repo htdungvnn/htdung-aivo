@@ -1,13 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Stack, useRouter } from "expo-router";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
 import type { BodyState, CoachRecommendation } from "@aivo/types";
@@ -15,7 +8,6 @@ import { vi, type TranslationKey } from "@aivo/i18n";
 
 import { AivoText } from "@/components/aivo-text";
 import { Button } from "@/components/button";
-import { ScreenHeader } from "@/components/screen-header";
 import { Typography } from "@/constants/typography";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useLocale } from "@/features/settings/locale-provider";
@@ -24,14 +16,16 @@ import { useCoachColors } from "../theme";
 import { CoachSpacing, CoachRadius } from "../scale";
 
 /**
- * The home screen of the coach.
+ * The workout view of the Plan.
  *
- * The screen answers two questions before the user starts a session: how ready
+ * The view answers two questions before the user starts a session: how ready
  * are they, and what did they do last time. Everything else is one tap away.
+ *
+ * The view is the "Tập luyện" tab of the Plan page, next to the plan of the
+ * day, so it carries no scroll view and no header of its own: the page does.
  */
-export function CoachHomeScreen() {
+export function CoachHomeContent() {
   const colors = useCoachColors();
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { getToken } = useAuth();
   const { t } = useLocale();
@@ -81,25 +75,7 @@ export function CoachHomeScreen() {
   }, [load]);
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.canvas }]}>
-      <Stack.Screen options={{ title: t("coach.session.homeTitle") }} />
-
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          {
-            paddingTop: insets.top + CoachSpacing.lg,
-            paddingBottom: insets.bottom + CoachSpacing.xxl,
-          },
-        ]}
-      >
-        <ScreenHeader
-          canGoBack={false}
-          description={t("navigation.question.coach")}
-          eyebrow={t("mobile.coach.title")}
-          title={t("mobile.coach.startSession")}
-        />
-
+    <View style={styles.content} testID="coach-home">
         {isLoading ? (
           <View style={styles.loading}>
             <ActivityIndicator color={colors.accent} />
@@ -195,7 +171,6 @@ export function CoachHomeScreen() {
             ) : null}
           </>
         )}
-      </ScrollView>
     </View>
   );
 }
@@ -323,11 +298,8 @@ function iconFor(
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-  },
+  // The page around the view carries the padding and the safe area.
   content: {
-    padding: CoachSpacing.xl,
     gap: CoachSpacing.lg,
   },
   loading: {

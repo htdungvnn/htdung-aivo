@@ -1,15 +1,17 @@
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
 import { AivoText } from "@/components/aivo-text";
 import { Panel } from "@/components/panel";
 import { ScreenHeader } from "@/components/screen-header";
+import { SegmentedTabs } from "@/components/segmented-tabs";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
 import { paletteFor } from "@aivo/theme";
+import { CoachHomeContent } from "@/features/coach/screens/coach-home-screen";
 import { StreakCard } from "@/features/missions/components/streak-card";
 import { PLAN_SECTIONS } from "@/features/navigation/plan-sections";
 import { FinishSetupPrompt } from "@/features/onboarding/components/finish-setup-prompt";
@@ -19,16 +21,19 @@ import { PlanOfDay } from "@/features/plan/components/plan-of-day";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
+/** The two views of the Plan page. */
+type PlanView = "plan" | "workout";
+
 /**
  * The Plan destination.
  *
- * The Plan answers the question "what should I do?". The destination opens
- * with the goal of the day and the plan of the day, because that is what the
- * user came for, and the streak follows, because the plan of the day is
- * decided by how the streak stands.
+ * The Plan answers the question "what should I do?". The page holds two
+ * views side by side: the plan of the day, and the workout (the readiness,
+ * the start of a session and the history). The workout used to be a screen
+ * pushed from a row of the plan.
  *
- * The plan of the day is built by the server from the profile of the user:
- * the meal and the exercise of the day are the ones the engine planned.
+ * The view lives in the URL (`/plan?view=workout`), so a link and the end of
+ * a workout can open the workout view directly.
  */
 export default function PlanScreen() {
   const insets = useSafeAreaInsets();
@@ -36,6 +41,8 @@ export default function PlanScreen() {
   const { t } = useLocale();
   const { mode } = useThemeMode();
   const colors = paletteFor(mode);
+  const params = useLocalSearchParams<{ view?: string }>();
+  const view: PlanView = params.view === "workout" ? "workout" : "plan";
 
   return (
     <View style={[styles.container, { backgroundColor: colors.canvas }]}>
@@ -48,51 +55,75 @@ export default function PlanScreen() {
           },
         ]}
       >
-        <ScreenHeader
-          canGoBack={false}
-          description={t("plan.question")}
-          eyebrow={t("navigation.plan")}
-          title={t("plan.title")}
+        <SegmentedTabs
+          onChange={(next) => router.setParams({ view: next })}
+          tabs={[
+            { id: "plan", label: t("navigation.plan") },
+            { id: "workout", label: t("dashboard.card.workout") },
+          ]}
+          testID="plan-view"
+          value={view}
         />
 
-        <FinishSetupPrompt testID="plan-finish-setup" />
+        {view === "workout" ? (
+          <>
+            {/* The selected tab already names the view, so no eyebrow. */}
+            <ScreenHeader
+              canGoBack={false}
+              description={t("navigation.question.coach")}
+              title={t("mobile.coach.startSession")}
+            />
 
-        <GoalOfDay />
+            <CoachHomeContent />
+          </>
+        ) : (
+          <>
+            <ScreenHeader
+              canGoBack={false}
+              description={t("plan.question")}
+              title={t("plan.title")}
+            />
 
-        <PlanOfDay />
+            <FinishSetupPrompt testID="plan-finish-setup" />
 
-        <MealPlanOfDay />
+            <GoalOfDay />
 
-        <StreakCard />
+            <PlanOfDay />
 
-        <Panel style={styles.panel}>
-          {PLAN_SECTIONS.map((section, index) => {
-            const isLast = index === PLAN_SECTIONS.length - 1;
+            <MealPlanOfDay />
 
-            return (
-              <Pressable
-                accessibilityRole="button"
-                key={section.id}
-                onPress={() => router.push(section.href as never)}
-                style={({ pressed }) => [
-                  styles.row,
-                  isLast ? null : styles.rowBorder,
-                  isLast ? null : { borderBottomColor: colors.line },
-                  pressed ? styles.pressed : null,
-                ]}
-                testID={section.testID}
-              >
-                <Ionicons color={colors.brand} name={section.icon} size={20} />
+            <StreakCard />
 
-                <AivoText style={styles.rowLabel}>
-                  {t(section.labelKey)}
-                </AivoText>
+            <Panel style={styles.panel}>
+              {PLAN_SECTIONS.map((section, index) => {
+                const isLast = index === PLAN_SECTIONS.length - 1;
 
-                <Ionicons color={colors.muted} name="chevron-forward" size={18} />
-              </Pressable>
-            );
-          })}
-        </Panel>
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    key={section.id}
+                    onPress={() => router.push(section.href as never)}
+                    style={({ pressed }) => [
+                      styles.row,
+                      isLast ? null : styles.rowBorder,
+                      isLast ? null : { borderBottomColor: colors.line },
+                      pressed ? styles.pressed : null,
+                    ]}
+                    testID={section.testID}
+                  >
+                    <Ionicons color={colors.brand} name={section.icon} size={20} />
+
+                    <AivoText style={styles.rowLabel}>
+                      {t(section.labelKey)}
+                    </AivoText>
+
+                    <Ionicons color={colors.muted} name="chevron-forward" size={18} />
+                  </Pressable>
+                );
+              })}
+            </Panel>
+          </>
+        )}
       </ScrollView>
     </View>
   );

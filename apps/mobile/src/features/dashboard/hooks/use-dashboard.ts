@@ -46,7 +46,8 @@ export function useDashboard(): DashboardState {
   const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
-  const [period, setPeriod] = useState<DashboardResponse["period"]>("30d");
+  // The history of the Home page opens on the last week.
+  const [period, setPeriod] = useState<DashboardResponse["period"]>("7d");
   const [bodyMetric, setBodyMetric] = useState<DashboardBodyMetric | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 

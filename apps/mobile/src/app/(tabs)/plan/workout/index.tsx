@@ -1,12 +1,11 @@
-import { CoachHomeScreen } from "@/features/coach/screens/coach-home-screen";
+import { Redirect } from "expo-router";
 
 /**
- * The workout of the day.
+ * The former workout home.
  *
- * The screen answers the question "am I ready for the workout of the day?".
- * It lives under the Plan destination, because a workout of the day is a
- * plan and not a question for the coach.
+ * The workout is now the "Tập luyện" tab of the Plan page, next to the plan
+ * of the day. The address keeps working for a link that still points here.
  */
-export default function WorkoutScreen() {
-  return <CoachHomeScreen />;
+export default function PlanWorkoutRedirect() {
+  return <Redirect href={{ pathname: "/plan", params: { view: "workout" } }} />;
 }

@@ -141,7 +141,10 @@ export function SessionSummaryScreen() {
           // The summary is the last screen of a workout of the Plan, so the
           // way out returns to the workout home of the Plan. It used to open
           // the chat of the Coach tab, and the workout stack stayed behind.
-          onPress={() => router.dismissTo("/plan/workout")}
+          // The workout is the "Tập luyện" tab of the Plan page.
+          onPress={() =>
+            router.dismissTo({ pathname: "/plan", params: { view: "workout" } })
+          }
           style={({ pressed }) => [
             styles.button,
             {

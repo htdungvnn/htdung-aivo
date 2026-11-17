@@ -131,7 +131,9 @@ describe("the links that used to switch the tab", () => {
   it("returns from a workout summary to the workout home of the Plan", () => {
     const source = read("features/coach/screens/session-summary-screen.tsx");
 
-    expect(source).toContain('router.dismissTo("/plan/workout")');
+    expect(source).toMatch(
+      /router\.dismissTo\(\{\s*pathname: "\/plan", params: \{ view: "workout" \}/,
+    );
     expect(source).not.toContain('router.replace("/coach")');
   });
 

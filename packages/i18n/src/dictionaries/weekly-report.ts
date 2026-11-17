@@ -51,6 +51,11 @@ export const weeklyReport = {
     "weeklyReport.score.hint":
       "Điểm huấn luyện dựa trên mục tiêu của bạn, không phải chỉ số sức khoẻ.",
     "weeklyReport.score.components": "Chi tiết điểm",
+    "weeklyReport.score.component.workout": "Tập luyện",
+    "weeklyReport.score.component.nutrition": "Dinh dưỡng",
+    "weeklyReport.score.component.missions": "Nhiệm vụ",
+    "weeklyReport.score.component.recovery": "Phục hồi",
+    "weeklyReport.score.component.activity": "Vận động",
     "weeklyReport.missing": "Chưa có dữ liệu",
     "weeklyReport.notApplicable": "Không áp dụng",
     "weeklyReport.trend.up": "Tăng",
@@ -175,6 +180,11 @@ export const weeklyReport = {
     "weeklyReport.score.hint":
       "A coaching score against your own goals, not a health score.",
     "weeklyReport.score.components": "Score breakdown",
+    "weeklyReport.score.component.workout": "Workout",
+    "weeklyReport.score.component.nutrition": "Nutrition",
+    "weeklyReport.score.component.missions": "Missions",
+    "weeklyReport.score.component.recovery": "Recovery",
+    "weeklyReport.score.component.activity": "Activity",
     "weeklyReport.missing": "No data",
     "weeklyReport.notApplicable": "Not applicable",
     "weeklyReport.trend.up": "Up",

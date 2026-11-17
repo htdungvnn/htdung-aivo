@@ -104,6 +104,8 @@ export const nutrition = {
     "nutrition.aiMenu.matchesGoal": "KHỚP MỤC TIÊU",
     "nutrition.aiMenu.remaining": "Còn {calories} kcal và {protein}g protein cho hôm nay.",
     "nutrition.aiMenu.buildMenu": "Dựng thực đơn",
+    "nutrition.aiMenu.setupTab": "Thiết lập bữa ăn",
+    "nutrition.aiMenu.todayTab": "Bữa ăn hôm nay",
     "nutrition.aiMenu.buildingMenu": "Đang dựng thực đơn...",
     "nutrition.aiMenu.menuTitle": "THỰC ĐƠN KHỚP MỤC TIÊU",
     "nutrition.aiMenu.menuEmpty":
@@ -250,6 +252,8 @@ export const nutrition = {
     "nutrition.aiMenu.remaining":
       "{calories} kcal and {protein}g of protein left for today.",
     "nutrition.aiMenu.buildMenu": "Build the menu",
+    "nutrition.aiMenu.setupTab": "Meal setup",
+    "nutrition.aiMenu.todayTab": "Today's meals",
     "nutrition.aiMenu.buildingMenu": "Building the menu...",
     "nutrition.aiMenu.menuTitle": "MENU THAT MATCHES YOUR GOAL",
     "nutrition.aiMenu.menuEmpty":

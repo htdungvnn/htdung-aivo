@@ -28,7 +28,8 @@ const DESTINATIONS = [
 const PUSHED_SCREENS = [
   "src/features/schedule/screens/schedule-today-screen.tsx",
   "src/features/schedule/screens/schedule-week-screen.tsx",
-  "src/features/coach/screens/coach-home-screen.tsx",
+  // The workout home left this list: it is the "Tập luyện" tab of the Plan
+  // page, which draws the header. `back-button.test.ts` covers every sub page.
   "src/features/coach/screens/exercise-picker-screen.tsx",
   "src/features/analysis/screens/analysis-screen.tsx",
   "src/features/billing/screens/subscription-screen.tsx",

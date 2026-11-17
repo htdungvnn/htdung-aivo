@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   formatNumber,
   formatWeight,
+  shortDateLabel,
   weeklyComparisonLabel,
   weeklyFocusKindKey,
   weeklyInsightKindKey,
@@ -17,10 +18,12 @@ import {
   weeklyMetricValue,
   weeklyRecoveryInputKey,
   weeklyRecoveryStateKey,
+  type TranslationKey,
 } from "@aivo/i18n";
 import { paletteFor } from "@aivo/theme";
 
 import { AivoText } from "@/components/aivo-text";
+import { ScreenHeader } from "@/components/screen-header";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
@@ -58,12 +61,13 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
   if (hasError && !report) {
     return (
       <View
-        style={[styles.screen, styles.centered, { backgroundColor: colors.canvas }]}
+        style={[
+          styles.screen,
+          { backgroundColor: colors.canvas, paddingTop: insets.top + 24 },
+        ]}
         testID="weekly-report"
       >
-        <AivoText style={[styles.title, { color: colors.ink }]}>
-          {t("weeklyReport.loadFailed")}
-        </AivoText>
+        <ScreenHeader eyebrow={t("analysis.title")} title={t("weeklyReport.loadFailed")} />
 
         <Pressable
           accessibilityRole="button"
@@ -101,21 +105,19 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
     <ScrollView
       contentContainerStyle={[
         styles.content,
-        { paddingBottom: insets.bottom + 24 },
+        { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 },
       ]}
-      style={[styles.screen, { backgroundColor: colors.canvas }]}
+      style={[styles.screen, { backgroundColor: colors.canvas, paddingTop: 0 }]}
       testID="weekly-report"
     >
-      <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
-        {t("weeklyReport.week", {
-          from: report.periodStart,
-          to: report.periodEnd,
+      {/* A pushed screen always has a way back. */}
+      <ScreenHeader
+        eyebrow={t("weeklyReport.week", {
+          from: shortDateLabel(locale, report.periodStart),
+          to: shortDateLabel(locale, report.periodEnd),
         })}
-      </AivoText>
-
-      <AivoText style={[styles.headline, { color: colors.ink }]}>
-        {content.headline}
-      </AivoText>
+        title={content.headline}
+      />
 
       <AivoText style={[styles.body, { color: colors.muted }]}>
         {content.summary}
@@ -139,14 +141,18 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
           {t("weeklyReport.score.hint")}
         </AivoText>
 
+        {/*
+          Every component is named in the language of the user. The row used
+          to print the raw id ("workout", "nutrition") inside the report.
+        */}
         {score.components.map((component) => (
           <MetricRow
             key={component.id}
-            label={component.id}
+            label={t(`weeklyReport.score.component.${component.id}` as TranslationKey)}
             value={
               component.value === null
                 ? t("weeklyReport.missing")
-                : `${Math.round(component.value * 100)}%`
+                : `${formatNumber(locale, Math.round(component.value * 100))}%`
             }
           />
         ))}
