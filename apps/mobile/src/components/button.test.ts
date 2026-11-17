@@ -18,8 +18,9 @@ const BUTTON = "src/components/button.tsx";
  * A screen of this list renders a `Pressable` that acts as a button, so it
  * should render the shared button instead.
  */
+// The home screen left this list when its two buttons were removed at the
+// request of the product owner: it no longer carries an action of its own.
 const SCREENS = [
-  "src/app/(tabs)/home/index.tsx",
   "src/features/coach/screens/coach-home-screen.tsx",
   "src/features/nutrition/screens/nutrition-home-screen.tsx",
 ];

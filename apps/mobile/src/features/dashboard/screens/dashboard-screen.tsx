@@ -16,8 +16,12 @@ import { formatNumber } from "@aivo/i18n";
 import { Typography } from "@/constants/typography";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
+import type { ChartSeries } from "@aivo/types";
+import type { TranslationKey } from "@aivo/i18n";
 import { AivoBarChart } from "@/features/analysis/charts/aivo-bar-chart";
 import { AivoLineChart } from "@/features/analysis/charts/aivo-line-chart";
+import { AivoMeter } from "@/features/analysis/charts/aivo-meter";
+import { AivoRing } from "@/features/analysis/charts/aivo-ring";
 import { MissionsWidget } from "@/features/missions/components/missions-widget";
 
 import { DASHBOARD_PERIODS } from "../api";
@@ -89,6 +93,19 @@ export function DashboardContent() {
     setBodyMetric,
     reload,
   } = useDashboard();
+
+  /**
+   * The sentence a screen reader announces for a ring or a meter row.
+   *
+   * A missing progress is said as missing, never as zero percent.
+   */
+  const progressLabel = (label: string, progress: number | null): string =>
+    progress === null
+      ? `${label}: ${t("dashboard.missing")}`
+      : t("dashboard.chart.progressLabel", {
+          label,
+          percent: number(Math.round(progress * 100)),
+        });
 
   /**
    * A number of the dashboard.
@@ -165,37 +182,70 @@ export function DashboardContent() {
       <MissionsWidget />
 
       <Section title={t("dashboard.section.today")}>
-        <View style={styles.metricGrid}>
-          <Metric
-            label={t("dashboard.card.activity")}
-            value={
-              today.activity.steps === null
-                ? t("dashboard.missing")
-                : number(today.activity.steps)
+        {/*
+          The day against its targets, as three rings: what was eaten, how
+          much the user moved and how long they trained. The progress of
+          every ring comes from the server.
+        */}
+        <View style={styles.ringRow} testID="dashboard-today-rings">
+          <AivoRing
+            accessibilityLabel={progressLabel(
+              t("dashboard.card.calories"),
+              today.calories.progress,
+            )}
+            caption={
+              today.calories.calorieTarget === null
+                ? undefined
+                : t("dashboard.chart.ofTarget", {
+                    target: `${number(Math.round(today.calories.calorieTarget))} kcal`,
+                  })
             }
-          />
-          <Metric
             label={t("dashboard.card.calories")}
+            mode={mode}
+            progress={today.calories.progress}
+            testID="dashboard-ring-calories"
             value={
               today.calories.consumedCalories === null
-                ? t("dashboard.missing")
-                : `${number(Math.round(today.calories.consumedCalories))} kcal`
+                ? "—"
+                : number(Math.round(today.calories.consumedCalories))
             }
           />
-          <Metric
+          <AivoRing
+            accessibilityLabel={progressLabel(
+              t("dashboard.card.steps"),
+              today.activity.progress,
+            )}
+            caption={
+              today.activity.stepGoal === null
+                ? undefined
+                : t("dashboard.chart.ofTarget", {
+                    target: number(today.activity.stepGoal),
+                  })
+            }
+            color={colors.series}
+            label={t("dashboard.card.steps")}
+            mode={mode}
+            progress={today.activity.progress}
+            testID="dashboard-ring-steps"
+            value={
+              today.activity.steps === null ? "—" : number(today.activity.steps)
+            }
+          />
+          <AivoRing
+            accessibilityLabel={progressLabel(
+              t("dashboard.card.workout"),
+              today.workout.progress,
+            )}
+            caption={t("dashboard.card.minutes")}
+            color={colors.accent}
             label={t("dashboard.card.workout")}
+            mode={mode}
+            progress={today.workout.progress}
+            testID="dashboard-ring-workout"
             value={
               today.workout.minutes === null
-                ? t("dashboard.missing")
-                : `${number(Math.round(today.workout.minutes))} ${t("dashboard.card.minutes")}`
-            }
-          />
-          <Metric
-            label={t("dashboard.card.nutrition")}
-            value={
-              today.nutrition.progress === null
-                ? t("dashboard.missing")
-                : `${number(Math.round(today.nutrition.progress * 100))}%`
+                ? "—"
+                : number(Math.round(today.workout.minutes))
             }
           />
         </View>
@@ -227,19 +277,72 @@ export function DashboardContent() {
           <AivoText style={styles.emptyText} testID="dashboard-steps-note">
             {today.activity.stepsTracked
               ? t("dashboard.steps.insufficient")
-              : t("dashboard.steps.notTracked", {
-                  goal: today.activity.stepGoal ?? "—",
-                })}
+              : today.activity.stepGoal === null
+                ? // Without a goal the sentence read "the goal is — steps".
+                  t("dashboard.steps.notTrackedNoGoal")
+                : t("dashboard.steps.notTracked", {
+                    goal: number(today.activity.stepGoal),
+                  })}
           </AivoText>
         ) : null}
       </Section>
 
       <Section title={t("dashboard.score.title")}>
-        <AivoText style={styles.scoreValue}>
-          {dashboard.score.score === null
-            ? t("dashboard.missing")
-            : number(dashboard.score.score)}
-        </AivoText>
+        {/*
+          The score as a ring out of 100, and next to it what shaped it. A
+          component that could not be calculated stays an empty track, as
+          the server leaves it out of the score.
+        */}
+        <View style={styles.scoreRow}>
+          <AivoRing
+            accessibilityLabel={
+              dashboard.score.score === null
+                ? `${t("dashboard.score.title")}: ${t("dashboard.missing")}`
+                : `${t("dashboard.score.title")}: ${number(dashboard.score.score)} / 100`
+            }
+            caption="/ 100"
+            label={t("dashboard.score.title")}
+            mode={mode}
+            progress={
+              dashboard.score.score === null ? null : dashboard.score.score / 100
+            }
+            size={120}
+            strokeWidth={11}
+            testID="dashboard-score-ring"
+            value={
+              dashboard.score.score === null ? "—" : number(dashboard.score.score)
+            }
+          />
+
+          {/* Without a component, the title would announce an empty list. */}
+          {dashboard.score.components.length === 0 ? null : (
+          <View style={styles.scoreComponents}>
+            <AivoText style={styles.chartTitle}>
+              {t("dashboard.score.components")}
+            </AivoText>
+            <AivoMeter
+              mode={mode}
+              rows={dashboard.score.components.map((component) => {
+                const name = t(
+                  `dashboard.score.component.${component.id}` as TranslationKey,
+                );
+                return {
+                  id: component.id,
+                  label: name,
+                  progress: component.value,
+                  valueText:
+                    component.value === null
+                      ? "—"
+                      : `${number(Math.round(component.value * 100))}%`,
+                  accessibilityLabel: progressLabel(name, component.value),
+                };
+              })}
+              testID="dashboard-score-components"
+            />
+          </View>
+          )}
+        </View>
+
         <AivoText style={styles.metaText}>{t("dashboard.score.hint")}</AivoText>
       </Section>
 
@@ -353,33 +456,72 @@ export function DashboardContent() {
             series={[workout.frequencySeries]}
           />
         )}
+
+        {/*
+          The minutes of every day, as an area: the number of sessions says
+          how often the user trained, the minutes say how much.
+        */}
+        {hasValues(workout.durationSeries) ? (
+          <>
+            <AivoText style={styles.chartTitle}>
+              {t("dashboard.workout.durationTitle")}
+            </AivoText>
+            <AivoLineChart
+              area
+              label={t("dashboard.workout.durationTitle")}
+              mode={mode}
+              series={[workout.durationSeries]}
+            />
+          </>
+        ) : null}
       </Section>
 
       <Section title={t("dashboard.section.nutrition")}>
-        <View style={styles.metricGrid}>
-          {nutrition.macros.map((macro) => (
-            <Metric
-              key={macro.id}
-              label={t(
-                macro.id === "protein"
-                  ? "dashboard.card.protein"
-                  : macro.id === "carbohydrates"
-                    ? "dashboard.card.carbohydrates"
-                    : "dashboard.card.fat",
-              )}
-              value={
+        {/*
+          The macros on one scale: every track fills up to its own target,
+          so protein, carbs and fat compare at a glance. The progress of each
+          macro comes from the server.
+        */}
+        <AivoText style={styles.chartTitle}>{t("dashboard.nutrition.macros")}</AivoText>
+        <AivoMeter
+          mode={mode}
+          rows={nutrition.macros.map((macro) => {
+            const name = t(macroKey(macro.id));
+            return {
+              id: macro.id,
+              label: name,
+              progress: macro.progress,
+              valueText:
                 macro.consumed === null
                   ? t("dashboard.missing")
-                  : `${number(Math.round(macro.consumed))} g`
-              }
-            />
-          ))}
+                  : macro.target === null
+                    ? `${number(Math.round(macro.consumed))} g`
+                    : t("dashboard.chart.valueOfTarget", {
+                        value: number(Math.round(macro.consumed)),
+                        target: number(Math.round(macro.target)),
+                        unit: "g",
+                      }),
+              accessibilityLabel: progressLabel(name, macro.progress),
+            };
+          })}
+          testID="dashboard-macros"
+        />
+
+        <View style={styles.metricGrid}>
           <Metric
             label={t("dashboard.nutrition.adherence")}
             value={
               nutrition.calorieAdherence === null
                 ? t("dashboard.missing")
                 : `${number(Math.round(nutrition.calorieAdherence * 100))}%`
+            }
+          />
+          <Metric
+            label={t("dashboard.nutrition.proteinAdherence")}
+            value={
+              nutrition.proteinAdherence === null
+                ? t("dashboard.missing")
+                : `${number(Math.round(nutrition.proteinAdherence * 100))}%`
             }
           />
         </View>
@@ -394,6 +536,20 @@ export function DashboardContent() {
             target={nutrition.calorieTarget}
           />
         )}
+
+        {hasValues(nutrition.proteinSeries) ? (
+          <>
+            <AivoText style={styles.chartTitle}>
+              {t("dashboard.nutrition.proteinTitle")}
+            </AivoText>
+            <AivoLineChart
+              area
+              label={t("dashboard.nutrition.proteinTitle")}
+              mode={mode}
+              series={[nutrition.proteinSeries]}
+            />
+          </>
+        ) : null}
       </Section>
 
       <Section title={t("dashboard.section.brief")}>
@@ -452,6 +608,31 @@ export function DashboardContent() {
       </Section>
     </View>
   );
+}
+
+/**
+ * True when a series has at least one measured value.
+ *
+ * A series of days without a measurement draws an empty chart, so the chart
+ * is left out instead.
+ */
+function hasValues(series: ChartSeries): boolean {
+  // A volume of zero every day (no minute trained, no gram of protein) is
+  // an empty chart too: a flat area at zero says nothing the card above it
+  // does not already say.
+  return series.points.some((point) => point.value !== null && point.value > 0);
+}
+
+/** The label of a macro. */
+function macroKey(id: "protein" | "carbohydrates" | "fat"): TranslationKey {
+  switch (id) {
+    case "protein":
+      return "dashboard.card.protein";
+    case "carbohydrates":
+      return "dashboard.card.carbohydrates";
+    default:
+      return "dashboard.card.fat";
+  }
 }
 
 /**
@@ -604,10 +785,23 @@ function useStyles() {
           color: colors.ink,
           marginTop: 2,
         },
-        scoreValue: {
-          ...Typography.display,
-          fontSize: 48,
-          lineHeight: 52,
+        ringRow: {
+          flexDirection: "row",
+          justifyContent: "space-between",
+          gap: DashboardSpacing.sm,
+        },
+        scoreRow: {
+          flexDirection: "row",
+          alignItems: "center",
+          gap: DashboardSpacing.lg,
+        },
+        scoreComponents: {
+          flex: 1,
+          gap: DashboardSpacing.sm,
+        },
+        chartTitle: {
+          ...Typography.small,
+          fontWeight: "600",
           color: colors.ink,
         },
         emptyText: {

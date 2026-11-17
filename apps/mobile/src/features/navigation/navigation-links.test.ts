@@ -8,7 +8,6 @@ import {
   PROFILE_SECTIONS,
 } from "@aivo/settings-content";
 
-import { HOME_ACTIONS } from "@/features/navigation/home-actions";
 import { PLAN_SECTIONS } from "@/features/navigation/plan-sections";
 
 /**
@@ -105,7 +104,6 @@ describe("the links of the app", () => {
 
   it.each([
     ...PLAN_SECTIONS.map((section) => section.href),
-    ...HOME_ACTIONS.map((action) => action.href),
     ...PROFILE_SECTIONS.map((section) => section.href),
     ...PRIVACY_DATA_CATEGORIES.flatMap((category) =>
       category.href ? [category.href] : [],

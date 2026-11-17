@@ -129,6 +129,39 @@ export function yDomainOf(
 }
 
 /**
+ * The fill of a ring or of a meter.
+ *
+ * The server sends the progress of every card, from 0 to 1 and beyond when
+ * the target is passed. The chart never divides a value by a target of its
+ * own: it only bounds the progress to what a ring can draw. A missing
+ * progress stays missing, so the chart draws an empty track and says so
+ * instead of drawing a zero.
+ */
+export function fillOf(progress: number | null | undefined): number | null {
+  if (progress === null || progress === undefined || Number.isNaN(progress)) {
+    return null;
+  }
+
+  return Math.min(1, Math.max(0, progress));
+}
+
+/**
+ * A color of the palette with an opacity.
+ *
+ * The palette is written as `#RRGGBB`, so the opacity is appended as a pair
+ * of hexadecimal digits. A color in another notation is kept as it is.
+ */
+export function withAlpha(color: string, alpha: number): string {
+  if (!/^#[0-9a-fA-F]{6}$/.test(color)) {
+    return color;
+  }
+
+  const byte = Math.round(Math.min(1, Math.max(0, alpha)) * 255);
+
+  return `${color}${byte.toString(16).padStart(2, "0").toUpperCase()}`;
+}
+
+/**
  * The step between two ticks of the vertical axis.
  *
  * The chart library places its ticks on the "nice" steps of d3 (1, 2 or 5

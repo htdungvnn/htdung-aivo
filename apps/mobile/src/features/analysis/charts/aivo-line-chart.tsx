@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Line as SkiaLine, vec } from "@shopify/react-native-skia";
 import { runOnJS, useAnimatedReaction } from "react-native-reanimated";
 import {
+  Area,
   CartesianChart,
   Line,
   useChartPressState,
@@ -19,6 +20,7 @@ import { axisFont } from "./chart-font";
 import {
   pivotSeries,
   shortDateLabel,
+  withAlpha,
   yAxisLabel,
   yDomainOf,
   type ChartRow,
@@ -43,6 +45,14 @@ export type AivoLineChartProps = {
   target?: number | null;
   /** The theme the chart is drawn in. */
   mode: ThemeMode;
+  /**
+   * Fill the area under the first series.
+   *
+   * An area reads as a volume, so it suits a quantity that accumulates over
+   * a day, such as minutes of training or grams of protein. A measurement
+   * such as the weight stays a plain line.
+   */
+  area?: boolean;
 };
 
 /**
@@ -74,6 +84,7 @@ export function AivoLineChart({
   label,
   target = null,
   mode,
+  area = false,
 }: AivoLineChartProps) {
   const colors = chartColors(mode);
   const { locale } = useLocale();
@@ -158,6 +169,15 @@ export function AivoLineChart({
                   strokeWidth={1}
                 />
               )}
+
+              {area && slots.slots[0] ? (
+                <Area
+                  color={withAlpha(colors.brand, 0.22)}
+                  curveType="linear"
+                  points={args.points[slots.slots[0]] ?? []}
+                  y0={args.chartBounds.bottom}
+                />
+              ) : null}
 
               {slots.slots.map((slot, index) => (
                 <Line

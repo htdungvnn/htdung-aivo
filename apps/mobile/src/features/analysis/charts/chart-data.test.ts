@@ -5,10 +5,50 @@ import type { ChartSeries } from "@aivo/types";
 import {
   pivotSeries,
   shortDateLabel,
+  fillOf,
   slotOf,
+  withAlpha,
   yAxisLabel,
   yDomainOf,
 } from "./chart-data";
+
+/**
+ * The fill of a ring or of a meter.
+ *
+ * The server sends the progress of every card. The chart never divides a
+ * value by a target of its own: it only bounds the progress to what a ring
+ * can draw.
+ */
+describe("fillOf", () => {
+  it("draws the progress the server sent", () => {
+    expect(fillOf(0.25)).toBe(0.25);
+  });
+
+  it("stops at the full ring when the target is passed", () => {
+    // The ring is full; the number beside it still says how far it went.
+    expect(fillOf(1.3)).toBe(1);
+  });
+
+  it("never draws a negative fill", () => {
+    expect(fillOf(-0.2)).toBe(0);
+  });
+
+  it("is missing when the progress is missing", () => {
+    // A missing value is a missing ring, never an empty one at zero.
+    expect(fillOf(null)).toBeNull();
+    expect(fillOf(Number.NaN)).toBeNull();
+  });
+});
+
+describe("withAlpha", () => {
+  it("adds the opacity to a color of the palette", () => {
+    expect(withAlpha("#5CE5A4", 0.2)).toBe("#5CE5A433");
+  });
+
+  it("keeps a color it cannot read", () => {
+    expect(withAlpha("rgb(1, 2, 3)", 0.2)).toBe("rgb(1, 2, 3)");
+  });
+});
 
 /**
  * A series with a fixed shape, so a test only has to describe the values it

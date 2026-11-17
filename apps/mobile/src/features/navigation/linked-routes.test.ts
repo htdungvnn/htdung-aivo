@@ -3,7 +3,6 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { HOME_ACTIONS } from "@/features/navigation/home-actions";
 import { PLAN_SECTIONS } from "@/features/navigation/plan-sections";
 
 /**
@@ -34,7 +33,6 @@ function routeSource(href: string): string {
 describe("the routes the destinations link to", () => {
   const linked = [
     ...PLAN_SECTIONS.map((section) => section.href),
-    ...HOME_ACTIONS.map((action) => action.href),
     "/home/missions",
   ];
 

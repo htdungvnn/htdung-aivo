@@ -27,6 +27,8 @@ export type DashboardColorRoles = {
   line: string;
   danger: string;
   onBrand: string;
+  /** The second color of a chart, next to the brand. */
+  series: string;
 };
 
 /**
@@ -49,6 +51,7 @@ export function dashboardColors(mode: ThemeMode): DashboardColorRoles {
     line: palette.line,
     danger: palette.danger,
     onBrand: palette.onBrand,
+    series: palette.series,
   };
 }
 

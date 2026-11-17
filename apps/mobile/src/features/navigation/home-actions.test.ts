@@ -1,39 +1,33 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { PROFILE_SECTIONS } from "@aivo/settings-content";
 
-import { HOME_ACTIONS } from "@/features/navigation/home-actions";
-
 /**
- * The actions of the signed-in home screen.
+ * The home screen carries the health, not a launcher.
  *
- * The home screen used to stack four buttons under the dashboard, which
- * buried the primary action of the screen. The actions are data now, so the
- * test reads them without rendering anything.
+ * The home screen used to open with two buttons, the coach and the
+ * settings. Both already have a place of their own: the coach is a tab of
+ * the bar and the settings live in the profile. The buttons were removed at
+ * the request of the product owner, so the dashboard opens the screen.
  */
-describe("the actions of the home screen", () => {
-  it("keeps the coach as the only primary action", () => {
-    const primary = HOME_ACTIONS.filter((action) => action.variant === "primary");
+const HOME = "src/app/(tabs)/home/index.tsx";
 
-    expect(primary).toHaveLength(1);
-    expect(primary[0]?.id).toBe("coach");
+describe("the home screen", () => {
+  it("opens without the buttons of the coach and of the settings", () => {
+    const home = readFileSync(join(process.cwd(), HOME), "utf8");
+
+    expect(home).not.toContain("HOME_ACTIONS");
+    expect(home).not.toContain("<Button");
+    expect(home).toContain("DashboardContent");
   });
 
-  it("offers the coach and the settings", () => {
-    expect(HOME_ACTIONS.map((action) => action.id)).toEqual([
-      "coach",
-      "settings",
-    ]);
-  });
-
-  it("opens the settings of the app", () => {
-    const settings = HOME_ACTIONS.find((action) => action.id === "settings");
-
-    expect(settings?.href).toBe("/profile/settings");
-  });
-
-  it("does not carry the sign-out", () => {
-    expect(HOME_ACTIONS.map((action) => action.id)).not.toContain("sign-out");
+  it("drops the catalog of the actions with them", () => {
+    expect(
+      existsSync(join(process.cwd(), "src/features/navigation/home-actions.ts")),
+    ).toBe(false);
   });
 });
 
