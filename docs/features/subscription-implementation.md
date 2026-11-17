@@ -361,6 +361,14 @@ The two codes of the paywall are the important ones:
 or to upgrade. The client builds the upgrade prompt from the two codes and
 never from the message.
 
+**Beta notice (2026-11-17).** AIVO is a beta. On both clients, choosing a
+plan, managing the payment and restoring a purchase open the notice "Phiên
+bản beta" (`subscription.beta.*`): a modal dialog on Web
+(`apps/web/src/features/billing/beta-notice-dialog.tsx`, focus moved in and
+given back, Escape closes) and the native alert on Mobile. They no longer
+call `POST /billing/checkout`, `/portal` or `/restore`. The endpoints are
+unchanged and still answer `BILLING_PROVIDER_UNAVAILABLE`.
+
 Both clients show the prompt through one component, `FeaturePaywall`
 (`apps/web/src/features/billing/feature-paywall.tsx` and
 `apps/mobile/src/features/billing/components/feature-paywall.tsx`), on every

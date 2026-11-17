@@ -25,14 +25,11 @@ import { API_BASE_URL, ApiError, toApiError } from "@/src/lib/api";
  * moving average. The server owns the numbers, the client renders them.
  */
 
-/** The periods the dashboard offers. */
-export const ANALYSIS_PERIODS: AnalysisPeriod[] = [
-  "7d",
-  "30d",
-  "3m",
-  "6m",
-  "1y",
-];
+/**
+ * The periods the analysis offers: a week and a month. The API still accepts
+ * the longer periods, so an old link keeps working.
+ */
+export const ANALYSIS_PERIODS: AnalysisPeriod[] = ["7d", "30d"];
 
 /**
  * The timezone of the client.

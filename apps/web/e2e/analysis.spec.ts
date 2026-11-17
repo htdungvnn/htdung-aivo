@@ -321,7 +321,7 @@ test.describe("the analysis dashboard", () => {
     );
 
     await page.goto("/progress");
-    await page.getByRole("button", { name: "7 ngày" }).click();
+    await page.getByRole("button", { name: "1 tuần" }).click();
 
     await expect.poll(() => requested).toContain("7d");
   });

@@ -6,7 +6,6 @@ import type {
   EntitlementsResponse,
   FeatureUsage,
   PlanPricing,
-  SubscriptionPlan,
   SubscriptionResponse,
   TrialState,
 } from "@aivo/types";
@@ -14,7 +13,6 @@ import {
   entitlementLimitCopy,
   entitlementRows,
   formatPrice,
-  paywallReason,
   planLabel,
   subscriptionSummary,
   trialPresentation,
@@ -33,11 +31,9 @@ import {
   getSubscription,
   getTrial,
   getUsage,
-  openPortal,
-  restorePurchases,
   resumeSubscription,
-  startCheckout,
 } from "./api";
+import { BetaNoticeDialog } from "./beta-notice-dialog";
 
 /**
  * The subscription screen of AIVO.
@@ -47,9 +43,10 @@ import {
  * period. The prices come from the catalogue of the API, so a price is never
  * written twice.
  *
- * The purchase itself is not implemented yet: AIVO has no payment provider
- * configured, so the checkout answers with `BILLING_PROVIDER_UNAVAILABLE` and
- * the screen says so instead of pretending to charge a card.
+ * The purchase itself is not implemented yet: AIVO is a beta with no payment
+ * provider. Choosing a plan, managing the payment and restoring a purchase
+ * open the beta notice instead of calling the payment endpoints, so the
+ * screen never pretends to charge a card.
  */
 type LoadState = "loading" | "ready" | "error";
 
@@ -69,7 +66,15 @@ export function SubscriptionScreen() {
   const [trialState, setTrialState] = useState<TrialState | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
-  const [busyPlan, setBusyPlan] = useState<SubscriptionPlan | null>(null);
+  // AIVO is a beta and takes no payment: every payment action opens the
+  // notice instead of calling the payment endpoints, which answer 501.
+  const [betaTrigger, setBetaTrigger] = useState<HTMLElement | null>(null);
+  const [isBetaOpen, setIsBetaOpen] = useState(false);
+  const openBetaNotice = useCallback((trigger: HTMLElement) => {
+    setBetaTrigger(trigger);
+    setIsBetaOpen(true);
+  }, []);
+  const closeBetaNotice = useCallback(() => setIsBetaOpen(false), []);
 
   const load = useCallback(() => {
     let active = true;
@@ -111,39 +116,6 @@ export function SubscriptionScreen() {
 
   useEffect(() => load(), [load]);
 
-  const choosePlan = useCallback(
-    async (plan: SubscriptionPlan) => {
-      setBusyPlan(plan);
-      setNoticeMessage(null);
-      setErrorMessage(null);
-
-      try {
-        const result = await startCheckout(plan, "MONTHLY");
-        setSubscription(result);
-      } catch (caught) {
-        const code =
-          caught instanceof Error && "code" in caught
-            ? String((caught as { code: unknown }).code)
-            : null;
-
-        const reason = paywallReason(code);
-
-        setNoticeMessage(
-          reason === "quotaExceeded"
-            ? t("subscription.paywall.quotaExceeded")
-            : reason === "featureLocked"
-              ? t("subscription.paywall.featureLocked")
-              : code === "BILLING_PROVIDER_UNAVAILABLE"
-                ? t("subscription.provider.unavailable")
-                : t("subscription.error.internal"),
-        );
-      } finally {
-        setBusyPlan(null);
-      }
-    },
-    [failureMessage, t],
-  );
-
   const toggleCancellation = useCallback(async () => {
     if (!subscription?.subscription) {
       return;
@@ -162,48 +134,6 @@ export function SubscriptionScreen() {
       setNoticeMessage(t("subscription.error.internal"));
     }
   }, [subscription, failureMessage, t]);
-
-  const managePayment = useCallback(async () => {
-    setNoticeMessage(null);
-    setErrorMessage(null);
-
-    try {
-      const result = await openPortal();
-      setSubscription(result);
-    } catch (caught) {
-      const code =
-        caught instanceof Error && "code" in caught
-          ? String((caught as { code: unknown }).code)
-          : null;
-
-      setNoticeMessage(
-        code === "BILLING_PROVIDER_UNAVAILABLE"
-          ? t("subscription.provider.unavailable")
-          : t("subscription.error.internal"),
-      );
-    }
-  }, [failureMessage, t]);
-
-  const restore = useCallback(async () => {
-    setNoticeMessage(null);
-    setErrorMessage(null);
-
-    try {
-      const result = await restorePurchases();
-      setSubscription(result);
-    } catch (caught) {
-      const code =
-        caught instanceof Error && "code" in caught
-          ? String((caught as { code: unknown }).code)
-          : null;
-
-      setNoticeMessage(
-        code === "BILLING_PROVIDER_UNAVAILABLE"
-          ? t("subscription.provider.unavailable")
-          : t("subscription.error.internal"),
-      );
-    }
-  }, [failureMessage, t]);
 
   if (loadState === "loading") {
     return (
@@ -347,8 +277,8 @@ export function SubscriptionScreen() {
                       ? "mt-6 w-full rounded-full border border-line px-6 py-3 text-sm font-semibold text-muted"
                       : "mt-6 w-full rounded-full bg-brand-surface px-6 py-3 text-sm font-semibold text-white"
                   }
-                  disabled={isCurrent || busyPlan !== null}
-                  onClick={() => choosePlan(plan.plan)}
+                  disabled={isCurrent}
+                  onClick={(event) => openBetaNotice(event.currentTarget)}
                   type="button"
                 >
                   {isCurrent
@@ -469,7 +399,7 @@ export function SubscriptionScreen() {
               <button
                 className="rounded-full border border-line px-6 py-3 text-sm font-semibold text-ink"
                 data-testid="subscription-manage"
-                onClick={() => managePayment()}
+                onClick={(event) => openBetaNotice(event.currentTarget)}
                 type="button"
               >
                 {t("subscription.action.manage")}
@@ -488,13 +418,19 @@ export function SubscriptionScreen() {
 
           <button
             className="mt-4 rounded-full border border-line px-6 py-3 text-sm font-semibold text-ink"
-            onClick={() => restore()}
+            onClick={(event) => openBetaNotice(event.currentTarget)}
             type="button"
           >
             {t("subscription.action.restore")}
           </button>
         </section>
       </div>
+
+      <BetaNoticeDialog
+        onClose={closeBetaNotice}
+        open={isBetaOpen}
+        returnFocusTo={betaTrigger}
+      />
     </div>
   );
 }

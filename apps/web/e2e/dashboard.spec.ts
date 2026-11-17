@@ -423,7 +423,7 @@ test.describe("the dashboard", () => {
     // The choice of the period shapes the history, so it lives in the
     // history tab.
     await page.goto("/home?view=history");
-    await page.getByRole("button", { name: "30 ngày" }).click();
+    await page.getByRole("button", { name: "1 tháng" }).click();
 
     await expect.poll(() => requested).toContain("30d");
   });

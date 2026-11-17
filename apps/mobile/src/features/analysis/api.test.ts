@@ -8,6 +8,7 @@ import {
   getBodyAnalysis,
   readAnalysisDimension,
 } from "./api";
+import { DASHBOARD_PERIODS } from "../dashboard/api";
 
 const originalFetch = globalThis.fetch;
 
@@ -87,8 +88,11 @@ describe("analysis api client", () => {
     expect(url).toContain("/analysis/workouts");
   });
 
-  it("offers the named periods of the screen", () => {
-    expect(ANALYSIS_PERIODS).toEqual(["7d", "30d", "3m", "6m", "1y"]);
+  it("offers a week and a month, and nothing longer", () => {
+    // The product offers two periods. The API still accepts the longer
+    // ones, so an old link keeps working.
+    expect(ANALYSIS_PERIODS).toEqual(["7d", "30d"]);
+    expect(DASHBOARD_PERIODS).toEqual(["7d", "30d"]);
   });
 
   it("maps a failure onto a typed error", async () => {

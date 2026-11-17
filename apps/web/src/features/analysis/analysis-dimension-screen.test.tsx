@@ -6,7 +6,7 @@ import { AnalysisDimensionScreen } from "./analysis-dimension-screen";
 const readAnalysisDimension = vi.fn();
 
 vi.mock("./api", () => ({
-  ANALYSIS_PERIODS: ["7d", "30d", "3m", "6m", "1y"],
+  ANALYSIS_PERIODS: ["7d", "30d"],
   readAnalysisDimension: (dimension: string, period: string) =>
     readAnalysisDimension(dimension, period),
 }));

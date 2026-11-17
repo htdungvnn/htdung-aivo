@@ -151,7 +151,8 @@ deployed before the clients read them.
 | --- | --- | --- | --- |
 | `GET /billing/plans` | public | `/profile/subscription`, landing pricing (`#pricing`, **added 2026-11-17**) | subscription screen |
 | `GET /billing/subscription`, `/entitlements`, `/usage`, `/trial` | yes | `/profile/subscription` | `useSubscription` → `/profile/subscription` |
-| `POST /billing/checkout`, `/portal`, `/cancel`, `/resume`, `/restore` | yes | `/profile/subscription` | same |
+| `POST /billing/cancel`, `/resume` | yes | `/profile/subscription` | same |
+| `POST /billing/checkout`, `/portal`, `/restore` | yes | not called: the beta notice opens instead (§8.2) | same |
 
 No payment provider is configured: checkout and portal answer
 `BILLING_PROVIDER_UNAVAILABLE` (501), and both clients say so. Every metered
@@ -160,6 +161,39 @@ screen shows `FeaturePaywall` on `BILLING_FEATURE_LOCKED` (403) and
 `entitlementLimitCopy` of `@aivo/billing-content`, so `HISTORY_DAYS` reads
 "7 ngày gần nhất" and never "7 / ngày" (the bug of both subscription screens,
 fixed 2026-11-17).
+
+## 8.1 Live check of the deployment (2026-11-17, 22:45 and 22:57 ICT)
+
+Probed without credentials, so nothing was written
+(`.turbo/probe-live.mjs`, git-ignored).
+
+| Check | Result |
+| --- | --- |
+| `GET https://api.aivo.website/health` | `ok`. 22:45: `f8b33e29`. 22:57: `3d315b9e`, the commit that carries the week `summary` |
+| Operations of the deployed `/openapi.json` | 74, the same set as §2–§8 plus `/health`: every client call of this map has a route. At 22:57 the schema of `GET /schedule/week` carries `summary` and `remainingItems` |
+| Protected operations without a session | 66 of 67 answer `401 SESSION_INVALID`. `POST /auth/logout` answers `204`: the sign-out is idempotent, by design |
+| CORS from `https://web.aivo.website` | allowed with credentials on `/dashboard`, `/billing/plans`, `/schedule/week`, `/coach/chat` |
+| `POST /auth/email/otp/request` with an invalid email | `400 INVALID_REQUEST`, no mail sent |
+| `GET /billing/plans` | Free 0đ, Plus 79.000đ / 790.000đ, Pro 149.000đ / 1.490.000đ, price version `V1`, trial 7 days |
+| `https://web.aivo.website/` | serves an older build: the old hero, no `#pricing`. `/home`, `/plan`, `/plan/missions`, `/progress/goals`, `/profile`, `/login` answer `200` |
+
+The API of `3d315b9` is live, so the clients may read the week `summary`.
+The Web at `web.aivo.website` still serves an older build (the old hero, no
+`#pricing`) at 22:57. Not committed yet: the beta notice and the two periods
+of the dashboard and the analysis (both clients).
+
+The screens behind the sign-in were not exercised against the live API: that
+needs an account (an OTP of a real mailbox), which the probe does not have.
+
+## 8.2 Product choices of the clients (2026-11-17)
+
+- **Two periods.** The analysis and the dashboard offer "1 tuần" (`7d`) and
+  "1 tháng" (`30d`) only, on both clients. The API still accepts `3m`, `6m`,
+  `1y` and `all`, so an old link keeps working; no contract changed.
+- **Beta notice.** Choosing a plan, managing the payment and restoring a
+  purchase open the notice "Phiên bản beta" (a modal dialog on Web, the
+  native alert on Mobile) and never call `POST /billing/checkout`, `/portal`
+  or `/restore`. Cancel and resume of a running trial still call the API.
 
 ## 9. Open gaps
 

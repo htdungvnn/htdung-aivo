@@ -9,13 +9,11 @@ import { API_BASE_URL } from "@/features/auth/constants";
  * owns every number and the app only renders it.
  */
 
-/** The periods the screen offers. */
-export const DASHBOARD_PERIODS: DashboardResponse["period"][] = [
-  "7d",
-  "30d",
-  "3m",
-  "1y",
-];
+/**
+ * The periods the screen offers: a week and a month. The API still accepts
+ * the longer periods, so an old link keeps working.
+ */
+export const DASHBOARD_PERIODS: DashboardResponse["period"][] = ["7d", "30d"];
 
 /**
  * The error thrown when the API returns a non-2xx response.

@@ -1,5 +1,6 @@
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -38,9 +39,9 @@ import {
  * period. The prices come from the catalogue of the API, so a price is never
  * written twice.
  *
- * The purchase itself is not implemented yet: AIVO has no payment provider
- * configured, so the checkout answers with `BILLING_PROVIDER_UNAVAILABLE` and
- * the screen says so instead of pretending to charge a card.
+ * The purchase itself is not implemented yet: AIVO is a beta with no payment
+ * provider. The payment actions open the beta notice instead, so the screen
+ * never pretends to charge a card.
  */
 export function SubscriptionScreen() {
   const insets = useSafeAreaInsets();
@@ -56,11 +57,17 @@ export function SubscriptionScreen() {
     isBusy,
     notice,
     reload,
-    choosePlan,
     toggleCancellation,
-    managePayment,
-    restore,
   } = state;
+
+  // AIVO is a beta and takes no payment: choosing a plan, managing the
+  // payment and restoring a purchase open the native alert of the platform
+  // instead of calling the payment endpoints, which answer 501.
+  const showBetaNotice = () => {
+    Alert.alert(t("subscription.beta.title"), t("subscription.beta.body"), [
+      { text: t("subscription.beta.close"), style: "default" },
+    ]);
+  };
 
   const summary = subscriptionSummaryOf(state);
   const trial = trialPresentationOf(state);
@@ -204,7 +211,7 @@ export function SubscriptionScreen() {
               accessibilityRole="button"
               accessibilityState={{ disabled: isCurrent || isBusy }}
               disabled={isCurrent || isBusy}
-              onPress={() => choosePlan(plan.plan)}
+              onPress={showBetaNotice}
               style={[
                 styles.button,
                 {
@@ -348,7 +355,7 @@ export function SubscriptionScreen() {
               accessibilityRole="button"
               accessibilityState={{ disabled: isBusy }}
               disabled={isBusy}
-              onPress={() => managePayment()}
+              onPress={showBetaNotice}
               style={[styles.retry, { borderColor: colors.line }]}
               testID="subscription-manage"
             >
@@ -375,7 +382,7 @@ export function SubscriptionScreen() {
           accessibilityRole="button"
           accessibilityState={{ disabled: isBusy }}
           disabled={isBusy}
-          onPress={() => restore()}
+          onPress={showBetaNotice}
           style={[styles.retry, { borderColor: colors.line }]}
           testID="subscription-restore-button"
         >

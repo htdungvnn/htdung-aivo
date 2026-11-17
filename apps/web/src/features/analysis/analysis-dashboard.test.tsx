@@ -7,7 +7,7 @@ import { AnalysisDashboard } from "./analysis-dashboard";
 const getAnalysisOverview = vi.fn();
 
 vi.mock("./api", () => ({
-  ANALYSIS_PERIODS: ["7d", "30d", "3m", "6m", "1y"],
+  ANALYSIS_PERIODS: ["7d", "30d"],
   getAnalysisOverview: (period: string) => getAnalysisOverview(period),
 }));
 
@@ -218,7 +218,7 @@ describe("the analysis dashboard", () => {
       expect(getAnalysisOverview).toHaveBeenCalledWith("30d");
     });
 
-    await user.click(screen.getByRole("button", { name: "7 ngày" }));
+    await user.click(screen.getByRole("button", { name: "1 tuần" }));
 
     await waitFor(() => {
       expect(getAnalysisOverview).toHaveBeenCalledWith("7d");

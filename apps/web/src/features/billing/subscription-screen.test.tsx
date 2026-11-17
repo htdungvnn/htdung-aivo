@@ -144,15 +144,39 @@ describe("SubscriptionScreen", () => {
     expect(banner).toBeInTheDocument();
   });
 
-  it("restores the purchases of the user", async () => {
-    restorePurchases.mockResolvedValue({
-      subscription: null,
-      effectivePlan: "FREE",
-      effectiveStatus: "FREE",
-      entitlements: freeEntitlements,
-      trial,
-    });
+  it("says it is a beta when the user chooses a plan, and charges nothing", async () => {
+    const user = userEvent.setup();
+    render(<SubscriptionScreen />);
 
+    const choose = await screen.findByRole("button", { name: "Chọn gói này" });
+    await user.click(choose);
+
+    const dialog = screen.getByRole("dialog", { name: "Phiên bản beta" });
+    expect(dialog).toHaveTextContent("chưa nhận thanh toán");
+    // The payment is never started while AIVO is a beta.
+    expect(startCheckout).not.toHaveBeenCalled();
+    // The focus moves into the dialog, on its only action.
+    expect(within(dialog).getByRole("button", { name: "Đã hiểu" })).toHaveFocus();
+  });
+
+  it("closes the beta notice and gives the focus back", async () => {
+    const user = userEvent.setup();
+    render(<SubscriptionScreen />);
+
+    const choose = await screen.findByRole("button", { name: "Chọn gói này" });
+    await user.click(choose);
+    await user.click(screen.getByRole("button", { name: "Đã hiểu" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(choose).toHaveFocus();
+
+    await user.click(choose);
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("says it is a beta when the user restores the purchases", async () => {
     const user = userEvent.setup();
     render(<SubscriptionScreen />);
 
@@ -161,25 +185,44 @@ describe("SubscriptionScreen", () => {
       within(section).getByRole("button", { name: "Khôi phục giao dịch" }),
     );
 
-    await waitFor(() => {
-      expect(restorePurchases).toHaveBeenCalled();
-    });
+    expect(
+      screen.getByRole("dialog", { name: "Phiên bản beta" }),
+    ).toBeInTheDocument();
+    expect(restorePurchases).not.toHaveBeenCalled();
   });
 
-  it("says that the purchase is not available yet", async () => {
-    startCheckout.mockRejectedValue(
-      Object.assign(new Error("No."), {
-        code: "BILLING_PROVIDER_UNAVAILABLE",
-      }),
-    );
-
+  it("says it is a beta when the subscriber manages the payment", async () => {
+    getSubscription.mockResolvedValue({
+      subscription: {
+        id: "sub-1",
+        userId: "user-1",
+        plan: "PRO",
+        status: "TRIALING",
+        billingInterval: null,
+        trialStartedAt: "2026-11-10T00:00:00.000Z",
+        trialEndsAt: "2026-11-17T00:00:00.000Z",
+        currentPeriodStartedAt: null,
+        currentPeriodEndsAt: null,
+        cancelAtPeriodEnd: false,
+        provider: null,
+        providerCustomerId: null,
+        providerSubscriptionId: null,
+        createdAt: "2026-11-10T00:00:00.000Z",
+        updatedAt: "2026-11-10T00:00:00.000Z",
+      },
+      effectivePlan: "PRO",
+      effectiveStatus: "TRIALING",
+      entitlements: freeEntitlements,
+      trial,
+    });
     const user = userEvent.setup();
     render(<SubscriptionScreen />);
 
-    await user.click(await screen.findByRole("button", { name: "Chọn gói này" }));
+    await user.click(await screen.findByTestId("subscription-manage"));
 
-    const notice = await screen.findByTestId("subscription-notice");
-
-    expect(notice).toHaveTextContent("Hiện chưa mở thanh toán trực tuyến");
+    expect(
+      screen.getByRole("dialog", { name: "Phiên bản beta" }),
+    ).toBeInTheDocument();
+    expect(openPortal).not.toHaveBeenCalled();
   });
 });

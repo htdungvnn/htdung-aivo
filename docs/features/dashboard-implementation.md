@@ -217,6 +217,13 @@ The specification shows a goal ring. The shared `AivoProgressChart` of the
 analysis is a progress bar, so the dashboard reuses it instead of introducing
 a second component for the same job.
 
+### 5.7 Two periods only (2026-11-17, both clients)
+
+At the request of the product owner the dashboard and the analysis offer
+"1 tuần" (`7d`) and "1 tháng" (`30d`) only (`DASHBOARD_PERIODS`,
+`ANALYSIS_PERIODS` of both clients). The endpoints still accept the longer
+periods of 5.3, so the contract and an old link are unchanged.
+
 ### 5.6 Two views, no steps, no next actions (2026-11-17, both clients)
 
 At the request of the product owner the Home is split into two views, and the

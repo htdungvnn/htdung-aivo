@@ -9,13 +9,11 @@ import { API_BASE_URL, ApiError, toApiError } from "@/src/lib/api";
  * progress. The server owns the numbers, the client renders them.
  */
 
-/** The periods the dashboard offers. */
-export const DASHBOARD_PERIODS: DashboardResponse["period"][] = [
-  "7d",
-  "30d",
-  "3m",
-  "1y",
-];
+/**
+ * The periods the dashboard offers: a week and a month. The API still
+ * accepts the longer periods, so an old link keeps working.
+ */
+export const DASHBOARD_PERIODS: DashboardResponse["period"][] = ["7d", "30d"];
 
 /**
  * The timezone of the client.

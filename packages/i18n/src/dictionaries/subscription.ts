@@ -111,6 +111,10 @@ export const subscription = {
     "subscription.cancel.scheduled": "Gói của bạn sẽ hết hạn vào {date}.",
     "subscription.provider.unavailable":
       "Hiện chưa mở thanh toán trực tuyến. Dữ liệu của bạn vẫn an toàn.",
+    "subscription.beta.title": "Phiên bản beta",
+    "subscription.beta.body":
+      "AIVO đang trong giai đoạn beta nên chưa nhận thanh toán. Bạn vẫn dùng được gói hiện tại, và tài khoản mới được dùng thử AIVO Pro miễn phí.",
+    "subscription.beta.close": "Đã hiểu",
     "subscription.error.featureLocked":
       "Tính năng này cần một gói của AIVO. Bạn có thể nâng cấp bất cứ lúc nào.",
     "subscription.error.quotaExceeded":
@@ -200,6 +204,10 @@ export const subscription = {
     "subscription.cancel.scheduled": "Your plan ends on {date}.",
     "subscription.provider.unavailable":
       "Online payment is not available yet. Your data is safe.",
+    "subscription.beta.title": "Beta version",
+    "subscription.beta.body":
+      "AIVO is in beta and does not take payments yet. You keep your current plan, and new accounts get a free AIVO Pro trial.",
+    "subscription.beta.close": "Got it",
     "subscription.error.featureLocked":
       "This feature needs an AIVO plan. You can upgrade at any time.",
     "subscription.error.quotaExceeded":

@@ -9,7 +9,7 @@ import { Dashboard } from "./dashboard-screen";
 const getDashboard = vi.fn();
 
 vi.mock("./api", () => ({
-  DASHBOARD_PERIODS: ["7d", "30d", "3m", "1y"],
+  DASHBOARD_PERIODS: ["7d", "30d"],
   getDashboard: (period: string) => getDashboard(period),
 }));
 
@@ -307,7 +307,7 @@ describe("the dashboard", () => {
     });
 
     expect(screen.queryByTestId("dashboard-progress")).toBeNull();
-    expect(screen.queryByRole("button", { name: "7 ngày" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "1 tuần" })).toBeNull();
   });
 
   it("reads a week of history by default", async () => {
@@ -342,7 +342,7 @@ describe("the dashboard", () => {
       expect(getDashboard).toHaveBeenCalledWith("7d");
     });
 
-    await user.click(screen.getByRole("button", { name: "30 ngày" }));
+    await user.click(screen.getByRole("button", { name: "1 tháng" }));
 
     await waitFor(() => {
       expect(getDashboard).toHaveBeenCalledWith("30d");
@@ -390,7 +390,7 @@ describe("the dashboard", () => {
     // the loading state.
     getDashboard.mockReturnValue(new Promise(() => {}));
 
-    await user.click(screen.getByRole("button", { name: "30 ngày" }));
+    await user.click(screen.getByRole("button", { name: "1 tháng" }));
 
     await waitFor(() => {
       expect(getDashboard).toHaveBeenCalledWith("30d");
@@ -413,7 +413,7 @@ describe("the dashboard", () => {
 
     getDashboard.mockReturnValue(new Promise(() => {}));
 
-    await user.click(screen.getByRole("button", { name: "30 ngày" }));
+    await user.click(screen.getByRole("button", { name: "1 tháng" }));
 
     await waitFor(() => {
       expect(screen.getByTestId("dashboard-busy")).toBeTruthy();

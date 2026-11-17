@@ -276,6 +276,15 @@ The engine returns the milestones that were reached and the next one, so the
 client can celebrate them. The celebration screen itself is not part of this
 implementation. §14.
 
+### 8.9 The streak is a count (2026-11-17)
+
+At the request of the product owner the streak is shown as a number with a
+small unit ("0 ngày liên tiếp") on the Mobile streak card, the Web missions
+widget and the Web streak screen, instead of a sentence in capitals with an
+emoji ("🔥 BẮT ĐẦU CHUỖI NGÀY"). The copy of `missions.streak*` is in sentence
+case without an emoji in both languages (`streak-card.test.ts`). The number
+is still the `currentStreak` of the server.
+
 ---
 
 ## 9. How to verify
