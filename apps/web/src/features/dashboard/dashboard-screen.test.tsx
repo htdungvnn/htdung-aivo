@@ -233,30 +233,46 @@ describe("the dashboard", () => {
     getDashboard.mockResolvedValue(dashboard);
   });
 
-  it("shows the cards of the day", async () => {
+  it("shows the day as three rings", async () => {
     render(<Dashboard />);
 
     await waitFor(() => {
       expect(screen.getByTestId("dashboard-today")).toBeTruthy();
     });
 
-    expect(screen.getByTestId("dashboard-card-calories").textContent).toContain(
-      // The default locale of AIVO is Vietnamese, so the thousands are
-      // separated with a dot.
-      "1.800 kcal",
+    // The default locale of AIVO is Vietnamese, so the thousands are
+    // separated with a dot.
+    expect(screen.getByTestId("dashboard-ring-calories").textContent).toContain(
+      "1.800",
     );
+    expect(
+      screen.getByTestId("dashboard-ring-nutrition").getAttribute("aria-valuenow"),
+    ).toBe("60");
+    // A workout without minutes is missing, never a zero.
+    expect(
+      screen.getByTestId("dashboard-ring-workout").getAttribute("aria-valuenow"),
+    ).toBeNull();
   });
 
-  it("never shows a step count while no source is connected", async () => {
+  it("never shows steps, which AIVO has no source for", async () => {
     render(<Dashboard />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("dashboard-steps-note")).toBeTruthy();
+      expect(screen.getByTestId("dashboard-today")).toBeTruthy();
     });
 
-    expect(screen.getByTestId("dashboard-steps-note").textContent).toContain(
-      "8.000",
-    );
+    expect(screen.queryByTestId("dashboard-steps-note")).toBeNull();
+    expect(screen.queryByTestId("dashboard-card-activity")).toBeNull();
+  });
+
+  it("no longer shows the recommended actions", async () => {
+    render(<Dashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dashboard-today")).toBeTruthy();
+    });
+
+    expect(screen.queryByTestId("dashboard-recommendations")).toBeNull();
   });
 
   it("shows the brief as a sentence in the language of the visitor", async () => {
@@ -269,48 +285,78 @@ describe("the dashboard", () => {
     });
   });
 
-  it("shows the recommended actions", async () => {
-    render(<Dashboard />);
-
-    await waitFor(() => {
-      expect(
-        screen.getAllByTestId("dashboard-recommendation").length,
-      ).toBe(2);
-    });
-
-    expect(
-      screen.getByText("Bổ sung thêm 60 g protein"),
-    ).toBeTruthy();
-  });
-
-  it("shows the score", async () => {
+  it("shows the score and what shaped it", async () => {
     render(<Dashboard />);
 
     await waitFor(() => {
       expect(screen.getByTestId("dashboard-score").textContent).toContain("72");
     });
+
+    expect(
+      screen
+        .getByTestId("dashboard-score-components-nutrition")
+        .getAttribute("aria-valuenow"),
+    ).toBe("82");
+  });
+
+  it("keeps the history out of the day", async () => {
+    render(<Dashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dashboard-today")).toBeTruthy();
+    });
+
+    expect(screen.queryByTestId("dashboard-progress")).toBeNull();
+    expect(screen.queryByRole("button", { name: "7 ngày" })).toBeNull();
+  });
+
+  it("reads a week of history by default", async () => {
+    render(<Dashboard view="history" />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dashboard-progress")).toBeTruthy();
+    });
+
+    expect(getDashboard).toHaveBeenCalledWith("7d");
+    expect(screen.queryByTestId("dashboard-today")).toBeNull();
+  });
+
+  it("shows the macros against their targets in the history", async () => {
+    render(<Dashboard view="history" />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dashboard-macros")).toBeTruthy();
+    });
+
+    expect(
+      screen.getByTestId("dashboard-macros-protein").textContent,
+    ).toContain("60 / 120 g");
   });
 
   it("asks the server again when the period changes", async () => {
     const user = userEvent.setup();
 
-    render(<Dashboard />);
-
-    await waitFor(() => {
-      expect(getDashboard).toHaveBeenCalledWith("30d");
-    });
-
-    await user.click(screen.getByRole("button", { name: "7 ngày" }));
+    render(<Dashboard view="history" />);
 
     await waitFor(() => {
       expect(getDashboard).toHaveBeenCalledWith("7d");
+    });
+
+    await user.click(screen.getByRole("button", { name: "30 ngày" }));
+
+    await waitFor(() => {
+      expect(getDashboard).toHaveBeenCalledWith("30d");
     });
   });
 
   it("shows a missing value instead of a zero", async () => {
     getDashboard.mockResolvedValue({
       ...dashboard,
-      body: { ...dashboard.body, currentValue: null },
+      body: {
+        ...dashboard.body,
+        currentValue: null,
+        values: { weight: null, bmi: null },
+      },
       score: { ...dashboard.score, score: null },
     });
 
@@ -334,40 +380,40 @@ describe("the dashboard", () => {
   it("keeps the dashboard visible while a new period loads", async () => {
     const user = userEvent.setup();
 
-    render(<Dashboard />);
+    render(<Dashboard view="history" />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("dashboard-today")).toBeTruthy();
+      expect(screen.getByTestId("dashboard-progress")).toBeTruthy();
     });
 
     // The request of the new period never settles, so the screen stays in
     // the loading state.
     getDashboard.mockReturnValue(new Promise(() => {}));
 
-    await user.click(screen.getByRole("button", { name: "7 ngày" }));
+    await user.click(screen.getByRole("button", { name: "30 ngày" }));
 
     await waitFor(() => {
-      expect(getDashboard).toHaveBeenCalledWith("7d");
+      expect(getDashboard).toHaveBeenCalledWith("30d");
     });
 
     // The previous period stays on the screen instead of a full-page
     // spinner, so the user does not lose the context.
-    expect(screen.getByTestId("dashboard-today")).toBeTruthy();
+    expect(screen.getByTestId("dashboard-progress")).toBeTruthy();
     expect(screen.queryByText("Đang tải bảng điều khiển...")).toBeNull();
   });
 
   it("marks the dashboard as busy while a new period loads", async () => {
     const user = userEvent.setup();
 
-    render(<Dashboard />);
+    render(<Dashboard view="history" />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("dashboard-today")).toBeTruthy();
+      expect(screen.getByTestId("dashboard-progress")).toBeTruthy();
     });
 
     getDashboard.mockReturnValue(new Promise(() => {}));
 
-    await user.click(screen.getByRole("button", { name: "7 ngày" }));
+    await user.click(screen.getByRole("button", { name: "30 ngày" }));
 
     await waitFor(() => {
       expect(screen.getByTestId("dashboard-busy")).toBeTruthy();

@@ -1,9 +1,10 @@
 "use client";
 
 import {
+  Area,
   CartesianGrid,
+  ComposedChart,
   Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -31,6 +32,13 @@ export type AivoLineChartProps = {
   label: string;
   /** The value of the target line, when the metric has one. */
   target?: number | null;
+  /**
+   * The color of the first series, one of `CHART_COLORS`. The other series
+   * keep the neutral series color.
+   */
+  color?: string;
+  /** `area` fills the space under the first series. */
+  variant?: "line" | "area";
 };
 
 export function AivoLineChart({
@@ -38,6 +46,8 @@ export function AivoLineChart({
   height = 220,
   label,
   target,
+  color = CHART_TOKENS.brand,
+  variant = "line",
 }: AivoLineChartProps) {
   const { locale } = useLocale();
   const data = pivotSeries(series);
@@ -50,12 +60,16 @@ export function AivoLineChart({
   return (
     <div
       data-testid="aivo-line-chart"
+      data-variant={variant}
       role="img"
       aria-label={label}
       style={{ height }}
     >
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+        <ComposedChart
+          data={data}
+          margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+        >
           <CartesianGrid
             stroke={CHART_TOKENS.line}
             strokeDasharray="2 6"
@@ -74,7 +88,7 @@ export function AivoLineChart({
             tickLine={false}
             axisLine={false}
             width={40}
-            domain={["auto", "auto"]}
+            domain={variant === "area" ? [0, "auto"] : ["auto", "auto"]}
           />
           <Tooltip
             contentStyle={{
@@ -88,7 +102,7 @@ export function AivoLineChart({
           {target !== undefined && target !== null ? (
             <Line
               dataKey={() => target}
-              stroke={CHART_TOKENS.series}
+              stroke={CHART_TOKENS.muted}
               strokeDasharray="4 4"
               strokeWidth={1}
               dot={false}
@@ -96,20 +110,37 @@ export function AivoLineChart({
               name={label}
             />
           ) : null}
-          {series.map((entry, index) => (
-            <Line
-              dataKey={entry.id}
-              key={entry.id}
-              stroke={index === 0 ? CHART_TOKENS.brand : CHART_TOKENS.series}
-              strokeWidth={index === 0 ? 2 : 1.5}
-              dot={false}
-              activeDot={{ r: 4 }}
-              connectNulls={false}
-              isAnimationActive={false}
-              name={entry.label}
-            />
-          ))}
-        </LineChart>
+          {series.map((entry, index) =>
+            index === 0 && variant === "area" ? (
+              <Area
+                dataKey={entry.id}
+                key={entry.id}
+                type="monotone"
+                stroke={color}
+                strokeWidth={2}
+                fill={color}
+                fillOpacity={0.18}
+                dot={false}
+                activeDot={{ r: 4 }}
+                connectNulls={false}
+                isAnimationActive={false}
+                name={entry.label}
+              />
+            ) : (
+              <Line
+                dataKey={entry.id}
+                key={entry.id}
+                stroke={index === 0 ? color : CHART_TOKENS.series}
+                strokeWidth={index === 0 ? 2 : 1.5}
+                dot={false}
+                activeDot={{ r: 4 }}
+                connectNulls={false}
+                isAnimationActive={false}
+                name={entry.label}
+              />
+            ),
+          )}
+        </ComposedChart>
       </ResponsiveContainer>
     </div>
   );

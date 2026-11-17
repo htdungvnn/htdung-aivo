@@ -222,6 +222,24 @@ describe("ScanFlow", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the paywall when the quota of scans is used up", async () => {
+    const { ApiError } = await import("./api");
+    scanFood.mockRejectedValue(
+      new ApiError("BILLING_QUOTA_EXCEEDED", "Quota"),
+    );
+    const user = userEvent.setup();
+    render(<ScanFlow />);
+
+    await user.upload(screen.getByTestId("nutrition-photo-input"), buildFile());
+    await user.click(screen.getByTestId("nutrition-analyze"));
+
+    expect(
+      await screen.findByTestId("nutrition-scan-paywall"),
+    ).toHaveTextContent("Bạn đã dùng hết mức của tính năng này trong chu kỳ này.");
+    // The paywall replaces the error: the raw message is never shown.
+    expect(screen.queryByTestId("nutrition-scan-error")).toBeNull();
+  });
+
   it("sends an unauthenticated visitor to the login screen", async () => {
     const { ApiError } = await import("./api");
     scanFood.mockRejectedValue(

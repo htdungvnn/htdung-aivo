@@ -1,10 +1,11 @@
-import { ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { paletteFor } from "@aivo/theme";
 
+import { FocusFade } from "@/components/motion";
 import { ScreenHeader } from "@/components/screen-header";
-import { SegmentedTabs } from "@/components/segmented-tabs";
+import { PageTabsHeader, TABBED_CONTENT_TOP } from "@/components/page-tabs-header";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { DashboardContent } from "@/features/dashboard/screens/dashboard-screen";
 import { FinishSetupPrompt } from "@/features/onboarding/components/finish-setup-prompt";
@@ -35,19 +36,11 @@ export default function HomeScreen() {
   const view: HomeView = params.view === "history" ? "history" : "today";
 
   return (
-    <ScrollView
-      contentContainerStyle={[
-        styles.content,
-        {
-          paddingTop: insets.top + Spacing.four,
-          paddingBottom: insets.bottom + BottomTabInset + Spacing.three,
-        },
-      ]}
-      // The canvas is painted on the scroll view, so the screen never shows
-      // the black of the window below a short dashboard or a bounce.
-      style={[styles.container, { backgroundColor: colors.canvas }]}
-    >
-      <SegmentedTabs
+    // The canvas is painted on the page, so the screen never shows the black
+    // of the window below a short dashboard or a bounce.
+    <View style={[styles.container, { backgroundColor: colors.canvas }]}>
+      {/* Fixed at the top: the tabs never scroll away. */}
+      <PageTabsHeader
         onChange={(next) => router.setParams({ view: next })}
         tabs={[
           { id: "today", label: t("common.today") },
@@ -57,12 +50,30 @@ export default function HomeScreen() {
         value={view}
       />
 
-      <ScreenHeader canGoBack={false} title={t("dashboard.title")} />
+      {/* The tabs stay still; the page below them fades in on focus. */}
+      <FocusFade>
+        <ScrollView
+          contentContainerStyle={[
+            styles.content,
+            {
+              paddingTop: TABBED_CONTENT_TOP,
+              paddingBottom: insets.bottom + BottomTabInset + Spacing.three,
+            },
+          ]}
+        >
+          <ScreenHeader canGoBack={false} title={t("dashboard.title")} />
 
-      {view === "today" ? <FinishSetupPrompt testID="home-finish-setup" /> : null}
+          {view === "today" ? <FinishSetupPrompt testID="home-finish-setup" /> : null}
 
-      <DashboardContent view={view} />
-    </ScrollView>
+          {/*
+            The dashboard fades its own view in when the tab changes: keying
+            it here would mount it again, read the server again and lose the
+            period the user chose.
+          */}
+          <DashboardContent view={view} />
+        </ScrollView>
+      </FocusFade>
+    </View>
   );
 }
 

@@ -23,7 +23,7 @@ describe("the Home page", () => {
   it("switches between today and the weekly history with tabs", () => {
     const home = read(HOME);
 
-    expect(home).toContain("<SegmentedTabs");
+    expect(home).toContain("<PageTabsHeader");
     expect(home).toContain('"dashboard.view.history"');
     expect(home).toContain('"common.today"');
   });

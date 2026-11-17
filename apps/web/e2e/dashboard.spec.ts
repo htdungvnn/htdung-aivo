@@ -80,6 +80,9 @@ const dashboard = {
     metric: "weight",
     availableMetrics: ["weight", "bmi"],
     currentValue: 76,
+    // The card of the body reads the weight and the body mass index at the
+    // same time, so the mock carries both.
+    values: { weight: 76, bmi: 24.3 },
     unit: "kg",
     change: -1,
     changePercent: -1.3,
@@ -324,8 +327,13 @@ test.describe("the dashboard", () => {
 
     await page.goto("/app");
 
-    await expect(page.getByTestId("dashboard-today")).toContainText("1.800 kcal");
-    await expect(page.getByTestId("dashboard-card-workout")).toBeVisible();
+    // The day is three rings: the calories, the nutrition and the workout.
+    // AIVO has no source of steps, so the day carries no ring of steps.
+    await expect(page.getByTestId("dashboard-today")).toContainText("1.800");
+    await expect(page.getByTestId("dashboard-ring-calories")).toBeVisible();
+    await expect(page.getByTestId("dashboard-ring-nutrition")).toBeVisible();
+    await expect(page.getByTestId("dashboard-ring-workout")).toBeVisible();
+    await expect(page.getByTestId("dashboard-ring-steps")).toHaveCount(0);
   });
 
   test("never shows a step count while no source is connected", async ({
@@ -335,7 +343,8 @@ test.describe("the dashboard", () => {
 
     await page.goto("/app");
 
-    await expect(page.getByTestId("dashboard-steps-note")).toContainText("8.000");
+    // AIVO has no source of steps, so the day never shows a step count.
+    await expect(page.getByTestId("dashboard-steps-note")).toHaveCount(0);
   });
 
   test("shows the score", async ({ page }) => {
@@ -356,20 +365,27 @@ test.describe("the dashboard", () => {
     );
   });
 
-  test("shows the recommended actions", async ({ page }) => {
+  test("no longer shows the recommended actions", async ({ page }) => {
     await mockDashboard(page);
 
     await page.goto("/app");
 
-    await expect(page.getByTestId("dashboard-recommendation")).toHaveCount(2);
-    await expect(page.getByText("Bổ sung thêm 60 g protein")).toBeVisible();
+    // The section of the next actions was removed at the request of the
+    // product owner. The API still sends the recommendations.
+    await expect(page.getByTestId("dashboard-recommendation")).toHaveCount(0);
   });
 
   test("shows a missing value instead of a zero", async ({ page }) => {
     await mockDashboard(page, {
       dashboard: {
         ...dashboard,
-        body: { ...dashboard.body, currentValue: null },
+        // The card of the body and the score ring both read the values of
+        // the body, so a missing measurement is a missing value.
+        body: {
+          ...dashboard.body,
+          currentValue: null,
+          values: { weight: null, bmi: null },
+        },
         score: { ...dashboard.score, score: null },
       },
     });
@@ -404,9 +420,11 @@ test.describe("the dashboard", () => {
       },
     );
 
-    await page.goto("/app");
-    await page.getByRole("button", { name: "7 ngày" }).click();
+    // The choice of the period shapes the history, so it lives in the
+    // history tab.
+    await page.goto("/home?view=history");
+    await page.getByRole("button", { name: "30 ngày" }).click();
 
-    await expect.poll(() => requested).toContain("7d");
+    await expect.poll(() => requested).toContain("30d");
   });
 });

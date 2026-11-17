@@ -228,6 +228,22 @@ describe("the history of the weekly reports", () => {
 
     expect(screen.getByText("Một tuần đều đặn")).toBeInTheDocument();
     expect(screen.getByText("78/100")).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("2026-11-02");
+  });
+
+  it("writes the week of the latest report as short dates", async () => {
+    getWeeklyReports.mockResolvedValue({ reports: [] });
+    getLatestWeeklyReport.mockResolvedValue(report);
+
+    render(<WeeklyReportList />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("weekly-report-latest")).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId("weekly-report-latest").textContent).toContain(
+      "Tuần 02/11 – 08/11",
+    );
   });
 
   it("shows the failure when the history cannot be read", async () => {
@@ -259,6 +275,24 @@ describe("the weekly report of a week", () => {
     expect(screen.getByText("78")).toBeInTheDocument();
     expect(screen.getByTestId("weekly-report-insight")).toBeInTheDocument();
     expect(screen.getByTestId("weekly-report-next-week")).toBeInTheDocument();
+  });
+
+  it("names the parts of the score and the week in the language of the visitor", async () => {
+    getWeeklyReport.mockResolvedValue(report);
+
+    render(<WeeklyReportScreen reportId="report-1" />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("weekly-report-score")).toBeInTheDocument();
+    });
+
+    const scoreSection = screen.getByTestId("weekly-report-score");
+
+    expect(scoreSection.textContent).toContain("Tập luyện");
+    expect(scoreSection.textContent).toContain("Dinh dưỡng");
+    expect(scoreSection.textContent).not.toContain("workout");
+    expect(screen.getByText("Tuần 02/11 – 08/11")).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("2026-11-02");
   });
 
   it("shows a missing metric as missing and never as a zero", async () => {

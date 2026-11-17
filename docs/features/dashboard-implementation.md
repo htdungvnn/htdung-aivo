@@ -217,6 +217,27 @@ The specification shows a goal ring. The shared `AivoProgressChart` of the
 analysis is a progress bar, so the dashboard reuses it instead of introducing
 a second component for the same job.
 
+### 5.6 Two views, no steps, no next actions (2026-11-17, both clients)
+
+At the request of the product owner the Home is split into two views, and the
+Web client now follows the Mobile client:
+
+| View | URL | Content |
+| --- | --- | --- |
+| Hôm nay | `/home` | missions, three rings (calories, nutrition, workout), weight and BMI, the score ring with its components, the brief |
+| Lịch sử theo tuần | `/home?view=history` | the period switch (default `7d`), the goal, the body chart, sessions, workout bars and minutes, the macro meter, calories and protein charts, the insights, a link to the weekly reports |
+
+- The steps tile and note are gone: AIVO has no step source (5.1). The
+  nutrition ring takes their place.
+- The "what to do next" section is gone. The API still sends
+  `recommendations`; the contract is unchanged.
+- Every metric keeps one color on both clients: `packages/theme/src/chart-colors.ts`
+  feeds `--aivo-chart-*` in `apps/web/app/globals.css` and `CHART_COLORS` of
+  `apps/web/src/features/analysis/charts/chart-data.ts`.
+- The Web ring and meter (`aivo-ring.tsx`, `aivo-meter.tsx`) keep the contract
+  of the Mobile ones; only the renderer differs (SVG and DOM instead of Skia).
+  A meter row past its target keeps its color and gets an outline.
+
 ---
 
 ## 6. The copy

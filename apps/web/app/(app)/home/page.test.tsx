@@ -4,10 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import HomePage from "@/app/(app)/home/page";
 
 const replace = vi.fn();
+let search = "";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, push: vi.fn() }),
   usePathname: () => "/home",
+  useSearchParams: () => new URLSearchParams(search),
 }));
 
 const getSessionMock = vi.fn();
@@ -27,7 +29,9 @@ vi.mock("@/src/features/onboarding/api", () => ({
 }));
 
 vi.mock("@/src/features/dashboard/dashboard-screen", () => ({
-  Dashboard: () => <div data-testid="dashboard" />,
+  Dashboard: ({ view }: { view?: string }) => (
+    <div data-testid="dashboard" data-view={view} />
+  ),
 }));
 
 function onboardingState(overrides: Record<string, unknown> = {}) {
@@ -43,6 +47,7 @@ function onboardingState(overrides: Record<string, unknown> = {}) {
 
 describe("the Home destination", () => {
   beforeEach(() => {
+    search = "";
     replace.mockReset();
     getSessionMock.mockReset();
     getOnboardingStateMock.mockReset();
@@ -67,6 +72,42 @@ describe("the Home destination", () => {
     await waitFor(() => {
       expect(screen.getByTestId("dashboard")).toBeInTheDocument();
     });
+  });
+
+  it("opens the day by default, with a tab for the weekly history", async () => {
+    render(<HomePage />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dashboard")).toHaveAttribute(
+        "data-view",
+        "today",
+      );
+    });
+    expect(screen.getByTestId("home-view-today")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByTestId("home-view-history")).toHaveAttribute(
+      "href",
+      "/home?view=history",
+    );
+  });
+
+  it("opens the history from the address", async () => {
+    search = "view=history";
+
+    render(<HomePage />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dashboard")).toHaveAttribute(
+        "data-view",
+        "history",
+      );
+    });
+    expect(screen.getByTestId("home-view-history")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   it("keeps the dashboard for a user who dismissed the onboarding", async () => {

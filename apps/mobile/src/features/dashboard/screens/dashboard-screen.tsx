@@ -12,12 +12,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AivoText } from "@/components/aivo-text";
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
+import { ViewFade } from "@/components/motion";
 import { Panel } from "@/components/panel";
 import { formatNumber } from "@aivo/i18n";
 import { Typography } from "@/constants/typography";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
-import type { ChartSeries } from "@aivo/types";
+import type { ChartSeries, DashboardScoreComponentId } from "@aivo/types";
+import { chartPaletteFor, type ChartColorRole } from "@aivo/theme";
 import type { TranslationKey } from "@aivo/i18n";
 import { AivoBarChart } from "@/features/analysis/charts/aivo-bar-chart";
 import { AivoLineChart } from "@/features/analysis/charts/aivo-line-chart";
@@ -83,6 +85,7 @@ export function DashboardContent({
   const router = useRouter();
   const { locale, t } = useLocale();
   const { mode } = useThemeMode();
+  const chart = chartPaletteFor(mode);
   const colors = useDashboardColors();
   const styles = useStyles();
   const {
@@ -146,7 +149,9 @@ export function DashboardContent({
     dashboard;
 
   return (
-    <View style={styles.content}>
+    // The page that embeds the dashboard owns the horizontal padding, so the
+    // panels of the Home are as wide as the panels of every other page.
+    <View style={styles.body}>
       {/*
         The period only shapes the history: the cards of today read the day
         itself, so the choice of the period lives in the history tab.
@@ -179,8 +184,12 @@ export function DashboardContent({
         </Pressable>
       ) : null}
 
+      {/*
+        Each view mounts when its tab is chosen, so it fades in; the data and
+        the period stay in this component and are never read again.
+      */}
       {view === "today" ? (
-      <>
+      <ViewFade key="today" style={styles.body}>
       {/*
         The daily missions come first: the streak and the goal of the day are
         what the user opens the app for.
@@ -206,6 +215,7 @@ export function DashboardContent({
                     target: `${number(Math.round(today.calories.calorieTarget))} kcal`,
                   })
             }
+            color={chart.energy}
             label={t("dashboard.card.calories")}
             mode={mode}
             progress={today.calories.progress}
@@ -226,7 +236,7 @@ export function DashboardContent({
               today.nutrition.progress,
             )}
             caption="%"
-            color={colors.series}
+            color={chart.protein}
             label={t("dashboard.card.nutrition")}
             mode={mode}
             progress={today.nutrition.progress}
@@ -243,7 +253,7 @@ export function DashboardContent({
               today.workout.progress,
             )}
             caption={t("dashboard.card.minutes")}
-            color={colors.accent}
+            color={chart.workout}
             label={t("dashboard.card.workout")}
             mode={mode}
             progress={today.workout.progress}
@@ -323,6 +333,7 @@ export function DashboardContent({
                 return {
                   id: component.id,
                   label: name,
+                  color: chart[scoreRole(component.id)],
                   progress: component.value,
                   valueText:
                     component.value === null
@@ -351,11 +362,11 @@ export function DashboardContent({
           </AivoText>
         ))}
       </Section>
-      </>
+      </ViewFade>
       ) : null}
 
       {view === "history" ? (
-      <>
+      <ViewFade key="history" style={styles.body}>
       <Section title={t("dashboard.section.progress")}>
         <View style={styles.progressHeader}>
           <AivoText style={styles.progressLabel}>
@@ -422,6 +433,7 @@ export function DashboardContent({
           <AivoText style={styles.emptyText}>{t("dashboard.empty")}</AivoText>
         ) : (
           <AivoBarChart
+            color={chart.activity}
             label={t("dashboard.activity.title")}
             mode={mode}
             series={[activity.sessionsSeries]}
@@ -461,6 +473,7 @@ export function DashboardContent({
           <AivoText style={styles.emptyText}>{t("dashboard.empty")}</AivoText>
         ) : (
           <AivoBarChart
+            color={chart.workout}
             label={t("dashboard.workout.title")}
             mode={mode}
             series={[workout.frequencySeries]}
@@ -479,6 +492,7 @@ export function DashboardContent({
             <AivoLineChart
               area
               label={t("dashboard.workout.durationTitle")}
+              color={chart.workout}
               mode={mode}
               series={[workout.durationSeries]}
             />
@@ -500,6 +514,7 @@ export function DashboardContent({
             return {
               id: macro.id,
               label: name,
+              color: chart[macroRole(macro.id)],
               progress: macro.progress,
               valueText:
                 macro.consumed === null
@@ -540,6 +555,7 @@ export function DashboardContent({
           <AivoText style={styles.emptyText}>{t("dashboard.empty")}</AivoText>
         ) : (
           <AivoLineChart
+            color={chart.energy}
             label={t("dashboard.nutrition.title")}
             mode={mode}
             series={[nutrition.caloriesSeries]}
@@ -555,6 +571,7 @@ export function DashboardContent({
             <AivoLineChart
               area
               label={t("dashboard.nutrition.proteinTitle")}
+              color={chart.protein}
               mode={mode}
               series={[nutrition.proteinSeries]}
             />
@@ -582,7 +599,7 @@ export function DashboardContent({
         testID="dashboard-open-reports"
         variant="secondary"
       />
-      </>
+      </ViewFade>
       ) : null}
 
       {/*
@@ -605,6 +622,29 @@ function hasValues(series: ChartSeries): boolean {
   // an empty chart too: a flat area at zero says nothing the card above it
   // does not already say.
   return series.points.some((point) => point.value !== null && point.value > 0);
+}
+
+/**
+ * The chart role of a macro and of a component of the score.
+ *
+ * A metric keeps one color on every chart of the app, so the protein of the
+ * meter is the blue of the protein chart.
+ */
+function macroRole(id: "protein" | "carbohydrates" | "fat"): ChartColorRole {
+  return id === "protein" ? "protein" : id === "carbohydrates" ? "carbs" : "fat";
+}
+
+function scoreRole(id: DashboardScoreComponentId): ChartColorRole {
+  switch (id) {
+    case "activity":
+      return "activity";
+    case "workout":
+      return "workout";
+    case "nutrition":
+      return "protein";
+    default:
+      return "consistency";
+  }
 }
 
 /** The label of a macro. */
@@ -695,8 +735,13 @@ function useStyles() {
           gap: DashboardSpacing.md,
           paddingHorizontal: DashboardSpacing.xl,
         },
+        // The scroll view of the standalone dashboard: the only place the
+        // dashboard pads itself.
         content: {
           paddingHorizontal: DashboardSpacing.lg,
+          gap: DashboardSpacing.lg,
+        },
+        body: {
           gap: DashboardSpacing.lg,
         },
         eyebrow: {

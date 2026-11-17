@@ -1,13 +1,12 @@
-"use client";
-
-import { NavigationPlaceholder } from "@/src/features/navigation/navigation-placeholder";
+import { redirect } from "next/navigation";
 
 /**
- * A screen of the app that is not built yet.
+ * The former records of the Progress.
  *
- * The route exists so a deep link to it opens the right destination instead
- * of a page that does not exist.
+ * The route was a placeholder. A link to it opens the analysis of the
+ * Progress, as on Mobile, instead of an empty page. The redirect is
+ * temporary, so the address stays free for a later screen.
  */
-export default function PlaceholderPage() {
-  return <NavigationPlaceholder />;
+export default function ProgressRecordsRoute() {
+  redirect("/progress");
 }

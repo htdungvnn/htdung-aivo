@@ -139,10 +139,7 @@ export function WeeklyReportList() {
             href={`/progress/reports/weekly/${latest.id}`}
           >
             <p className="text-xs font-semibold tracking-wide text-brand/70">
-              {t("weeklyReport.week", {
-                from: latest.periodStart,
-                to: latest.periodEnd,
-              })}
+              {periodTitle(locale, latest)}
             </p>
 
             <p className="text-lg font-bold text-ink">

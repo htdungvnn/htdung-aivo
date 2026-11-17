@@ -16,6 +16,7 @@ import { AivoText } from "@/components/aivo-text";
 import { ScreenHeader } from "@/components/screen-header";
 import { FeaturePaywall } from "@/features/billing/components/feature-paywall";
 import { usePaywall } from "@/features/billing/hooks/use-paywall";
+import { TABBED_CONTENT_TOP } from "@/components/page-tabs-header";
 import { CoachSegments } from "@/features/coach/components/coach-segments";
 import { FeatureRadius, FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
@@ -99,18 +100,19 @@ export function CoachChatScreen() {
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       style={[styles.container, { backgroundColor: colors.canvas }]}
     >
+      {/* Fixed at the top: the tabs never scroll away. */}
+      <CoachSegments />
+
       <ScrollView
         contentContainerStyle={[
           styles.content,
           {
-            paddingTop: insets.top + FeatureSpacing.xl,
+            paddingTop: TABBED_CONTENT_TOP,
             paddingBottom: insets.bottom + FeatureSpacing.xxl,
           },
         ]}
         keyboardShouldPersistTaps="handled"
       >
-        <CoachSegments />
-
         <ScreenHeader
           canGoBack={false}
           description={t("navigation.question.coach")}

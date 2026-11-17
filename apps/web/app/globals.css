@@ -56,6 +56,16 @@
   --aivo-lavender: #eeeafb;
   --aivo-danger: #c93a3a;
   --aivo-on-brand-surface: #ffffff;
+
+  /* The chart colors of `chartPaletteFor("light")` of `@aivo/theme`. */
+  --aivo-chart-body: #05874b;
+  --aivo-chart-energy: #b35f00;
+  --aivo-chart-protein: #1f6fc4;
+  --aivo-chart-carbs: #8a6d00;
+  --aivo-chart-fat: #c2366b;
+  --aivo-chart-workout: #6a4bd1;
+  --aivo-chart-activity: #0a7f87;
+  --aivo-chart-consistency: #b8461f;
 }
 
 /*
@@ -91,6 +101,16 @@
   --aivo-lavender: #221f33;
   --aivo-danger: #f08a8a;
   --aivo-on-brand-surface: #ffffff;
+
+  /* The chart colors of `chartPaletteFor("dark")` of `@aivo/theme`. */
+  --aivo-chart-body: #5ce5a4;
+  --aivo-chart-energy: #ffb454;
+  --aivo-chart-protein: #6eb6ff;
+  --aivo-chart-carbs: #f2d16b;
+  --aivo-chart-fat: #ff8fb1;
+  --aivo-chart-workout: #b79cff;
+  --aivo-chart-activity: #4fd8e0;
+  --aivo-chart-consistency: #ff9e7a;
 }
 
 @theme {

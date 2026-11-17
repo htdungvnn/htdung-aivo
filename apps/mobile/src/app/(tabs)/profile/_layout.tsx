@@ -1,5 +1,7 @@
 import { Stack } from "expo-router";
 
+import { useStackScreenOptions } from "@/features/navigation/use-stack-screen-options";
+
 /**
  * The stack of the Profile destination.
  *
@@ -10,7 +12,7 @@ import { Stack } from "expo-router";
  */
 export default function ProfileLayout() {
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={useStackScreenOptions()}>
       <Stack.Screen name="index" />
       <Stack.Screen name="appearance" />
       <Stack.Screen name="email" />

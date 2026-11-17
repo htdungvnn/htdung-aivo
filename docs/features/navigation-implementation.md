@@ -391,6 +391,21 @@ owner the Mobile app now carries five tabs.
 `apps/mobile/src/features/navigation/five-tabs.test.ts` keeps the tab bar and
 the redirects.
 
+## 10.2 Web parity of the Plan and the Progress (2026-11-17)
+
+- `/plan` is a real page: the missions of the day and the list of
+  `apps/web/src/features/navigation/plan-sections.ts` (today, week, calendar,
+  missions, nutrition, schedule preferences). The workout stays out of the Web
+  list, because the session by camera is a Mobile feature; `/plan/workout*`
+  remain placeholders.
+- `/plan/missions` shows the missions widget and a link to the streak.
+- `/progress/goals`, `/progress/records` and `/progress/achievements` were
+  placeholders. They now redirect (temporary, `redirect()`) to
+  `/profile/goals`, `/progress` and `/progress/streak`. Their routes stay in
+  the table with `placeholder: false`, so an old link still resolves.
+- The Home tabs are links (`apps/web/src/features/navigation/page-tabs.tsx`),
+  sticky at the top, with the view in the query string, as on Mobile.
+
 ---
 
 ## 11. The Rules for New Features

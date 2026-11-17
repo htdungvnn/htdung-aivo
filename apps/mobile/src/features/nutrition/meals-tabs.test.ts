@@ -22,7 +22,7 @@ describe("the Meals page", () => {
   it("switches between the setup and today's meals with tabs", () => {
     const page = read(PAGE);
 
-    expect(page).toContain("<SegmentedTabs");
+    expect(page).toContain("<PageTabsHeader");
     expect(page).toContain('"nutrition.aiMenu.setupTab"');
     expect(page).toContain('"nutrition.aiMenu.todayTab"');
     expect(page).toMatch(/params\.view === "setup"/);

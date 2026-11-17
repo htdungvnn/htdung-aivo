@@ -1,13 +1,12 @@
-"use client";
-
-import { NavigationPlaceholder } from "@/src/features/navigation/navigation-placeholder";
+import { redirect } from "next/navigation";
 
 /**
- * A screen of the app that is not built yet.
+ * The former goals of the Progress.
  *
- * The route exists so a deep link to it opens the right destination instead
- * of a page that does not exist.
+ * The route was a placeholder. The goals of the user live in the profile, so
+ * a link to this address opens them instead of an empty page. The redirect
+ * is temporary, so the address stays free for a later screen.
  */
-export default function PlaceholderPage() {
-  return <NavigationPlaceholder />;
+export default function ProgressGoalsRoute() {
+  redirect("/profile/goals");
 }

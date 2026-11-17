@@ -1,5 +1,8 @@
 import { Stack } from "expo-router";
 
+import { peerScreenOptions } from "@/features/navigation/motion";
+import { useStackScreenOptions } from "@/features/navigation/use-stack-screen-options";
+
 /**
  * The stack of the AI assistant.
  *
@@ -13,13 +16,13 @@ import { Stack } from "expo-router";
  */
 export default function CoachLayout() {
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={useStackScreenOptions()}>
       <Stack.Screen name="index" />
       <Stack.Screen name="chat" />
       <Stack.Screen name="chat/[conversationId]" />
       <Stack.Screen name="history" />
-      {/* The analysis is a peer of the chat, so switching has no animation. */}
-      <Stack.Screen name="analysis/index" options={{ animation: "none" }} />
+      {/* The analysis is a peer of the chat, so the switch fades, never slides. */}
+      <Stack.Screen name="analysis/index" options={peerScreenOptions()} />
       <Stack.Screen name="analysis/[dimension]" />
       <Stack.Screen name="reports/index" />
       <Stack.Screen name="reports/preferences" />

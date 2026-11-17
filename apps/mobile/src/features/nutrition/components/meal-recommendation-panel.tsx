@@ -11,6 +11,7 @@ import {
 import { AivoText } from "@/components/aivo-text";
 import { AivoInput } from "@/components/aivo-input";
 import { ErrorState } from "@/components/error-state";
+import { ViewFade } from "@/components/motion";
 import { Panel } from "@/components/panel";
 import { FeatureRadius, FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
@@ -270,6 +271,12 @@ export function MealRecommendationPanel({
       */}
       <FeaturePaywall reason={paywallReason} testID="meal-recommendation-paywall" />
 
+      {/*
+        A change of tab mounts the content of the other view and fades it
+        in. Only the presentation mounts again: the setup and the dishes stay
+        in the state of this panel.
+      */}
+      <ViewFade key={view} style={styles.root}>
       {view === "setup" ? (
       <Panel testID="meal-setup-panel">
         {/*
@@ -584,6 +591,7 @@ export function MealRecommendationPanel({
           {message}
         </AivoText>
       ) : null}
+      </ViewFade>
     </View>
   );
 }

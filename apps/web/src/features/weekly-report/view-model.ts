@@ -1,5 +1,6 @@
 import type { WeeklyMetric, WeeklyReport } from "@aivo/types";
 import {
+  shortDateLabel,
   t,
   weeklyComparisonLabel,
   weeklyMetricLabel,
@@ -52,8 +53,10 @@ export function periodTitle(
   locale: Locale,
   report: Pick<WeeklyReport, "periodStart" | "periodEnd">,
 ): string {
+  // The day and the month are enough to name a week, in the order of the
+  // locale, as on Mobile.
   return t(locale, "weeklyReport.week", {
-    from: report.periodStart,
-    to: report.periodEnd,
+    from: shortDateLabel(locale, report.periodStart),
+    to: shortDateLabel(locale, report.periodEnd),
   });
 }

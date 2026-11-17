@@ -14,6 +14,8 @@ import {
 } from "./components/scan-flow";
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
+import { FeaturePaywall } from "@/src/features/billing/feature-paywall";
+import { usePaywall } from "@/src/features/billing/use-paywall";
 
 /**
  * The scan flow.
@@ -33,11 +35,17 @@ export function ScanFlow() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const {
+    reason: paywallReason,
+    read: readPaywall,
+    dismiss: dismissPaywall,
+  } = usePaywall();
 
   const analyze = useCallback(
     async (file: File) => {
       setIsAnalyzing(true);
       setErrorMessage(null);
+      dismissPaywall();
 
       try {
         const created = await scanFood(file, mealType);
@@ -65,18 +73,20 @@ export function ScanFlow() {
           router.replace("/login");
           return;
         }
-        setErrorMessage(
-          caught instanceof ApiError && caught.code === "NUTRITION_SCAN_FAILED"
-            ? scanFailedNotice(locale)
-            : caught instanceof Error
-              ? caught.message
-              : scanFailedNotice(locale),
-        );
+        // A plan without the scan, or a quota used up, is an upgrade prompt
+        // and not an error.
+        if (readPaywall(caught) !== null) {
+          return;
+        }
+        // The raw message of a failure never reaches the screen: a failed
+        // analysis, or any failure the screen does not name, reads as the
+        // localized notice of the scan.
+        setErrorMessage(scanFailedNotice(locale));
       } finally {
         setIsAnalyzing(false);
       }
     },
-    [locale, mealType, router],
+    [locale, mealType, router, readPaywall],
   );
 
   const changeGrams = useCallback((id: string, grams: number) => {
@@ -154,6 +164,8 @@ export function ScanFlow() {
             scan={scan}
           />
         ) : null}
+
+        <FeaturePaywall reason={paywallReason} testId="nutrition-scan-paywall" />
 
         {errorMessage ? (
           <p

@@ -27,12 +27,15 @@ export type AivoBarChartProps = {
   height?: number;
   /** The label of the chart, used by the accessible summary. */
   label: string;
+  /** The color of the first series, one of `CHART_COLORS`. */
+  color?: string;
 };
 
 export function AivoBarChart({
   series,
   height = 220,
   label,
+  color = CHART_TOKENS.brand,
 }: AivoBarChartProps) {
   const { locale } = useLocale();
   const data = pivotSeries(series);
@@ -84,7 +87,7 @@ export function AivoBarChart({
             <Bar
               dataKey={entry.id}
               key={entry.id}
-              fill={index === 0 ? CHART_TOKENS.brand : CHART_TOKENS.series}
+              fill={index === 0 ? color : CHART_TOKENS.series}
               radius={[4, 4, 0, 0]}
               isAnimationActive={false}
               name={entry.label}

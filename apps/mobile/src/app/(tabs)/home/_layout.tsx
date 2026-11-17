@@ -1,5 +1,7 @@
 import { Stack } from "expo-router";
 
+import { useStackScreenOptions } from "@/features/navigation/use-stack-screen-options";
+
 /**
  * The stack of the Home destination.
  *
@@ -9,7 +11,7 @@ import { Stack } from "expo-router";
  */
 export default function HomeLayout() {
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={useStackScreenOptions()}>
       <Stack.Screen name="index" />
       <Stack.Screen name="missions" />
       <Stack.Screen name="streak" />

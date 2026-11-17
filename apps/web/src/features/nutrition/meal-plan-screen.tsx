@@ -20,8 +20,7 @@ import {
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 import { usePaywall } from "@/src/features/billing/use-paywall";
-
-import { Paywall } from "@aivo/ui";
+import { FeaturePaywall } from "@/src/features/billing/feature-paywall";
 
 /**
  * The meal plan screen.
@@ -45,7 +44,13 @@ export function MealPlanScreen() {
   const [isBuilding, setIsBuilding] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const paywall = usePaywall();
+  // `read` is stable; the whole state object is not and would rebuild
+  // `build` on every render.
+  const {
+    reason: paywallReason,
+    read: readPaywall,
+    dismiss: dismissPaywall,
+  } = usePaywall();
 
   useEffect(() => {
     let active = true;
@@ -76,6 +81,7 @@ export function MealPlanScreen() {
   const build = useCallback(async () => {
     setIsBuilding(true);
     setErrorMessage(null);
+    dismissPaywall();
 
     try {
       const created = await createMealPlan({
@@ -91,7 +97,7 @@ export function MealPlanScreen() {
         router.replace("/login");
         return;
       }
-      if (paywall.read(caught) !== null) {
+      if (readPaywall(caught) !== null) {
         return;
       }
 
@@ -99,7 +105,15 @@ export function MealPlanScreen() {
     } finally {
       setIsBuilding(false);
     }
-  }, [budgetAmount, meals, period, router, failureMessage, paywall]);
+  }, [
+    budgetAmount,
+    meals,
+    period,
+    router,
+    failureMessage,
+    readPaywall,
+    dismissPaywall,
+  ]);
 
   const replace = useCallback(
     async (mealId: string, reason: ReplacementReason) => {
@@ -231,19 +245,7 @@ export function MealPlanScreen() {
           </button>
         </section>
 
-        {paywall.reason ? (
-          <Paywall
-            actionLabel={t("subscription.paywall.cta")}
-            description={t(
-              paywall.reason === "quotaExceeded"
-                ? "subscription.paywall.quotaExceeded"
-                : "subscription.paywall.featureLocked",
-            )}
-            onAction={() => router.push("/profile/subscription")}
-            testId="nutrition-plan-paywall"
-            title={t("subscription.paywall.title")}
-          />
-        ) : null}
+        <FeaturePaywall reason={paywallReason} testId="nutrition-plan-paywall" />
 
         {plan ? (
           <MealPlanView

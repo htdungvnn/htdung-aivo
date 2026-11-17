@@ -1,5 +1,7 @@
 import { Stack } from "expo-router";
 
+import { useStackScreenOptions } from "@/features/navigation/use-stack-screen-options";
+
 /**
  * The onboarding area of the app.
  *
@@ -8,5 +10,5 @@ import { Stack } from "expo-router";
  * resumes where the user left it.
  */
 export default function OnboardingLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return <Stack screenOptions={useStackScreenOptions()} />;
 }

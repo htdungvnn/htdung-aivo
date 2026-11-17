@@ -69,7 +69,7 @@ export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
   { pattern: "/plan/nutrition/log", destination: "plan", placeholder: false },
   { pattern: "/plan/nutrition/history", destination: "plan", placeholder: false },
   { pattern: "/plan/nutrition/capture", destination: "plan", placeholder: true },
-  { pattern: "/plan/missions", destination: "plan", placeholder: true },
+  { pattern: "/plan/missions", destination: "plan", placeholder: false },
   { pattern: "/plan/week", destination: "plan", placeholder: false },
 
   // Coach.
@@ -111,10 +111,14 @@ export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
     destination: "progress",
     placeholder: false,
   },
-  { pattern: "/progress/goals", destination: "progress", placeholder: true },
+  // The goals, the achievements and the records were placeholders. Both
+  // clients now redirect them (to the goals of the profile, the streak and
+  // the analysis), so the addresses still resolve and never show "coming
+  // soon".
+  { pattern: "/progress/goals", destination: "progress", placeholder: false },
   { pattern: "/progress/streak", destination: "progress", placeholder: false },
-  { pattern: "/progress/achievements", destination: "progress", placeholder: true },
-  { pattern: "/progress/records", destination: "progress", placeholder: true },
+  { pattern: "/progress/achievements", destination: "progress", placeholder: false },
+  { pattern: "/progress/records", destination: "progress", placeholder: false },
   { pattern: "/progress/reports", destination: "progress", placeholder: false },
   { pattern: "/progress/reports/preferences", destination: "progress", placeholder: false },
   {

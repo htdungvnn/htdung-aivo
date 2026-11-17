@@ -140,6 +140,24 @@ describe("RecommendationsScreen", () => {
     expect(push).toHaveBeenCalledWith("/plan/nutrition");
   });
 
+  it("shows the paywall when the plan does not carry the feature", async () => {
+    const { ApiError } = await import("./api");
+    getRecommendations.mockRejectedValue(
+      new ApiError("BILLING_FEATURE_LOCKED", "Locked"),
+    );
+    const user = userEvent.setup();
+
+    render(<RecommendationsScreen />);
+
+    const paywall = await screen.findByTestId("recommendations-paywall");
+    expect(paywall).toHaveTextContent("Tính năng này cần một gói của AIVO.");
+
+    await user.click(
+      screen.getByRole("button", { name: "Xem các gói" }),
+    );
+    expect(push).toHaveBeenCalledWith("/profile/subscription");
+  });
+
   it("sends an unauthenticated visitor to the login screen", async () => {
     const { ApiError } = await import("./api");
     getRecommendations.mockRejectedValue(

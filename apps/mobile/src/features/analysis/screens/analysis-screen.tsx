@@ -17,6 +17,7 @@ import {
 
 import { AivoText } from "@/components/aivo-text";
 import { ScreenHeader } from "@/components/screen-header";
+import { TABBED_CONTENT_TOP } from "@/components/page-tabs-header";
 import { CoachSegments } from "@/features/coach/components/coach-segments";
 import { Typography } from "@/constants/typography";
 import { useLocale } from "@/features/settings/locale-provider";
@@ -51,27 +52,39 @@ export function AnalysisScreen() {
   const { overview, isLoading, hasError, period, setPeriod, reload } =
     useAnalysis();
 
+  /*
+   * The overview is the second view at the root of the AI assistant, next to
+   * the chat. The tabs are fixed above every state of the screen, so the
+   * user can always go back to the chat, even while the analysis loads or
+   * failed to load.
+   */
   if (isLoading && !overview) {
     return (
-      <View style={[styles.screen, styles.centered]}>
-        <ActivityIndicator color={colors.accent} />
-        <AivoText style={styles.mutedText}>{t("analysis.loading")}</AivoText>
+      <View style={styles.screen}>
+        <CoachSegments />
+        <View style={[styles.screen, styles.centered]}>
+          <ActivityIndicator color={colors.accent} />
+          <AivoText style={styles.mutedText}>{t("analysis.loading")}</AivoText>
+        </View>
       </View>
     );
   }
 
   if (hasError && !overview) {
     return (
-      <View style={[styles.screen, styles.centered]}>
-        <AivoText style={styles.title}>{t("analysis.loadFailed")}</AivoText>
-        <Pressable
-          accessibilityRole="button"
-          onPress={reload}
-          style={styles.retryButton}
-          testID="analysis-retry"
-        >
-          <AivoText style={styles.retryButtonText}>{t("common.tryAgain")}</AivoText>
-        </Pressable>
+      <View style={styles.screen}>
+        <CoachSegments />
+        <View style={[styles.screen, styles.centered]}>
+          <AivoText style={styles.title}>{t("analysis.loadFailed")}</AivoText>
+          <Pressable
+            accessibilityRole="button"
+            onPress={reload}
+            style={styles.retryButton}
+            testID="analysis-retry"
+          >
+            <AivoText style={styles.retryButtonText}>{t("common.tryAgain")}</AivoText>
+          </Pressable>
+        </View>
       </View>
     );
   }
@@ -81,22 +94,19 @@ export function AnalysisScreen() {
   }
 
   return (
+    <View style={styles.screen}>
+    <CoachSegments />
+
     <ScrollView
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop: insets.top + AnalysisSpacing.lg,
+          paddingTop: TABBED_CONTENT_TOP,
           paddingBottom: insets.bottom + AnalysisSpacing.xxl,
         },
       ]}
       style={styles.screen}
     >
-      {/*
-        The overview is the second view at the root of the AI assistant, next
-        to the chat, so it has nothing to go back to: the segments switch.
-      */}
-      <CoachSegments />
-
       <ScreenHeader
         canGoBack={false}
         eyebrow={t("navigation.coach")}
@@ -205,6 +215,7 @@ export function AnalysisScreen() {
 
       <InsightsSection insights={overview.insights} />
     </ScrollView>
+    </View>
   );
 }
 

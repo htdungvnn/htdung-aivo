@@ -8,6 +8,8 @@ import type { CoachChatMessage, CoachConversation } from "@aivo/types";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
+import { FeaturePaywall } from "@/src/features/billing/feature-paywall";
+import { usePaywall } from "@/src/features/billing/use-paywall";
 
 import { Button, EmptyState, ErrorState, Panel } from "@aivo/ui";
 
@@ -167,6 +169,11 @@ export function CoachConversationScreen({
   const [sendState, setSendState] = useState<SendState>("idle");
   const [sendError, setSendError] = useState<string | null>(null);
   const [aiUnavailable, setAiUnavailable] = useState(false);
+  const {
+    reason: paywallReason,
+    read: readPaywall,
+    dismiss: dismissPaywall,
+  } = usePaywall();
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
@@ -211,6 +218,7 @@ export function CoachConversationScreen({
 
     setSendState("sending");
     setSendError(null);
+    dismissPaywall();
 
     try {
       const result = await askCoach({
@@ -226,10 +234,22 @@ export function CoachConversationScreen({
       setQuestion("");
       setSendState("idle");
     } catch (caught) {
-      setSendError(failureMessage(caught, "coach.chat.failed"));
       setSendState("error");
+      // A plan without the coach, or a quota used up, is an upgrade prompt
+      // and not an error. The question stays in the field.
+      if (readPaywall(caught) !== null) {
+        return;
+      }
+      setSendError(failureMessage(caught, "coach.chat.failed"));
     }
-  }, [conversationId, failureMessage, locale, question]);
+  }, [
+    conversationId,
+    failureMessage,
+    locale,
+    question,
+    readPaywall,
+    dismissPaywall,
+  ]);
 
   return (
     <div className="mx-auto flex min-h-screen max-w-4xl flex-col gap-8 px-6 py-10">
@@ -294,6 +314,8 @@ export function CoachConversationScreen({
           {t("coach.chat.aiUnavailable")}
         </p>
       ) : null}
+
+      <FeaturePaywall reason={paywallReason} testId="coach-chat-paywall" />
 
       {sendError ? (
         <p className="text-sm text-danger" data-testid="coach-chat-error">
@@ -360,6 +382,11 @@ export function CoachNewConversationScreen({
   const [sendState, setSendState] = useState<SendState>("idle");
   const [sendError, setSendError] = useState<string | null>(null);
   const [aiUnavailable, setAiUnavailable] = useState(false);
+  const {
+    reason: paywallReason,
+    read: readPaywall,
+    dismiss: dismissPaywall,
+  } = usePaywall();
 
   const send = useCallback(async () => {
     const trimmed = question.trim();
@@ -370,6 +397,7 @@ export function CoachNewConversationScreen({
 
     setSendState("sending");
     setSendError(null);
+    dismissPaywall();
 
     try {
       const result = await askCoach({ message: trimmed, locale });
@@ -377,10 +405,13 @@ export function CoachNewConversationScreen({
       setAiUnavailable(result.aiUnavailable);
       router.replace(`/coach/chat/${encodeURIComponent(result.conversationId)}`);
     } catch (caught) {
-      setSendError(failureMessage(caught, "coach.chat.failed"));
       setSendState("error");
+      if (readPaywall(caught) !== null) {
+        return;
+      }
+      setSendError(failureMessage(caught, "coach.chat.failed"));
     }
-  }, [failureMessage, locale, question, router]);
+  }, [failureMessage, locale, question, router, readPaywall, dismissPaywall]);
 
   return (
     <div className="mx-auto flex min-h-screen max-w-4xl flex-col gap-8 px-6 py-10">
@@ -398,6 +429,8 @@ export function CoachNewConversationScreen({
           {t("coach.chat.aiUnavailable")}
         </p>
       ) : null}
+
+      <FeaturePaywall reason={paywallReason} testId="coach-chat-paywall" />
 
       {sendError ? (
         <p className="text-sm text-danger" data-testid="coach-chat-error">

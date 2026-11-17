@@ -4,8 +4,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { AivoText } from "@/components/aivo-text";
 import { Button } from "@/components/button";
+import { FocusFade } from "@/components/motion";
 import { ScreenHeader } from "@/components/screen-header";
-import { SegmentedTabs } from "@/components/segmented-tabs";
+import { PageTabsHeader, TABBED_CONTENT_TOP } from "@/components/page-tabs-header";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { Typography } from "@/constants/typography";
 import { paletteFor } from "@aivo/theme";
@@ -41,24 +42,28 @@ export default function MealsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.canvas }]}>
+      {/* Fixed at the top: the tabs never scroll away. */}
+      <PageTabsHeader
+        onChange={(next) => router.setParams({ view: next })}
+        tabs={[
+          { id: "setup", label: t("nutrition.aiMenu.setupTab") },
+          { id: "today", label: t("nutrition.aiMenu.todayTab") },
+        ]}
+        testID="meals-view"
+        value={view}
+      />
+
+      {/* The tabs stay still; the page below them fades in on focus. */}
+      <FocusFade>
       <ScrollView
         contentContainerStyle={[
           styles.content,
           {
-            paddingTop: insets.top + Spacing.four,
+            paddingTop: TABBED_CONTENT_TOP,
             paddingBottom: insets.bottom + BottomTabInset + Spacing.three,
           },
         ]}
       >
-        <SegmentedTabs
-          onChange={(next) => router.setParams({ view: next })}
-          tabs={[
-            { id: "setup", label: t("nutrition.aiMenu.setupTab") },
-            { id: "today", label: t("nutrition.aiMenu.todayTab") },
-          ]}
-          testID="meals-view"
-          value={view}
-        />
 
         <ScreenHeader
           canGoBack={false}
@@ -89,6 +94,7 @@ export default function MealsScreen() {
           </View>
         ) : null}
       </ScrollView>
+      </FocusFade>
     </View>
   );
 }

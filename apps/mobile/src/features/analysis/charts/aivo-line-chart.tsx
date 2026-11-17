@@ -53,6 +53,11 @@ export type AivoLineChartProps = {
    * such as the weight stays a plain line.
    */
   area?: boolean;
+  /**
+   * The color of the first series, from `chartPaletteFor` of `@aivo/theme`.
+   * Defaults to the brand, the color of the body.
+   */
+  color?: string;
 };
 
 /**
@@ -85,8 +90,10 @@ export function AivoLineChart({
   target = null,
   mode,
   area = false,
+  color,
 }: AivoLineChartProps) {
   const colors = chartColors(mode);
+  const primary = color ?? colors.brand;
   const { locale } = useLocale();
   const { rows, slots } = useMemo(() => pivotSeries(series), [series]);
   const domain = yDomainOf(series);
@@ -172,7 +179,7 @@ export function AivoLineChart({
 
               {area && slots.slots[0] ? (
                 <Area
-                  color={withAlpha(colors.brand, 0.22)}
+                  color={withAlpha(primary, 0.22)}
                   curveType="linear"
                   points={args.points[slots.slots[0]] ?? []}
                   y0={args.chartBounds.bottom}
@@ -181,7 +188,7 @@ export function AivoLineChart({
 
               {slots.slots.map((slot, index) => (
                 <Line
-                  color={index === 0 ? colors.brand : colors.series}
+                  color={index === 0 ? primary : colors.series}
                   curveType="linear"
                   key={slot}
                   points={args.points[slot] ?? []}

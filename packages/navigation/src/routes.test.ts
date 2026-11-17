@@ -69,7 +69,14 @@ describe("the route tree", () => {
   it("keeps the implemented screens out of the placeholder list", () => {
     const placeholders = placeholderRoutes().map((route) => route.pattern);
 
-    expect(placeholders).toContain("/progress/goals");
+    // The session by camera is still to come on the Web.
+    expect(placeholders).toContain("/plan/workout");
+    // The missions are a real screen, and the former goals, records and
+    // achievements redirect.
+    expect(placeholders).not.toContain("/plan/missions");
+    expect(placeholders).not.toContain("/progress/goals");
+    expect(placeholders).not.toContain("/progress/records");
+    expect(placeholders).not.toContain("/progress/achievements");
     expect(placeholders).not.toContain("/progress/streak");
     expect(placeholders).not.toContain("/home/streak");
     expect(placeholders).not.toContain("/progress/analysis/:dimension");

@@ -36,6 +36,11 @@ export type AivoBarChartProps = {
   label: string;
   /** The theme the chart is drawn in. */
   mode: ThemeMode;
+  /**
+   * The color of the first series, from `chartPaletteFor` of `@aivo/theme`.
+   * Defaults to the brand.
+   */
+  color?: string;
 };
 
 /**
@@ -63,6 +68,7 @@ export function AivoBarChart({
   height = 200,
   label,
   mode,
+  color,
 }: AivoBarChartProps) {
   const colors = chartColors(mode);
   const { locale } = useLocale();
@@ -111,7 +117,7 @@ export function AivoBarChart({
               <Bar
                 barCount={rows.length}
                 chartBounds={args.chartBounds}
-                color={index === 0 ? colors.brand : colors.series}
+                color={index === 0 ? (color ?? colors.brand) : colors.series}
                 key={slot}
                 points={args.points[slot] ?? []}
                 roundedCorners={{ topLeft: 4, topRight: 4 }}

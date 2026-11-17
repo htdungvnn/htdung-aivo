@@ -30,7 +30,7 @@ describe("the Plan destination", () => {
   it("shows the workout as a tab of the same page", () => {
     const page = readFileSync(join(process.cwd(), PLAN), "utf8");
 
-    expect(page).toContain("SegmentedTabs");
+    expect(page).toContain("<PageTabsHeader");
     expect(page).toContain("CoachHomeContent");
     expect(PLAN_SECTIONS.map((section) => section.href)).not.toContain(
       "/plan/workout",

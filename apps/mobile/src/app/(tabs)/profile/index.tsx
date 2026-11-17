@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
 import { AivoText } from "@/components/aivo-text";
+import { FocusFade } from "@/components/motion";
 import { Panel } from "@/components/panel";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -38,6 +39,8 @@ export default function ProfileScreen() {
 
   return (
     <ThemedView style={styles.container}>
+      {/* The destination fades in when its tab gains focus. */}
+      <FocusFade>
       <ScrollView
         contentContainerStyle={[
           styles.content,
@@ -133,6 +136,7 @@ export default function ProfileScreen() {
           </Pressable>
         </Panel>
       </ScrollView>
+      </FocusFade>
     </ThemedView>
   );
 }

@@ -19,6 +19,14 @@ export { darkPalette, lightPalette };
 export type { ThemePalette };
 
 export {
+  chartPaletteFor,
+  darkChartPalette,
+  lightChartPalette,
+  type ChartColorRole,
+  type ChartPalette,
+} from "./chart-colors";
+
+export {
   AIVO_BRAND_NAME,
   AIVO_LETTERFORM_PATH,
   AIVO_MARK_PATH,

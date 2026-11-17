@@ -16,6 +16,8 @@ import { MEAL_SLOTS } from "./scan-flow";
 import { RecommendationCard } from "./recommendation-card";
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
+import { FeaturePaywall } from "@/src/features/billing/feature-paywall";
+import { usePaywall } from "@/src/features/billing/use-paywall";
 
 /**
  * The panel of the AI menu.
@@ -42,10 +44,18 @@ export function RecommendationPanel() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLogging, setIsLogging] = useState<string | null>(null);
+  // `read` is stable, so it can sit in a dependency array; the whole state
+  // object changes on every render and would loop the effect.
+  const {
+    reason: paywallReason,
+    read: readPaywall,
+    dismiss: dismissPaywall,
+  } = usePaywall();
 
   const load = useCallback(async () => {
     setIsLoading(true);
     setErrorMessage(null);
+    dismissPaywall();
 
     try {
       const result = await getRecommendations({
@@ -63,11 +73,22 @@ export function RecommendationPanel() {
         router.replace("/login");
         return;
       }
+      if (readPaywall(caught) !== null) {
+        return;
+      }
       setErrorMessage(failureMessage(caught, "nutrition.noMatch"));
     } finally {
       setIsLoading(false);
     }
-  }, [budgetAmount, maxTimeMinutes, mealType, router, failureMessage]);
+  }, [
+    budgetAmount,
+    maxTimeMinutes,
+    mealType,
+    router,
+    failureMessage,
+    readPaywall,
+    dismissPaywall,
+  ]);
 
   useEffect(() => {
     void load();
@@ -186,9 +207,11 @@ export function RecommendationPanel() {
         </section>
       ) : null}
 
+      <FeaturePaywall reason={paywallReason} testId="recommendations-paywall" />
+
       {isLoading ? (
         <p className="text-sm text-muted">{t("nutrition.findingMatch")}</p>
-      ) : response && response.infeasible ? (
+      ) : paywallReason ? null : response && response.infeasible ? (
         <p
           className="rounded-[var(--radius-panel)] border border-line bg-surface p-6 text-[1.0625rem] leading-relaxed text-muted"
           data-testid="nutrition-recommendation-empty"

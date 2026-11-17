@@ -1,5 +1,7 @@
 import { Stack } from "expo-router";
 
+import { useStackScreenOptions } from "@/features/navigation/use-stack-screen-options";
+
 /**
  * The stack of the Meals destination.
  *
@@ -8,7 +10,7 @@ import { Stack } from "expo-router";
  */
 export default function MealsLayout() {
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={useStackScreenOptions()}>
       <Stack.Screen name="index" />
       <Stack.Screen name="plan" />
     </Stack>

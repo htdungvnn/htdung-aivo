@@ -86,6 +86,9 @@ const dashboard = {
     metric: "weight",
     availableMetrics: ["weight", "bmi"],
     currentValue: 76,
+    // The card of the body reads the weight and the body mass index at the
+    // same time, so the mock carries both.
+    values: { weight: 76, bmi: 24.3 },
     unit: "kg",
     change: -1,
     changePercent: -1.3,

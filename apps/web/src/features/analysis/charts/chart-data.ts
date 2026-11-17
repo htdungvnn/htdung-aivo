@@ -1,6 +1,7 @@
 "use client";
 
 import type { ChartSeries } from "@aivo/types";
+import type { ChartColorRole } from "@aivo/theme";
 import {
   shortDateLabel as formatShortDateLabel,
   type Locale,
@@ -20,6 +21,24 @@ export const CHART_TOKENS = {
   ink: "var(--aivo-ink)",
   danger: "var(--aivo-danger)",
 } as const;
+
+/**
+ * The color of every metric on every chart.
+ *
+ * The values live in `globals.css` and are the ones of `chartPaletteFor` of
+ * `@aivo/theme`, so a metric has the same color on the Web and on Mobile,
+ * in the dark and in the light theme.
+ */
+export const CHART_COLORS: Record<ChartColorRole, string> = {
+  body: "var(--aivo-chart-body)",
+  energy: "var(--aivo-chart-energy)",
+  protein: "var(--aivo-chart-protein)",
+  carbs: "var(--aivo-chart-carbs)",
+  fat: "var(--aivo-chart-fat)",
+  workout: "var(--aivo-chart-workout)",
+  activity: "var(--aivo-chart-activity)",
+  consistency: "var(--aivo-chart-consistency)",
+};
 
 /**
  * The series of a chart, as Recharts reads it.
@@ -71,4 +90,19 @@ export function pivotSeries(series: ChartSeries[]): ChartDatum[] {
  */
 export function shortDateLabel(locale: Locale, date: string): string {
   return formatShortDateLabel(locale, date);
+}
+
+/**
+ * The share of a track a progress fills.
+ *
+ * The progress comes from the server and may exceed its target; the track
+ * itself never draws past full. A missing progress stays missing, so an
+ * empty day never reads as a day at zero.
+ */
+export function fillOf(progress: number | null): number | null {
+  if (progress === null || !Number.isFinite(progress)) {
+    return null;
+  }
+
+  return Math.max(0, Math.min(1, progress));
 }

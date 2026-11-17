@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { stackScreenOptions } from "./motion";
+
 /**
  * The navigation of the signed-in area of the Mobile app.
  *
@@ -57,10 +59,15 @@ describe("the navigation of the signed-in area", () => {
   });
 
   it("hides the native header of every destination", () => {
+    // The options of every stack come from `useStackScreenOptions`, which
+    // always hides the header (`motion.test.ts` keeps that true).
+    expect(stackScreenOptions(false).headerShown).toBe(false);
+    expect(stackScreenOptions(true).headerShown).toBe(false);
+
     for (const source of DESTINATIONS) {
       const content = readFileSync(join(process.cwd(), source), "utf8");
 
-      expect(content, source).toContain("headerShown: false");
+      expect(content, source).toMatch(/headerShown: false|useStackScreenOptions\(\)/);
     }
   });
 });

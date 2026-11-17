@@ -22,6 +22,8 @@ import {
   useThemeMode,
 } from "@/features/settings/theme-provider";
 import { useBrandFont } from "@/hooks/use-brand-font";
+import { flowScreenOptions } from "@/features/navigation/motion";
+import { useStackScreenOptions } from "@/features/navigation/use-stack-screen-options";
 
 // The native splash screen stays up until the app knows its theme, so the
 // first painted frame already uses the right background color.
@@ -43,6 +45,7 @@ function RootNavigator() {
   const { remember } = useReturnPath();
   const pathname = usePathname();
   const deepLink = useRef<string | null>(null);
+  const stackOptions = useStackScreenOptions();
 
   // The native splash screen stays up until the app knows its theme, so the
   // first painted frame already uses the right background color. The app does
@@ -88,12 +91,14 @@ function RootNavigator() {
   return (
     <View style={styles.container}>
       {isResolved && isOnboardingResolved ? (
-        <Stack screenOptions={{ headerShown: false }}>
+        // The sign in, the onboarding and the signed-in area replace each
+        // other, so they fade into one another instead of being pushed.
+        <Stack screenOptions={stackOptions}>
           <Stack.Protected
             guard={canShowApp}
             redirectTo={needsOnboarding ? "/onboarding" : "/login"}
           >
-            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="(tabs)" options={flowScreenOptions()} />
           </Stack.Protected>
 
           {/* The screens of the signed-in area live inside the destinations of
@@ -107,11 +112,11 @@ function RootNavigator() {
             guard={isAuthenticated && canResumeOnboarding(onboardingState)}
             redirectTo="/home"
           >
-            <Stack.Screen name="(onboarding)" />
+            <Stack.Screen name="(onboarding)" options={flowScreenOptions()} />
           </Stack.Protected>
 
           <Stack.Protected guard={!isAuthenticated} redirectTo="/home">
-            <Stack.Screen name="(auth)" />
+            <Stack.Screen name="(auth)" options={flowScreenOptions()} />
           </Stack.Protected>
 
           <Stack.Screen name="auth/callback" />

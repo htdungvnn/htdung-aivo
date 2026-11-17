@@ -22,6 +22,8 @@ export type AivoMeterRow = {
   valueText: string;
   /** The sentence a screen reader announces. */
   accessibilityLabel: string;
+  /** The color of the row, from `chartPaletteFor`. Defaults to the brand. */
+  color?: string;
 };
 
 /**
@@ -48,6 +50,7 @@ export function AivoMeter({
       {rows.map((row) => {
         const fill = fillOf(row.progress);
         const isOver = row.progress !== null && row.progress > 1;
+        const tone = row.color ?? colors.brand;
 
         return (
           <View
@@ -74,7 +77,12 @@ export function AivoMeter({
                     styles.fill,
                     {
                       width: `${fill * 100}%`,
-                      backgroundColor: isOver ? colors.accent : colors.brand,
+                      backgroundColor: tone,
+                      // Past the target the row stays its own color and is
+                      // marked by its outline, so the excess never changes
+                      // the hue a user learned for the metric.
+                      borderWidth: isOver ? 2 : 0,
+                      borderColor: colors.ink,
                     },
                   ]}
                 />

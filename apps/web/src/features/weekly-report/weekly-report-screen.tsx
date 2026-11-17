@@ -11,6 +11,7 @@ import {
   weeklyRecoveryInputKey,
   weeklyRecoveryStateKey,
   weeklyTrendKey,
+  type TranslationKey,
 } from "@aivo/i18n";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
@@ -164,7 +165,11 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
                 className="flex items-center justify-between rounded-[var(--radius-card)] bg-mist px-4 py-3 text-sm"
                 key={component.id}
               >
-                <span className="font-semibold text-ink">{component.id}</span>
+                <span className="font-semibold text-ink">
+                  {t(
+                    `weeklyReport.score.component.${component.id}` as TranslationKey,
+                  )}
+                </span>
                 <span className="text-muted">
                   {component.value === null
                     ? t("weeklyReport.missing")

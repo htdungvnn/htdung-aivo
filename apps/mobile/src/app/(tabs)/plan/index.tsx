@@ -4,9 +4,10 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
 import { AivoText } from "@/components/aivo-text";
+import { FocusFade, ViewFade } from "@/components/motion";
 import { Panel } from "@/components/panel";
 import { ScreenHeader } from "@/components/screen-header";
-import { SegmentedTabs } from "@/components/segmented-tabs";
+import { PageTabsHeader, TABBED_CONTENT_TOP } from "@/components/page-tabs-header";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
@@ -46,27 +47,32 @@ export default function PlanScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.canvas }]}>
+      {/* Fixed at the top: the tabs never scroll away. */}
+      <PageTabsHeader
+        onChange={(next) => router.setParams({ view: next })}
+        tabs={[
+          { id: "plan", label: t("navigation.plan") },
+          { id: "workout", label: t("dashboard.card.workout") },
+        ]}
+        testID="plan-view"
+        value={view}
+      />
+
+      {/* The tabs stay still; the page below them fades in on focus. */}
+      <FocusFade>
       <ScrollView
         contentContainerStyle={[
           styles.content,
           {
-            paddingTop: insets.top + Spacing.four,
+            paddingTop: TABBED_CONTENT_TOP,
             paddingBottom: insets.bottom + BottomTabInset + Spacing.three,
           },
         ]}
       >
-        <SegmentedTabs
-          onChange={(next) => router.setParams({ view: next })}
-          tabs={[
-            { id: "plan", label: t("navigation.plan") },
-            { id: "workout", label: t("dashboard.card.workout") },
-          ]}
-          testID="plan-view"
-          value={view}
-        />
 
+        {/* A change of tab mounts the other view and fades it in. */}
         {view === "workout" ? (
-          <>
+          <ViewFade key={view}>
             {/* The selected tab already names the view, so no eyebrow. */}
             <ScreenHeader
               canGoBack={false}
@@ -75,9 +81,9 @@ export default function PlanScreen() {
             />
 
             <CoachHomeContent />
-          </>
+          </ViewFade>
         ) : (
-          <>
+          <ViewFade key={view}>
             <ScreenHeader
               canGoBack={false}
               description={t("plan.question")}
@@ -122,9 +128,10 @@ export default function PlanScreen() {
                 );
               })}
             </Panel>
-          </>
+          </ViewFade>
         )}
       </ScrollView>
+      </FocusFade>
     </View>
   );
 }

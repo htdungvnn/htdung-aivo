@@ -361,6 +361,13 @@ The two codes of the paywall are the important ones:
 or to upgrade. The client builds the upgrade prompt from the two codes and
 never from the message.
 
+Both clients show the prompt through one component, `FeaturePaywall`
+(`apps/web/src/features/billing/feature-paywall.tsx` and
+`apps/mobile/src/features/billing/components/feature-paywall.tsx`), on every
+metered screen: the coach chat (new and existing conversations), the food
+scan, the meal recommendations (also inside the Meals destination) and the
+meal plan.
+
 The status codes are documented in the OpenAPI document of the API
 (`apps/api/src/openapi/`), so a client can rely on them.
 
