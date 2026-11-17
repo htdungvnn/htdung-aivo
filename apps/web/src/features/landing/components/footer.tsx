@@ -20,6 +20,7 @@ export function Footer() {
     { href: "#how-it-works", label: t("nav.howItWorks") },
     { href: "#ai-coach", label: t("nav.aiCoach") },
     { href: "#progress", label: t("nav.progress") },
+    { href: "#pricing", label: t("nav.pricing") },
   ];
 
   return (

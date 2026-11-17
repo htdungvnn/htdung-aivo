@@ -123,17 +123,22 @@ export function MealPlanScreen() {
 
       setIsBusy(true);
       setErrorMessage(null);
+      dismissPaywall();
 
       try {
         const updated = await replacePlannedMeal(plan.id, mealId, reason);
         setPlan(updated);
       } catch (caught) {
-        setErrorMessage(failureMessage(caught, "nutrition.unableToSwap"));
+        // The swap is metered (MEAL_REPLACEMENT): a refusal is a paywall, as
+        // on Mobile, not an error.
+        if (readPaywall(caught) === null) {
+          setErrorMessage(failureMessage(caught, "nutrition.unableToSwap"));
+        }
       } finally {
         setIsBusy(false);
       }
     },
-    [plan, failureMessage],
+    [plan, failureMessage, readPaywall, dismissPaywall],
   );
 
   const complete = useCallback(

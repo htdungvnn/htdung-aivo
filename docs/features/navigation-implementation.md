@@ -405,6 +405,31 @@ the redirects.
   the table with `placeholder: false`, so an old link still resolves.
 - The Home tabs are links (`apps/web/src/features/navigation/page-tabs.tsx`),
   sticky at the top, with the view in the query string, as on Mobile.
+- The Web profile has a sign-out button (`POST /auth/logout`, then
+  `/login`); it used to exist on Mobile only.
+
+## 10.3 Motion of the Mobile navigation (2026-11-17)
+
+Implemented with the `expo-animation` skill. The values live in
+`apps/mobile/src/features/navigation/motion.ts`; `motion.test.ts` keeps them.
+
+| Change | Motion | Why |
+| --- | --- | --- |
+| A page deeper in a destination | the native push of the platform (`animation: "default"`), a fade with reduced motion | the platform transition keeps the back gesture |
+| Sign-in, onboarding and signed-in area replacing each other | native fade (`flowScreenOptions`) | flows are not deeper than each other |
+| Chat ↔ Analysis of the assistant | native fade, 200 ms (`peerScreenOptions`) | peers never slide |
+| A destination of the tab bar gains focus | its content fades in, 180 ms, opacity only (`FocusFade`) | the native bar switches instantly; the fade softens the cut. It listens to the focus of the destination stack, so coming back from a sub page never fades again |
+| A tab of a page (Hôm nay / Lịch sử, Kế hoạch / Tập luyện, Meals) | the selected pill slides, 250 ms ease-in-out, with a selection haptic; the new view fades in, 180 ms (`ViewFade`) | the eye follows the change |
+
+The tab bar itself never slides: the destinations are peers. Every animation
+runs on the UI thread with Reanimated and respects the reduced-motion setting
+of the system. On the Home and the Meals the fade lives inside the dashboard
+and the meal panel, so a change of tab never mounts them again (which would
+read the server again and forget the period or the meal setup).
+
+The panels of the Home were narrower than the panels of the other pages: the
+dashboard padded itself inside a page that already pads its content.
+`DashboardContent` no longer pads itself (`page-width.test.ts`).
 
 ---
 

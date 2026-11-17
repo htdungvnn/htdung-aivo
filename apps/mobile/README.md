@@ -4,9 +4,9 @@ The AIVO mobile app. Expo Router, React Native, and the only place where the
 mobile specific UI lives.
 
 The full project overview lives in the [root README](../../README.md). The
-environment setup lives in [docs/environment.md](../../docs/environment.md).
+environment setup lives in [docs/infra/environment.md](../../docs/infra/environment.md).
 The Google and Facebook OAuth providers are configured in
-[docs/oauth-setup.md](../../docs/oauth-setup.md).
+[docs/infra/oauth-setup.md](../../docs/infra/oauth-setup.md).
 
 ## Configuration
 

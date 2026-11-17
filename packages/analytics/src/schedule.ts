@@ -934,6 +934,7 @@ export function summarizeScheduleDay(items: SchedulePlanItem[]): {
   totalItems: number;
   completedItems: number;
   missedItems: number;
+  remainingItems: number;
   workoutMinutes: number;
 } {
   const completedItems = items.filter(
@@ -941,6 +942,12 @@ export function summarizeScheduleDay(items: SchedulePlanItem[]): {
   ).length;
 
   const missedItems = items.filter((item) => item.status === "MISSED").length;
+
+  // What is left to do: an activity that is planned or under way. A skipped,
+  // a missed or a cancelled activity is over, so it is never "left".
+  const remainingItems = items.filter(
+    (item) => item.status === "PLANNED" || item.status === "IN_PROGRESS",
+  ).length;
 
   const workoutMinutes = items
     .filter((item) => item.type === "WORKOUT")
@@ -950,7 +957,38 @@ export function summarizeScheduleDay(items: SchedulePlanItem[]): {
     totalItems: items.length,
     completedItems,
     missedItems,
+    remainingItems,
     workoutMinutes,
+  };
+}
+
+/**
+ * The summary of a week of the schedule.
+ *
+ * The clients show how many workouts and recovery sessions the week holds,
+ * and how much of it is done. The numbers are counted here, once, so the Web
+ * and the Mobile app never count them on their own.
+ */
+export function summarizeScheduleWeek(days: SchedulePlanItem[][]): {
+  workoutItems: number;
+  recoveryItems: number;
+  totalItems: number;
+  completedItems: number;
+  missedItems: number;
+  remainingItems: number;
+  workoutMinutes: number;
+} {
+  const items = days.flat();
+  const day = summarizeScheduleDay(items);
+
+  return {
+    workoutItems: items.filter((item) => item.type === "WORKOUT").length,
+    recoveryItems: items.filter((item) => item.type === "RECOVERY").length,
+    totalItems: day.totalItems,
+    completedItems: day.completedItems,
+    missedItems: day.missedItems,
+    remainingItems: day.remainingItems,
+    workoutMinutes: day.workoutMinutes,
   };
 }
 

@@ -9,7 +9,7 @@
 export const onboarding = {
   vi: {
     "onboarding.whyAivoAsks": "Vì sao AIVO hỏi",
-    "onboarding.welcomeTitle": "Hãy xây một kế hoạch quanh cuộc sống của bạn.",
+    "onboarding.welcomeTitle": "Cùng lập kế hoạch phù hợp với cuộc sống của bạn.",
     "onboarding.welcomeLead":
       "AIVO sẽ hỏi về mục tiêu, lối sống, dinh dưỡng và sở thích tập luyện của bạn. Mất khoảng 3–5 phút.",
     "onboarding.letsGetStarted": "Bắt đầu nào",
@@ -27,7 +27,7 @@ export const onboarding = {
     "onboarding.notSureYet": "Chưa chắc",
     "onboarding.restrictionsLegend": "Có gì AIVO nên tránh không?",
     "onboarding.restrictionsHint":
-      "Luôn tự kiểm tra thành phần khi bạn đang quản lý dị ứng thực phẩm nghiêm trọng.",
+      "Nếu bạn bị dị ứng thực phẩm nghiêm trọng, hãy luôn tự kiểm tra thành phần.",
     "onboarding.foodToAvoid": "Món cần tránh",
     "onboarding.foodToAvoidPlaceholder": "Đậu phộng, hải sản có vỏ...",
     "onboarding.yourGoal": "Mục tiêu của bạn",
@@ -38,10 +38,10 @@ export const onboarding = {
     "onboarding.buildMyPlan": "Tạo kế hoạch của tôi",
     "onboarding.buildingYourPlan": "Đang tạo kế hoạch...",
     "onboarding.planIsReady": "Kế hoạch của bạn đã sẵn sàng.",
-    "onboarding.hereIsWhatAivoBuilt": "Đây là những gì AIVO đã xây cho bạn.",
+    "onboarding.hereIsWhatAivoBuilt": "Đây là kế hoạch AIVO đã lập cho bạn.",
     "onboarding.thisWeek": "Tuần này",
     "onboarding.workouts": "buổi tập",
-    "onboarding.minAverage": "{minutes} phút trung bình",
+    "onboarding.minAverage": "Trung bình {minutes} phút",
     "onboarding.movementGoal": "Mục tiêu vận động",
     "onboarding.steps": "bước",
     "onboarding.aDay": "mỗi ngày",
@@ -57,19 +57,19 @@ export const onboarding = {
     "onboarding.physiologicalHint": "Chỉ dùng cho ước lượng năng lượng.",
     "onboarding.workoutDays": "Số buổi tập mỗi tuần",
     "onboarding.sessionLength": "Thời lượng mỗi buổi",
-    "onboarding.reviewHeading": "Đây là những gì chúng tôi đã hiểu",
+    "onboarding.reviewHeading": "AIVO đã hiểu về bạn như sau",
     "onboarding.edit": "Sửa",
     "onboarding.couldNotSave":
-      "Không lưu được câu trả lời của bạn. Tiến độ của bạn vẫn còn.",
+      "Không lưu được câu trả lời của bạn. Tiến độ của bạn vẫn được giữ.",
     "onboarding.couldNotFinish":
       "Chưa hoàn tất được kế hoạch của bạn. Câu trả lời của bạn đã được lưu.",
     "onboarding.needSignIn": "Bạn cần đăng nhập để tiếp tục.",
-    "onboarding.trainingDaysQuestion": "Bạn có thể tập thực tế bao nhiêu ngày mỗi tuần?",
+    "onboarding.trainingDaysQuestion": "Thực tế bạn có thể tập bao nhiêu ngày mỗi tuần?",
     "onboarding.trainingDaysHint":
-      "Hãy chọn điều khớp với lịch thực tế, không phải tuần hoàn hảo.",
-    "onboarding.sessionTimeQuestion": "Bạn có bao nhiêu thời gian cho phần lớn các buổi tập?",
+      "Hãy chọn theo lịch thực tế của bạn, không phải một tuần lý tưởng.",
+    "onboarding.sessionTimeQuestion": "Bạn thường có bao nhiêu thời gian cho mỗi buổi tập?",
     "onboarding.nutritionIntroFirst":
-      "Tập luyện chỉ là một phần của kế hoạch của bạn.",
+      "Tập luyện chỉ là một phần trong kế hoạch.",
     "onboarding.nutritionIntroSecond":
       "Hãy để dinh dưỡng thật sự hợp với cuộc sống của bạn.",
     "onboarding.minutesShortLabel": "{minutes} phút",

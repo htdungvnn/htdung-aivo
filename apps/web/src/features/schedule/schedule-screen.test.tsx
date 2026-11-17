@@ -51,6 +51,7 @@ const day: ScheduleDayResponse = {
     totalItems: 1,
     completedItems: 0,
     missedItems: 0,
+    remainingItems: 1,
     workoutMinutes: 45,
   },
   conflicts: [],
@@ -70,10 +71,21 @@ const week: ScheduleWeekResponse = {
         totalItems: 1,
         completedItems: 0,
         missedItems: 0,
+        remainingItems: 1,
         workoutMinutes: 45,
       },
     },
   ],
+  // The totals of the week come from the server.
+  summary: {
+    workoutItems: 1,
+    recoveryItems: 0,
+    totalItems: 1,
+    completedItems: 0,
+    missedItems: 0,
+    remainingItems: 1,
+    workoutMinutes: 45,
+  },
   conflicts: [],
   updatedAt: "2026-11-16T00:00:00.000Z",
 };
@@ -117,6 +129,7 @@ describe("the schedule of the day", () => {
         totalItems: 0,
         completedItems: 0,
         missedItems: 0,
+        remainingItems: 0,
         workoutMinutes: 0,
       },
     });
@@ -167,6 +180,31 @@ describe("the schedule of the week", () => {
 
     expect(screen.getByTestId("schedule-day-2026-11-16")).toBeInTheDocument();
     expect(screen.getByText("Thứ hai")).toBeInTheDocument();
+  });
+
+  it("shows the totals the server counted and never counts the days", async () => {
+    // The totals differ from the one day of the fixture on purpose: the
+    // screen must show what the engine counted.
+    getScheduleWeek.mockResolvedValue({
+      ...week,
+      summary: {
+        ...week.summary,
+        workoutItems: 4,
+        recoveryItems: 2,
+        totalItems: 19,
+        completedItems: 7,
+      },
+    });
+
+    render(<ScheduleWeekScreen />);
+
+    const summary = await screen.findByTestId("schedule-week-summary");
+
+    expect(summary.textContent).toContain("Buổi tập4");
+    expect(summary.textContent).toContain("Buổi hồi phục2");
+    expect(summary.textContent).toContain("Hoạt động19");
+    // The completed activities have their own label.
+    expect(summary.textContent).toContain("Đã hoàn thành7");
   });
 
   it("shows the failure when the week cannot be read", async () => {

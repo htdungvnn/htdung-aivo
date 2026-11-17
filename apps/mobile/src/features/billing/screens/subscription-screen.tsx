@@ -8,7 +8,12 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { TranslationKey } from "@aivo/i18n";
-import { formatPrice, planLabel } from "@aivo/billing-content";
+import {
+  entitlementLimitCopy,
+  formatPrice,
+  planLabel,
+  type EntitlementRow,
+} from "@aivo/billing-content";
 import { paletteFor } from "@aivo/theme";
 
 import { AivoText } from "@/components/aivo-text";
@@ -61,6 +66,13 @@ export function SubscriptionScreen() {
   const trial = trialPresentationOf(state);
   const entitlementRows = entitlementRowsOf(state);
   const metered = usageRowsOf(state);
+  // The history is a number of days, not a daily quota, so the shared helper
+  // chooses the words of every limit.
+  const limitText = (row: EntitlementRow): string => {
+    const copy = entitlementLimitCopy(row);
+
+    return t(copy.key, copy.values);
+  };
 
   if (isLoading && plans.length === 0) {
     return (
@@ -240,18 +252,7 @@ export function SubscriptionScreen() {
               </AivoText>
 
               <AivoText style={[styles.muted, { color: colors.muted }]}>
-                {row.enabled
-                  ? row.limit === null
-                    ? t("subscription.entitlements.unlimited")
-                    : t(
-                        row.window === "MONTHLY"
-                          ? "subscription.entitlements.perMonth"
-                          : row.window === "WEEKLY"
-                            ? "subscription.entitlements.perWeek"
-                            : "subscription.entitlements.perDay",
-                        { count: row.limit },
-                      )
-                  : t("subscription.entitlements.locked")}
+                {limitText(row)}
               </AivoText>
             </View>
           ))}

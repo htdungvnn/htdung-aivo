@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LandingPage } from "@/src/features/landing/landing-page";
 
-const { getSessionMock } = vi.hoisted(() => ({
+const { getSessionMock, getBillingPlansMock } = vi.hoisted(() => ({
   getSessionMock: vi.fn(),
+  getBillingPlansMock: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -19,12 +20,20 @@ vi.mock("@/src/features/auth/api", () => ({
   AuthApiError: class AuthApiError extends Error {},
 }));
 
+vi.mock("@/src/features/billing/api", () => ({
+  getBillingPlans: getBillingPlansMock,
+}));
+
+const HEADLINE = /sức khoẻ của bạn\.\s*một kế hoạch\.\s*dành riêng cho bạn\./i;
+
 describe("LandingPage", () => {
   beforeEach(() => {
     getSessionMock.mockReset();
     // The API is not reachable during the unit test, so the visitor stays
-    // signed out.
+    // signed out and the catalogue of the plans is not read.
     getSessionMock.mockRejectedValue(new Error("offline"));
+    getBillingPlansMock.mockReset();
+    getBillingPlansMock.mockReturnValue(new Promise(() => {}));
   });
 
   it("uses a single headline for the page", () => {
@@ -37,14 +46,11 @@ describe("LandingPage", () => {
     render(<LandingPage />);
 
     expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: /sức khoẻ của bạn\.\s*một kế hoạch\.\s*xây quanh bạn\./i,
-      }),
+      screen.getByRole("heading", { level: 1, name: HEADLINE }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", {
-        name: /ít đoán bừa\. thích ứng nhiều hơn\./i,
+        name: /bớt phỏng đoán\. điều chỉnh theo bạn\./i,
       }),
     ).toBeInTheDocument();
   });
@@ -53,10 +59,7 @@ describe("LandingPage", () => {
     render(<LandingPage />);
 
     expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: /sức khoẻ của bạn\.\s*một kế hoạch\.\s*xây quanh bạn\./i,
-      }),
+      screen.getByRole("heading", { level: 1, name: HEADLINE }),
     ).toBeInTheDocument();
   });
 
@@ -77,7 +80,9 @@ describe("LandingPage", () => {
     render(<LandingPage />);
 
     expect(
-      screen.getByRole("heading", { name: /ít đoán bừa\. thích ứng nhiều hơn\./i }),
+      screen.getByRole("heading", {
+        name: /bớt phỏng đoán\. điều chỉnh theo bạn\./i,
+      }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", {
@@ -85,7 +90,7 @@ describe("LandingPage", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: /cùng nhau hoạt động\./i }),
+      screen.getByRole("heading", { name: /ăn và tập, chung một kế hoạch\./i }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", {
@@ -94,14 +99,35 @@ describe("LandingPage", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", {
-        name: /không phải kế hoạch cho .* là kế hoạch cho bạn\./i,
+        name: /không phải kế hoạch cho .* mà là kế hoạch của bạn\./i,
       }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", {
-        name: /xây cho cuộc sống thật\. và đồ ăn thật của bạn\./i,
+        name: /cho cuộc sống thật\. và bữa ăn thật của bạn\./i,
       }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: /bắt đầu miễn phí\. nâng cấp khi bạn cần\./i,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("links the pricing from the navigation", () => {
+    render(<LandingPage />);
+
+    expect(
+      screen
+        .getAllByRole("link", { name: "Bảng giá" })
+        .every((link) => link.getAttribute("href") === "#pricing"),
+    ).toBe(true);
+  });
+
+  it("labels the numbers of its charts as an example", () => {
+    render(<LandingPage />);
+
+    expect(screen.getAllByText("Dữ liệu minh hoạ").length).toBeGreaterThan(0);
   });
 
   it("does not invent social proof", () => {
@@ -113,6 +139,8 @@ describe("LandingPage", () => {
     expect(body).not.toMatch(/\b\d[\d.,]*\+?\s*(users|members|downloads)\b/i);
     expect(body).not.toMatch(/người dùng đã/i);
     expect(body).not.toMatch(/\d[\d.,]*\+?\s*(người dùng|thành viên)\b/i);
+    // The page never claims a plan is the most popular: there is no data.
+    expect(body).not.toMatch(/phổ biến nhất|most popular/i);
   });
 
   it("does not promise a nutrition database that is not built yet", () => {

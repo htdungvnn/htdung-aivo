@@ -18,7 +18,7 @@ export const a11y = {
     "a11y.footerNavigation": "Điều hướng chân trang",
     "a11y.removeMeal": "Xoá bữa {meal}",
     "a11y.removeFood": "Xoá {name}",
-    "a11y.portionOf": "Khối lượng của {name} theo gram",
+    "a11y.portionOf": "Khối lượng {name} (gram)",
     "a11y.photoPreview": "Bữa ăn bạn sắp quét",
   },
   en: {

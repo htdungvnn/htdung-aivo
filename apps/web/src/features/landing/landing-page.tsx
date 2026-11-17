@@ -9,6 +9,7 @@ import { LandingAuthProvider } from "./components/landing-auth-provider";
 import { Navbar } from "./components/navbar";
 import { NutritionTrainingSection } from "./components/nutrition-training-section";
 import { PersonalizationSection } from "./components/personalization-section";
+import { PricingSection } from "./components/pricing-section";
 import { ProgressSection } from "./components/progress-section";
 import { ValueStrip } from "./components/value-strip";
 import { VietnamFirstSection } from "./components/vietnam-first-section";
@@ -44,6 +45,7 @@ export function LandingPage() {
         <ProgressSection />
         <PersonalizationSection />
         <VietnamFirstSection />
+        <PricingSection />
         <FinalCta />
       </main>
 

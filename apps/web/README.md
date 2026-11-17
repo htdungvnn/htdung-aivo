@@ -4,9 +4,9 @@ The AIVO web app. The landing page, the sign-in and the onboarding flow. It
 runs on Cloudflare Workers through vinext.
 
 The full project overview lives in the [root README](../../README.md). The
-environment setup lives in [docs/environment.md](../../docs/environment.md).
+environment setup lives in [docs/infra/environment.md](../../docs/infra/environment.md).
 The Google and Facebook OAuth providers are configured in
-[docs/oauth-setup.md](../../docs/oauth-setup.md).
+[docs/infra/oauth-setup.md](../../docs/infra/oauth-setup.md).
 
 ## Configuration
 

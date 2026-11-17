@@ -198,6 +198,39 @@ describe("the schedule routes", () => {
     expect(body.to).toBe("2026-11-15");
   });
 
+  it("counts the totals of the week, so a client never counts them", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const response = await context.app.request("/week", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    const body = (await response.json()) as {
+      days: { items: { type: string; status: string }[] }[];
+      summary: {
+        workoutItems: number;
+        recoveryItems: number;
+        totalItems: number;
+        completedItems: number;
+        remainingItems: number;
+      };
+    };
+
+    const items = body.days.flatMap((day) => day.items);
+
+    expect(body.summary.totalItems).toBe(items.length);
+    expect(body.summary.workoutItems).toBe(
+      items.filter((item) => item.type === "WORKOUT").length,
+    );
+    expect(body.summary.recoveryItems).toBe(
+      items.filter((item) => item.type === "RECOVERY").length,
+    );
+    expect(body.summary.completedItems).toBe(
+      items.filter((item) => item.status === "COMPLETED").length,
+    );
+  });
+
   it("answers with the defaults of the preferences", async () => {
     const context = createApp();
     const token = await signIn(context);

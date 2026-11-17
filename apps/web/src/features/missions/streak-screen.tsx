@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { StreakCalendarResponse, StreakDay } from "@aivo/types";
-import { streakDayStateKey } from "@aivo/i18n";
+import { formatNumber, streakDayStateKey } from "@aivo/i18n";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
@@ -25,7 +25,7 @@ import { getStreak, getStreakCalendar } from "./api";
 type LoadState = "loading" | "ready" | "error";
 
 export function StreakScreen() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const failureMessage = useFailureMessage();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -97,13 +97,13 @@ export function StreakScreen() {
           {t("missions.streak.title")}
         </h1>
 
-        <p
-          className="text-5xl font-extrabold tracking-[-0.04em] text-ink"
-          data-testid="streak-current"
-        >
-          {streak.streak.currentStreak > 0
-            ? t("missions.streak", { days: streak.streak.currentStreak })
-            : t("missions.streak.none")}
+        <p className="flex items-baseline gap-2" data-testid="streak-current">
+          <span className="text-5xl font-extrabold tracking-[-0.04em] text-ink tabular-nums">
+            {formatNumber(locale, streak.streak.currentStreak)}
+          </span>
+          <span className="text-[1.0625rem] text-muted">
+            {t("missions.streak.unit")}
+          </span>
         </p>
 
         <p className="text-[1.0625rem] text-muted">

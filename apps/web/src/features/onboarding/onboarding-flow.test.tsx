@@ -78,7 +78,7 @@ describe("OnboardingFlow", () => {
     render(<OnboardingFlow />);
 
     expect(
-      await screen.findByText(/Hãy xây một kế hoạch quanh cuộc sống của bạn/),
+      await screen.findByText(/Cùng lập kế hoạch phù hợp với cuộc sống của bạn/),
     ).toBeInTheDocument();
     expect(screen.getByTestId("onboarding-start")).toBeInTheDocument();
   });
@@ -149,7 +149,7 @@ describe("OnboardingFlow", () => {
     await user.click(screen.getByTestId("onboarding-continue"));
 
     expect(await screen.findByTestId("onboarding-error")).toHaveTextContent(
-      "Không lưu được câu trả lời của bạn. Tiến độ của bạn vẫn còn.",
+      "Không lưu được câu trả lời của bạn. Tiến độ của bạn vẫn được giữ.",
     );
   });
 
@@ -188,7 +188,7 @@ describe("OnboardingFlow", () => {
     await user.click(await screen.findByTestId("onboarding-build-plan"));
 
     expect(
-      await screen.findByText(/Đây là những gì AIVO đã xây cho bạn/),
+      await screen.findByText(/Đây là kế hoạch AIVO đã lập cho bạn/),
     ).toBeInTheDocument();
     expect(screen.getByText(/4 buổi tập/)).toBeInTheDocument();
     expect(screen.getByText(/2.100 kcal/)).toBeInTheDocument();

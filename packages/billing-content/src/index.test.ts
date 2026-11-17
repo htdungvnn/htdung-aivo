@@ -3,9 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { Entitlement, FeatureUsage, TrialState } from "@aivo/types";
 
 import {
+  PRICING_FEATURES,
   allowsFeature,
+  entitlementLimitCopy,
   entitlementRows,
   formatPrice,
+  pricingRows,
   lockedFeatures,
   paywallMessageKey,
   paywallReason,
@@ -230,5 +233,97 @@ describe("subscriptionSummary", () => {
 
   it("refuses a missing subscription", () => {
     expect(subscriptionSummary(null)).toBeNull();
+  });
+});
+
+describe("entitlementLimitCopy", () => {
+  it("says a disabled feature is locked", () => {
+    expect(
+      entitlementLimitCopy({
+        feature: "MEAL_PLAN",
+        enabled: false,
+        limit: null,
+        window: "MONTHLY",
+      }),
+    ).toEqual({ key: "subscription.entitlements.locked" });
+  });
+
+  it("says an enabled feature without a limit is unlimited", () => {
+    expect(
+      entitlementLimitCopy({
+        feature: "AI_EXPLANATION",
+        enabled: true,
+        limit: null,
+        window: "NONE",
+      }),
+    ).toEqual({ key: "subscription.entitlements.unlimited" });
+  });
+
+  it.each([
+    ["WEEKLY", "subscription.entitlements.perWeek"],
+    ["MONTHLY", "subscription.entitlements.perMonth"],
+    ["DAILY", "subscription.entitlements.perDay"],
+  ] as const)("writes a %s quota with its window", (window, key) => {
+    expect(
+      entitlementLimitCopy({
+        feature: "AI_COACH",
+        enabled: true,
+        limit: 10,
+        window,
+      }),
+    ).toEqual({ key, values: { count: 10 } });
+  });
+
+  it("writes the history as a number of days, never as a daily quota", () => {
+    // The history has no window: "7 / day" would read as seven uses a day.
+    expect(
+      entitlementLimitCopy({
+        feature: "HISTORY_DAYS",
+        enabled: true,
+        limit: 7,
+        window: "NONE",
+      }),
+    ).toEqual({
+      key: "subscription.entitlements.historyDays",
+      values: { count: 7 },
+    });
+  });
+
+  it("writes a limit without a window as a plain count", () => {
+    expect(
+      entitlementLimitCopy({
+        feature: "AI_COACH",
+        enabled: true,
+        limit: 5,
+        window: "NONE",
+      }),
+    ).toEqual({ key: "subscription.entitlements.total", values: { count: 5 } });
+  });
+});
+
+describe("pricingRows", () => {
+  const entitlements: Entitlement[] = [
+    { feature: "HISTORY_DAYS", enabled: true, limit: 7, window: "NONE" },
+    { feature: "HEALTH_AI", enabled: true, limit: 10, window: "WEEKLY" },
+    { feature: "AI_COACH", enabled: true, limit: 10, window: "WEEKLY" },
+    { feature: "MEAL_PLAN", enabled: false, limit: null, window: "MONTHLY" },
+  ];
+
+  it("keeps the features a pricing card compares, in the order of the card", () => {
+    expect(pricingRows(entitlements).map((row) => row.feature)).toEqual([
+      "AI_COACH",
+      "MEAL_PLAN",
+      "HISTORY_DAYS",
+    ]);
+  });
+
+  it("never lists the safety of the user as a paid feature", () => {
+    expect(PRICING_FEATURES).not.toContain("HEALTH_AI");
+  });
+
+  it("keeps the values of the server", () => {
+    const [coach] = pricingRows(entitlements);
+
+    expect(coach).toMatchObject({ enabled: true, limit: 10, window: "WEEKLY" });
   });
 });

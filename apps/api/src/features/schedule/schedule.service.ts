@@ -7,6 +7,7 @@ import {
   parseScheduleTime,
   settleMissedItems,
   summarizeScheduleDay,
+  summarizeScheduleWeek,
   weekdayOf,
   weekDays,
   type ScheduleDayInput,
@@ -283,20 +284,22 @@ export class ScheduleService {
 
     const days: ScheduleDay[] = [];
     const conflicts: ScheduleConflict[] = [];
+    const planOfWeek: SchedulePlanItem[][] = [];
 
     for (const date of weekDays(from)) {
       const items = await this.ensureDayPlan(userId, date, request.timeZone);
+      const planOfDay = items.map((item) => this.toPlanItem(item));
+
+      planOfWeek.push(planOfDay);
 
       days.push({
         date,
         weekday: weekdayOf(date),
         items: items.map((item) => this.toItem(item)),
-        summary: summarizeScheduleDay(items.map((item) => this.toPlanItem(item))),
+        summary: summarizeScheduleDay(planOfDay),
       });
 
-      conflicts.push(
-        ...detectConflicts(items.map((item) => this.toPlanItem(item))),
-      );
+      conflicts.push(...detectConflicts(planOfDay));
     }
 
     return {
@@ -304,6 +307,9 @@ export class ScheduleService {
       to,
       timezone: request.timeZone,
       days,
+      // The totals of the week are counted by the engine, so the clients
+      // show them and never count the days themselves.
+      summary: summarizeScheduleWeek(planOfWeek),
       conflicts,
       updatedAt: now.toISOString(),
     };

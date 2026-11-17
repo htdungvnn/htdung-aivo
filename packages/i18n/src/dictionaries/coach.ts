@@ -7,9 +7,9 @@
  */
 export const coach = {
   vi: {
-    "coach.title": "Huấn luyện viên AI",
-    "coach.loading": "Đang tải dữ liệu huấn luyện...",
-    "coach.loadFailed": "Không tải được dữ liệu huấn luyện",
+    "coach.title": "Trợ lý AI",
+    "coach.loading": "Đang tải dữ liệu tập luyện...",
+    "coach.loadFailed": "Không tải được dữ liệu tập luyện",
     "coach.bodyState": "TRẠNG THÁI CƠ THỂ",
     "coach.noBodyState":
       "Hoàn thành một buổi tập để xem trạng thái cơ thể của bạn.",
@@ -42,7 +42,7 @@ export const coach = {
     "coach.exercise.LUNGE.name": "Lunge",
     "coach.exercise.PUSH_UP.name": "Push-up",
     "coach.exercise.BICEP_CURL.name": "Curl tay",
-    "coach.exercise.SHOULDER_PRESS.name": "Nút cỏ vai",
+    "coach.exercise.SHOULDER_PRESS.name": "Đẩy vai",
     "coach.exercise.PLANK.name": "Plank",
     "coach.exercise.hint.side": "Đặt camera sang bên hông",
     "coach.exercise.hint.front": "Đặt camera chính diện",
@@ -72,7 +72,7 @@ export const coach = {
     "coach.guide.LUNGE.start": "Đứng thẳng, hai chân cùng rộng vai.",
     "coach.guide.LUNGE.bottom": "Một chân bước trước, hạ hông xuống đến khi đầu gối sau chạm sàn.",
     "coach.guide.PUSH_UP.start":
-      "Nằm sấp, tay rộng hơn vai, thân thân thẳng từ đầu tới gót.",
+      "Nằm sấp, tay rộng hơn vai, thân thẳng từ đầu tới gót.",
     "coach.guide.PUSH_UP.bottom":
       "Hạ ngực xuống gần sàn, khuỷu tay chếch 45 độ so với thân.",
     "coach.guide.BICEP_CURL.start":
@@ -82,11 +82,11 @@ export const coach = {
     "coach.guide.SHOULDER_PRESS.start":
       "Đứng thẳng, hai tay ngang vai, khuỷu tay hơi chếch về trước.",
     "coach.guide.SHOULDER_PRESS.bottom":
-      "Đẩy hai tay lên trên đầu, thân thân thẳng và không cong lưng.",
+      "Đẩy hai tay lên trên đầu, thân thẳng và không cong lưng.",
     "coach.guide.PLANK.start":
-      "Chống tay dưới vai, thân thân thẳng từ đầu tới gót chân.",
+      "Chống tay dưới vai, thân thẳng từ đầu tới gót chân.",
     "coach.guide.PLANK.bottom":
-      "Giữ hông ngang với vai và gót chân, thân thân thẳng như một thanh.",
+      "Giữ hông ngang với vai và gót chân, thân thẳng như một thanh.",
     "coach.guide.squat_excessive_lean": "Ngả người về phía trước quá nhiều.",
     "coach.guide.squat_heel_lift": "Gót chân bị nhấc lên khỏi sàn.",
     "coach.guide.squat_knee_alignment": "Đầu gối lệch vào trong.",
@@ -98,11 +98,11 @@ export const coach = {
     "coach.guide.plank_hip_sagging": "Hông bị chùng xuống.",
     "coach.guide.open": "Xem hướng dẫn",
     "coach.session.saved":
-      "Buổi tập đã được ghi nhận. Trạng thái của bạn đang được cập nhật.",
+      "Đã ghi nhận buổi tập. AIVO đang cập nhật trạng thái của bạn.",
     "coach.session.savedOffline":
-      "Buổi tập đã được ghi nhận trên thiết bị. Phần tóm tắt sẽ có khi bạn có mạng.",
+      "Đã lưu buổi tập trên thiết bị. Phần tóm tắt sẽ hiện khi bạn có mạng.",
     "coach.session.summaryTitle": "Tổng kết",
-        "coach.session.homeTitle": "Huấn luyện viên",
+    "coach.session.homeTitle": "Trợ lý AI",
     "coach.session.historyTitle": "Lịch sử buổi tập",
     "coach.session.historyDescription":
       "Xem lại những buổi tập bạn đã hoàn thành và số liệu của từng bài.",
@@ -125,50 +125,50 @@ export const coach = {
     "coach.chat.greeting": "Hôm nay bạn cần gì?",
     "coach.segment.chat": "Trò chuyện",
     "coach.chat.placeholder": "Hỏi AIVO...",
-    "coach.chat.title": "Trò chuyện với huấn luyện viên",
+    "coach.chat.title": "Trò chuyện với trợ lý AI",
     "coach.chat.empty": "Bạn chưa có cuộc trò chuyện nào.",
     "coach.chat.emptyHint":
-      "Hỏi một câu và huấn luyện viên sẽ trả lời dựa trên dữ liệu của bạn.",
+      "Hỏi một câu và trợ lý AI sẽ trả lời dựa trên dữ liệu của bạn.",
     "coach.chat.send": "Gửi",
     "coach.chat.sending": "Đang gửi...",
-    "coach.chat.sendingLabel": "Huấn luyện viên đang trả lời",
+    "coach.chat.sendingLabel": "Trợ lý AI đang trả lời",
     "coach.chat.failed": "Không gửi được câu hỏi. Vui lòng thử lại.",
     "coach.chat.aiUnavailable":
-      "Huấn luyện viên AI đang bận. Bạn vẫn có thể xem lại dữ liệu của mình.",
+      "Trợ lý AI đang bận. Bạn vẫn có thể xem lại dữ liệu của mình.",
     "coach.chat.history": "LỊCH SỬ TRÒ CHUYỆN",
     "coach.chat.newConversation": "Cuộc trò chuyện mới",
     "coach.chat.messages": "{count} tin nhắn",
     "coach.chat.you": "BẠN",
-    "coach.chat.coach": "HUẤN LUYỆN VIÊN",
+    "coach.chat.coach": "TRỢ LÝ AI",
     "coach.chat.samples.title": "CÓ THỂ HỎI NGAY",
     "coach.chat.sample.planDay": "Lập kế hoạch tập và ăn cho hôm nay",
     "coach.chat.sample.mealBudget":
       "Gợi ý món ăn dưới 30 nghìn, nấu trong 20 phút",
     "coach.chat.sample.mealProtein": "Hôm nay tôi cần ăn bao nhiêu protein?",
-    "coach.chat.sample.workoutBeginner": "Tập gì để bắt đầu cho người mới?",
+    "coach.chat.sample.workoutBeginner": "Người mới bắt đầu nên tập gì?",
     "coach.chat.sample.weightGoal": "Tôi đang ở đâu so với mục tiêu cân nặng?",
     "coach.chat.sample.recovery": "Cơ tôi mệt, hôm nay nên nghỉ hay tập nhẹ?",
     "coach.chat.sample.exerciseForm": "Squat của tôi sai ở chỗ nào?",
     "coach.session.start": "Bắt đầu buổi tập",
     "coach.session.end": "Kết thúc buổi tập",
     "coach.camera.unavailable":
-      "Không thể mở camera. Bạn có thể vẫn tập và ghi nhận thủ công.",
+      "Không thể mở camera. Bạn vẫn có thể tập và ghi nhận thủ công.",
     "coach.camera.permissionNeeded":
-      "AIVO cần quyền camera để theo dõi chuyển động của bạn. Bạn có thể vẫn tập và ghi nhận thủ công.",
-    "coach.camera.webUnavailable": "Camera không chạy trên trình duyệt",
+      "AIVO cần quyền camera để theo dõi chuyển động của bạn. Bạn vẫn có thể tập và ghi nhận thủ công.",
+    "coach.camera.webUnavailable": "Chưa dùng được camera trên trình duyệt",
     "coach.camera.webHint":
       "Theo dõi chuyển động cần một ứng dụng trên điện thoại. Hãy mở AIVO trên iOS hoặc Android để dùng camera.",
     "coach.motion.failed":
-      "Không thể chạy mô hình theo dõi chuyển động. Bạn có thể vẫn tập và ghi nhận thủ công.",
+      "Không tải được mô hình theo dõi chuyển động. Bạn vẫn có thể tập và ghi nhận thủ công.",
     "coach.factor.recent_session_load": "Vừa tập gần đây",
     "coach.factor.recent_training": "Tập liên tiếp",
     "coach.factor.reported_soreness": "Cơ bị căng",
     "coach.factor.reported_energy": "Năng lượng thấp",
     "coach.factor.short_sleep": "Ngủ ít",
     "coach.factor.protein_target_missed": "Thiếu protein",
-    "coach.factor.nutrition_off_track": "Dinh dưỡng lệch",
+    "coach.factor.nutrition_off_track": "Ăn lệch kế hoạch",
     "coach.factor.calorie_target_missed": "Vượt calo",
-    "mobile.coach.open": "Huấn luyện viên AI",
+    "mobile.coach.open": "Trợ lý AI",
     "mobile.coach.startSession": "Bắt đầu buổi tập",
     "mobile.coach.chooseExercise": "Chọn bài tập",
     "mobile.coach.reps": "REPS",
@@ -176,32 +176,32 @@ export const coach = {
     "mobile.coach.stop": "Kết thúc",
     "mobile.coach.frameHint": "Hãy đưa toàn bộ cơ thể vào khung hình",
     "mobile.coach.cameraNeeded":
-      "AIVO cần quyền camera để theo dõi chuyển động của bạn. Bạn có thể vẫn tập và ghi nhận thủ công.",
+      "AIVO cần quyền camera để theo dõi chuyển động của bạn. Bạn vẫn có thể tập và ghi nhận thủ công.",
     "mobile.coach.modelFailed":
-      "Không thể tải mô hình theo dõi chuyển động. Bạn có thể vẫn tập và ghi nhận thủ công.",
+      "Không thể tải mô hình theo dõi chuyển động. Bạn vẫn có thể tập và ghi nhận thủ công.",
     "mobile.coach.summaryTitle": "Hoàn thành rồi!",
     "mobile.coach.summaryPending":
-      "Buổi tập đã được ghi nhận trên thiết bị. Phần tóm tắt sẽ có khi bạn có mạng.",
-    "mobile.coach.backToCoach": "Về trang huấn luyện viên",
+      "Đã lưu buổi tập trên thiết bị. Phần tóm tắt sẽ hiện khi bạn có mạng.",
+    "mobile.coach.backToCoach": "Về Trợ lý AI",
     "mobile.coach.record": "Ghi video",
     "mobile.coach.stopRecording": "Dừng ghi",
     "mobile.coach.recording": "Đang ghi",
     "mobile.coach.recordDisclosure":
-      "Video được ghi trên máy và không được tải lên. Bạn xoá được bất cứ lúc nào.",
+      "Video chỉ lưu trên máy của bạn, không tải lên. Bạn có thể xoá bất cứ lúc nào.",
     "mobile.coach.recordFailed": "Không ghi được video trên máy này.",
     "mobile.coach.recordingReady": "Video đã lưu trên máy",
     "mobile.coach.watchRecording": "Xem video",
     "mobile.coach.deleteRecording": "Xoá video",
     "mobile.coach.noRecording": "Bạn chưa ghi video buổi tập này.",
     "mobile.coach.switchCamera": "Đổi camera",
-    "mobile.coach.frontCamera": "Camera chính diện",
+    "mobile.coach.frontCamera": "Camera trước",
     "mobile.coach.backCamera": "Camera sau",
     "mobile.coach.cameraFrontHint": "Đặt camera chính diện",
     "mobile.coach.cameraSideHint": "Đặt camera sang bên hông",
     "mobile.coach.cameraSideViewExpected":
-      "Bài này được đo từ góc bên hông. Camera chính diện có thể đo chưa chính xác.",
+      "AIVO đo bài này từ góc bên hông. Camera trước có thể kém chính xác.",
     "mobile.coach.cameraFrontViewExpected":
-      "Bài này được đo từ góc chính diện. Camera sau có thể đo chưa chính xác.",
+      "AIVO đo bài này từ góc chính diện. Camera sau có thể kém chính xác.",
   },
   en: {
     "coach.title": "AI Coach",

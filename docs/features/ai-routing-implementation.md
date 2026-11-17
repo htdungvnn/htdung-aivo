@@ -203,7 +203,7 @@ directly.
 | `AI_MAX_ATTEMPTS`     | Caps the number of model calls of one request. Defaults to `3`.    |
 | `AI_MODEL_<TIER>_<N>` | Overrides the model of the position `N` of the tier. Manual override. |
 
-The complete reference lives in [`docs/environment.md`](../environment.md).
+The complete reference lives in [`docs/infra/environment.md`](../infra/environment.md).
 
 ## What is not built yet
 

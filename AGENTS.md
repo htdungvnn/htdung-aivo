@@ -1569,7 +1569,7 @@ The clients read their own configuration from environment files.
 
 The tracked templates are `apps/mobile/.env.example`, `apps/web/.env.example` and `apps/api/.dev.vars.example`. The local files (`apps/mobile/.env.local`, `apps/web/.env.local`, `apps/api/.dev.vars`) are git-ignored. In the development mode the mobile app talks to the Auth Service that is already deployed on the Worker.
 
-The complete environment guide lives in `docs/environment.md`. It documents which tool reads which file, the loading order, the deep link allowlist and the troubleshooting steps.
+The complete environment guide lives in `docs/infra/environment.md`. It documents which tool reads which file, the loading order, the deep link allowlist and the troubleshooting steps.
 
 ## Error Codes
 

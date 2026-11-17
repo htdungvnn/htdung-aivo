@@ -44,7 +44,7 @@ export const dashboard = {
     "dashboard.card.carbohydrates": "Carb",
     "dashboard.card.fat": "Chất béo",
     "dashboard.score.title": "Điểm AIVO",
-    "dashboard.score.hint": "Điểm huấn luyện, không phải chỉ số sức khoẻ.",
+    "dashboard.score.hint": "Điểm theo dõi luyện tập, không phải chỉ số sức khoẻ.",
     "dashboard.goal.progress": "Tiến độ mục tiêu",
     "dashboard.body.title": "Cân nặng",
     "dashboard.body.change": "Thay đổi",
@@ -60,7 +60,7 @@ export const dashboard = {
     "dashboard.nutrition.proteinTitle": "Protein mỗi ngày",
     "dashboard.nutrition.macros": "Chất đa lượng so với mục tiêu",
     "dashboard.workout.durationTitle": "Phút tập mỗi ngày",
-    "dashboard.score.components": "Điểm được tạo nên từ",
+    "dashboard.score.components": "Điểm gồm các phần",
     "dashboard.score.component.activity": "Vận động",
     "dashboard.score.component.workout": "Tập luyện",
     "dashboard.score.component.nutrition": "Dinh dưỡng",
@@ -81,9 +81,9 @@ export const dashboard = {
     "dashboard.brief.workout_consistency_down":
       "Bạn tập {current} buổi trong tuần này, ít hơn {previous} buổi tuần trước.",
     "dashboard.brief.protein_below_target":
-      "Bạn đủ protein trên {current}% ngày có ghi nhận.",
+      "Bạn đạt mục tiêu protein trong {current}% số ngày đã ghi.",
     "dashboard.brief.calorie_drift":
-      "Bạn đúng calo trên {current}% ngày có ghi nhận.",
+      "Bạn đạt mục tiêu calo trong {current}% số ngày đã ghi.",
     "dashboard.brief.weight_towards_goal":
       "Bạn đã đi được {current}% đường tới mục tiêu cân nặng.",
     "dashboard.brief.recovery_recommended":
@@ -93,7 +93,7 @@ export const dashboard = {
     "dashboard.action.start_workout": "Bắt đầu buổi tập",
     "dashboard.action.log_meal": "Ghi bữa ăn",
     "dashboard.action.add_protein": "Bổ sung thêm {current} g protein",
-    "dashboard.action.ask_coach": "Hỏi huấn luyện viên",
+    "dashboard.action.ask_coach": "Hỏi trợ lý AI",
     "dashboard.action.review_analysis": "Xem phân tích",
     "dashboard.action.open": "Mở",
     "dashboard.action.reason.start_workout":
@@ -102,7 +102,7 @@ export const dashboard = {
       "Một buổi tập ngắn hôm nay giúp bạn giữ nhịp.",
     "dashboard.action.reason.log_meal": "Chưa có bữa ăn nào hôm nay.",
     "dashboard.action.reason.add_protein": "Còn thiếu {current} g protein so với mục tiêu.",
-    "dashboard.action.reason.ask_coach": "Hỏi huấn luyện viên về kế hoạch của bạn.",
+    "dashboard.action.reason.ask_coach": "Hỏi trợ lý AI về kế hoạch của bạn.",
     "dashboard.action.reason.review_analysis": "Xem chi tiết tiến độ của bạn.",
     "mobile.dashboard.title": "Bảng điều khiển",
   },

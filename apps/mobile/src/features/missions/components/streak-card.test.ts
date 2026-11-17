@@ -2,6 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { en, vi } from "@aivo/i18n";
+
+const missions = { vi, en };
+
 /**
  * The streak of the day.
  *
@@ -20,6 +24,38 @@ describe("the streak of the day", () => {
 
     expect(card).toContain("export function StreakCard");
     expect(card).toContain("missions.streak.title");
+  });
+
+  it("shows the streak as a count, not as a sentence in capitals", () => {
+    const card = readFileSync(join(process.cwd(), CARD), "utf8");
+
+    // The number is the value of the server, with a small unit under it.
+    expect(card).toMatch(/testID="streak-card-count"/);
+    expect(card).toContain("streak.streak.currentStreak");
+    expect(card).toContain("missions.streak.unit");
+    // The sentence of the streak, with its emoji, is not the card any more.
+    expect(card).not.toContain('"missions.streak"');
+    expect(card).not.toContain("missions.streak.none");
+    expect(card).not.toContain('textTransform: "uppercase"');
+  });
+
+  it("keeps the copy of the streak quiet in both languages", () => {
+    for (const locale of ["vi", "en"] as const) {
+      const copy = missions[locale];
+
+      for (const key of [
+        "missions.streak",
+        "missions.streak.none",
+        "missions.streak.title",
+        "missions.streak.unit",
+      ] as const) {
+        const value: string = copy[key];
+
+        expect(value, `${locale} ${key}`).not.toMatch(/\p{Extended_Pictographic}/u);
+        // Sentence case: never a whole sentence in capitals.
+        expect(value, `${locale} ${key}`).not.toBe(value.toUpperCase());
+      }
+    }
   });
 
   it("is rendered by the Plan destination", () => {

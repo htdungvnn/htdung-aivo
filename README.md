@@ -581,7 +581,7 @@ openssl rand -base64 48
 The mobile and the web clients can talk to an already deployed Worker, so a
 local API is not required for UI work.
 
-The full walkthrough is in [docs/environment.md](./docs/environment.md).
+The full walkthrough is in [docs/infra/environment.md](./docs/infra/environment.md).
 
 ### Run
 
@@ -610,7 +610,7 @@ holds a secret is git-ignored.
 
 The complete guide, including which tool reads which file and how the mobile
 app in the development mode reaches the deployed Worker, lives in
-[docs/environment.md](./docs/environment.md).
+[docs/infra/environment.md](./docs/infra/environment.md).
 
 | File                     | Purpose                                            |
 | ------------------------ | -------------------------------------------------- |
@@ -676,7 +676,7 @@ app in the development mode reaches the deployed Worker, lives in
 
 The Google and Facebook OAuth providers still have to be configured in their
 own consoles. The walkthrough is in
-[docs/oauth-setup.md](./docs/oauth-setup.md).
+[docs/infra/oauth-setup.md](./docs/infra/oauth-setup.md).
 
 ---
 
@@ -725,7 +725,7 @@ Run from the root of the monorepo.
 ## CI/CD
 
 Four independent pipelines, described in detail in
-[docs/CICD.md](./docs/CICD.md).
+[docs/infra/CICD.md](./docs/infra/CICD.md).
 
 | Workflow                | Trigger         | Purpose                                                                       |
 | ----------------------- | --------------- | ----------------------------------------------------------------------------- |

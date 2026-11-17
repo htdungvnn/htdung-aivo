@@ -153,8 +153,21 @@ export type ScheduleDaySummary = {
   completedItems: number;
   /** The number of activities that were missed. */
   missedItems: number;
+  /**
+   * The number of activities still to do: planned or under way. A skipped,
+   * a missed or a cancelled activity is never left to do.
+   */
+  remainingItems: number;
   /** The number of minutes of training of the day. */
   workoutMinutes: number;
+};
+
+/** The summary of a week of the schedule, counted by the engine. */
+export type ScheduleWeekSummary = ScheduleDaySummary & {
+  /** The number of workouts of the week. */
+  workoutItems: number;
+  /** The number of recovery activities of the week. */
+  recoveryItems: number;
 };
 
 /** One day of the schedule. */
@@ -201,6 +214,11 @@ export type ScheduleWeekResponse = {
   /** The timezone the times are expressed in. */
   timezone: string;
   days: ScheduleDay[];
+  /**
+   * The totals of the week. The clients show them as they are and never
+   * count the days themselves.
+   */
+  summary: ScheduleWeekSummary;
   /** The conflicts the day carries, when the client asked for them. */
   conflicts: ScheduleConflict[];
   updatedAt: string;

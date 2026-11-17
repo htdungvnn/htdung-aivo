@@ -16,8 +16,8 @@ export const settings = {
     "settings.languageEn": "English",
     "settings.preferencesStoredLocally":
       "Lựa chọn của bạn được lưu trên thiết bị này.",
-    "settings.coachVoice": "GIỌNG NÓI HUẤN LUYỆN VIÊN",
-    "settings.coachVoiceEnabled": "Cho phép huấn luyện viên nói",
+    "settings.coachVoice": "GIỌNG NÓI TRỢ LÝ AI",
+    "settings.coachVoiceEnabled": "Cho phép trợ lý AI nói",
     "settings.coachVoiceAnnounceReps": "Thông báo mỗi lần lặp",
     "settings.coachVoiceRate": "Tốc độ giọng nói",
     "settings.coachVoiceSlow": "Chậm",
@@ -27,7 +27,7 @@ export const settings = {
     // The profile sections.
     "settings.goals.title": "Mục tiêu của tôi",
     "settings.goals.description":
-      "Mục tiêu chính và cân nặng mục tiêu quyết định kế hoạch AIVO xây cho bạn.",
+      "Mục tiêu chính và cân nặng mục tiêu quyết định kế hoạch AIVO lập cho bạn.",
     "settings.goals.primaryGoal": "Mục tiêu chính",
     "settings.goals.targetWeight": "Cân nặng mục tiêu",
     "settings.goals.notSet": "Chưa đặt",
@@ -54,9 +54,9 @@ export const settings = {
     "settings.preferences.saved": "Đã lưu tùy chọn.",
     "settings.preferences.saveFailed": "Không lưu được tùy chọn.",
     "settings.preferences.loadFailed": "Không tải được tùy chọn của bạn.",
-    "settings.preferences.reportPreferences": "Tuần báo cáo",
+    "settings.preferences.reportPreferences": "Báo cáo tuần",
     "settings.preferences.reportPreferencesDescription":
-      "Chọn ngày và giờ báo cáo tuần của bạn đến.",
+      "Chọn ngày và giờ bạn nhận báo cáo tuần.",
     "settings.preferences.openReportPreferences": "Mở tùy chọn báo cáo",
 
     // The notifications.
@@ -88,7 +88,7 @@ export const settings = {
     // The privacy.
     "settings.privacy.title": "Quyền riêng tư và dữ liệu",
     "settings.privacy.description":
-      "Dữ liệu sức khỏe của bạn là thông tin nhạy cảm. AIVO chỉ lưu những gì cần thiết và cho bạn xem mọi thứ.",
+      "Dữ liệu sức khoẻ của bạn là thông tin nhạy cảm. AIVO chỉ lưu những gì cần thiết và cho bạn xem toàn bộ dữ liệu đó.",
     "settings.privacy.data": "Dữ liệu AIVO lưu",
     "settings.privacy.body": "Cơ thể",
     "settings.privacy.bodyDescription":
@@ -99,14 +99,14 @@ export const settings = {
     "settings.privacy.workouts": "Buổi tập",
     "settings.privacy.workoutsDescription":
       "Các buổi tập bạn đã ghi, gồm số lần lặp và bài tập.",
-    "settings.privacy.coach": "Trò chuyện với huấn luyện viên",
+    "settings.privacy.coach": "Trò chuyện với trợ lý AI",
     "settings.privacy.coachDescription":
-      "Các câu hỏi và câu trả lời của bạn với huấn luyện viên AI.",
+      "Các câu hỏi của bạn và câu trả lời của trợ lý AI.",
     "settings.privacy.reports": "Báo cáo",
     "settings.privacy.reportsDescription":
-      "Các báo cáo tuần được tạo cho bạn.",
+      "Các báo cáo tuần AIVO tạo cho bạn.",
     "settings.privacy.aiNote":
-      "Khi bạn hỏi huấn luyện viên, dữ liệu tập luyện và dinh dưỡng liên quan được gửi tới nhà cung cấp AI của AIVO để tạo câu trả lời.",
+      "Khi bạn hỏi trợ lý AI, dữ liệu tập luyện và dinh dưỡng liên quan được gửi tới nhà cung cấp AI của AIVO để tạo câu trả lời.",
     "settings.privacy.legal": "Điều khoản và chính sách",
     "settings.privacy.legalDescription":
       "AIVO chỉ dùng dữ liệu của bạn để lên kế hoạch và đồng hành cùng bạn.",

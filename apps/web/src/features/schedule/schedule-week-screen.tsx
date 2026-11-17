@@ -91,20 +91,8 @@ export function ScheduleWeekScreen() {
     );
   }
 
-  const workouts = week.days.reduce(
-    (sum, day) =>
-      sum + day.items.filter((item) => item.type === "WORKOUT").length,
-    0,
-  );
-  const recovery = week.days.reduce(
-    (sum, day) =>
-      sum + day.items.filter((item) => item.type === "RECOVERY").length,
-    0,
-  );
-  const totalItems = week.days.reduce(
-    (sum, day) => sum + day.items.length,
-    0,
-  );
+  // The engine counts the week; the screen only shows the totals.
+  const { summary } = week;
 
   return (
     <div className="min-h-screen bg-canvas px-6 py-10 text-ink">
@@ -134,23 +122,20 @@ export function ScheduleWeekScreen() {
         >
           <Summary
             label={t("schedule.week.summary.workouts")}
-            value={String(workouts)}
+            value={String(summary.workoutItems)}
           />
           <Summary
             label={t("schedule.week.summary.recovery")}
-            value={String(recovery)}
+            value={String(summary.recoveryItems)}
           />
           <Summary
             label={t("schedule.week.summary.totalItems")}
-            value={String(totalItems)}
+            value={String(summary.totalItems)}
           />
+          {/* The completed activities, under their own label. */}
           <Summary
-            label={t("schedule.week.summary.workouts")}
-            value={`${week.days.reduce(
-              (sum, day) =>
-                sum + day.items.filter((item) => item.status === "COMPLETED").length,
-              0,
-            )}`}
+            label={t("schedule.week.summary.completed")}
+            value={String(summary.completedItems)}
           />
         </section>
 

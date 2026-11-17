@@ -20,7 +20,7 @@ test.describe("landing page", () => {
     await expect(headline).toBeVisible();
     await expect(headline).toContainText("Sức khoẻ của bạn.");
     await expect(headline).toContainText("Một kế hoạch.");
-    await expect(headline).toContainText("Xây quanh bạn.");
+    await expect(headline).toContainText("Dành riêng cho bạn.");
   });
 
   test("sends the primary call to action to the login screen", async ({
@@ -43,7 +43,13 @@ test.describe("landing page", () => {
   });
 
   test("presents every product section", async ({ page }) => {
-    for (const id of ["features", "how-it-works", "ai-coach", "progress"]) {
+    for (const id of [
+      "features",
+      "how-it-works",
+      "ai-coach",
+      "progress",
+      "pricing",
+    ]) {
       await expect(page.locator(`#${id}`)).toHaveCount(1);
     }
 
@@ -53,7 +59,7 @@ test.describe("landing page", () => {
       }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: /cùng nhau hoạt động/i }),
+      page.getByRole("heading", { name: /ăn và tập, chung một kế hoạch/i }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", {
@@ -65,9 +71,15 @@ test.describe("landing page", () => {
   test("shows the product surfaces as real text, not as images", async ({
     page,
   }) => {
-    await expect(page.getByText("Kế hoạch hôm nay")).toBeVisible();
-    await expect(page.getByText("Tiến độ trong tuần")).toBeVisible();
-    await expect(page.getByText("Phần thân trên").first()).toBeVisible();
+    await expect(
+      page.getByText("Kế hoạch hôm nay", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Tiến độ trong tuần", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Thân trên", { exact: true }).first(),
+    ).toBeVisible();
     await expect(page.getByText("1.840 kcal").first()).toBeVisible();
   });
 

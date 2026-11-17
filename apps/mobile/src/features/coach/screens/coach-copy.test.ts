@@ -51,12 +51,12 @@ describe("the copy of the coach", () => {
   });
 
   it("keeps the Vietnamese sentence of the coach", () => {
-    expect(vi["coach.exercise.SHOULDER_PRESS.name"]).toBe("Nút cỏ vai");
+    expect(vi["coach.exercise.SHOULDER_PRESS.name"]).toBe("Đẩy vai");
     expect(vi["coach.session.saved"]).toBe(
-      "Buổi tập đã được ghi nhận. Trạng thái của bạn đang được cập nhật.",
+      "Đã ghi nhận buổi tập. AIVO đang cập nhật trạng thái của bạn.",
     );
     expect(vi["coach.session.savedOffline"]).toBe(
-      "Buổi tập đã được ghi nhận trên thiết bị. Phần tóm tắt sẽ có khi bạn có mạng.",
+      "Đã lưu buổi tập trên thiết bị. Phần tóm tắt sẽ hiện khi bạn có mạng.",
     );
   });
 

@@ -370,6 +370,22 @@ last update are stored, so the completion, the skip, the miss and the
 reschedule are all observable. The planned time, the actual start time and
 the count of the reschedules are not stored yet. §37.
 
+### 8.9 The totals of a week come from the engine (2026-11-17)
+
+`GET /schedule/week` carries `summary` (`ScheduleWeekSummary`): the
+workouts, the recovery activities, the total, the completed, the missed and
+the remaining activities and the minutes of training, counted by
+`summarizeScheduleWeek` of `packages/analytics`. Every day summary also
+carries `remainingItems`: the activities still planned or under way. A
+skipped, a missed or a cancelled activity is never "left to do".
+
+The Web and the Mobile week screens used to count these totals with `reduce`,
+and the day screens computed "left" as `total - completed`, so a skipped
+activity still read as left. The clients now show the values of the server.
+The Web week summary also showed the completed count under the label of the
+workouts; it now has its own label ("Đã hoàn thành"). The contract only gains
+fields, but the clients read them, so the API must be deployed first.
+
 ---
 
 ## 9. How to verify

@@ -11,6 +11,7 @@ import type {
   TrialState,
 } from "@aivo/types";
 import {
+  entitlementLimitCopy,
   entitlementRows,
   formatPrice,
   paywallReason,
@@ -240,6 +241,13 @@ export function SubscriptionScreen() {
   const currentPlan = subscription?.effectivePlan ?? "FREE";
   const rows = entitlementRows(entitlements?.entitlements ?? []);
   const metered = usageRows(usages);
+  // The history is a number of days, not a daily quota, so the shared helper
+  // chooses the words of every limit.
+  const limitText = (row: (typeof rows)[number]): string => {
+    const copy = entitlementLimitCopy(row);
+
+    return t(copy.key, copy.values);
+  };
 
   return (
     <div className="min-h-screen bg-canvas px-6 py-10 text-ink">
@@ -375,18 +383,7 @@ export function SubscriptionScreen() {
                   </span>
 
                   <span className="text-sm text-muted">
-                    {row.enabled
-                      ? row.limit === null
-                        ? t("subscription.entitlements.unlimited")
-                        : t(
-                            row.window === "MONTHLY"
-                              ? "subscription.entitlements.perMonth"
-                              : row.window === "WEEKLY"
-                                ? "subscription.entitlements.perWeek"
-                                : "subscription.entitlements.perDay",
-                            { count: row.limit },
-                          )
-                      : t("subscription.entitlements.locked")}
+                    {limitText(row)}
                   </span>
                 </li>
               ))}

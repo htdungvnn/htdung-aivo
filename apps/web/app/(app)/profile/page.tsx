@@ -1,10 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { PROFILE_SECTIONS } from "@aivo/settings-content";
 
+import { logout } from "@/src/features/auth/api";
 import { useLocale } from "@/src/features/settings/locale-provider";
+import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
 /**
  * The Profile destination.
@@ -13,9 +17,34 @@ import { useLocale } from "@/src/features/settings/locale-provider";
  * section of the profile lives on its own screen, and the catalog of the
  * sections is shared with the Mobile app, so a feature never exists on one
  * platform and not on the other.
+ *
+ * The sign-out lives here, as on Mobile. The API clears the session cookie,
+ * so the client only asks for it and opens the sign-in.
  */
 export default function ProfilePage() {
   const { t } = useLocale();
+  const router = useRouter();
+  const failureMessage = useFailureMessage();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+
+  const signOut = async () => {
+    // One request at a time: a second click while the first runs is ignored.
+    if (isSigningOut) {
+      return;
+    }
+
+    setIsSigningOut(true);
+    setSignOutError(null);
+
+    try {
+      await logout();
+      router.replace("/login");
+    } catch (caught) {
+      setSignOutError(failureMessage(caught, "auth.signOutFailed"));
+      setIsSigningOut(false);
+    }
+  };
 
   return (
     <div className="mx-auto flex min-h-screen max-w-4xl flex-col gap-8 px-6 py-10">
@@ -48,6 +77,24 @@ export default function ProfilePage() {
           ))}
         </ul>
       </nav>
+
+      <section className="flex flex-col gap-3 border-t border-line pt-8">
+        <button
+          className="flex min-h-12 w-fit items-center rounded-full border border-danger/40 px-6 text-[0.9375rem] font-semibold text-danger transition-colors hover:bg-danger/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger disabled:opacity-60"
+          data-testid="profile-sign-out"
+          disabled={isSigningOut}
+          onClick={() => void signOut()}
+          type="button"
+        >
+          {isSigningOut ? t("auth.signingOut") : t("auth.signOut")}
+        </button>
+
+        {signOutError ? (
+          <p className="text-sm text-danger" role="alert">
+            {signOutError}
+          </p>
+        ) : null}
+      </section>
     </div>
   );
 }

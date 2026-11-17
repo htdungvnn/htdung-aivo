@@ -9,7 +9,7 @@ export const app = {
     "app.headline": "Trợ lý sức khoẻ AI của bạn.",
     "app.signedInAs": "Đã đăng nhập với {account}.",
     "app.openNutrition": "Mở Dinh dưỡng",
-    "app.redirectingToSignIn": "Đang chuyển tới đăng nhập...",
+    "app.redirectingToSignIn": "Đang chuyển tới trang đăng nhập...",
     "app.yourAccount": "tài khoản của bạn",
   },
   en: {

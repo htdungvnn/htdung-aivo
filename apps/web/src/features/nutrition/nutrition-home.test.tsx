@@ -188,9 +188,9 @@ describe("NutritionHome", () => {
 
     expect(
       await screen.findByRole("heading", { level: 1 }),
-    ).toHaveTextContent(/Không tải được dinh dưỡng của bạn/i);
+    ).toHaveTextContent(/Không tải được dữ liệu dinh dưỡng của bạn/i);
     expect(
-      screen.getByText("Không tải được dinh dưỡng của bạn."),
+      screen.getByText("Không tải được dữ liệu dinh dưỡng của bạn."),
     ).toBeInTheDocument();
   });
 });

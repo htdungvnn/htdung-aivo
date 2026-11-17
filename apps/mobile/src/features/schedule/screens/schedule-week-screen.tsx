@@ -69,25 +69,13 @@ export function ScheduleWeekScreen() {
     return null;
   }
 
-  const workouts = week.days.reduce(
-    (sum, day) =>
-      sum + day.items.filter((item) => item.type === "WORKOUT").length,
-    0,
-  );
-  const recovery = week.days.reduce(
-    (sum, day) =>
-      sum + day.items.filter((item) => item.type === "RECOVERY").length,
-    0,
-  );
-  const totalItems = week.days.reduce(
-    (sum, day) => sum + day.items.length,
-    0,
-  );
-  const completed = week.days.reduce(
-    (sum, day) =>
-      sum + day.items.filter((item) => item.status === "COMPLETED").length,
-    0,
-  );
+  // The engine counts the week; the screen only shows the totals.
+  const {
+    workoutItems: workouts,
+    recoveryItems: recovery,
+    totalItems,
+    completedItems: completed,
+  } = week.summary;
 
   return (
     <ScrollView

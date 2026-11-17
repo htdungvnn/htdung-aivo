@@ -26,7 +26,7 @@ export const plan = {
     "plan.today.itemType.RECOVERY": "Hồi phục",
     "plan.today.itemType.WALK": "Đi bộ",
     "plan.today.itemType.MISSION": "Nhiệm vụ",
-    "plan.today.itemType.COACH": "Huấn luyện viên",
+    "plan.today.itemType.COACH": "Trợ lý AI",
     "plan.today.itemType.HABIT": "Thói quen",
     "plan.today.itemType.OTHER": "Khác",
     "plan.streak.title": "CHUỖI NGÀY",

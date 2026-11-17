@@ -41,7 +41,7 @@ use one identical URI on both legs.
 
 Adding `https://api.htdung-aivo.workers.dev/auth/oauth/google/callback` to the
 Google console would unblock the sign-in on its own, but it leaves the
-production API on shared `workers.dev` infrastructure. `docs/oauth-setup.md`
+production API on shared `workers.dev` infrastructure. `docs/infra/oauth-setup.md`
 already names `api.aivo.website` as the intended production host. Since the
 console value was written for that host, completing the domain makes the
 console and the deployment agree instead of leaving two parallel truths.
@@ -129,10 +129,10 @@ This phase changes no routing of the existing clients: they still use
 
 ### Phase 5 — Documentation
 
-11. `docs/oauth-setup.md`: replace the stale "the registered values are out of
+11. `docs/infra/oauth-setup.md`: replace the stale "the registered values are out of
     date" note with the verified production values, document the probe, and
     document the custom domain as the production host. **Done.**
-12. `docs/environment.md`, `docs/CICD.md`, `README.md`, `AGENTS.md`: update the
+12. `docs/infra/environment.md`, `docs/infra/CICD.md`, `README.md`, `AGENTS.md`: update the
     production base URL. **Done** for the documents that carry the value.
 
 ---
@@ -143,8 +143,8 @@ This phase changes no routing of the existing clients: they still use
 | --- | --- |
 | API answers on the custom domain | `curl -s https://api.aivo.website/health` |
 | Web answers on the custom domain | `curl -s -o /dev/null -w '%{http_code}' https://web.aivo.website/login` |
-| Google accepts the new URI | the probe in `docs/oauth-setup.md` |
-| Meta accepts the new URI | the token probe in `docs/oauth-setup.md` |
+| Google accepts the new URI | the probe in `docs/infra/oauth-setup.md` |
+| Meta accepts the new URI | the token probe in `docs/infra/oauth-setup.md` |
 | The API sends the new URI | `curl -s -o /dev/null -w '%{redirect_url}' 'https://api.aivo.website/auth/oauth/google?client=web'` |
 | The callback sets a secure cookie | a browser check of `Set-Cookie` |
 | Repository checks | `pnpm lint`, `pnpm check-types`, `pnpm test` |

@@ -14,7 +14,7 @@ export const mobile = {
     "mobile.tabHome": "Trang chủ",
     "mobile.signedInAs": "Đã đăng nhập với {account}",
     "mobile.yourAccount": "tài khoản của bạn",
-    "mobile.coach.title": "Huấn luyện viên AI",
+    "mobile.coach.title": "Trợ lý AI",
   },
   en: {
     "mobile.exploreTitle": "Explore",

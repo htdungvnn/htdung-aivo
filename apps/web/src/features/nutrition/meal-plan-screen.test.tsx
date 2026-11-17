@@ -166,6 +166,25 @@ describe("MealPlanScreen", () => {
     });
   });
 
+  it("asks for an upgrade when the swaps of the period are used up", async () => {
+    // The swap is metered (MEAL_REPLACEMENT): a refusal is a paywall, not
+    // an error.
+    const { ApiError } = await import("./api");
+    replacePlannedMeal.mockRejectedValue(
+      new ApiError("BILLING_QUOTA_EXCEEDED", "Quota"),
+    );
+    const user = userEvent.setup();
+    render(<MealPlanScreen />);
+
+    await user.click(screen.getByTestId("nutrition-plan-build"));
+    await user.click(await screen.findByRole("button", { name: "Đổi món" }));
+
+    expect(
+      await screen.findByTestId("nutrition-plan-paywall"),
+    ).toHaveTextContent("Bạn đã dùng hết mức của tính năng này trong chu kỳ này.");
+    expect(screen.queryByText("Quota")).toBeNull();
+  });
+
   it("marks a planned meal as eaten", async () => {
     const user = userEvent.setup();
     render(<MealPlanScreen />);

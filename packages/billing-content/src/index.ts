@@ -178,6 +178,85 @@ export function entitlementRows(
 }
 
 /**
+ * The copy of the limit of an entitlement: a key of the dictionary and the
+ * values it needs.
+ */
+export type EntitlementLimitCopy = {
+  key: TranslationKey;
+  values?: { count: number };
+};
+
+/**
+ * The sentence of the limit of an entitlement, such as "10 / tuần".
+ *
+ * The limit and the window come from the server; this only chooses the
+ * words. The history has no window: it is a number of days, so "7 / day"
+ * would read as seven uses a day.
+ */
+export function entitlementLimitCopy(
+  row: Pick<EntitlementRow, "feature" | "enabled" | "limit" | "window">,
+): EntitlementLimitCopy {
+  if (!row.enabled) {
+    return { key: "subscription.entitlements.locked" };
+  }
+
+  if (row.limit === null) {
+    return { key: "subscription.entitlements.unlimited" };
+  }
+
+  const values = { count: row.limit };
+
+  if (row.feature === "HISTORY_DAYS") {
+    return { key: "subscription.entitlements.historyDays", values };
+  }
+
+  switch (row.window) {
+    case "MONTHLY":
+      return { key: "subscription.entitlements.perMonth", values };
+    case "WEEKLY":
+      return { key: "subscription.entitlements.perWeek", values };
+    case "DAILY":
+      return { key: "subscription.entitlements.perDay", values };
+    case "NONE":
+      return { key: "subscription.entitlements.total", values };
+  }
+}
+
+/**
+ * The features a pricing card compares, in the order of the card.
+ *
+ * The list is the choice of what to show; every value of a row still comes
+ * from the catalogue of the server. The safety of the user (`HEALTH_AI`) is
+ * never paywalled, so it is never presented as something a plan buys.
+ */
+export const PRICING_FEATURES: readonly SubscriptionFeature[] = [
+  "AI_COACH",
+  "NUTRITION_SCAN",
+  "MEAL_RECOMMENDATION",
+  "MEAL_PLAN",
+  "AI_WEEKLY_REPORT",
+  "ADVANCED_ANALYTICS",
+  "HISTORY_DAYS",
+] as const;
+
+/**
+ * The rows of a pricing card: the entitlements of a plan for the features of
+ * `PRICING_FEATURES`, in that order. A feature the plan does not list is left
+ * out instead of being guessed.
+ */
+export function pricingRows(
+  entitlements: readonly Entitlement[],
+): EntitlementRow[] {
+  const rows = entitlementRows(entitlements);
+
+  return PRICING_FEATURES.flatMap((feature) => {
+    const row = rows.find((candidate) => candidate.feature === feature);
+
+    return row ? [row] : [];
+  });
+}
+
+/**
  * The features the plan of the user does not carry.
  *
  * These are the features a paywall has to name: the user has to know what

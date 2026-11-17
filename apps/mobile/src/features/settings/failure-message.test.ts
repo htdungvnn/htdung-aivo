@@ -46,7 +46,7 @@ describe("the sentence of a failure", () => {
       "nutrition.unableToLoad",
     );
 
-    expect(message).toBe("Không tải được dinh dưỡng của bạn.");
+    expect(message).toBe("Không tải được dữ liệu dinh dưỡng của bạn.");
     expect(message).not.toContain("Failed to fetch");
   });
 
@@ -77,6 +77,6 @@ describe("the sentence of a failure", () => {
   it("falls back to the copy of the screen for a value that is not a failure", () => {
     const message = failureMessage("vi", vi, null, "nutrition.unableToLoad");
 
-    expect(message).toBe("Không tải được dinh dưỡng của bạn.");
+    expect(message).toBe("Không tải được dữ liệu dinh dưỡng của bạn.");
   });
 });

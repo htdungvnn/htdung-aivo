@@ -179,10 +179,9 @@ export function ScheduleTodayScreen() {
     );
   }
 
-  const remaining = Math.max(
-    0,
-    day.summary.totalItems - day.summary.completedItems,
-  );
+  // What is left is counted by the engine: a skipped or a missed activity is
+  // never "left to do".
+  const remaining = day.summary.remainingItems;
 
   return (
     <div className="min-h-screen bg-canvas px-6 py-10 text-ink">

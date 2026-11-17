@@ -208,6 +208,7 @@ export {
   SCHEDULE_WIND_DOWN_MINUTES,
   settleMissedItems,
   summarizeScheduleDay,
+  summarizeScheduleWeek,
   weekdayOf,
   weekDays,
   type ScheduleDayInput,

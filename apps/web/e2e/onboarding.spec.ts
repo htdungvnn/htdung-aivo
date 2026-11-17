@@ -200,7 +200,7 @@ test.describe("onboarding flow", () => {
 
     await expect(
       page.getByRole("heading", {
-        name: /Hãy xây một kế hoạch quanh cuộc sống của bạn/,
+        name: /Cùng lập kế hoạch phù hợp với cuộc sống của bạn/,
       }),
     ).toBeVisible();
 
@@ -218,7 +218,7 @@ test.describe("onboarding flow", () => {
     await page.getByTestId("onboarding-build-plan").click();
 
     await expect(
-      page.getByRole("heading", { name: /Đây là những gì AIVO đã xây cho bạn/ }),
+      page.getByRole("heading", { name: /Đây là kế hoạch AIVO đã lập cho bạn/ }),
     ).toBeVisible();
     await expect(page.getByText(/4 buổi tập/)).toBeVisible();
   });

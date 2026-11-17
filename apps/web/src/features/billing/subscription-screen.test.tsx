@@ -104,7 +104,8 @@ describe("SubscriptionScreen", () => {
 
     const section = await screen.findByTestId("subscription-entitlements");
 
-    expect(section).toHaveTextContent("AI Coach");
+    // One name for the AI across the app: the tab is "Trợ lý AI".
+    expect(section).toHaveTextContent("Trợ lý AI");
     expect(section).toHaveTextContent("Kế hoạch bữa ăn");
   });
 

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { DailyMission, DailyMissionsResponse } from "@aivo/types";
+import { formatNumber } from "@aivo/i18n";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
@@ -28,7 +29,7 @@ import { completeMission, getMissions } from "./api";
 type LoadState = "loading" | "ready" | "error";
 
 export function MissionsWidget() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const failureMessage = useFailureMessage();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -124,13 +125,15 @@ export function MissionsWidget() {
             {t("missions.title")}
           </h2>
 
+          {/* The count alone with a small unit, as on Mobile: 0 is honest. */}
           <p
-            className="mt-3 text-5xl font-extrabold tracking-[-0.04em] text-ink"
+            className="mt-3 flex items-baseline gap-2"
             data-testid="missions-streak"
           >
-            {streak.streak.currentStreak > 0
-              ? t("missions.streak", { days: streak.streak.currentStreak })
-              : t("missions.streak.none")}
+            <span className="text-4xl font-extrabold tracking-[-0.03em] text-ink tabular-nums">
+              {formatNumber(locale, streak.streak.currentStreak)}
+            </span>
+            <span className="text-sm text-muted">{t("missions.streak.unit")}</span>
           </p>
 
           {streak.streak.streakFreezeCount > 0 ? (

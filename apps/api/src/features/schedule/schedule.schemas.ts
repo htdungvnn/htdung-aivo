@@ -18,6 +18,7 @@ import type {
   SchedulePreferencesResponse,
   ScheduleSuggestion,
   ScheduleWeekResponse,
+  ScheduleWeekSummary,
 } from "@aivo/types";
 
 /**
@@ -100,6 +101,19 @@ export const scheduleDaySummarySchema: z.ZodType<ScheduleDaySummary> =
     totalItems: z.number(),
     completedItems: z.number(),
     missedItems: z.number(),
+    remainingItems: z.number(),
+    workoutMinutes: z.number(),
+  });
+
+/** The schema of the summary of a week. */
+export const scheduleWeekSummarySchema: z.ZodType<ScheduleWeekSummary> =
+  z.object({
+    workoutItems: z.number(),
+    recoveryItems: z.number(),
+    totalItems: z.number(),
+    completedItems: z.number(),
+    missedItems: z.number(),
+    remainingItems: z.number(),
     workoutMinutes: z.number(),
   });
 
@@ -172,6 +186,7 @@ export const scheduleWeekResponseSchema: z.ZodType<ScheduleWeekResponse> =
     to: z.string(),
     timezone: z.string(),
     days: z.array(scheduleDaySchema),
+    summary: scheduleWeekSummarySchema,
     conflicts: z.array(scheduleConflictSchema),
     updatedAt: z.string(),
   });

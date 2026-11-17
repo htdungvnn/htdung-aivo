@@ -13,6 +13,7 @@ import {
   scheduleItemId,
   settleMissedItems,
   summarizeScheduleDay,
+  summarizeScheduleWeek,
   weekdayOf,
   weekDays,
   type ScheduleDayInput,
@@ -394,5 +395,82 @@ describe("the helpers of the days", () => {
     expect(scheduleItemId("user-1", "2026-11-16", "WORKOUT")).toBe(
       "sch_user-1_2026-11-16_WORKOUT",
     );
+  });
+});
+
+describe("the summary of a week of the schedule", () => {
+  /** One activity of a day, with the fields the summary reads. */
+  function item(
+    overrides: Partial<SchedulePlanItem> & Pick<SchedulePlanItem, "id" | "type">,
+  ): SchedulePlanItem {
+    return {
+      date: "2026-11-16",
+      titleKey: "schedule.item.other",
+      title: null,
+      description: null,
+      startTime: "08:00",
+      endTime: "08:30",
+      durationMinutes: 30,
+      priority: "NORMAL",
+      status: "PLANNED",
+      source: "SYSTEM",
+      relatedEntityId: null,
+      isLocked: false,
+      reason: null,
+      metadata: null,
+      ...overrides,
+    } as SchedulePlanItem;
+  }
+
+  it("counts the workouts, the recovery, the activities and what is done", () => {
+    const summary = summarizeScheduleWeek([
+      [
+        item({ id: "a", type: "WORKOUT", durationMinutes: 45, status: "COMPLETED" }),
+        item({ id: "b", type: "MEAL" }),
+      ],
+      [item({ id: "c", type: "RECOVERY", status: "MISSED" })],
+      [],
+      [item({ id: "d", type: "WORKOUT", durationMinutes: 30 })],
+    ]);
+
+    expect(summary).toEqual({
+      workoutItems: 2,
+      recoveryItems: 1,
+      totalItems: 4,
+      completedItems: 1,
+      missedItems: 1,
+      remainingItems: 2,
+      workoutMinutes: 75,
+    });
+  });
+
+  it("reports an empty week as zeros, not as missing", () => {
+    expect(summarizeScheduleWeek([[], [], []])).toEqual({
+      workoutItems: 0,
+      recoveryItems: 0,
+      totalItems: 0,
+      completedItems: 0,
+      missedItems: 0,
+      remainingItems: 0,
+      workoutMinutes: 0,
+    });
+  });
+});
+
+describe("the activities left of a day", () => {
+  it("counts only what is still to do", () => {
+    const [first, second, third, fourth, fifth, ...rest] = buildDayPlan(dayInput());
+
+    // A skipped, a missed or a cancelled activity is not left to do.
+    const items = [
+      { ...first!, status: "COMPLETED" as const },
+      { ...second!, status: "SKIPPED" as const },
+      { ...third!, status: "MISSED" as const },
+      { ...fourth!, status: "CANCELLED" as const },
+      { ...fifth!, status: "IN_PROGRESS" as const },
+      ...rest.map((item) => ({ ...item, status: "PLANNED" as const })),
+    ];
+
+    expect(summarizeScheduleDay(items).remainingItems).toBe(1 + rest.length);
   });
 });

@@ -11,14 +11,14 @@
 export const errors = {
   vi: {
     "errors.generic": "Đã xảy ra lỗi. Vui lòng thử lại.",
-    "errors.INVALID_REQUEST": "Yêu cầu không hợp lệ.",
+    "errors.INVALID_REQUEST": "Yêu cầu không hợp lệ. Vui lòng thử lại.",
     "errors.RATE_LIMITED":
       "Bạn đã thử quá nhiều lần. Vui lòng thử lại sau.",
     "errors.OTP_INVALID": "Mã xác thực không đúng.",
     "errors.OTP_EXPIRED": "Mã xác thực đã hết hạn. Hãy yêu cầu mã mới.",
     "errors.OTP_ATTEMPTS_EXCEEDED":
       "Bạn đã nhập sai quá nhiều lần. Hãy yêu cầu mã mới.",
-    "errors.OAUTH_FAILED": "Đăng nhập bằng nhà cung cấp thất bại.",
+    "errors.OAUTH_FAILED": "Đăng nhập không thành công. Vui lòng thử lại.",
     "errors.OAUTH_STATE_INVALID":
       "Phiên đăng nhập không hợp lệ. Vui lòng thử lại.",
     "errors.SESSION_INVALID": "Bạn chưa đăng nhập.",
@@ -39,7 +39,7 @@ export const errors = {
     "errors.BILLING_QUOTA_EXCEEDED":
       "Bạn đã dùng hết hạn mức của kỳ này.",
     "errors.BILLING_PROVIDER_UNAVAILABLE":
-      "Cổng thanh toán đang tạm thời không khả dụng.",
+      "Cổng thanh toán tạm thời không hoạt động. Vui lòng thử lại sau.",
     "errors.BILLING_TRIAL_ALREADY_USED": "Bạn đã dùng gói dùng thử.",
     "errors.BILLING_NOTHING_TO_CANCEL":
       "Bạn không có gói đăng ký nào để huỷ.",
@@ -56,7 +56,7 @@ export const errors = {
     "errors.NUTRITION_MEAL_NOT_FOUND": "Không tìm thấy bữa ăn này.",
     "errors.NUTRITION_PLAN_NOT_FOUND": "Không tìm thấy thực đơn của bạn.",
     "errors.NUTRITION_PLAN_INFEASIBLE":
-      "Không thể xây dựng thực đơn với các lựa chọn này.",
+      "Không tạo được thực đơn với các lựa chọn này. Hãy thử đổi lựa chọn.",
     "errors.NUTRITION_NO_TARGET": "Chưa có mục tiêu dinh dưỡng.",
     "errors.NUTRITION_INTERNAL_ERROR": "Đã xảy ra lỗi. Vui lòng thử lại.",
     "errors.COACH_SESSION_NOT_FOUND": "Không tìm thấy buổi tập này.",
@@ -64,7 +64,7 @@ export const errors = {
     "errors.COACH_METRICS_OUT_OF_RANGE": "Chỉ số không hợp lệ.",
     "errors.COACH_NO_PLAN": "Chưa có kế hoạch tập luyện.",
     "errors.COACH_AI_UNAVAILABLE":
-      "Huấn luyện viên AI đang bận. Vui lòng thử lại sau.",
+      "Trợ lý AI đang bận. Vui lòng thử lại sau.",
     "errors.COACH_CONVERSATION_NOT_FOUND":
       "Không tìm thấy cuộc trò chuyện này.",
     "errors.COACH_MESSAGE_TOO_LONG":
@@ -79,8 +79,8 @@ export const errors = {
     "errors.ONBOARDING_INTERNAL_ERROR": "Đã xảy ra lỗi. Vui lòng thử lại.",
     "errors.SCHEDULE_ITEM_NOT_FOUND": "Không tìm thấy mục lịch này.",
     "errors.SCHEDULE_CONFLICT":
-      "Mục lịch này xung đột với một mục khác.",
-    "errors.SCHEDULE_LOCKED": "Mục lịch này đã được khoá.",
+      "Mục lịch này bị trùng với một mục khác.",
+    "errors.SCHEDULE_LOCKED": "Mục lịch này đang bị khoá.",
     "errors.SCHEDULE_ITEM_ALREADY_COMPLETED":
       "Bạn đã hoàn thành mục lịch này rồi.",
     "errors.SCHEDULE_INTERNAL_ERROR": "Đã xảy ra lỗi. Vui lòng thử lại.",

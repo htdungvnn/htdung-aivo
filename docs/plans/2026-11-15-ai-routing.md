@@ -142,7 +142,7 @@ TypeScript + Vitest (`packages/ai`).
 
 **Files:**
 - Create: `docs/features/ai-routing-implementation.md`
-- Modify: `docs/environment.md`
+- Modify: `docs/infra/environment.md`
 - Modify: `apps/api/.dev.vars.example`
 - Modify: `apps/api/wrangler.jsonc`
 - Modify: `apps/api/README.md`

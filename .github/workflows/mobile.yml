@@ -238,14 +238,14 @@ jobs:
           if [ "${{ steps.platform.outputs.value }}" = "ios" ] || [ "${{ steps.platform.outputs.value }}" = "all" ]; then
             for name in ASC_API_KEY_PATH ASC_API_KEY_ID ASC_API_KEY_ISSUER_ID ASC_APP_ID; do
               if [ -z "${!name:-}" ]; then
-                echo "::error::$name is not configured. See docs/CICD.md for the store credential setup."
+                echo "::error::$name is not configured. See docs/infra/CICD.md for the store credential setup."
                 exit 1
               fi
             done
           fi
           if [ "${{ steps.platform.outputs.value }}" = "android" ] || [ "${{ steps.platform.outputs.value }}" = "all" ]; then
             if [ -z "${SERVICE_ACCOUNT_KEY_PATH:-}" ]; then
-              echo "::error::The Google Play service account key is not configured. See docs/CICD.md for the store credential setup."
+              echo "::error::The Google Play service account key is not configured. See docs/infra/CICD.md for the store credential setup."
               exit 1
             fi
           fi
