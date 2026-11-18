@@ -251,6 +251,29 @@ describe("the AI router", () => {
     expect(result.failureReason).toBe("PROVIDER_ERROR");
   });
 
+  it("never calls a model while the gate is closed", async () => {
+    const { ai, calls } = createAi([
+      { response: JSON.stringify({ message: "ok" }) },
+    ]);
+    const usage = createMemoryAiUsageRepository();
+
+    const router = createAiRouter({
+      ai: ai as unknown as Ai,
+      config: resolveAiConfig({}),
+      usageRepository: usage,
+      gate: { allows: async () => false },
+      now: () => new Date("2026-11-15T03:00:00.000Z"),
+    });
+
+    const result = await router.run(request());
+
+    expect(result.success).toBe(false);
+    expect(result.failureReason).toBe("AI_DISABLED");
+    expect(calls).toHaveLength(0);
+    // A refused request costs nothing, so it writes no usage row.
+    expect(usage.rows).toHaveLength(0);
+  });
+
   it("reads the answer of a chat completion model", async () => {
     const { router } = createRouter([
       {
@@ -441,6 +464,7 @@ describe("the AI router", () => {
         },
         listUsage: async () => [],
         listUsageByFeature: async () => [],
+        sumCostBetween: async () => 0,
       },
       now: () => new Date("2026-11-15T03:00:00.000Z"),
     });

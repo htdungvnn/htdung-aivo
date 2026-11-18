@@ -1,4 +1,6 @@
 import type {
+  AiControlRepository,
+  AiControlRow,
   AiUsageRepository,
   AiUsageRow,
   AuthRepository,
@@ -1387,7 +1389,43 @@ export function createMemoryAiUsageRepository(): AiUsageRepository & {
         .reverse()
         .slice(0, limit);
     },
+    async sumCostBetween(from: string, to: string) {
+      return rows
+        .filter((row) => row.createdAt >= from && row.createdAt <= to)
+        .reduce((sum, row) => sum + (row.actualCost ?? row.estimatedCost), 0);
+    },
   };
+}
+
+/**
+ * An in-memory repository of the switch of the AI.
+ */
+export function createMemoryAiControlRepository(
+  initial: AiControlRow | null = null,
+): AiControlRepository & { writes: number } {
+  let state: AiControlRow | null = initial;
+
+  const repository = {
+    writes: 0,
+    async findControl() {
+      return state ? { ...state } : null;
+    },
+    async saveControl(input: {
+      enabled: boolean;
+      reason: string | null;
+      now: string;
+    }) {
+      repository.writes += 1;
+      state = {
+        enabled: input.enabled,
+        reason: input.reason,
+        updatedAt: input.now,
+      };
+      return { ...state };
+    },
+  };
+
+  return repository;
 }
 
 /**

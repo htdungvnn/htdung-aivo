@@ -1473,4 +1473,37 @@ export interface AiUsageRepository {
     to: string,
     limit: number,
   ): Promise<AiUsageRow[]>;
+  /**
+   * The cost of every inference over a range of time, in US dollars.
+   *
+   * The reported cost is used when there is one, the estimated cost
+   * otherwise.
+   */
+  sumCostBetween(from: string, to: string): Promise<number>;
+}
+
+/** The state of the switch of the AI, as stored in D1. */
+export type AiControlRow = {
+  /** False when every call to a model is refused. */
+  enabled: boolean;
+  /** Why the switch was last changed. */
+  reason: string | null;
+  updatedAt: string;
+};
+
+/**
+ * The persistence contract of the switch of the AI.
+ *
+ * The switch is one row: it is read before a model is called and written by
+ * the internal endpoint of the operators.
+ */
+export interface AiControlRepository {
+  /** The state of the switch, or `null` when it was never written. */
+  findControl(): Promise<AiControlRow | null>;
+  /** Write the state of the switch. */
+  saveControl(input: {
+    enabled: boolean;
+    reason: string | null;
+    now: string;
+  }): Promise<AiControlRow>;
 }

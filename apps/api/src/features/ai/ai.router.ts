@@ -23,6 +23,7 @@ import type { z } from "zod";
 
 import type { AiUsageRepository } from "../../db/types";
 import type { AiConfig } from "./ai.config";
+import type { AiGateCheck } from "./ai-gate";
 
 /**
  * The router of the AI models of AIVO.
@@ -122,6 +123,8 @@ export type AiFailureReason =
   | "NO_CANDIDATE"
   /** Every candidate is above the budget of the task. */
   | "BUDGET_EXCEEDED"
+  /** The AI is switched off, by an operator or by the daily budget. */
+  | "AI_DISABLED"
   /** The router itself failed before a model answered. */
   | "MODEL_UNAVAILABLE"
   /** The binding threw: the model was unreachable or refused the request. */
@@ -193,6 +196,11 @@ export type AiRouterDependencies = {
   config: AiConfig;
   /** The repository that records the usage. It may be absent. */
   usageRepository?: AiUsageRepository | null;
+  /**
+   * The gate that may switch the AI off. When it is absent, the models
+   * always run.
+   */
+  gate?: AiGateCheck | null;
   /** The clock of the Worker. */
   now?: () => Date;
   /** The factory of the identifiers of the usage rows. */
@@ -224,6 +232,7 @@ export function createAiRouter(
 ): AiModelRouter {
   const { ai, config } = dependencies;
   const usageRepository = dependencies.usageRepository ?? null;
+  const gate = dependencies.gate ?? null;
   const now = dependencies.now ?? (() => new Date());
   const createId = dependencies.createId ?? (() => crypto.randomUUID());
 
@@ -232,6 +241,16 @@ export function createAiRouter(
       const startedAt = now();
 
       try {
+        // A closed gate refuses the request before any model is chosen. The
+        // refusal costs nothing, so it writes no usage row.
+        if (gate && !(await gate.allows())) {
+          return failure<T>({
+            reason: "AI_DISABLED",
+            attempts: 0,
+            latencyMs: now().getTime() - startedAt.getTime(),
+          });
+        }
+
         return await runRequest<T>({
           request,
           ai,

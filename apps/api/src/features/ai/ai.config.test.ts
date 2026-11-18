@@ -31,6 +31,14 @@ describe("resolveAiConfig", () => {
     expect(resolveAiConfig({ AI_MAX_ATTEMPTS: "2" }).maxAttempts).toBe(2);
   });
 
+  it("guards the free allowance of the day by default", () => {
+    expect(resolveAiConfig({}).dailyBudgetUsd).toBe(0.11);
+    expect(resolveAiConfig({ AI_DAILY_BUDGET_USD: "0.5" }).dailyBudgetUsd).toBe(0.5);
+    expect(resolveAiConfig({ AI_DAILY_BUDGET_USD: "0" }).dailyBudgetUsd).toBeNull();
+    expect(resolveAiConfig({ AI_DAILY_BUDGET_USD: "lots" }).dailyBudgetUsd).toBe(0.11);
+    expect(resolveAiConfig({ AI_DAILY_BUDGET_USD: "-1" }).dailyBudgetUsd).toBe(0.11);
+  });
+
   it("bounds the wait of a call and of a request", () => {
     expect(resolveAiConfig({}).timeoutMs).toBe(8_000);
     expect(resolveAiConfig({}).deadlineMs).toBe(20_000);

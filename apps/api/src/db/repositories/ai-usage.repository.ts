@@ -133,5 +133,20 @@ export function createD1AiUsageRepository(db: D1Database): AiUsageRepository {
 
       return (result?.results ?? []).map(mapUsage);
     },
+
+    async sumCostBetween(from: string, to: string) {
+      const row = await db
+        .prepare(
+          `SELECT COALESCE(SUM(COALESCE(actual_cost, estimated_cost)), 0) AS cost
+           FROM ai_usage
+           WHERE created_at >= ?1 AND created_at <= ?2`,
+        )
+        .bind(from, to)
+        .first<Record<string, unknown>>();
+
+      const cost = Number(row?.["cost"] ?? 0);
+
+      return Number.isFinite(cost) ? cost : 0;
+    },
   };
 }

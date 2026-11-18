@@ -696,6 +696,11 @@ pnpm exec wrangler secret put FACEBOOK_CLIENT_SECRET
 
 # The sender address for the OTP emails, through the Cloudflare Email Service.
 pnpm exec wrangler secret put EMAIL_FROM
+
+# The secret that protects the internal switch of the AI. Optional: without it
+# the internal endpoints stay off.
+openssl rand -base64 48
+pnpm exec wrangler secret put AI_ADMIN_TOKEN
 ```
 
 `wrangler secret put` prompts for the value and never echoes it.

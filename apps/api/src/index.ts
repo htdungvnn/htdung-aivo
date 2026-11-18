@@ -50,6 +50,9 @@ import { BillingService } from "./features/billing/billing.service";
 import { FeatureGuard } from "./features/billing/billing.guard";
 import { resolveAiConfig } from "./features/ai/ai.config";
 import { createAiRouter } from "./features/ai/ai.router";
+import { AiGate } from "./features/ai/ai-gate";
+import { createAiControlRoutes } from "./features/ai/ai-control.routes";
+import { createD1AiControlRepository } from "./db/repositories/ai-control.repository";
 import { toErrorResponse } from "./middleware/error.middleware";
 import { buildOpenApiDocument, withServer } from "./openapi/document";
 
@@ -163,6 +166,24 @@ function buildAiRouter(env: CloudflareBindings) {
     ai: env.AI,
     config: resolveAiConfig(env as unknown as Record<string, unknown>),
     usageRepository: createD1AiUsageRepository(env.DB),
+    gate: buildAiGate(env),
+    now: () => new Date(),
+  });
+}
+
+/**
+ * Build the gate of the AI.
+ *
+ * The gate closes when an operator switched the AI off or when the spending
+ * of the day reached `AI_DAILY_BUDGET_USD`.
+ */
+function buildAiGate(env: CloudflareBindings): AiGate {
+  const config = resolveAiConfig(env as unknown as Record<string, unknown>);
+
+  return new AiGate({
+    controlRepository: createD1AiControlRepository(env.DB),
+    usageRepository: createD1AiUsageRepository(env.DB),
+    dailyBudgetUsd: config.dailyBudgetUsd,
     now: () => new Date(),
   });
 }
@@ -789,6 +810,24 @@ app.all("/billing/*", (c) => {
   url.pathname = url.pathname.replace(/^\/billing/, "") || "/";
   const request = new Request(url, c.req.raw);
   return billingApp.fetch(request, c.env, c.executionCtx);
+});
+
+/**
+ * The internal switch of the AI.
+ *
+ * It is protected by the `AI_ADMIN_TOKEN` secret and carries no CORS header:
+ * an operator calls it from a terminal, never from a browser.
+ */
+app.all("/internal/ai/*", (c) => {
+  const config = resolveAiConfig(c.env as unknown as Record<string, unknown>);
+  const controlApp = createAiControlRoutes({
+    gate: buildAiGate(c.env),
+    adminToken: config.adminToken,
+  });
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.replace(/^\/internal\/ai/, "") || "/";
+  const request = new Request(url, c.req.raw);
+  return controlApp.fetch(request, c.env, c.executionCtx);
 });
 
 export default app;

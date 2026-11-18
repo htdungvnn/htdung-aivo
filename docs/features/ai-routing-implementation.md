@@ -38,6 +38,8 @@ execution, the fallback chain and the usage logging.
 | `ai-models.config.ts` | The identifiers and the prices of the models.                |
 | `ai.config.ts`        | The resolution of the configuration from the Worker bindings. |
 | `ai.router.ts`        | The router: the execution, the fallback and the usage.       |
+| `ai-gate.ts`          | The gate: whether a model may be called at all.              |
+| `ai-control.routes.ts`| The internal endpoints that switch the AI on and off.        |
 
 The identifiers and the prices live in `ai-models.config.ts` and nowhere else.
 The bindings can override them without a change of the source code:
@@ -224,6 +226,50 @@ already covers (`nutrition_scan_user_idx`, `nutrition_meal_plan_user_idx`,
 `nutrition_food_preference_user_idx`, `body_weight_measurement_user_measured_idx`)
 and adds `coach_recommendation (user_id, session_id)`. It never touches a row.
 
+### The gate stops every call to a model (2026-11-18)
+
+`ai-gate.ts` decides whether a model may be called at all. The router asks
+the gate before it chooses a candidate, so a closed gate costs nothing: it
+writes no usage row and calls no model.
+
+The gate closes for two reasons:
+
+| Reason         | Meaning                                                            |
+| -------------- | ------------------------------------------------------------------ |
+| `MANUAL`       | An operator turned the AI off through the internal endpoint.        |
+| `DAILY_BUDGET` | The cost recorded since the start of the UTC day reached the limit. |
+
+The state of the switch lives in D1 (`ai_control`, one row), so a deployment
+never resets it. The migration `0015_aivo_ai_control.sql` also adds the index
+`ai_usage_created_idx`, so the sum of the day reads a range instead of the
+whole table.
+
+`AI_DAILY_BUDGET_USD` defaults to `0.11` US dollar a day, the free allowance
+of Workers AI. `0` removes the limit; a missing or invalid value falls back
+to the default, so a typo never removes the guard.
+
+A gate that cannot read its state lets the models run: the switch protects a
+budget, and an outage of D1 must not also take the AI down. The failure is
+logged as `ai_gate_unreadable`.
+
+The decision is cached for 30 seconds at the level of the module, because a
+Worker builds a router per request. A change made through the endpoint is
+visible at once in its own isolate and after one window everywhere else.
+
+The internal endpoints are protected by the `AI_ADMIN_TOKEN` secret, sent as a
+bearer token. A missing or wrong token gets the same `404` as an unknown
+path, so the endpoints never reveal that they exist. Without the secret they
+stay off.
+
+```text
+GET  /internal/ai/status
+POST /internal/ai/disable   { "reason": "FREE_QUOTA_EXCEEDED" }
+POST /internal/ai/enable
+```
+
+They are absent from the OpenAPI document and carry no CORS header: an
+operator calls them from a terminal, never from a browser.
+
 ## The models
 
 The prices are the estimated prices of a million tokens, and they change over
@@ -270,6 +316,8 @@ directly.
 | `AI_TIMEOUT_MS`       | Abandons a model call after this wait. Defaults to `8000`.         |
 | `AI_DEADLINE_MS`      | Stops the ladder of a request after this duration. Defaults to `20000`. |
 | `AI_MODEL_<TIER>_<N>` | Overrides the model of the position `N` of the tier. Manual override. |
+| `AI_DAILY_BUDGET_USD` | The automatic daily limit of the spending. Defaults to `0.11`.     |
+| `AI_ADMIN_TOKEN`      | The secret of the internal switch of the AI. Optional.             |
 
 The complete reference lives in [`docs/infra/environment.md`](../infra/environment.md).
 
@@ -289,6 +337,7 @@ conversation, an image or an answer.
 | `INVALID_JSON`      | The text was not JSON.                                      |
 | `VALIDATION_FAILED` | The JSON did not match the schema or the business rule.     |
 | `MODEL_UNAVAILABLE` | The router itself failed before a model answered.           |
+| `AI_DISABLED`       | The gate is closed: no model was called at all.             |
 
 The router reads the three shapes of an answer of Workers AI: the classic
 `response` (a string, or an object when a JSON schema is set), the chat

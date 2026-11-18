@@ -575,6 +575,8 @@ environment that is actually serving the request.
 | `AI_TIMEOUT_MS`                         | `8000`                                                                                                      | The longest wait of one model call, 1000 to 30000.       |
 | `AI_DEADLINE_MS`                        | `20000`                                                                                                     | The longest duration of a whole request, 1000 to 60000.  |
 | `AI_MODEL_<TIER>_<POSITION>`            | the model of the configuration                                                                             | Overrides the model of that position of that tier. The position starts at one. |
+| `AI_DAILY_BUDGET_USD`                    | `0.11`                                                                                                     | The automatic daily limit of the spending. `0` removes the limit. A missing or invalid value falls back to `0.11`. |
+| `AI_ADMIN_TOKEN`                         | —                                                                                                           | The secret of the internal switch of the AI. Optional: without it the internal endpoints stay off. |
 
 Every one of these variables has a fallback in the code, so a missing value
 never breaks the Worker. The timezone fallbacks are the timezone of Vietnam,
@@ -606,10 +608,48 @@ and never a change of a feature.
 | `AI_GATEWAY_ID`       | Routes every inference through an AI Gateway. Optional.            |
 | `AI_MAX_ATTEMPTS`     | Caps the number of model calls of one request. Defaults to `3`.    |
 | `AI_MODEL_<TIER>_<N>` | Overrides the model of the position `N` of the tier. Manual override. |
+| `AI_DAILY_BUDGET_USD` | The automatic daily limit of the spending. Defaults to `0.11`.     |
+| `AI_ADMIN_TOKEN`      | The secret of the internal switch of the AI. Optional.             |
 
 The override is the manual escape hatch of the pricing refresh: a model that
 becomes expensive or unavailable is replaced by a binding, without a change of
 the source code.
+
+### The gate of the AI
+
+The gate decides whether a model may be called at all. It closes for two
+reasons:
+
+- `MANUAL`: an operator turned the AI off through the internal endpoint;
+- `DAILY_BUDGET`: the cost recorded in `ai_usage` since the start of the
+  current UTC day reached `AI_DAILY_BUDGET_USD`.
+
+The default limit of `0.11` US dollar a day is the free allowance of Workers
+AI: 10,000 neurons a day at 0.011 US dollar per 1,000 neurons. The recorded
+costs are estimates, so the limit is a guard, not an invoice. `0` removes the
+automatic limit; a missing or invalid value falls back to `0.11`, so a typo
+never removes the guard.
+
+A closed gate never breaks a feature: the router answers `AI_DISABLED` and
+every feature keeps its deterministic fallback. A gate that cannot read its
+state lets the models run, so an outage of D1 never takes the AI down.
+
+The switch lives in D1, so a deployment never resets it. An operator changes it
+through the internal endpoints, which are protected by the `AI_ADMIN_TOKEN`
+secret and carry no CORS header:
+
+```bash
+pnpm exec wrangler secret put AI_ADMIN_TOKEN
+```
+
+```text
+GET  /internal/ai/status
+POST /internal/ai/disable   { "reason": "FREE_QUOTA_EXCEEDED" }
+POST /internal/ai/enable
+```
+
+A missing or wrong token gets the same `404` as an unknown path, so the
+endpoints never reveal that they exist. Without the secret they stay off.
 
 ### The gateway
 
