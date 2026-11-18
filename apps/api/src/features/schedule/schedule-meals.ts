@@ -380,6 +380,7 @@ export class ScheduleMealPlanner {
         avoid: seen.map((id) => names.get(id)).filter((name): name is string => !!name),
         restrictions: [...restrictions.allergens, ...restrictions.requiredDiet],
         locale: this.deps.locale,
+        userId,
       });
 
       if (!meal || !isPlausibleMeal(meal)) {

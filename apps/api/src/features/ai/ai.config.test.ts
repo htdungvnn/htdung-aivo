@@ -31,6 +31,14 @@ describe("resolveAiConfig", () => {
     expect(resolveAiConfig({ AI_MAX_ATTEMPTS: "2" }).maxAttempts).toBe(2);
   });
 
+  it("bounds the wait of a call and of a request", () => {
+    expect(resolveAiConfig({}).timeoutMs).toBe(8_000);
+    expect(resolveAiConfig({}).deadlineMs).toBe(20_000);
+    expect(resolveAiConfig({ AI_TIMEOUT_MS: "5000" }).timeoutMs).toBe(5_000);
+    expect(resolveAiConfig({ AI_TIMEOUT_MS: "10" }).timeoutMs).toBe(8_000);
+    expect(resolveAiConfig({ AI_DEADLINE_MS: "999999" }).deadlineMs).toBe(20_000);
+  });
+
   it("falls back to the default when the number of the attempts is invalid", () => {
     expect(resolveAiConfig({ AI_MAX_ATTEMPTS: "many" }).maxAttempts).toBe(3);
     expect(resolveAiConfig({ AI_MAX_ATTEMPTS: "0" }).maxAttempts).toBe(3);

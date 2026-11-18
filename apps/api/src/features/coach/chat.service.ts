@@ -242,6 +242,7 @@ export class CoachChatService {
         question: input.message,
         history: chatHistory(turns, CHAT_PROMPT_TURNS),
         context,
+        userId: input.userId,
       });
 
       // A model that answered nothing gives the unit back: a failed call

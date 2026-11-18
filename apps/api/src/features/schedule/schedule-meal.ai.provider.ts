@@ -40,6 +40,8 @@ export interface ScheduleMealAiProvider {
     /** The allergens and the diet of the user. */
     restrictions: string[];
     locale: "vi" | "en";
+    /** The owner of the request, for the usage log. Never sent to a model. */
+    userId?: string | null;
   }): Promise<ScheduleNewMeal | null>;
 }
 
@@ -127,6 +129,7 @@ export class CloudflareScheduleMealAiProvider implements ScheduleMealAiProvider 
       jsonSchema: ANSWER_JSON_SCHEMA,
       schema: answerSchema,
       promptVersion: SCHEDULE_MEAL_PROMPT_VERSION,
+      userId: input.userId ?? null,
     });
 
     if (!result.success || !result.data) {

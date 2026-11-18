@@ -122,8 +122,14 @@ export type AiFailureReason =
   | "NO_CANDIDATE"
   /** Every candidate is above the budget of the task. */
   | "BUDGET_EXCEEDED"
-  /** The model was unreachable or refused the request. */
+  /** The router itself failed before a model answered. */
   | "MODEL_UNAVAILABLE"
+  /** The binding threw: the model was unreachable or refused the request. */
+  | "PROVIDER_ERROR"
+  /** The model answered, but the answer held no text. */
+  | "EMPTY_RESPONSE"
+  /** The model did not answer in time, or the request ran out of time. */
+  | "TIMEOUT"
   /** The answer was not valid JSON. */
   | "INVALID_JSON"
   /** The answer did not match the schema of the task. */
@@ -235,9 +241,11 @@ export function createAiRouter(
           createId,
           startedAt,
         });
-      } catch {
+      } catch (error) {
         // The router never lets an internal failure reach the feature: the
         // feature keeps its deterministic fallback.
+        logAttemptFailure(request, null, "MODEL_UNAVAILABLE", error);
+
         return failure<T>({
           reason: "MODEL_UNAVAILABLE",
           attempts: 0,
@@ -346,11 +354,20 @@ async function runRequest<T>(
   let degradedOutcome: AttemptOutcome<T> | null = null;
   let usedFormatRetry = false;
 
+  // The request has one deadline for every attempt together, so a slow
+  // ladder never holds the user longer than the configured duration.
+  const deadline = startedAt.getTime() + config.deadlineMs;
+  const timeLeft = () => deadline - now().getTime();
+
   for (const [index, candidate] of allowed.entries()) {
     // The loop stops when the policy has no more steps, or when the request
     // has no more calls to spend. The two bounds are different: a step is a
     // new model, and a call is any request to a model.
     if (steps >= maxSteps || attempts >= config.maxAttempts) {
+      break;
+    }
+
+    if (timeLeft() <= 0) {
       break;
     }
 
@@ -361,6 +378,7 @@ async function runRequest<T>(
       candidate.model,
       candidate.estimatedCost,
       request.messages,
+      timeLeft(),
     );
 
     attempts += 1;
@@ -391,7 +409,8 @@ async function runRequest<T>(
     const canRetryFormat =
       !usedFormatRetry &&
       outcome.failureReason === "INVALID_JSON" &&
-      attempts < config.maxAttempts;
+      attempts < config.maxAttempts &&
+      timeLeft() > 0;
 
     if (canRetryFormat) {
       usedFormatRetry = true;
@@ -404,6 +423,7 @@ async function runRequest<T>(
           ...request.messages,
           { role: "user", content: FORMAT_RETRY_INSTRUCTION },
         ],
+        timeLeft(),
       );
 
       attempts += 1;
@@ -510,59 +530,131 @@ async function runAttempt<T>(
   model: AiModelDefinition,
   estimatedCost: number,
   messages: AiRouterMessage[],
+  remainingMs: number,
 ): Promise<AttemptOutcome<T>> {
   const { request, ai, config } = context;
 
+  const unusable = (
+    reason: AiFailureReason,
+    outputTokens = 0,
+  ): AttemptOutcome<T> => ({
+    usable: false,
+    degraded: false,
+    data: null,
+    text: null,
+    model,
+    estimatedCost,
+    actualCost: null,
+    outputTokens,
+    failureReason: reason,
+  });
+
+  // The call is bounded by the timeout of a call and by what is left of the
+  // deadline of the request, whichever comes first.
+  const waitMs = Math.max(0, Math.min(config.timeoutMs, remainingMs));
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const timeout = new Promise<typeof TIMED_OUT>((resolve) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve(TIMED_OUT);
+    }, waitMs);
+  });
+
+  let response: unknown;
+
   try {
-    const response = await ai.run(
-      model.id,
-      buildInput(request, messages) as unknown as Record<string, unknown>,
-      buildGatewayOptions(config.gatewayId),
-    );
-
-    const text = readResponseText(response);
-    const measuredOutput = readUsageOutput(response);
-
-    if (!text) {
-      return {
-        usable: false,
-        degraded: false,
-        data: null,
-        text: null,
-        model,
-        estimatedCost,
-        actualCost: null,
-        outputTokens: measuredOutput ?? 0,
-        failureReason: "MODEL_UNAVAILABLE",
-      };
-    }
-
-    const parsed = parseAnswer<T>(text, request);
-
-    return {
-      usable: parsed.usable,
-      degraded: parsed.degraded,
-      data: parsed.data,
-      text,
-      model,
-      estimatedCost,
-      actualCost: null,
-      outputTokens: measuredOutput ?? estimateAiTokens(text),
-      failureReason: parsed.failureReason,
-    };
-  } catch {
-    return {
-      usable: false,
-      degraded: false,
-      data: null,
-      text: null,
-      model,
-      estimatedCost,
-      actualCost: null,
-      outputTokens: 0,
-      failureReason: "MODEL_UNAVAILABLE",
-    };
+    response = await Promise.race([
+      ai.run(
+        model.id,
+        buildInput(request, messages) as unknown as Record<string, unknown>,
+        {
+          ...buildGatewayOptions(config.gatewayId),
+          signal: controller.signal,
+        },
+      ),
+      timeout,
+    ]);
+  } catch (error) {
+    logAttemptFailure(request, model.id, "PROVIDER_ERROR", error);
+    return unusable("PROVIDER_ERROR");
+  } finally {
+    clearTimeout(timer);
   }
+
+  if (response === TIMED_OUT) {
+    logAttemptFailure(request, model.id, "TIMEOUT", null);
+    return unusable("TIMEOUT");
+  }
+
+  const text = readResponseText(response);
+  const measuredOutput = readUsageOutput(response);
+
+  if (!text) {
+    // Only the keys of the answer are logged, never its content: they are
+    // enough to tell a new response format apart from a silent model.
+    logAttemptFailure(request, model.id, "EMPTY_RESPONSE", null, response);
+    return unusable("EMPTY_RESPONSE", measuredOutput ?? 0);
+  }
+
+  const parsed = parseAnswer<T>(text, request);
+
+  return {
+    usable: parsed.usable,
+    degraded: parsed.degraded,
+    data: parsed.data,
+    text,
+    model,
+    estimatedCost,
+    actualCost: null,
+    outputTokens: measuredOutput ?? estimateAiTokens(text),
+    failureReason: parsed.failureReason,
+  };
+}
+
+/** The marker of a call that did not answer in time. */
+const TIMED_OUT = Symbol("AI_TIMED_OUT");
+
+/** The longest error message a log line carries. */
+const MAX_LOGGED_ERROR_CHARS = 200;
+
+/**
+ * Log why a call to a model failed.
+ *
+ * The line carries the feature, the task, the model, the reason and the
+ * message of the error of the binding. It never carries a message of the
+ * conversation, an image or an answer: a prompt can hold the health data of
+ * a user.
+ */
+function logAttemptFailure<T>(
+  request: AiRouterRequest<T>,
+  model: string | null,
+  reason: AiFailureReason,
+  error: unknown,
+  response?: unknown,
+): void {
+  const errorText =
+    error instanceof Error
+      ? `${error.name}: ${error.message}`
+      : error === null || error === undefined
+        ? null
+        : String(error);
+
+  console.warn(
+    JSON.stringify({
+      event: "ai_attempt_failed",
+      feature: request.feature,
+      task: request.task,
+      model,
+      reason,
+      error: errorText ? errorText.slice(0, MAX_LOGGED_ERROR_CHARS) : null,
+      responseKeys:
+        response && typeof response === "object"
+          ? Object.keys(response).slice(0, 10)
+          : undefined,
+    }),
+  );
 }
 
 /**
@@ -714,31 +806,71 @@ function buildGatewayOptions(
 /**
  * Read the text of a Workers AI response.
  */
-function readResponseText(response: unknown): string | null {
+export function readResponseText(response: unknown): string | null {
+  if (typeof response === "string") {
+    return nonEmpty(response);
+  }
+
+  if (!response || typeof response !== "object") {
+    return null;
+  }
+
   const record = response as {
     response?: unknown;
     result?: unknown;
+    choices?: unknown;
   };
 
-  if (typeof record?.response === "string") {
-    return record.response;
+  // The classic models of Workers AI answer with `response`. With a JSON
+  // schema, some of them answer with the object already parsed.
+  const direct = textOf(record.response);
+  if (direct) {
+    return direct;
   }
 
-  const result = record?.result;
+  // The models with an OpenAI compatible output answer with a chat
+  // completion: the text is the content of the message of the first choice.
+  if (Array.isArray(record.choices)) {
+    const choice = record.choices[0] as
+      | { message?: { content?: unknown }; text?: unknown }
+      | undefined;
+    const content = textOf(choice?.message?.content) ?? textOf(choice?.text);
 
-  if (typeof result === "string") {
-    return result;
+    if (content) {
+      return content;
+    }
   }
 
-  if (
-    result &&
-    typeof result === "object" &&
-    typeof (result as { response?: unknown }).response === "string"
-  ) {
-    return (result as { response: string }).response;
+  // The REST shape wraps the answer in `result`.
+  if (record.result !== undefined && record.result !== response) {
+    return typeof record.result === "string"
+      ? nonEmpty(record.result)
+      : readResponseText(record.result);
   }
 
   return null;
+}
+
+/**
+ * The text of a field of an answer.
+ *
+ * A string is kept as is, an object is serialized back to JSON, and anything
+ * else is no text.
+ */
+function textOf(value: unknown): string | null {
+  if (typeof value === "string") {
+    return nonEmpty(value);
+  }
+
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    return JSON.stringify(value);
+  }
+
+  return null;
+}
+
+function nonEmpty(value: string): string | null {
+  return value.trim().length > 0 ? value : null;
 }
 
 /**
@@ -764,7 +896,9 @@ function readUsageOutput(response: unknown): number | null {
  * the contract of the task.
  */
 export function stripJsonFence(text: string): string {
-  const trimmed = text.trim();
+  // A reasoning model may think aloud before it answers. The thinking is not
+  // part of the answer.
+  const trimmed = text.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
 
   if (!trimmed.startsWith("```")) {
     return trimmed;

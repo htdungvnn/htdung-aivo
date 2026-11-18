@@ -146,7 +146,10 @@ export class CloudflareNutritionVisionProvider implements NutritionVisionProvide
    * stronger one when the answer is not confident enough. The cheapest model
    * that produces a usable answer wins.
    */
-  async analyzeFoodImage(image: FoodImage): Promise<FoodVisionResult> {
+  async analyzeFoodImage(
+    image: FoodImage,
+    userId?: string | null,
+  ): Promise<FoodVisionResult> {
     const threshold = this.config.visionConfidenceThreshold;
 
     const result = await this.router.run<FoodVisionResult>({
@@ -161,6 +164,7 @@ export class CloudflareNutritionVisionProvider implements NutritionVisionProvide
         { role: "user", content: "Identify the food." },
       ],
       promptVersion: VISION_PROMPT_VERSION,
+      userId: userId ?? null,
       image: {
         base64: image.imageBase64,
         mediaType: image.mediaType,

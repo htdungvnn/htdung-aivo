@@ -43,7 +43,11 @@ export interface FoodNutritionEstimator {
    * @returns The plausible estimates, or `null` when the model is
    * unavailable. A food without a plausible estimate is left out.
    */
-  estimate(foods: FoodToEstimate[]): Promise<FoodNutritionEstimate[] | null>;
+  estimate(
+    foods: FoodToEstimate[],
+    /** The owner of the request, for the usage log. Never sent to a model. */
+    userId?: string | null,
+  ): Promise<FoodNutritionEstimate[] | null>;
 }
 
 /** The largest number of foods of one request. */
@@ -154,6 +158,7 @@ export class CloudflareFoodNutritionEstimator implements FoodNutritionEstimator 
 
   async estimate(
     foods: FoodToEstimate[],
+    userId?: string | null,
   ): Promise<FoodNutritionEstimate[] | null> {
     const asked = foods.slice(0, MAX_FOODS_PER_ESTIMATE);
 
@@ -177,6 +182,7 @@ export class CloudflareFoodNutritionEstimator implements FoodNutritionEstimator 
       jsonSchema: ANSWER_JSON_SCHEMA,
       schema: answerSchema,
       promptVersion: FOOD_ESTIMATE_PROMPT_VERSION,
+      userId: userId ?? null,
     });
 
     if (!result.success || !result.data) {

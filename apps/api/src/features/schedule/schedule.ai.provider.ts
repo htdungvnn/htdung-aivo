@@ -232,7 +232,11 @@ export interface ScheduleAiProvider {
    *
    * @returns The notes, or `null` when the model is unavailable.
    */
-  explainDay(context: ScheduleDayAiContext): Promise<ScheduleDayAiContent | null>;
+  explainDay(
+    context: ScheduleDayAiContext,
+    /** The owner of the request, for the usage log. Never sent to a model. */
+    userId?: string | null,
+  ): Promise<ScheduleDayAiContent | null>;
 }
 
 /**
@@ -247,6 +251,7 @@ export class CloudflareScheduleAiProvider implements ScheduleAiProvider {
 
   async explainDay(
     context: ScheduleDayAiContext,
+    userId?: string | null,
   ): Promise<ScheduleDayAiContent | null> {
     if (context.items.length === 0 && (context.meals ?? []).length === 0) {
       return null;
@@ -268,6 +273,7 @@ export class CloudflareScheduleAiProvider implements ScheduleAiProvider {
       jsonSchema: SCHEDULE_DAY_JSON_SCHEMA,
       schema: scheduleDayAiAnswerSchema,
       promptVersion: SCHEDULE_DAY_PROMPT_VERSION,
+      userId: userId ?? null,
     });
 
     if (!result.success || !result.data) {

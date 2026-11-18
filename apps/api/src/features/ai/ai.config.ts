@@ -24,6 +24,18 @@ export type AiConfig = {
   gatewayId: string | null;
   /** The largest number of attempts of one request. */
   maxAttempts: number;
+  /**
+   * The longest wait of one model call, in milliseconds.
+   *
+   * A call that takes longer is abandoned, so a stuck model never holds the
+   * request of a user.
+   */
+  timeoutMs: number;
+  /**
+   * The longest duration of a whole request, every attempt included, in
+   * milliseconds. Once it has passed, the ladder stops.
+   */
+  deadlineMs: number;
 };
 
 /**
@@ -51,6 +63,8 @@ export function resolveAiConfig(
     registry: createAiModelRegistry({ models }),
     gatewayId: readText(vars["AI_GATEWAY_ID"]),
     maxAttempts: readNumber(vars["AI_MAX_ATTEMPTS"], 3, 1, 3),
+    timeoutMs: readNumber(vars["AI_TIMEOUT_MS"], 8_000, 1_000, 30_000),
+    deadlineMs: readNumber(vars["AI_DEADLINE_MS"], 20_000, 1_000, 60_000),
   };
 }
 

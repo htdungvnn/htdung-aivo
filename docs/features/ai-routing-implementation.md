@@ -267,9 +267,39 @@ directly.
 | --------------------- | ----------------------------------------------------------------- |
 | `AI_GATEWAY_ID`       | Routes every inference through an AI Gateway. Optional.            |
 | `AI_MAX_ATTEMPTS`     | Caps the number of model calls of one request. Defaults to `3`.    |
+| `AI_TIMEOUT_MS`       | Abandons a model call after this wait. Defaults to `8000`.         |
+| `AI_DEADLINE_MS`      | Stops the ladder of a request after this duration. Defaults to `20000`. |
 | `AI_MODEL_<TIER>_<N>` | Overrides the model of the position `N` of the tier. Manual override. |
 
 The complete reference lives in [`docs/infra/environment.md`](../infra/environment.md).
+
+## The diagnosis of a failure
+
+Every model call that fails writes one `ai_attempt_failed` line to the Worker
+log, with the feature, the task, the model, the reason and the first 200
+characters of the error of the binding. An empty answer also logs the keys of
+the response, never its content. The line never holds a message of the
+conversation, an image or an answer.
+
+| Reason              | Meaning                                                     |
+| ------------------- | ----------------------------------------------------------- |
+| `PROVIDER_ERROR`    | The binding threw: unknown model, quota, refused input.     |
+| `EMPTY_RESPONSE`    | The model answered, but no text could be read.              |
+| `TIMEOUT`           | The call exceeded `AI_TIMEOUT_MS`, or the request its deadline. |
+| `INVALID_JSON`      | The text was not JSON.                                      |
+| `VALIDATION_FAILED` | The JSON did not match the schema or the business rule.     |
+| `MODEL_UNAVAILABLE` | The router itself failed before a model answered.           |
+
+The router reads the three shapes of an answer of Workers AI: the classic
+`response` (a string, or an object when a JSON schema is set), the chat
+completion `choices[0].message.content` of the OpenAI compatible models such
+as Qwen 3, GLM and Gemma, and the `result` wrapper of the REST API. A
+`<think>` block of a reasoning model is dropped before the JSON is parsed.
+
+Before this fix every answer of a chat completion model was read as empty and
+recorded as `MODEL_UNAVAILABLE`, and the error of the binding was swallowed.
+Every provider now sends the owner of its request, so `ai_usage.user_id` is
+filled; the owner is never part of a prompt.
 
 ## What is not built yet
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import { createMemoryAiUsageRepository } from "../../../test/fakes/memory";
@@ -248,7 +248,143 @@ describe("the AI router", () => {
     const result = await router.run(request());
 
     expect(result.success).toBe(false);
-    expect(result.failureReason).toBe("MODEL_UNAVAILABLE");
+    expect(result.failureReason).toBe("PROVIDER_ERROR");
+  });
+
+  it("reads the answer of a chat completion model", async () => {
+    const { router } = createRouter([
+      {
+        object: "chat.completion",
+        choices: [
+          { message: { role: "assistant", content: JSON.stringify({ message: "ok" }) } },
+        ],
+        usage: { completion_tokens: 7 },
+      },
+    ]);
+
+    const result = await router.run(request());
+
+    expect(result.success).toBe(true);
+    expect(result.data).toEqual({ message: "ok" });
+    expect(result.outputTokens).toBe(7);
+  });
+
+  it("reads an answer the model already parsed into an object", async () => {
+    const { router } = createRouter([{ response: { message: "ok" } }]);
+
+    const result = await router.run(request());
+
+    expect(result.success).toBe(true);
+    expect(result.data).toEqual({ message: "ok" });
+  });
+
+  it("drops the thinking block of a reasoning model", async () => {
+    const { router } = createRouter([
+      {
+        choices: [
+          {
+            message: {
+              content: "<think>the user wants</think>\n" + JSON.stringify({ message: "ok" }),
+            },
+          },
+        ],
+      },
+    ]);
+
+    const result = await router.run(request());
+
+    expect(result.success).toBe(true);
+    expect(result.data).toEqual({ message: "ok" });
+  });
+
+  it("tells an empty answer apart from an unreachable model", async () => {
+    const { router } = createRouter([{ choices: [{ message: { content: null } }] }]);
+
+    const result = await router.run(request());
+
+    expect(result.success).toBe(false);
+    expect(result.failureReason).toBe("EMPTY_RESPONSE");
+  });
+
+  it("logs the error of the provider without the prompt", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { router } = createRouter([new Error("3036: account limit")]);
+
+    await router.run(
+      request({ messages: [{ role: "user", content: "SECRET-PROMPT" }] }),
+    );
+
+    const logged = warn.mock.calls.map((call) => call.join(" ")).join("\n");
+    expect(logged).toContain("3036: account limit");
+    expect(logged).toContain("PROVIDER_ERROR");
+    expect(logged).not.toContain("SECRET-PROMPT");
+    warn.mockRestore();
+  });
+
+  it("gives up on a model that does not answer in time", async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    try {
+      const ai = { run: () => new Promise<never>(() => {}) };
+      const usage = createMemoryAiUsageRepository();
+      const router = createAiRouter({
+        ai: ai as unknown as Ai,
+        config: resolveAiConfig({ AI_TIMEOUT_MS: "1000", AI_MAX_ATTEMPTS: "1" }),
+        usageRepository: usage,
+        now: () => new Date("2026-11-15T03:00:00.000Z"),
+        createId: () => "usage-1",
+      });
+
+      const pending = router.run(request());
+      await vi.advanceTimersByTimeAsync(1000);
+      const result = await pending;
+
+      expect(result.success).toBe(false);
+      expect(result.failureReason).toBe("TIMEOUT");
+    } finally {
+      warn.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("passes an abort signal to the binding", async () => {
+    const { router, calls } = createRouter([
+      { response: JSON.stringify({ message: "ok" }) },
+    ]);
+
+    await router.run(request());
+
+    expect((calls[0]?.options as { signal?: unknown }).signal).toBeInstanceOf(
+      AbortSignal,
+    );
+  });
+
+  it("stops the ladder once the deadline of the request has passed", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let clock = Date.parse("2026-11-15T03:00:00.000Z");
+    const calls: string[] = [];
+    const ai = {
+      async run(model: string) {
+        calls.push(model);
+        clock += 30_000;
+        return { response: "not json" };
+      },
+    };
+
+    const router = createAiRouter({
+      ai: ai as unknown as Ai,
+      config: resolveAiConfig({ AI_DEADLINE_MS: "20000" }),
+      usageRepository: createMemoryAiUsageRepository(),
+      now: () => new Date(clock),
+      createId: () => "usage-1",
+    });
+
+    const result = await router.run(request());
+
+    expect(calls).toHaveLength(1);
+    expect(result.success).toBe(false);
+    warn.mockRestore();
   });
 
   it("rejects an answer that the condition of the task refuses", async () => {
@@ -288,7 +424,7 @@ describe("the AI router", () => {
 
     expect(usage.rows).toHaveLength(1);
     expect(usage.rows[0]?.success).toBe(false);
-    expect(usage.rows[0]?.failureReason).toBe("MODEL_UNAVAILABLE");
+    expect(usage.rows[0]?.failureReason).toBe("PROVIDER_ERROR");
   });
 
   it("never lets a failed usage write break the answer", async () => {
@@ -323,7 +459,7 @@ describe("the AI router", () => {
 
     await router.run(request());
 
-    expect(calls[0]?.options).toEqual({ gateway: { id: "aivo-gateway" } });
+    expect(calls[0]?.options).toMatchObject({ gateway: { id: "aivo-gateway" } });
   });
 
   it("never sends the gateway when none is configured", async () => {
@@ -333,7 +469,7 @@ describe("the AI router", () => {
 
     await router.run(request());
 
-    expect(calls[0]?.options).toEqual({});
+    expect(calls[0]?.options).not.toHaveProperty("gateway");
   });
 
   it("accepts a JSON answer wrapped in a markdown fence", async () => {

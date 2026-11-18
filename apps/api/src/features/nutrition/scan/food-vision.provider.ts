@@ -49,7 +49,11 @@ export interface NutritionVisionProvider {
    * estimated portions. The nutrition values are resolved from the curated
    * library afterwards, never by the model.
    */
-  analyzeFoodImage(image: FoodImage): Promise<FoodVisionResult>;
+  analyzeFoodImage(
+    image: FoodImage,
+    /** The owner of the request, for the usage log. Never sent to a model. */
+    userId?: string | null,
+  ): Promise<FoodVisionResult>;
 
   /**
    * The identifier of the model that produced the last analysis.

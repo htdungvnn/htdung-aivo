@@ -1631,6 +1631,8 @@ The specialized tiers never climb the ladder: a vision request never runs on a t
 | --------------------- | ---------------------------------------------------------------- |
 | `AI_GATEWAY_ID`       | The AI Gateway every inference goes through. Optional.           |
 | `AI_MAX_ATTEMPTS`     | The largest number of model calls of one request. Defaults to 3. |
+| `AI_TIMEOUT_MS`       | The longest wait of one model call. Defaults to 8000.            |
+| `AI_DEADLINE_MS`      | The longest duration of a whole request. Defaults to 20000.      |
 | `AI_MODEL_<TIER>_<N>` | Overrides the model of the position `N` of the tier.             |
 
 ---

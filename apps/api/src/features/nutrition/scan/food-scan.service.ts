@@ -165,10 +165,10 @@ export class FoodScanService {
 
     let vision;
     try {
-      vision = await this.ctx.provider.analyzeFoodImage({
-        imageBase64,
-        mediaType: request.mediaType,
-      });
+      vision = await this.ctx.provider.analyzeFoodImage(
+        { imageBase64, mediaType: request.mediaType },
+        request.userId,
+      );
     } catch {
       // The provider error is deliberately not propagated: it can contain the
       // image payload or the provider credentials.
@@ -192,6 +192,7 @@ export class FoodScanService {
       resolvedFoods
         .filter((entry) => entry.resolved.food === null)
         .map((entry) => entry.food),
+      request.userId,
     );
 
     const candidates: FoodScanCandidate[] = resolvedFoods.map(
@@ -288,6 +289,7 @@ export class FoodScanService {
    */
   private async estimatesFor(
     foods: FoodVisionResult["foods"],
+    userId: string,
   ): Promise<Map<string, FoodEstimateValues>> {
     const estimates = new Map<string, FoodEstimateValues>();
 
@@ -311,6 +313,7 @@ export class FoodScanService {
     try {
       answered = await estimator.estimate(
         missing.map((food) => ({ name: food.name, localName: food.localName })),
+        userId,
       );
     } catch {
       answered = null;

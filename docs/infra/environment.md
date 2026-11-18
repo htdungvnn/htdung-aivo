@@ -572,6 +572,8 @@ environment that is actually serving the request.
 | `DEPLOY_ENVIRONMENT`                    | `production`                                                                                                | `production` or `preview`.                               |
 | `AI_GATEWAY_ID`                         | —                                                                                                           | The AI Gateway that logs, caches and rate limits the requests. Optional. |
 | `AI_MAX_ATTEMPTS`                       | `3`                                                                                                         | The largest number of model calls of one request.        |
+| `AI_TIMEOUT_MS`                         | `8000`                                                                                                      | The longest wait of one model call, 1000 to 30000.       |
+| `AI_DEADLINE_MS`                        | `20000`                                                                                                     | The longest duration of a whole request, 1000 to 60000.  |
 | `AI_MODEL_<TIER>_<POSITION>`            | the model of the configuration                                                                             | Overrides the model of that position of that tier. The position starts at one. |
 
 Every one of these variables has a fallback in the code, so a missing value

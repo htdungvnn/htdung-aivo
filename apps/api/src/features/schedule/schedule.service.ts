@@ -1165,7 +1165,7 @@ export class ScheduleService {
           reason: row.reason ?? "",
         })),
         locale: this.config.explanationLocale,
-      });
+      }, userId);
 
       notes = content?.notes ?? {};
       picks = content?.meals ?? {};

@@ -101,6 +101,8 @@ export interface CoachChatAiProvider {
     question: string;
     history: CoachChatTurn[];
     context: CoachChatContext;
+    /** The owner of the request, for the usage log. Never sent to a model. */
+    userId?: string | null;
   }): Promise<CoachChatAnswer | null>;
 }
 
@@ -182,6 +184,7 @@ export class CloudflareCoachChatAiProvider implements CoachChatAiProvider {
     question: string;
     history: CoachChatTurn[];
     context: CoachChatContext;
+    userId?: string | null;
   }): Promise<CoachChatAnswer | null> {
     const messages = buildCoachChatMessages(input);
 
@@ -196,6 +199,7 @@ export class CloudflareCoachChatAiProvider implements CoachChatAiProvider {
       jsonSchema: COACH_CHAT_JSON_SCHEMA,
       schema: coachChatAnswerSchema,
       promptVersion: COACH_CHAT_PROMPT_VERSION,
+      userId: input.userId ?? null,
     });
 
     return result.success ? result.data : null;
