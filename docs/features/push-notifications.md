@@ -76,7 +76,7 @@ a token is never returned to a client and never logged.
 Error codes: `INVALID_REQUEST`, `NOTIFICATION_DEVICE_NOT_FOUND`,
 `NOTIFICATION_INTERNAL_ERROR`.
 
-## 7. Data (migration `0012_aivo_notifications.sql`)
+## 7. Data (migration `0016_aivo_notifications.sql`)
 
 - `push_device` — `id`, `user_id`, `token` (the sender needs the raw Expo
   token; it is never returned by the API and never logged), `token_hash`

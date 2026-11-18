@@ -7,6 +7,7 @@ import {
   getBillingPlans,
   getSubscription,
   getUsage,
+  goToCheckout,
   resumeSubscription,
   startCheckout,
 } from "./api";
@@ -122,6 +123,33 @@ describe("the billing api client", () => {
     );
 
     await expect(cancelSubscription()).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it("posts the signed fields of the checkout to the gateway", () => {
+    const submit = vi
+      .spyOn(HTMLFormElement.prototype, "submit")
+      .mockImplementation(() => undefined);
+
+    goToCheckout({
+      id: "AIVO1",
+      url: "https://pay-sandbox.sepay.vn/v1/checkout/init",
+      method: "POST",
+      fields: { merchant: "SP-TEST-1", order_amount: "79000", signature: "abc=" },
+      expiresAt: "2026-11-19T05:00:00.000Z",
+    });
+
+    const form = document.body.querySelector("form");
+
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(form?.getAttribute("action")).toBe(
+      "https://pay-sandbox.sepay.vn/v1/checkout/init",
+    );
+    expect(form?.method.toUpperCase()).toBe("POST");
+    expect(
+      Object.fromEntries(new FormData(form as HTMLFormElement).entries()),
+    ).toEqual({ merchant: "SP-TEST-1", order_amount: "79000", signature: "abc=" });
+
+    form?.remove();
   });
 
   it("resumes the subscription of the user", async () => {

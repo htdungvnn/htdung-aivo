@@ -49,6 +49,7 @@ export const subscription = {
     "subscription.price.annualSaving": "Tiết kiệm {saving} mỗi năm",
     "subscription.billing.monthly": "Tháng",
     "subscription.billing.annual": "Năm",
+    "subscription.billing.label": "Chu kỳ thanh toán",
     "subscription.status.free": "Miễn phí",
     "subscription.status.trialing": "Đang dùng thử Pro",
     "subscription.status.active": "Đang hoạt động",
@@ -115,6 +116,18 @@ export const subscription = {
     "subscription.beta.body":
       "AIVO đang trong giai đoạn beta nên chưa nhận thanh toán. Bạn vẫn dùng được gói hiện tại, và tài khoản mới được dùng thử AIVO Pro miễn phí.",
     "subscription.beta.close": "Đã hiểu",
+    "subscription.action.renew": "Gia hạn",
+    "subscription.price.perMonth": "≈ {price} / tháng",
+    "subscription.payment.methods":
+      "Thanh toán qua SePay: chuyển khoản VietQR, NAPAS hoặc thẻ. Không tự động gia hạn.",
+    "subscription.payment.redirecting": "Đang chuyển đến trang thanh toán...",
+    "subscription.payment.success":
+      "Thanh toán thành công. Gói của bạn sẽ được kích hoạt trong giây lát.",
+    "subscription.payment.error":
+      "Thanh toán chưa thành công. Vui lòng thử lại hoặc chọn phương thức khác.",
+    "subscription.payment.cancel": "Bạn đã huỷ thanh toán. Gói hiện tại không thay đổi.",
+    "subscription.payment.prepaid":
+      "Gói trả trước, dùng đến {date}. Mua thêm chu kỳ để gia hạn.",
     "subscription.error.featureLocked":
       "Tính năng này cần một gói của AIVO. Bạn có thể nâng cấp bất cứ lúc nào.",
     "subscription.error.quotaExceeded":
@@ -140,6 +153,7 @@ export const subscription = {
     "subscription.price.annualSaving": "Save {saving} a year",
     "subscription.billing.monthly": "Monthly",
     "subscription.billing.annual": "Yearly",
+    "subscription.billing.label": "Billing period",
     "subscription.status.free": "Free",
     "subscription.status.trialing": "Pro trial running",
     "subscription.status.active": "Active",
@@ -208,6 +222,18 @@ export const subscription = {
     "subscription.beta.body":
       "AIVO is in beta and does not take payments yet. You keep your current plan, and new accounts get a free AIVO Pro trial.",
     "subscription.beta.close": "Got it",
+    "subscription.action.renew": "Renew",
+    "subscription.price.perMonth": "≈ {price} / month",
+    "subscription.payment.methods":
+      "Paid through SePay: VietQR transfer, NAPAS or card. No automatic renewal.",
+    "subscription.payment.redirecting": "Opening the payment page...",
+    "subscription.payment.success":
+      "Payment received. Your plan will be active in a moment.",
+    "subscription.payment.error":
+      "The payment did not go through. Please try again or pick another method.",
+    "subscription.payment.cancel": "You canceled the payment. Your plan did not change.",
+    "subscription.payment.prepaid":
+      "Prepaid plan, active until {date}. Buy another period to renew.",
     "subscription.error.featureLocked":
       "This feature needs an AIVO plan. You can upgrade at any time.",
     "subscription.error.quotaExceeded":

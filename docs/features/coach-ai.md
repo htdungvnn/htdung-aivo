@@ -2684,7 +2684,7 @@ what exists and not from what was imagined.
 | `apps/api/src/features/coach/session.service.ts` | The upload, the idempotency and the summaries. |
 | `apps/api/src/features/coach/body-state.service.ts` | The deterministic readiness, fatigue and quality scores. |
 | `apps/api/src/features/coach/recommendation.service.ts` | The guardrails, the candidates and the nutrition advice. |
-| `apps/api/src/features/coach/ai.provider.ts` | The Workers AI call, with the JSON response format and the fallback. |
+| `apps/api/src/features/coach/chat.ai.provider.ts` | The Workers AI call of the chat, with the JSON response format and the fallback. |
 | `apps/api/src/features/coach/coach.routes.ts` | The five endpoints of the feature. |
 | `apps/api/src/features/coach/coach.schemas.ts` | The OpenAPI schemas of the responses. |
 | `apps/api/src/db/repositories/coach.repository.ts` | The D1 access of the four coach tables. |
@@ -2694,7 +2694,7 @@ what exists and not from what was imagined.
 | File | Responsibility |
 | --- | --- |
 | `apps/mobile/src/features/coach/screens/` | The screens of the coach: home, exercise picker, live session, summary, session history and session detail. |
-| `apps/mobile/src/app/coach/` | The routes of the screens. |
+| `apps/mobile/src/app/(tabs)/coach/` | The routes of the screens. |
 | `apps/web/src/features/coach/coach-dashboard.tsx` | The dashboard of the web app. |
 | `apps/web/src/features/coach/session-history-screen.tsx` | The list of the sessions of the user. |
 | `apps/web/src/features/coach/session-detail-screen.tsx` | The detail of one session. |
@@ -2821,7 +2821,7 @@ The coverage of the feature:
 | The local session queue | `apps/mobile/src/features/coach/storage/session-store.test.ts` |
 | The preferences of the voice | `apps/mobile/src/features/coach/storage/voice-preferences.test.ts` |
 | The endpoints, the auth and the idempotency | `apps/api/src/features/coach/coach.routes.test.ts` |
-| The AI provider and its fallback | `apps/api/src/features/coach/ai.provider.test.ts` |
+| The AI provider and its fallback | `apps/api/src/features/coach/chat.ai.provider.ts`, `apps/api/src/features/coach/chat.service.test.ts` |
 | The OpenAPI document | `apps/api/src/openapi/document.test.ts` |
 | The dashboard of the web app | `apps/web/src/features/coach/coach-dashboard.test.tsx` |
 | The session history and the session detail | `apps/web/src/features/coach/session-history-screen.test.tsx`, `apps/web/src/features/coach/session-detail-screen.test.tsx` |

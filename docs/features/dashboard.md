@@ -1,6 +1,6 @@
 # AIVO Dashboard Feature
 
-**File:** `docs/features/dashboard.feature.md`
+**File:** `docs/features/dashboard.md`
 **Status:** Implemented
 **Platforms:** Web + Mobile
 **Feature:** Authenticated User Dashboard

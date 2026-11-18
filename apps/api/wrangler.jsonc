@@ -128,6 +128,23 @@
      */
     "AI_DAILY_BUDGET_USD": "0.11",
     /**
+     * The SePay payment gateway.
+     *
+     * The merchant id is not a secret; the two keys are, and they are set
+     * with `wrangler secret put SEPAY_SECRET_KEY` and
+     * `wrangler secret put SEPAY_IPN_SECRET_KEY`. While the merchant id or
+     * the secret key is empty the checkout answers 501.
+     *
+     * Switch SEPAY_ENV to "production" together with the LIVE merchant id
+     * and the LIVE keys.
+     */
+    "SEPAY_MERCHANT_ID": "",
+    "SEPAY_ENV": "sandbox",
+    /**
+     * The page SePay sends the customer back to after a payment.
+     */
+    "BILLING_RETURN_URL": "https://web.aivo.website/profile/subscription",
+    /**
      * Overridden at deploy time with `--var DEPLOY_VERSION:<git sha>` so the
      * `/health` endpoint can report which commit is live.
      */

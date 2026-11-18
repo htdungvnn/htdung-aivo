@@ -124,7 +124,7 @@ while IFS= read -r file; do
   esac
 
   case "$file" in
-    apps/* | packages/* | patches/* | package.json | pnpm-lock.yaml | pnpm-workspace.yaml | turbo.json | .github/workflows/* | .gitleaks.toml)
+    apps/* | packages/* | patches/* | package.json | pnpm-lock.yaml | pnpm-workspace.yaml | turbo.json | .github/workflows/* | .gitleaks.toml | docs/* | scripts/*)
       any=true
       ;;
   esac

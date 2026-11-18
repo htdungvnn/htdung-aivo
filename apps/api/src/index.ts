@@ -46,6 +46,7 @@ import { createWeeklyReportRoutes } from "./features/weekly-report/weekly-report
 import { resolveWeeklyReportConfig } from "./features/weekly-report/weekly-report.config";
 import { createBillingRoutes } from "./features/billing/billing.routes";
 import { resolveBillingConfig } from "./features/billing/billing.config";
+import { resolveSePayConfig } from "./features/billing/sepay";
 import { BillingService } from "./features/billing/billing.service";
 import { FeatureGuard } from "./features/billing/billing.guard";
 import { resolveAiConfig } from "./features/ai/ai.config";
@@ -201,6 +202,8 @@ function buildOnboardingRoutes(env: CloudflareBindings) {
     repository: createD1SubscriptionRepository(env.DB),
     config: resolveBillingConfig(env as unknown as Record<string, unknown>),
     now: () => new Date(),
+    trialIdentity: buildTrialIdentity(env),
+    claimSecret: config.sessionSecret,
   });
 
   return createOnboardingRoutes({
@@ -471,6 +474,10 @@ function buildWeeklyReportRoutes(env: CloudflareBindings) {
 function buildBillingRoutes(env: CloudflareBindings) {
   const config = resolveAuthConfig(env as unknown as Record<string, unknown>);
 
+  // SePay sends the customer back to the subscription page of the first
+  // allowlisted web origin, which is the production web app.
+  const webOrigin = config.webAllowedRedirects[0] ?? "https://web.aivo.website";
+
   return createBillingRoutes({
     config,
     authRepository: createD1AuthRepository(env.DB),
@@ -478,8 +485,41 @@ function buildBillingRoutes(env: CloudflareBindings) {
     billingConfig: resolveBillingConfig(
       env as unknown as Record<string, unknown>,
     ),
+    sepay: resolveSePayConfig(
+      env as unknown as Record<string, unknown>,
+      `${webOrigin}/profile/subscription`,
+    ),
+    trialIdentity: buildTrialIdentity(env),
+    claimSecret: config.sessionSecret,
     now: () => new Date(),
   });
+}
+
+/**
+ * Read what the trial of a user is bound to: the email of the account, the
+ * emails and the identities of its OAuth providers.
+ *
+ * AIVO collects no phone number yet, so the phones come from the caller of
+ * `startTrial` when a flow asks for one.
+ */
+function buildTrialIdentity(env: CloudflareBindings) {
+  const authRepository = createD1AuthRepository(env.DB);
+
+  return async (userId: string) => {
+    const [user, identities] = await Promise.all([
+      authRepository.findUserById(userId),
+      authRepository.listIdentitiesByUser(userId),
+    ]);
+
+    return {
+      emails: [user?.email ?? null, ...identities.map((entry) => entry.email)],
+      phones: [],
+      identities: identities.map((entry) => ({
+        provider: entry.provider,
+        providerUserId: entry.providerUserId,
+      })),
+    };
+  };
 }
 
 /**

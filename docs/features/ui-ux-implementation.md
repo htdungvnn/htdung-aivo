@@ -292,7 +292,7 @@ apps/web/src/features/navigation/headings.test.tsx        the headings
 apps/web/src/features/settings/theme-hydration.test.ts    the hydration
 apps/web/src/features/landing/landing-colors.test.ts      the forbidden lime
 apps/web/src/features/settings/settings-placement.test.ts the settings
-apps/web/src/features/missions/missions-widget.error.test.ts  the raw error
+apps/web/src/features/missions/missions-widget.error.test.tsx  the raw error
 apps/mobile/src/features/navigation/home-actions.test.ts     the home actions
 apps/mobile/src/features/navigation/tab-icons.test.ts        the tab icons
 apps/mobile/src/constants/feature-scale.test.ts               the shared scale

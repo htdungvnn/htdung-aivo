@@ -205,6 +205,53 @@ jobs:
       - name: Test the affected workspaces
         run: pnpm turbo run test "--filter=...[${{ needs.changes.outputs.turbo-base }}]"
 
+  docs:
+    name: Docs
+    needs: changes
+    if: needs.changes.outputs.any == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+
+      # The endpoint table of `docs/features/api-reference.md` is hand
+      # written, so it can drift from the routes the Worker serves. The
+      # check compares the two and fails when a route is missing from the
+      # table or listed but not served.
+      - name: Check the endpoint table against the code
+        run: node scripts/ci/check-api-reference.mjs
+
+      # The documentation is written in English. A Vietnamese sentence is a
+      # defect, so the check fails when one is found outside of the quoted
+      # product copy.
+      - name: Check that the documentation is in English
+        run: node scripts/ci/check-docs-language.mjs
+
+      # The documentation names the files of the repository. A file that was
+      # renamed leaves a dead pointer behind, so the check compares every
+      # path with the tree.
+      - name: Check the paths of the documentation
+        run: node scripts/ci/check-doc-paths.mjs
+
+      # The documentation names the migrations of the schema. A migration
+      # that was renamed leaves a dead pointer behind.
+      - name: Check the migrations of the documentation
+        run: node scripts/ci/check-doc-migrations.mjs
+
+      # The route table of the navigation note is hand written. It drifts
+      # from `packages/navigation/src/routes.ts` every time a route is
+      # added.
+      - name: Check the route table of the navigation
+        run: node scripts/ci/check-navigation-routes.mjs
+
   build:
     name: Build
     needs: changes

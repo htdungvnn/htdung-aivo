@@ -14,20 +14,33 @@ AIVO is organized as a Turborepo monorepo.
 
 ### Shared Packages
 
-Shared code belongs under:
+Shared code belongs under `packages/*`.
 
-`packages/*`
+| Package                  | Role                                                                 |
+| ------------------------ | -------------------------------------------------------------------- |
+| `packages/types`         | The shared contracts of every domain.                                |
+| `packages/validation`    | The shared zod schemas of every request.                             |
+| `packages/analytics`     | The deterministic calculation engine. Every metric is computed here. |
+| `packages/ai`            | The model registry, the feature policies and the cost routing.       |
+| `packages/navigation`    | The destinations, the routes and the quick actions.                  |
+| `packages/i18n`          | The locales, the dictionaries and the formatters.                     |
+| `packages/theme`         | The color tokens of both themes and the geometry of the mark.         |
+| `packages/units`         | The unit conversion and the formatting.                               |
+| `packages/ui`            | The shared **Web** primitives. The Mobile equivalents live in `apps/mobile/src/components/`. |
+| `packages/analysis-content` | The dimensions of the analysis and their view model.              |
+| `packages/billing-content`  | The plans, the entitlements and the price format.                  |
+| `packages/body-content`     | The history of the measurements of the body.                       |
+| `packages/coach-content`     | The exercises, the geometry, the load and the recovery of the coach. |
+| `packages/nutrition-content`  | The diary, the foods and the meals of the nutrition.                |
+| `packages/onboarding-content`| The flow, the answers and the copy of the onboarding.              |
+| `packages/settings-content`  | The preferences of the settings.                                   |
 
-Examples:
+The `*-content` packages hold the domain logic of a feature and the copy that
+goes with it, so the two clients and the API share one behaviour instead of
+three. They never talk to the database.
 
-- shared types
-- validation schemas
-- authentication utilities
-- database access
-- API clients
-- configuration
-- reusable domain logic
-- shared UI when appropriate
+There is no `packages/db`. The schema and the repositories live in
+`apps/api/migrations` and `apps/api/src/db/repositories`.
 
 ### Tooling
 
@@ -71,6 +84,9 @@ feature is implemented, both files are updated together.
 | `ai-routing.md`             | Implemented (Phase 1)     |
 | `subscription.md`           | Implemented (Phase 1)     |
 | `ui-ux.md`                  | Implemented (0 open gaps) |
+| `legal.md`                  | Required before production launch |
+| `push-notifications.md`     | Draft, waiting for decisions |
+| `api-ui-map.md`             | Reference map of the API and the clients |
 
 Before implementing any feature:
 
@@ -1602,7 +1618,10 @@ The AI of AIVO goes through one router, implemented per `docs/features/ai-routin
 - `apps/api/src/features/ai/ai-models.config.ts` — the identifiers and the prices of the models. The only file that names a model.
 - `apps/api/src/features/ai/ai.config.ts` — the resolution of the configuration from the Worker bindings.
 - `apps/api/src/features/ai/ai.router.ts` — the execution, the fallback chain and the usage logging.
+- `apps/api/src/features/ai/ai-gate.ts` — the switch that stops every call to a model.
+- `apps/api/src/features/ai/ai-control.routes.ts` — the internal endpoints that turn the switch.
 - `apps/api/src/features/ai/ai-usage.repository.ts` — the persistence of the usage.
+- `apps/api/src/features/ai/ai-control.repository.ts` — the persistence of the switch.
 
 A feature never names a model. It names a feature and a task, and the policy of that pair resolves the tier.
 
@@ -1624,6 +1643,36 @@ The specialized tiers never climb the ladder: a vision request never runs on a t
 - The chain of the fallback is finite. A request never runs more than `AI_MAX_ATTEMPTS` model calls.
 - Every inference is recorded in the `ai_usage` table with the tokens, the cost and the reason of a failure. The rows never hold a prompt and never hold an answer.
 - The usage is an observation: a failed write never breaks the answer of the user.
+- The gate is checked before every model call. A closed gate returns `AI_DISABLED` and records no usage row, so a stopped AI costs nothing.
+
+## The Gate
+
+The gate decides whether a model may run. It answers with one of three reasons.
+
+| Reason         | Meaning                                                       |
+| -------------- | ------------------------------------------------------------- |
+| `MANUAL`       | An operator turned the AI off.                                |
+| `DAILY_BUDGET` | The spending of the day reached `AI_DAILY_BUDGET_USD`.       |
+| `null`         | The AI may run.                                               |
+
+The decision is cached for thirty seconds, so a burst of requests reads the
+table once instead of once per request.
+
+## The Internal Endpoints
+
+An operator can stop and start the AI without a deployment. The endpoints
+are protected by the bearer token `AI_ADMIN_TOKEN`, compared in constant
+time.
+
+```text
+GET  /internal/ai/status
+POST /internal/ai/disable
+POST /internal/ai/enable
+```
+
+Without `AI_ADMIN_TOKEN` the endpoints answer `404`, so they never disclose
+their existence. They are excluded from the OpenAPI document and from the
+CORS middleware.
 
 ## Configuration
 
@@ -1634,6 +1683,8 @@ The specialized tiers never climb the ladder: a vision request never runs on a t
 | `AI_TIMEOUT_MS`       | The longest wait of one model call. Defaults to 8000.            |
 | `AI_DEADLINE_MS`      | The longest duration of a whole request. Defaults to 20000.      |
 | `AI_MODEL_<TIER>_<N>` | Overrides the model of the position `N` of the tier.             |
+| `AI_DAILY_BUDGET_USD` | The automatic daily limit of the spending. Defaults to `0.11`. `0` removes the limit. |
+| `AI_ADMIN_TOKEN`      | The secret of the internal switch of the AI. Optional: without it the internal endpoints stay off. |
 
 ---
 
@@ -1677,6 +1728,7 @@ POST /billing/portal
 POST /billing/cancel
 POST /billing/resume
 POST /billing/restore
+POST /billing/webhooks/sepay
 ```
 
 ## Error Codes
@@ -1703,4 +1755,14 @@ BILLING_INTERNAL_ERROR
 | `BILLING_DEFAULT_TIMEZONE`    | The timezone of the billing windows.         |
 | `BILLING_EVENT_HISTORY_LIMIT` | The number of subscription events returned.  |
 
-AIVO has no payment provider configured. The provider is behind `PaymentProviderAdapter`, and the endpoints answer `BILLING_PROVIDER_UNAVAILABLE` (501) instead of pretending to charge a card.
+The payment gateway is SePay (`billing.sepay.provider.ts`), behind `PaymentProviderAdapter`: a prepaid month or year bought on the web. The plan is granted only by the IPN `POST /billing/webhooks/sepay` (authenticated by `X-Secret-Key`, applied once per invoice), never by a client. Without `SEPAY_MERCHANT_ID` and `SEPAY_SECRET_KEY` the checkout answers `BILLING_PROVIDER_UNAVAILABLE` (501). The mobile channels are refused: the stores require in-app purchase.
+
+The trial is granted once per account, OAuth identity, email and phone number (`trial_claim`, HMAC keys only).
+
+| Binding                | Purpose                                        |
+| ---------------------- | ---------------------------------------------- |
+| `SEPAY_MERCHANT_ID`    | The merchant id of SePay (var).                |
+| `SEPAY_SECRET_KEY`     | Signs the checkout form (secret).              |
+| `SEPAY_IPN_SECRET_KEY` | Authenticates the IPN (secret).                |
+| `SEPAY_ENV`            | `sandbox` or `production`.                     |
+| `BILLING_RETURN_URL`   | The web page SePay sends the customer back to. |

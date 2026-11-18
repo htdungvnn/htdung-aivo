@@ -6,6 +6,8 @@ import type {
   EntitlementsResponse,
   FeatureUsage,
   PlanPricing,
+  SubscriptionBillingInterval,
+  SubscriptionPlan,
   SubscriptionResponse,
   TrialState,
 } from "@aivo/types";
@@ -21,6 +23,7 @@ import {
 
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
+import { ApiError } from "@/src/lib/api";
 
 import { ErrorState } from "@aivo/ui";
 
@@ -31,7 +34,9 @@ import {
   getSubscription,
   getTrial,
   getUsage,
+  goToCheckout,
   resumeSubscription,
+  startCheckout,
 } from "./api";
 import { BetaNoticeDialog } from "./beta-notice-dialog";
 
@@ -43,12 +48,46 @@ import { BetaNoticeDialog } from "./beta-notice-dialog";
  * period. The prices come from the catalogue of the API, so a price is never
  * written twice.
  *
- * The purchase itself is not implemented yet: AIVO is a beta with no payment
- * provider. Choosing a plan, managing the payment and restoring a purchase
- * open the beta notice instead of calling the payment endpoints, so the
- * screen never pretends to charge a card.
+ * Choosing a plan starts a prepaid checkout on SePay. The plan is granted by
+ * the server when SePay confirms the payment; this screen only reads the
+ * result. While the gateway is not configured the API answers
+ * `BILLING_PROVIDER_UNAVAILABLE` and the screen opens the beta notice, so it
+ * never pretends to charge a card.
  */
 type LoadState = "loading" | "ready" | "error";
+
+/** The result SePay sends the customer back with. */
+const PAYMENT_RESULT_KEYS = {
+  success: "subscription.payment.success",
+  error: "subscription.payment.error",
+  cancel: "subscription.payment.cancel",
+} as const;
+
+/** How long the gateway usually needs to confirm a payment to the API. */
+const CONFIRMATION_DELAY_MS = 4000;
+
+/**
+ * Read the result of a payment from the address and remove it, so a reload
+ * of the page never shows the result twice.
+ */
+function consumePaymentResult(): keyof typeof PAYMENT_RESULT_KEYS | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  const url = new URL(window.location.href);
+  const result = url.searchParams.get("payment");
+
+  if (result !== "success" && result !== "error" && result !== "cancel") {
+    return null;
+  }
+
+  url.searchParams.delete("payment");
+  url.searchParams.delete("invoice");
+  window.history.replaceState(window.history.state, "", url.toString());
+
+  return result;
+}
 
 export function SubscriptionScreen() {
   const { t } = useLocale();
@@ -75,6 +114,11 @@ export function SubscriptionScreen() {
     setIsBetaOpen(true);
   }, []);
   const closeBetaNotice = useCallback(() => setIsBetaOpen(false), []);
+  // The yearly period is shown first: it is ten months for the price of
+  // twelve, the better offer for a user who decides to pay.
+  const [billingInterval, setBillingInterval] =
+    useState<SubscriptionBillingInterval>("ANNUAL");
+  const [pendingPlan, setPendingPlan] = useState<SubscriptionPlan | null>(null);
 
   const load = useCallback(() => {
     let active = true;
@@ -116,6 +160,60 @@ export function SubscriptionScreen() {
 
   useEffect(() => load(), [load]);
 
+  // The customer comes back from SePay with the result in the address. The
+  // confirmation reaches the API on its own channel, so a successful payment
+  // reads the subscription again a moment later.
+  useEffect(() => {
+    const result = consumePaymentResult();
+
+    if (!result) {
+      return;
+    }
+
+    setNoticeMessage(t(PAYMENT_RESULT_KEYS[result]));
+
+    if (result !== "success") {
+      return;
+    }
+
+    const timer = window.setTimeout(() => load(), CONFIRMATION_DELAY_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [load, t]);
+
+  const choosePlan = useCallback(
+    async (plan: SubscriptionPlan, trigger: HTMLElement) => {
+      if (pendingPlan) {
+        // One checkout at a time: a second tap never opens a second order.
+        return;
+      }
+
+      setPendingPlan(plan);
+      setNoticeMessage(null);
+
+      try {
+        const checkout = await startCheckout(plan, billingInterval);
+
+        setNoticeMessage(t("subscription.payment.redirecting"));
+        goToCheckout(checkout);
+      } catch (caught) {
+        setPendingPlan(null);
+
+        if (
+          caught instanceof ApiError &&
+          caught.code === "BILLING_PROVIDER_UNAVAILABLE"
+        ) {
+          openBetaNotice(trigger);
+
+          return;
+        }
+
+        setNoticeMessage(failureMessage(caught, "subscription.error.internal"));
+      }
+    },
+    [failureMessage, billingInterval, openBetaNotice, pendingPlan, t],
+  );
+
   const toggleCancellation = useCallback(async () => {
     if (!subscription?.subscription) {
       return;
@@ -130,10 +228,10 @@ export function SubscriptionScreen() {
         : await cancelSubscription();
 
       setSubscription(result);
-    } catch {
-      setNoticeMessage(t("subscription.error.internal"));
+    } catch (caught) {
+      setNoticeMessage(failureMessage(caught, "subscription.error.internal"));
     }
-  }, [subscription, failureMessage, t]);
+  }, [subscription, failureMessage]);
 
   if (loadState === "loading") {
     return (
@@ -169,6 +267,11 @@ export function SubscriptionScreen() {
   // server that did not answer the dedicated endpoint.
   const trial = trialPresentation(trialState ?? subscription?.trial ?? null);
   const currentPlan = subscription?.effectivePlan ?? "FREE";
+  // A plan bought through SePay is a prepaid period: it has no renewal to
+  // cancel and no card to manage.
+  const isPrepaid =
+    subscription?.subscription?.provider === "sepay" &&
+    subscription.effectiveStatus === "ACTIVE";
   const rows = entitlementRows(entitlements?.entitlements ?? []);
   const metered = usageRows(usages);
   // The history is a number of days, not a daily quota, so the shared helper
@@ -233,12 +336,45 @@ export function SubscriptionScreen() {
           </p>
         ) : null}
 
+        <div
+          aria-label={t("subscription.billing.label")}
+          className="inline-flex self-start rounded-full border border-line bg-surface p-1"
+          data-testid="subscription-interval"
+          role="group"
+        >
+          {(["MONTHLY", "ANNUAL"] as const).map((value) => (
+            <button
+              aria-pressed={billingInterval === value}
+              className={
+                billingInterval === value
+                  ? "min-h-11 rounded-full bg-brand-surface px-5 text-sm font-semibold text-white"
+                  : "min-h-11 rounded-full px-5 text-sm font-semibold text-muted"
+              }
+              key={value}
+              onClick={() => setBillingInterval(value)}
+              type="button"
+            >
+              {value === "MONTHLY"
+                ? t("subscription.billing.monthly")
+                : t("subscription.billing.annual")}
+            </button>
+          ))}
+        </div>
+
         <section
           className="grid gap-4 sm:grid-cols-3"
           data-testid="subscription-plans"
         >
           {plans.map((plan) => {
             const isCurrent = plan.plan === currentPlan;
+            const isFree = plan.monthlyPriceVnd === 0;
+            const isAnnual = billingInterval === "ANNUAL";
+            const price = isAnnual ? plan.annualPriceVnd : plan.monthlyPriceVnd;
+            const saving = plan.monthlyPriceVnd * 12 - plan.annualPriceVnd;
+            // A prepaid plan is renewed by buying the next period of it.
+            const canRenew = isCurrent && isPrepaid && !isFree;
+            const isDisabled =
+              isFree || (isCurrent && !canRenew) || pendingPlan !== null;
 
             return (
               <article
@@ -258,37 +394,66 @@ export function SubscriptionScreen() {
                 </p>
 
                 <p className="mt-5 text-3xl font-extrabold tracking-[-0.03em] text-ink">
-                  {plan.monthlyPriceVnd === 0
-                    ? t("subscription.price.free")
-                    : formatPrice(plan.monthlyPriceVnd)}
+                  {isFree ? t("subscription.price.free") : formatPrice(price)}
                 </p>
 
                 <p className="mt-1 text-sm text-muted">
-                  {plan.monthlyPriceVnd === 0
+                  {isFree
                     ? null
-                    : t("subscription.price.monthly", {
-                        price: formatPrice(plan.monthlyPriceVnd),
-                      })}
+                    : isAnnual
+                      ? t("subscription.price.perMonth", {
+                          price: formatPrice(Math.round(plan.annualPriceVnd / 12)),
+                        })
+                      : t("subscription.price.monthly", {
+                          price: formatPrice(plan.monthlyPriceVnd),
+                        })}
                 </p>
 
-                <button
-                  className={
-                    isCurrent
-                      ? "mt-6 w-full rounded-full border border-line px-6 py-3 text-sm font-semibold text-muted"
-                      : "mt-6 w-full rounded-full bg-brand-surface px-6 py-3 text-sm font-semibold text-white"
-                  }
-                  disabled={isCurrent}
-                  onClick={(event) => openBetaNotice(event.currentTarget)}
-                  type="button"
-                >
-                  {isCurrent
-                    ? t("subscription.action.current")
-                    : t("subscription.action.choose")}
-                </button>
+                {!isFree && isAnnual && saving > 0 ? (
+                  <p className="mt-2 inline-flex rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">
+                    {t("subscription.price.annualSaving", {
+                      saving: formatPrice(saving),
+                    })}
+                  </p>
+                ) : null}
+
+                {isFree ? null : (
+                  <button
+                    aria-busy={pendingPlan === plan.plan}
+                    className={
+                      isCurrent && !canRenew
+                        ? "mt-6 min-h-11 w-full rounded-full border border-line px-6 py-3 text-sm font-semibold text-muted"
+                        : "mt-6 min-h-11 w-full rounded-full bg-brand-surface px-6 py-3 text-sm font-semibold text-white disabled:opacity-60"
+                    }
+                    disabled={isDisabled}
+                    onClick={(event) =>
+                      void choosePlan(plan.plan, event.currentTarget)
+                    }
+                    type="button"
+                  >
+                    {pendingPlan === plan.plan
+                      ? t("subscription.payment.redirecting")
+                      : canRenew
+                        ? t("subscription.action.renew")
+                        : isCurrent
+                          ? t("subscription.action.current")
+                          : t("subscription.action.choose")}
+                  </button>
+                )}
+
+                {isFree && isCurrent ? (
+                  <p className="mt-6 text-sm font-semibold text-muted">
+                    {t("subscription.action.current")}
+                  </p>
+                ) : null}
               </article>
             );
           })}
         </section>
+
+        <p className="-mt-4 text-sm text-muted">
+          {t("subscription.payment.methods")}
+        </p>
 
         {rows.length > 0 ? (
           <section
@@ -385,6 +550,19 @@ export function SubscriptionScreen() {
               {summary ? t(summary.statusKey) : null}
             </p>
 
+            {isPrepaid ? (
+              <p
+                className="mt-4 text-sm text-muted"
+                data-testid="subscription-prepaid"
+              >
+                {t("subscription.payment.prepaid", {
+                  date: (subscription.subscription.currentPeriodEndsAt ?? "").slice(
+                    0,
+                    10,
+                  ),
+                })}
+              </p>
+            ) : (
             <div className="mt-6 flex flex-wrap gap-3">
               <button
                 className="rounded-full border border-line px-6 py-3 text-sm font-semibold text-ink"
@@ -405,6 +583,7 @@ export function SubscriptionScreen() {
                 {t("subscription.action.manage")}
               </button>
             </div>
+            )}
           </section>
         ) : null}
 

@@ -173,6 +173,26 @@ export type UsageResponse = {
 };
 
 /**
+ * The checkout of a plan, as the client starts it.
+ *
+ * `POST` means the client submits `fields` as a form to `url` (the signed
+ * checkout of SePay); `GET` means a plain redirect to `url`.
+ */
+export type CheckoutSessionResponse = {
+  /** The invoice number of the order. */
+  id: string;
+  url: string;
+  method: "GET" | "POST";
+  fields: Record<string, string>;
+  expiresAt: string;
+};
+
+/** The response of `POST /billing/checkout`. */
+export type CheckoutResponse = {
+  checkout: CheckoutSessionResponse;
+};
+
+/**
  * Stable, public subscription error codes.
  *
  * The codes are the contract the paywall of the clients is built on: a

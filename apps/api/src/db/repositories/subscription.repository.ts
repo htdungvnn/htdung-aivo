@@ -5,6 +5,7 @@ import type {
 } from "@aivo/types";
 
 import type {
+  BillingOrderRow,
   FeatureUsageRow,
   SaveSubscriptionEventInput,
   SaveSubscriptionInput,
@@ -103,6 +104,33 @@ const EVENT_COLUMNS = `id, user_id, type, provider_event_id, plan, status,
 
 const USAGE_COLUMNS = `id, user_id, feature, window, window_start, window_end,
   used, reserved, created_at, updated_at`;
+
+const ORDER_COLUMNS = `id, user_id, invoice_number, provider, plan,
+  billing_interval, amount_vnd, price_version, channel, status,
+  provider_transaction_id, paid_at, created_at, updated_at`;
+
+/**
+ * Map a row of the order table onto the row of the domain.
+ */
+function mapOrder(row: Record<string, unknown>): BillingOrderRow {
+  return {
+    id: String(row["id"]),
+    userId: String(row["user_id"]),
+    invoiceNumber: String(row["invoice_number"]),
+    provider: String(row["provider"]),
+    plan: String(row["plan"]) as SubscriptionPlan,
+    billingInterval: String(row["billing_interval"]) as SubscriptionBillingInterval,
+    amountVnd: Number(row["amount_vnd"]),
+    priceVersion: String(row["price_version"]),
+    channel: String(row["channel"]),
+    status: String(row["status"]) as BillingOrderRow["status"],
+    providerTransactionId:
+      (row["provider_transaction_id"] as string | null) ?? null,
+    paidAt: (row["paid_at"] as string | null) ?? null,
+    createdAt: String(row["created_at"]),
+    updatedAt: String(row["updated_at"]),
+  };
+}
 
 /**
  * Create the D1 backed subscription repository.
@@ -206,14 +234,15 @@ export function createD1SubscriptionRepository(
       await db
         .prepare(
           `INSERT OR IGNORE INTO subscription_event
-             (id, user_id, type, provider_event_id, plan, status, payload,
-              created_at)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`,
+             (id, user_id, type, provider, provider_event_id, plan, status,
+              payload, created_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`,
         )
         .bind(
           input.id,
           input.userId,
           input.type,
+          input.provider ?? null,
           input.providerEventId,
           input.plan,
           input.status,
@@ -230,7 +259,7 @@ export function createD1SubscriptionRepository(
            ORDER BY created_at DESC
            LIMIT 1`,
         )
-        .bind(input.id, input.provider, input.providerEventId)
+        .bind(input.id, input.provider ?? null, input.providerEventId)
         .all<Record<string, unknown>>();
 
       const row = firstRow(result);
@@ -356,10 +385,14 @@ export function createD1SubscriptionRepository(
     },
 
     async commitUsage(input) {
+      // One reservation becomes one used unit. The other reservations in
+      // flight stay reserved, so a request that fails afterwards still gives
+      // its own unit back.
       await db
         .prepare(
           `UPDATE feature_usage
-           SET used = used + reserved, reserved = 0, updated_at = ?4
+           SET used = used + 1, reserved = MAX(0, reserved - 1),
+               updated_at = ?4
            WHERE user_id = ?1 AND feature = ?2 AND window_start = ?3`,
         )
         .bind(input.userId, input.feature, input.windowStart, input.now)
@@ -374,6 +407,154 @@ export function createD1SubscriptionRepository(
            WHERE user_id = ?1 AND feature = ?2 AND window_start = ?3`,
         )
         .bind(input.userId, input.feature, input.windowStart, input.now)
+        .run();
+    },
+
+    async startTrialOnce(input) {
+      // A single conditional statement: the row is created, or an existing
+      // row is updated only when it never had a trial and is not paid. Two
+      // concurrent calls therefore never both grant a trial.
+      const result = await db
+        .prepare(
+          `INSERT INTO subscription
+             (id, user_id, plan, status, billing_interval, trial_started_at,
+              trial_ends_at, current_period_started_at, current_period_ends_at,
+              cancel_at_period_end, price_version, provider,
+              provider_customer_id, provider_subscription_id, created_at,
+              updated_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14,
+                   ?15, ?15)
+           ON CONFLICT (user_id) DO UPDATE SET
+             plan = excluded.plan,
+             status = excluded.status,
+             billing_interval = excluded.billing_interval,
+             trial_started_at = excluded.trial_started_at,
+             trial_ends_at = excluded.trial_ends_at,
+             current_period_started_at = excluded.current_period_started_at,
+             current_period_ends_at = excluded.current_period_ends_at,
+             cancel_at_period_end = excluded.cancel_at_period_end,
+             price_version = excluded.price_version,
+             updated_at = excluded.updated_at
+           WHERE subscription.trial_started_at IS NULL
+             AND subscription.status NOT IN ('ACTIVE', 'PAST_DUE')`,
+        )
+        .bind(
+          input.id,
+          input.userId,
+          input.plan,
+          input.status,
+          input.billingInterval,
+          input.trialStartedAt,
+          input.trialEndsAt,
+          input.currentPeriodStartedAt,
+          input.currentPeriodEndsAt,
+          input.cancelAtPeriodEnd ? 1 : 0,
+          input.priceVersion,
+          input.provider,
+          input.providerCustomerId,
+          input.providerSubscriptionId,
+          input.now,
+        )
+        .run();
+
+      return Number(result?.meta?.changes ?? 0) > 0;
+    },
+
+    async claimTrialKeys(userId, claims, now) {
+      if (claims.length === 0) {
+        return { conflict: false };
+      }
+
+      await db.batch(
+        claims.map((claim) =>
+          db
+            .prepare(
+              `INSERT OR IGNORE INTO trial_claim
+                 (claim_key, kind, user_id, created_at)
+               VALUES (?1, ?2, ?3, ?4)`,
+            )
+            .bind(claim.key, claim.kind, userId, now),
+        ),
+      );
+
+      const placeholders = claims.map((_, index) => `?${index + 1}`).join(", ");
+
+      const result = await db
+        .prepare(
+          `SELECT user_id FROM trial_claim WHERE claim_key IN (${placeholders})`,
+        )
+        .bind(...claims.map((claim) => claim.key))
+        .all<{ user_id: string }>();
+
+      const owners = (result?.results ?? []).map((row) => String(row.user_id));
+
+      return { conflict: owners.some((owner) => owner !== userId) };
+    },
+
+    async createOrder(input) {
+      await db
+        .prepare(
+          `INSERT INTO billing_order
+             (id, user_id, invoice_number, provider, plan, billing_interval,
+              amount_vnd, price_version, channel, status,
+              provider_transaction_id, paid_at, created_at, updated_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)`,
+        )
+        .bind(
+          input.id,
+          input.userId,
+          input.invoiceNumber,
+          input.provider,
+          input.plan,
+          input.billingInterval,
+          input.amountVnd,
+          input.priceVersion,
+          input.channel,
+          input.status,
+          input.providerTransactionId,
+          input.paidAt,
+          input.createdAt,
+          input.updatedAt,
+        )
+        .run();
+    },
+
+    async findOrderByInvoice(invoiceNumber) {
+      const result = await db
+        .prepare(
+          `SELECT ${ORDER_COLUMNS}
+           FROM billing_order
+           WHERE invoice_number = ?1`,
+        )
+        .bind(invoiceNumber)
+        .all<Record<string, unknown>>();
+
+      const row = firstRow(result);
+      return row ? mapOrder(row) : null;
+    },
+
+    async markOrderPaid(input) {
+      const result = await db
+        .prepare(
+          `UPDATE billing_order
+           SET status = 'PAID', provider_transaction_id = ?2, paid_at = ?3,
+               updated_at = ?3
+           WHERE invoice_number = ?1 AND status = 'PENDING'`,
+        )
+        .bind(input.invoiceNumber, input.providerTransactionId, input.now)
+        .run();
+
+      return Number(result?.meta?.changes ?? 0) > 0;
+    },
+
+    async markOrderFailed(invoiceNumber, now) {
+      await db
+        .prepare(
+          `UPDATE billing_order
+           SET status = 'FAILED', updated_at = ?2
+           WHERE invoice_number = ?1 AND status = 'PENDING'`,
+        )
+        .bind(invoiceNumber, now)
         .run();
     },
   };

@@ -48,6 +48,12 @@ CREATE TABLE IF NOT EXISTS "subscription_event" (
   "id" text not null primary key,
   "user_id" text not null references "auth_user" ("id") on delete cascade,
   "type" text not null,
+  -- The provider that emitted the event.
+  --
+  -- Added on 2026-11-19: the first version of this migration indexed the
+  -- column without creating it. A database created before that date gets
+  -- the column from `0016_aivo_billing_payments.sql`.
+  "provider" text,
   -- The identifier of the event at the provider.
   --
   -- It makes the processing of a webhook idempotent.

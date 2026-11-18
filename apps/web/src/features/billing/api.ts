@@ -1,4 +1,6 @@
 import type {
+  CheckoutResponse,
+  CheckoutSessionResponse,
   EntitlementsResponse,
   PlanListResponse,
   SubscriptionBillingInterval,
@@ -104,15 +106,15 @@ export async function getTrial(): Promise<TrialState> {
 }
 
 /**
- * Start the checkout of a plan.
+ * Start the checkout of a prepaid period of a plan.
  *
- * AIVO has no payment provider configured yet, so the API answers with
- * `BILLING_PROVIDER_UNAVAILABLE` until the merchant account exists.
+ * The API answers a signed form for the SePay gateway. While the gateway is
+ * not configured it answers `BILLING_PROVIDER_UNAVAILABLE`.
  */
 export async function startCheckout(
   plan: SubscriptionPlan,
   billingInterval: SubscriptionBillingInterval,
-): Promise<SubscriptionResponse> {
+): Promise<CheckoutSessionResponse> {
   const response = await fetch(`${API_BASE_URL}/billing/checkout`, {
     method: "POST",
     credentials: "include",
@@ -124,7 +126,42 @@ export async function startCheckout(
     throw await toBillingError(response);
   }
 
-  return (await response.json()) as SubscriptionResponse;
+  return ((await response.json()) as CheckoutResponse).checkout;
+}
+
+/**
+ * Send the browser to the payment page of a checkout.
+ *
+ * A signed SePay checkout is a form posted to the gateway: the form is
+ * built with hidden fields and submitted, so the signature reaches SePay
+ * exactly as the API produced it. The plan is granted by the server when
+ * SePay confirms the payment, never by this page.
+ */
+export function goToCheckout(
+  checkout: CheckoutSessionResponse,
+  documentRef: Document = document,
+): void {
+  if (checkout.method === "GET") {
+    documentRef.location.assign(checkout.url);
+
+    return;
+  }
+
+  const form = documentRef.createElement("form");
+  form.method = "POST";
+  form.action = checkout.url;
+  form.hidden = true;
+
+  for (const [name, value] of Object.entries(checkout.fields)) {
+    const input = documentRef.createElement("input");
+    input.type = "hidden";
+    input.name = name;
+    input.value = value;
+    form.appendChild(input);
+  }
+
+  documentRef.body.appendChild(form);
+  form.submit();
 }
 
 /**

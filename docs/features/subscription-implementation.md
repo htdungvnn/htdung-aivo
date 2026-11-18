@@ -551,7 +551,7 @@ The reservation of the next plan (§64, "grandfathering") is stored in
 | `apps/api/src/features/billing/billing.routes.test.ts` | The endpoints, the validation and the status codes. |
 | `apps/api/src/features/onboarding/onboarding.routes.test.ts` | The start of the trial on the completion of the onboarding. |
 | `apps/web/src/features/billing/api.test.ts` | The client of the web app. |
-| `apps/web/src/features/billing/view-model.test.ts` | The format of the price. |
+| `packages/billing-content/src/index.test.ts` | The format of the price. |
 | `apps/mobile/src/features/billing/api.test.ts` | The client of the mobile app. |
 
 ---
@@ -570,6 +570,57 @@ The migration is applied locally with:
 ```bash
 pnpm --filter api db:migrate:local
 ```
+
+---
+
+## 12a. SePay, the trial binding and the fixes (2026-11-19)
+
+Plan: [`docs/plans/2026-11-19-sepay-billing.md`](../plans/2026-11-19-sepay-billing.md).
+
+### What changed
+
+| Area | Where |
+| ---- | ----- |
+| SePay checkout (signed form) | `billing/sepay.ts`, `billing/billing.sepay.provider.ts` |
+| IPN `POST /billing/webhooks/sepay` | `billing/billing.routes.ts`, `handleSePayIpn` |
+| Activation of a paid order | `BillingService.activateOrder` |
+| Trial binding | `billing/trial-claims.ts`, `BillingService.startTrial` |
+| Schema | `migrations/0016_aivo_billing_payments.sql` (`billing_order`, `trial_claim`, rebuilt `subscription_event`) |
+| Web | `apps/web/src/features/billing/{api,subscription-screen}.tsx` |
+| Repository tests on real SQL | `test/fakes/sqlite-d1.ts`, `db/repositories/subscription.repository.test.ts` |
+
+### Deviations from the specification
+
+- **Prepaid, not recurring.** A purchase is one month or twelve months with
+  no automatic renewal (`cancelAtPeriodEnd = true`). Buying the same plan
+  again extends the period; buying another plan starts a new period now and
+  the rest of the old one is not credited.
+- **Web only.** The checkout refuses `IOS` and `ANDROID`: the stores require
+  in-app purchase. The mobile apps read the plan bought on the web.
+- **`AI_COACH` per plan.** Free 3, Plus 20, Pro 50 questions a day
+  (it was 3 on every plan during the beta).
+- **The trial is bound** to the account, the OAuth identities, the emails
+  (case, `+tag` and Gmail dots ignored) and the phone numbers. AIVO collects
+  no phone number yet; `startTrial(userId, { phones })` accepts one.
+- **`GET /billing/trial` still answers `eligible: true`** for a user whose
+  email was already used by another account; the trial is refused when it
+  would start (`TRIAL_REFUSED` event).
+- **`TRANSACTION_VOID`** (a refund) is recorded as an event and applied by
+  an operator; the plan is not revoked automatically.
+- **Migration `0010` was edited**: it indexed `subscription_event.provider`
+  without creating the column. A fresh database could not be created with a
+  strict SQLite, and on an existing one every event write failed with
+  `no such column: provider`. `0016` rebuilds the table, so both a database
+  created before and after the fix end with the same schema.
+
+### Bugs fixed
+
+- `saveEvent` wrote no `provider` and filtered on a missing column.
+- `commitUsage` committed every reservation in flight (`used + reserved`),
+  so a failing concurrent request still cost the user a unit. It now
+  commits one unit.
+- `startTrial` read then upserted, so two concurrent completions could both
+  grant a trial and push its end. It is now one conditional statement.
 
 ---
 

@@ -161,6 +161,17 @@ export const subscriptionCheckoutSchema = z.object({
   channel: z.enum(["WEB", "IOS", "ANDROID"]).default("WEB"),
 });
 
+/** The response of `POST /billing/checkout`. */
+export const checkoutResponseSchema = z.object({
+  checkout: z.object({
+    id: z.string(),
+    url: z.string(),
+    method: z.enum(["GET", "POST"]),
+    fields: z.record(z.string(), z.string()),
+    expiresAt: z.string(),
+  }),
+});
+
 /** The body of `POST /billing/cancel`. */
 export const subscriptionCancelSchema = z.object({
   /** The reason the user gave, when they gave one. */

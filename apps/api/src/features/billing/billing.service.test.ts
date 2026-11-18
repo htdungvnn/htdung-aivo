@@ -43,6 +43,19 @@ describe("the subscription service", () => {
     expect(plans[0]?.monthlyPriceVnd).toBe(0);
   });
 
+  it("gives a paid plan more questions to the coach", () => {
+    const { service } = createService();
+
+    const limits = service
+      .listPlans()
+      .plans.map(
+        (plan) =>
+          plan.entitlements.find((entry) => entry.feature === "AI_COACH")?.limit,
+      );
+
+    expect(limits).toEqual([3, 20, 50]);
+  });
+
   it("gives the Free plan to a user without a subscription", async () => {
     const { service } = createService();
 
@@ -160,16 +173,17 @@ describe("the subscription service", () => {
 
     const coach = usages.find((usage) => usage.feature === "AI_COACH");
 
+    // The trial is a Pro trial: 50 questions to the coach a day.
     expect(coach?.used).toBe(1);
-    expect(coach?.remaining).toBe(2);
+    expect(coach?.remaining).toBe(49);
   });
 
-  it("allows three questions to the coach a day on every plan", async () => {
+  it("allows fifty questions to the coach a day during the Pro trial", async () => {
     const { service, clock } = createService();
 
     await service.startTrial("user-1");
 
-    for (let index = 0; index < 3; index += 1) {
+    for (let index = 0; index < 50; index += 1) {
       const { reservation } = await service.reserve("user-1", "AI_COACH");
       expect(reservation.granted).toBe(true);
       await service.commit("user-1", "AI_COACH", {
@@ -200,7 +214,7 @@ describe("the subscription service", () => {
   it("refuses the quota when the limit is reached", async () => {
     const { service, clock } = createService();
 
-    // Every plan allows three questions to the coach a day during the beta.
+    // The Free plan allows three questions to the coach a day.
     for (let index = 0; index < 3; index += 1) {
       const { reservation } = await service.reserve("user-1", "AI_COACH");
       expect(reservation.granted).toBe(true);
@@ -227,9 +241,9 @@ describe("the subscription service", () => {
 
     const coach = usages.find((usage) => usage.feature === "AI_COACH");
 
-    expect(coach?.limit).toBe(3);
+    expect(coach?.limit).toBe(50);
     expect(coach?.used).toBe(0);
-    expect(coach?.remaining).toBe(3);
+    expect(coach?.remaining).toBe(50);
     expect(coach?.resetsAt).toBe("2026-11-16T00:00:00.000Z");
   });
 
@@ -299,5 +313,87 @@ describe("the subscription service", () => {
     );
 
     expect(reservation.granted).toBe(true);
+  });
+});
+
+describe("the binding of the trial", () => {
+  function createBoundService(
+    identities: Record<string, { emails: string[]; phones: string[] }>,
+  ) {
+    const clock = createClock(new Date("2026-11-19T04:00:00.000Z"));
+    const repository = createMemorySubscriptionRepository();
+
+    const service = new BillingService({
+      repository,
+      config: {
+        trialDays: 7,
+        trialPlan: "PRO",
+        defaultTimeZone: "Asia/Ho_Chi_Minh",
+        eventHistoryLimit: 50,
+      },
+      now: clock.now,
+      claimSecret: "test-secret",
+      trialIdentity: async (userId) => ({
+        emails: identities[userId]?.emails ?? [],
+        phones: identities[userId]?.phones ?? [],
+        identities: [],
+      }),
+    });
+
+    return { service, repository };
+  }
+
+  it("refuses the trial of a second account with the same email", async () => {
+    const { service, repository } = createBoundService({
+      "user-1": { emails: ["an.nguyen@gmail.com"], phones: [] },
+      "user-2": { emails: ["AnNguyen+2@gmail.com"], phones: [] },
+    });
+
+    await service.startTrial("user-1");
+    const second = await service.startTrial("user-2");
+
+    expect(second.status).toBe("FREE");
+    expect(second.trial.active).toBe(false);
+
+    const events = await repository.listEvents("user-2", 10);
+    expect(events.map((event) => event.type)).toEqual(["TRIAL_REFUSED"]);
+    expect(JSON.stringify(events[0]?.payload)).not.toContain("gmail");
+  });
+
+  it("refuses the trial of a second account with the same phone", async () => {
+    const { service } = createBoundService({
+      "user-1": { emails: ["a@example.com"], phones: ["0912345678"] },
+      "user-2": { emails: ["b@example.com"], phones: [] },
+    });
+
+    await service.startTrial("user-1");
+    const second = await service.startTrial("user-2", {
+      phones: ["+84 912 345 678"],
+    });
+
+    expect(second.trial.active).toBe(false);
+  });
+
+  it("grants the trial of two different people", async () => {
+    const { service } = createBoundService({
+      "user-1": { emails: ["a@example.com"], phones: [] },
+      "user-2": { emails: ["b@example.com"], phones: [] },
+    });
+
+    await service.startTrial("user-1");
+    const second = await service.startTrial("user-2");
+
+    expect(second.status).toBe("TRIALING");
+  });
+
+  it("grants one trial when two completions run at the same time", async () => {
+    const { service, repository } = createBoundService({
+      "user-1": { emails: ["a@example.com"], phones: [] },
+    });
+
+    await Promise.all([service.startTrial("user-1"), service.startTrial("user-1")]);
+
+    const events = await repository.listEvents("user-1", 10);
+    expect(events.filter((event) => event.type === "TRIAL_STARTED")).toHaveLength(1);
   });
 });

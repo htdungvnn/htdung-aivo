@@ -1401,7 +1401,71 @@ export interface SubscriptionRepository {  /** The subscription of a user, if it
     windowStart: string;
     now: string;
   }): Promise<void>;
+
+  /**
+   * Start the trial of a user, once.
+   *
+   * The statement is conditional: it writes nothing when the user already
+   * started a trial or already pays for a plan, so two concurrent calls never
+   * grant two trials.
+   *
+   * @returns True when the trial was granted by this call.
+   */
+  startTrialOnce(input: SaveSubscriptionInput): Promise<boolean>;
+
+  /**
+   * Claim the keys of a trial for a user.
+   *
+   * A key that is not claimed yet is claimed for the user. A key that is
+   * claimed by another user is a conflict: the user is not eligible.
+   */
+  claimTrialKeys(
+    userId: string,
+    claims: TrialClaim[],
+    now: string,
+  ): Promise<{ conflict: boolean }>;
+
+  /** Store a new order of the payment gateway. */
+  createOrder(input: BillingOrderRow): Promise<void>;
+  /** The order of an invoice number, if it exists. */
+  findOrderByInvoice(invoiceNumber: string): Promise<BillingOrderRow | null>;
+  /**
+   * Mark a pending order as paid.
+   *
+   * @returns True when this call moved the order from `PENDING` to `PAID`.
+   */
+  markOrderPaid(input: {
+    invoiceNumber: string;
+    providerTransactionId: string | null;
+    now: string;
+  }): Promise<boolean>;
+  /** Mark a pending order as failed. */
+  markOrderFailed(invoiceNumber: string, now: string): Promise<void>;
 }
+
+/** The kind of a claim of the trial. */
+export type TrialClaimKind = "ACCOUNT" | "IDENTITY" | "EMAIL" | "PHONE";
+
+/** One claim of the trial: a hashed key and its kind. */
+export type TrialClaim = { key: string; kind: TrialClaimKind };
+
+/** An order of the payment gateway, as stored in D1. */
+export type BillingOrderRow = {
+  id: string;
+  userId: string;
+  invoiceNumber: string;
+  provider: string;
+  plan: SubscriptionPlan;
+  billingInterval: SubscriptionBillingInterval;
+  amountVnd: number;
+  priceVersion: string;
+  channel: string;
+  status: "PENDING" | "PAID" | "FAILED";
+  providerTransactionId: string | null;
+  paidAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
 
 /** One inference of the Worker, as stored in D1. */
 export type AiUsageRow = {

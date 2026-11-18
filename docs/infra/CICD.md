@@ -86,6 +86,7 @@ push to `main` is never cancelled, so a release is never interrupted.
 | `lint`      | `changes`  | any workspace changed                     | `turbo run lint --filter=...[$base]`                        |
 | `types`     | `changes`  | any workspace changed                     | `turbo run check-types --filter=...[$base]`                 |
 | `test`      | `changes`  | any workspace changed                     | `turbo run test --filter=...[$base]`                        |
+| `docs`      | `changes`  | any workspace, document or script changed | The five checks of the documentation, described below       |
 | `build`     | `changes`  | any workspace changed                     | `turbo run build --filter=...[$base]`                       |
 | `security`  | —          | always                                    | `pnpm audit`, gitleaks scan, secret-file check              |
 | `web-e2e`   | `changes`  | `apps/web/**` or `packages/**` changed    | Playwright suite against `vite preview`                     |
@@ -106,6 +107,11 @@ bash scripts/ci/detect-changes.sh origin/main >> "$GITHUB_OUTPUT"
 It resolves the reference to a commit, compares it with `HEAD` through the
 merge base, and prints one `key=value` line per filter: `api`, `web`,
 `mobile`, `packages`, `migrations` and `any`.
+
+The `any` filter covers the workspaces, the workflow files, the
+configuration of the secret scan, the documentation (`docs/**`) and the
+scripts of the gate (`scripts/**`). A change of a document or of a check
+therefore runs the quality jobs, and never passes unnoticed.
 
 The `dorny/paths-filter` action was removed from both `ci.yml` and
 `preview.yml`. It reads the changed files from the GitHub API when a token is
@@ -143,6 +149,7 @@ pull request cannot merge while any of them is red:
 - `Test`
 - `Build`
 - `Security`
+- `Docs`
 - `Web end-to-end tests`
 - `Mobile CI`
 
@@ -150,6 +157,34 @@ A job that is skipped because nothing relevant changed reports as **skipped**,
 not as passed. GitHub treats a skipped required check as successful, but the
 `changes` job guarantees that the check that actually matters for a given
 change is never skipped by accident.
+
+**The docs job keeps the documentation true.** The documentation of the
+repository is written by hand, so it drifts from the code: a route is added
+and the endpoint table does not mention it, a file is renamed and the note
+still points at the old path. The job runs five checks that compare the
+documentation with the code:
+
+| Script                                  | What it compares                                       |
+| --------------------------------------- | ------------------------------------------------------ |
+| `scripts/ci/check-api-reference.mjs`    | The endpoint table of `docs/features/api-reference.md` with the routes the Worker serves. |
+| `scripts/ci/check-docs-language.mjs`    | The documentation with the rule that it is written in English. |
+| `scripts/ci/check-doc-paths.mjs`        | Every path the documentation names with the tree of the repository. |
+| `scripts/ci/check-doc-migrations.mjs`   | Every migration the documentation names with `apps/api/migrations`. |
+| `scripts/ci/check-navigation-routes.mjs`| The route table of the navigation note with `packages/navigation/src/routes.ts`. |
+
+The language check is deliberately narrow. AIVO is a Vietnam-first product,
+so the documentation quotes the copy of the interface, the names of the
+dishes of the food library and the names of the Vietnamese legal texts. Those
+are data, not prose. The check fails only on a line that holds Vietnamese and
+no English at all, outside of a quoted literal and outside of a table.
+
+Each script runs on its own and needs nothing but Node.js, so a developer can
+run it locally before pushing. The `docs:check` script of the root runs all
+five in one command:
+
+```bash
+pnpm docs:check
+```
 
 **Prettier is not part of the gate.** The repository has a `pnpm format`
 script, but the existing sources are not formatted consistently with it, so a
@@ -1140,7 +1175,8 @@ schema change is a manual operation.
 2. Write the reverse SQL by hand, based on
    `apps/api/migrations/<name>.sql`.
 
-3. Apply it against the remote database:
+3. Apply it against the remote database. The example drops the `nickname`
+   column of the `auth_user` table:
 
    ```bash
    pnpm exec wrangler d1 execute aivo --remote --command "DROP COLUMN nickname;"
@@ -1151,7 +1187,7 @@ schema change is a manual operation.
 
    ```bash
    pnpm exec wrangler d1 execute aivo --remote \
-     --command "DELETE FROM d1_migrations WHERE name = '0002_add_nickname.sql';"
+     --command "DELETE FROM d1_migrations WHERE name = '0001_aivo_auth.sql';"
    ```
 
 Because step 4 is destructive and manual, the preferred path is always to fix
@@ -1309,7 +1345,7 @@ pnpm --filter api exec wrangler whoami --json
 ### 11.5 The D1 migration fails
 
 ```text
-✘ [ERROR] A migration with the name 0002_add_nickname.sql was already applied
+✘ [ERROR] A migration with the name 0001_aivo_auth.sql was already applied
 ```
 
 The migration was applied before. Check the state:
@@ -1508,8 +1544,8 @@ Everything in this list has to be done once, by a human.
 > not visible to `preflight`, because the job does not declare the environment.
 
 - [ ] Enable branch protection on `main` and require the checks `Lint`,
-      `Type check`, `Test`, `Build`, `Security`, `Web end-to-end tests` and
-      `Mobile CI`.
+      `Type check`, `Test`, `Docs`, `Build`, `Security`, `Web end-to-end tests`
+      and `Mobile CI`.
 - [ ] Require the `production` environment for the `deploy-production.yml`
       workflow.
 - [ ] Review `.gitleaks.toml` and add the path of any internal directory that

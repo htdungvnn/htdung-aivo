@@ -10,6 +10,7 @@ import type {
 } from "@aivo/types";
 
 import type {
+  BillingOrderRow,
   SubscriptionRepository,
   SubscriptionRow,
   UsageReservationResult,
@@ -19,6 +20,7 @@ import { generateToken } from "../auth/crypto";
 import type { BillingConfig } from "./billing.config";
 import { entitlementsOf, planOf, TRIAL_PLAN } from "./billing.config";
 import { SubscriptionError, subscriptionErrors } from "./billing.errors";
+import { buildTrialClaims, type TrialIdentity } from "./trial-claims";
 
 /**
  * The dependencies of the subscription service.
@@ -31,7 +33,27 @@ export type BillingServiceDependencies = {
   config: BillingConfig;
   /** The moment the service considers to be now. */
   now: () => Date;
+  /**
+   * What is known about the identity of a user: the emails, the phone
+   * numbers and the OAuth identities the trial is bound to.
+   *
+   * Without it, the trial is bound to the account only.
+   */
+  trialIdentity?: (userId: string) => Promise<TrialIdentity>;
+  /** The secret the keys of the trial claims are derived with. */
+  claimSecret?: string;
 };
+
+/**
+ * The secret of the claims when none is configured.
+ *
+ * It only keeps the tests and a local Worker working: a deployed Worker
+ * passes `AUTH_SESSION_SECRET`.
+ */
+const DEFAULT_CLAIM_SECRET = "aivo-trial-claim";
+
+/** The name of the SePay provider, stored with the orders and the plan. */
+export const SEPAY_PROVIDER = "sepay";
 
 /**
  * The window a quota is counted in, with its bounds.
@@ -79,11 +101,17 @@ export class BillingService {
   private readonly repository: SubscriptionRepository;
   private readonly config: BillingConfig;
   private readonly now: () => Date;
+  private readonly trialIdentity:
+    | ((userId: string) => Promise<TrialIdentity>)
+    | null;
+  private readonly claimSecret: string;
 
   constructor(dependencies: BillingServiceDependencies) {
     this.repository = dependencies.repository;
     this.config = dependencies.config;
     this.now = dependencies.now;
+    this.trialIdentity = dependencies.trialIdentity ?? null;
+    this.claimSecret = dependencies.claimSecret || DEFAULT_CLAIM_SECRET;
   }
 
   /**
@@ -210,7 +238,10 @@ export class BillingService {
    * card. A repeated call never starts a second trial: the existing trial is
    * returned instead.
    */
-  async startTrial(userId: string): Promise<ResolvedSubscription> {
+  async startTrial(
+    userId: string,
+    extra: { phones?: string[] } = {},
+  ): Promise<ResolvedSubscription> {
     const existing = await this.repository.findSubscription(userId);
     const now = this.now();
 
@@ -229,11 +260,46 @@ export class BillingService {
     }
 
     const startsAt = now.toISOString();
+
+    // The trial is bound to the account, to the OAuth identities, to the
+    // emails and to the phone numbers of the user. A second account that
+    // shares one of them with an account that already had a trial gets none.
+    const identity = this.trialIdentity
+      ? await this.trialIdentity(userId)
+      : { emails: [], phones: [], identities: [] };
+
+    const claims = await buildTrialClaims(this.claimSecret, userId, {
+      ...identity,
+      phones: [...identity.phones, ...(extra.phones ?? [])],
+    });
+
+    const { conflict } = await this.repository.claimTrialKeys(
+      userId,
+      claims,
+      startsAt,
+    );
+
+    if (conflict) {
+      await this.repository.saveEvent({
+        id: generateToken(16),
+        userId,
+        type: "TRIAL_REFUSED",
+        providerEventId: null,
+        plan: null,
+        status: null,
+        // The payload never holds the email or the phone number.
+        payload: { reason: "ALREADY_CLAIMED" },
+        now: startsAt,
+      });
+
+      return this.getSubscription(userId);
+    }
+
     const endsAt = new Date(
       now.getTime() + this.config.trialDays * 86_400_000,
     ).toISOString();
 
-    await this.repository.saveSubscription({
+    const granted = await this.repository.startTrialOnce({
       id: existing?.id ?? generateToken(16),
       userId,
       plan: TRIAL_PLAN,
@@ -251,6 +317,11 @@ export class BillingService {
       now: startsAt,
     });
 
+    if (!granted) {
+      // A concurrent call granted the trial first: it is never granted twice.
+      return this.getSubscription(userId);
+    }
+
     await this.repository.saveEvent({
       id: generateToken(16),
       userId,
@@ -263,6 +334,85 @@ export class BillingService {
     });
 
     return this.getSubscription(userId);
+  }
+
+  /**
+   * Give a user the plan of a paid order.
+   *
+   * The purchase is prepaid: one month or twelve months, with no automatic
+   * renewal. A purchase of the plan the user already has extends the
+   * current period; any other purchase starts a new period now.
+   *
+   * The call is idempotent: the invoice of the last applied order is stored
+   * with the subscription, so a repeated notification never extends the
+   * period twice.
+   *
+   * @returns True when this call applied the order.
+   */
+  async activateOrder(order: BillingOrderRow): Promise<boolean> {
+    const row = await this.repository.findSubscription(order.userId);
+    const now = this.now();
+    const nowIso = now.toISOString();
+
+    if (row && row.providerSubscriptionId === order.invoiceNumber) {
+      return false;
+    }
+
+    const extendsCurrent =
+      row !== null &&
+      row.status === "ACTIVE" &&
+      row.plan === order.plan &&
+      row.currentPeriodEndsAt !== null &&
+      new Date(row.currentPeriodEndsAt).getTime() > now.getTime();
+
+    const periodStart = extendsCurrent
+      ? new Date(row.currentPeriodEndsAt as string)
+      : now;
+    const periodEnd = addUtcMonths(
+      periodStart,
+      order.billingInterval === "ANNUAL" ? 12 : 1,
+    );
+
+    await this.repository.saveSubscription({
+      id: row?.id ?? generateToken(16),
+      userId: order.userId,
+      plan: order.plan,
+      status: "ACTIVE",
+      billingInterval: order.billingInterval,
+      // The trial stays recorded, so it is never granted again.
+      trialStartedAt: row?.trialStartedAt ?? null,
+      trialEndsAt: row?.trialEndsAt ?? null,
+      currentPeriodStartedAt: extendsCurrent
+        ? (row.currentPeriodStartedAt ?? nowIso)
+        : nowIso,
+      currentPeriodEndsAt: periodEnd.toISOString(),
+      // A prepaid period is never renewed by itself.
+      cancelAtPeriodEnd: true,
+      priceVersion: order.priceVersion,
+      provider: order.provider,
+      providerCustomerId: null,
+      providerSubscriptionId: order.invoiceNumber,
+      now: nowIso,
+    });
+
+    await this.repository.saveEvent({
+      id: generateToken(16),
+      userId: order.userId,
+      type: "PAYMENT_SUCCEEDED",
+      provider: order.provider,
+      providerEventId: order.providerTransactionId ?? order.invoiceNumber,
+      plan: order.plan,
+      status: "ACTIVE",
+      payload: {
+        invoiceNumber: order.invoiceNumber,
+        amountVnd: order.amountVnd,
+        billingInterval: order.billingInterval,
+        periodEndsAt: periodEnd.toISOString(),
+      },
+      now: nowIso,
+    });
+
+    return true;
   }
 
   /**
@@ -317,7 +467,9 @@ export class BillingService {
       throw subscriptionErrors.nothingToCancel();
     }
 
-    if (!row.cancelAtPeriodEnd) {
+    if (!row.cancelAtPeriodEnd || row.provider === SEPAY_PROVIDER) {
+      // A prepaid period is never renewed by itself: there is nothing to
+      // resume, the user buys the next period instead.
       return this.getSubscription(userId);
     }
 
@@ -596,6 +748,29 @@ export class BillingService {
       now: row.updatedAt,
     };
   }
+}
+
+/**
+ * Add calendar months to a moment, in UTC.
+ *
+ * The day is kept when the target month has it and clamped to the last day
+ * otherwise, so the 31st of January plus one month is the 28th or the 29th
+ * of February, never a day of March.
+ */
+export function addUtcMonths(moment: Date, months: number): Date {
+  const target = new Date(moment.getTime());
+  const day = target.getUTCDate();
+
+  target.setUTCDate(1);
+  target.setUTCMonth(target.getUTCMonth() + months);
+
+  const lastDay = new Date(
+    Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+
+  target.setUTCDate(Math.min(day, lastDay));
+
+  return target;
 }
 
 /**

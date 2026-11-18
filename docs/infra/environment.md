@@ -532,6 +532,8 @@ environment that is actually serving the request.
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`     | Enable Google OAuth.                                                           |
 | `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET` | Enable Facebook OAuth.                                                         |
 | `EMAIL_FROM`                                    | The sender address of the OTP emails.                                          |
+| `SEPAY_SECRET_KEY`                              | Signs the checkout form of SePay. Optional: without it the checkout is off.    |
+| `SEPAY_IPN_SECRET_KEY`                          | Authenticates the payment notifications of SePay.                              |
 
 ### Server variables (plain, in `wrangler.jsonc`)
 
@@ -568,6 +570,9 @@ environment that is actually serving the request.
 | `BILLING_TRIAL_DAYS`                    | `7`                                                                                                         | The number of days of the trial of AIVO Pro.             |
 | `BILLING_DEFAULT_TIMEZONE`              | `Asia/Ho_Chi_Minh`                                                                                          | The timezone of the billing when the client sends none.  |
 | `BILLING_EVENT_HISTORY_LIMIT`           | `50`                                                                                                        | The number of subscription events the history returns.   |
+| `SEPAY_MERCHANT_ID`                     | —                                                                                                           | The merchant id of SePay. Empty keeps the checkout off.  |
+| `SEPAY_ENV`                             | `sandbox`                                                                                                   | `sandbox` or `production`.                               |
+| `BILLING_RETURN_URL`                    | `<first web origin>/profile/subscription`                                                                   | The page SePay sends the customer back to.               |
 | `DEPLOY_VERSION`                        | `local`                                                                                                     | The commit the Worker runs. Injected at deploy time.     |
 | `DEPLOY_ENVIRONMENT`                    | `production`                                                                                                | `production` or `preview`.                               |
 | `AI_GATEWAY_ID`                         | —                                                                                                           | The AI Gateway that logs, caches and rate limits the requests. Optional. |
@@ -690,25 +695,53 @@ resolved from that catalogue on every guarded request.
 Every one of them has a fallback in the code, so a missing value never breaks
 the Worker.
 
-### The payment provider
+### The payment provider: SePay
 
-AIVO has **no payment provider configured yet**. The payment provider is
-behind the `PaymentProviderAdapter` interface, and the MVP implementation
-answers `BILLING_PROVIDER_UNAVAILABLE` with a 501. The checkout, the portal
-and the restore therefore never pretend to charge a card.
+The payment gateway is **SePay** (https://sepay.vn): a prepaid period of one
+month or twelve months, paid on the web by VietQR transfer, NAPAS or card.
+While `SEPAY_MERCHANT_ID` or `SEPAY_SECRET_KEY` is empty the checkout answers
+`BILLING_PROVIDER_UNAVAILABLE` (501), so nothing is ever half configured.
 
-The provider reads its own configuration from the secrets of the Worker. A
-provider is enabled only when its secrets are present:
+| Binding                | Kind   | Where it comes from                                                         |
+| ---------------------- | ------ | --------------------------------------------------------------------------- |
+| `SEPAY_MERCHANT_ID`    | var    | my.sepay.vn → Cổng thanh toán → Cấu hình → Thông tin đơn vị → Merchant ID   |
+| `SEPAY_SECRET_KEY`     | secret | Same page → Secret Key (`spsk_test_…` / `spsk_live_…`). Shown only once.     |
+| `SEPAY_IPN_SECRET_KEY` | secret | Cấu hình → IPN, auth type `SECRET_KEY`: a value you choose.                  |
+| `SEPAY_ENV`            | var    | `sandbox` (default) or `production`, matching the keys.                     |
+| `BILLING_RETURN_URL`   | var    | The page SePay sends the customer back to. Default: `/profile/subscription` of the first web origin. |
+
+The setup, once per environment:
 
 ```bash
-pnpm exec wrangler secret put <PROVIDER_SECRET>
+cd apps/api
+# 1. The merchant id and the environment go in wrangler.jsonc (vars).
+# 2. The two keys are secrets:
+pnpm exec wrangler secret put SEPAY_SECRET_KEY
+pnpm exec wrangler secret put SEPAY_IPN_SECRET_KEY
+# 3. The schema of the orders and of the trial claims:
+pnpm db:migrate
 ```
+
+Then, in the dashboard of SePay, set the IPN URL to
+`https://<api>/billing/webhooks/sepay` with the auth type `SECRET_KEY` and
+the value of `SEPAY_IPN_SECRET_KEY`. Test in the sandbox first, then switch
+`SEPAY_ENV` to `production` together with the LIVE merchant id and keys.
+
+The IPN must be reachable from the internet: a local Worker needs a tunnel
+(`cloudflared tunnel --url http://localhost:8787`).
+
+The stores require their own in-app purchase for a digital subscription
+sold inside an iOS or an Android app, so the checkout refuses the mobile
+channels. A plan bought on the web is attached to the account and works in
+the mobile app too.
 
 ### The trial
 
-The trial of AIVO Pro starts on the **completion of the onboarding**, once
-per user, and it needs no card. Nothing has to be configured for it: it is
-the default behavior of the deployment.
+The trial of AIVO Pro starts on the **completion of the onboarding** and
+needs no card. It is granted once per account, per OAuth identity, per email
+and per phone number: the `trial_claim` table stores a HMAC of each value
+(keyed by `AUTH_SESSION_SECRET`), never the value itself. Nothing has to be
+configured for it.
 
 ---
 

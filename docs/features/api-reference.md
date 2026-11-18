@@ -274,9 +274,11 @@ while the Worker runs.
 
 ## 6.1 The endpoints of the API
 
-Every route the Worker serves, grouped by the feature that owns it. This
-listing is generated from the route specifications, so it always matches what
-the Worker answers.
+Every route the Worker serves, grouped by the feature that owns it. The
+OpenAPI document is generated from the route specifications, so it always
+matches what the Worker answers. This table is hand written, and
+`scripts/ci/check-api-reference.mjs` compares it with the code on every
+change, so it cannot drift.
 
 ### System
 
@@ -296,6 +298,7 @@ the Worker answers.
 | `GET`  | `/auth/oauth/:provider/callback` | The OAuth callback               |
 | `POST` | `/auth/session/exchange`         | Exchange an OAuth code           |
 | `GET`  | `/auth/session`                  | Read the session of the caller   |
+| `GET`  | `/auth/identities`               | List the identities of the caller |
 | `POST` | `/auth/logout`                   | Revoke the session               |
 
 ### Onboarding — `/onboarding`
@@ -335,6 +338,9 @@ the Worker answers.
 | `GET`  | `/coach/workout-sessions/:sessionId` | Read a workout session     |
 | `GET`  | `/coach/body-state`              | Read the body state            |
 | `GET`  | `/coach/recommendations`         | Read the recommendations       |
+| `POST` | `/coach/chat`                    | Ask the coach a question       |
+| `GET`  | `/coach/chat/conversations`      | List the conversations         |
+| `GET`  | `/coach/chat/conversations/:conversationId` | Read a conversation   |
 
 ### Body — `/body`
 
@@ -342,6 +348,13 @@ the Worker answers.
 | ------ | ------------------------ | ----------------------------- |
 | `POST` | `/body/measurements`     | Record a measurement          |
 | `GET`  | `/body/measurements`     | List the measurements         |
+
+### Profile — `/profile`
+
+| Method | Path                   | Purpose                       |
+| ------ | ---------------------- | ----------------------------- |
+| `GET`  | `/profile/preferences` | Read the preferences of the user |
+| `PUT`  | `/profile/preferences` | Save the preferences          |
 
 ### Analysis — `/analysis`
 
@@ -390,6 +403,8 @@ The query of the dashboard takes:
 | `PUT`  | `/schedule/items/:id`      | Update an activity             |
 | `POST` | `/schedule/items/:id/move` | Move an activity               |
 | `POST` | `/schedule/items/:id/skip` | Skip an activity               |
+| `POST` | `/schedule/items/:id/swap-meal` | Swap the meal of an activity |
+| `POST` | `/schedule/items/:id/swap-exercise` | Swap the exercise of an activity |
 
 ### Weekly Report — `/reports`
 
@@ -415,10 +430,15 @@ The query of the dashboard takes:
 | `POST` | `/billing/cancel`      | Cancel at the end of the paid period       |
 | `POST` | `/billing/resume`      | Resume the subscription                    |
 | `POST` | `/billing/restore`     | Restore the purchases of the user          |
+| `POST` | `/billing/webhooks/sepay` | Receive the payment notification of SePay |
 
 Every endpoint except the sign-in endpoints and `/health` requires a session.
 The web client sends the session as an HttpOnly cookie, the mobile client
 sends it as a bearer token.
+
+`POST /billing/webhooks/sepay` is the exception: it is called by the SePay
+gateway, never by a client, and is authenticated by the `X-Secret-Key` header
+instead of a session.
 
 ---
 
@@ -442,6 +462,10 @@ sends it as a bearer token.
 
 `apps/api/src/index.test.ts` checks that `/openapi.json` and `/docs` are
 served, even on a preview Worker without any binding.
+
+`scripts/ci/check-api-reference.mjs` compares the endpoint table of this
+document with the route specifications of the code, so a route that is served
+but not documented fails the gate.
 
 ---
 

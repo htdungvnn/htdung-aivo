@@ -96,6 +96,36 @@ AI_MAX_ATTEMPTS=3
 # the guard.
 AI_DAILY_BUDGET_USD=0.11
 
+# Optional. The SePay payment gateway (https://my.sepay.vn → Cổng thanh toán).
+#
+# Without SEPAY_MERCHANT_ID and SEPAY_SECRET_KEY the checkout answers
+# BILLING_PROVIDER_UNAVAILABLE (501), exactly as before.
+#
+# SEPAY_MERCHANT_ID   Cấu hình → Thông tin đơn vị → Merchant ID
+#                     (SP-TEST-… in the sandbox, SP-LIVE-… in production).
+# SEPAY_SECRET_KEY    Cấu hình → Thông tin đơn vị → Secret Key
+#                     (spsk_test_… / spsk_live_…). It is shown only once.
+#                     It signs the checkout form. Deployed Worker:
+#                       pnpm exec wrangler secret put SEPAY_SECRET_KEY
+# SEPAY_IPN_SECRET_KEY The secret you choose in Cấu hình → IPN with the auth
+#                     type SECRET_KEY. SePay sends it in X-Secret-Key.
+#                     Deployed Worker:
+#                       pnpm exec wrangler secret put SEPAY_IPN_SECRET_KEY
+# SEPAY_ENV           sandbox (default) or production.
+#
+# The IPN URL to enter in the dashboard of SePay is
+#   <AUTH_API_BASE_URL>/billing/webhooks/sepay
+# It has to be public: use `cloudflared tunnel` for a local Worker.
+SEPAY_MERCHANT_ID=
+SEPAY_SECRET_KEY=
+SEPAY_IPN_SECRET_KEY=
+SEPAY_ENV=sandbox
+
+# Optional. The web page SePay sends the customer back to, with
+# `?payment=success|error|cancel&invoice=…`. Defaults to
+# `<first AUTH_WEB_ALLOWED_REDIRECTS origin>/profile/subscription`.
+BILLING_RETURN_URL=http://localhost:3000/profile/subscription
+
 # Optional. The secret that protects the internal switch of the AI.
 #
 # The internal endpoints let an operator stop every call to a model. They are

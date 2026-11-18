@@ -56,6 +56,7 @@ import type {
   SchedulePreferenceRow,
   ScheduleRepository,
   SessionRow,
+  BillingOrderRow,
   SubscriptionEventRow,
   SubscriptionRepository,
   SubscriptionRow,
@@ -1440,6 +1441,12 @@ export function createMemorySubscriptionRepository(): SubscriptionRepository {
   const subscriptions = new Map<string, SubscriptionRow>();
   const events = new Map<string, SubscriptionEventRow>();
   const usages = new Map<string, FeatureUsageRow>();
+  const claims = new Map<
+    string,
+    { userId: string; kind: string; createdAt: string }
+  >();
+  const orders = new Map<string, BillingOrderRow>();
+  const eventProviders = new Map<string, string | null>();
 
   const usageKey = (userId: string, feature: string, windowStart: string) =>
     `${userId}:${feature}:${windowStart}`;
@@ -1482,10 +1489,11 @@ export function createMemorySubscriptionRepository(): SubscriptionRepository {
     },
     async saveEvent(input) {
       if (input.providerEventId) {
+        // The unique index is on `(provider, provider_event_id)`.
         const existing = [...events.values()].find(
           (row) =>
             row.providerEventId === input.providerEventId &&
-            row.type === input.type,
+            (eventProviders.get(row.id) ?? null) === (input.provider ?? null),
         );
 
         if (existing) {
@@ -1506,6 +1514,7 @@ export function createMemorySubscriptionRepository(): SubscriptionRepository {
       };
 
       events.set(row.id, row);
+      eventProviders.set(row.id, input.provider ?? null);
 
       return row;
     },
@@ -1573,8 +1582,8 @@ export function createMemorySubscriptionRepository(): SubscriptionRepository {
 
       usages.set(key, {
         ...row,
-        used: row.used + row.reserved,
-        reserved: 0,
+        used: row.used + 1,
+        reserved: Math.max(0, row.reserved - 1),
         updatedAt: input.now,
       });
     },
@@ -1591,6 +1600,82 @@ export function createMemorySubscriptionRepository(): SubscriptionRepository {
         reserved: Math.max(0, row.reserved - 1),
         updatedAt: input.now,
       });
+    },
+    async startTrialOnce(input) {
+      const existing = subscriptions.get(input.userId);
+
+      if (
+        existing &&
+        (existing.trialStartedAt !== null ||
+          existing.status === "ACTIVE" ||
+          existing.status === "PAST_DUE")
+      ) {
+        return false;
+      }
+
+      await this.saveSubscription({
+        ...input,
+        provider: existing?.provider ?? input.provider,
+        providerCustomerId:
+          existing?.providerCustomerId ?? input.providerCustomerId,
+        providerSubscriptionId:
+          existing?.providerSubscriptionId ?? input.providerSubscriptionId,
+      });
+
+      return true;
+    },
+    async claimTrialKeys(userId, keys, now) {
+      for (const claim of keys) {
+        if (!claims.has(claim.key)) {
+          claims.set(claim.key, { userId, kind: claim.kind, createdAt: now });
+        }
+      }
+
+      return {
+        conflict: keys.some((claim) => claims.get(claim.key)?.userId !== userId),
+      };
+    },
+    async createOrder(input) {
+      if ([...orders.values()].some((row) => row.invoiceNumber === input.invoiceNumber)) {
+        throw new Error("UNIQUE constraint failed: billing_order.invoice_number");
+      }
+
+      orders.set(input.id, { ...input });
+    },
+    async findOrderByInvoice(invoiceNumber) {
+      const row = [...orders.values()].find(
+        (candidate) => candidate.invoiceNumber === invoiceNumber,
+      );
+
+      return row ? { ...row } : null;
+    },
+    async markOrderPaid(input) {
+      const row = [...orders.values()].find(
+        (candidate) => candidate.invoiceNumber === input.invoiceNumber,
+      );
+
+      if (!row || row.status !== "PENDING") {
+        return false;
+      }
+
+      orders.set(row.id, {
+        ...row,
+        status: "PAID",
+        providerTransactionId: input.providerTransactionId,
+        paidAt: input.now,
+        updatedAt: input.now,
+      });
+
+      return true;
+    },
+    async markOrderFailed(invoiceNumber, now) {
+      const row = [...orders.values()].find(
+        (candidate) => candidate.invoiceNumber === invoiceNumber,
+      );
+
+      if (row && row.status === "PENDING") {
+        orders.set(row.id, { ...row, status: "FAILED", updatedAt: now });
+      }
     },
   };
 }

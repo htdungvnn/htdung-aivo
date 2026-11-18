@@ -157,10 +157,13 @@ The charts are built on `victory-native` and are wrapped in the same way:
 apps/mobile/src/features/analysis/charts/
 ├── aivo-line-chart.tsx
 ├── aivo-bar-chart.tsx
-└── chart-data.ts
+├── aivo-meter.tsx
+├── aivo-ring.tsx
+├── chart-data.ts
+└── chart-font.ts
 ```
 
-The screen is registered in `apps/mobile/src/app/analysis/index.tsx` and
+The screen is registered in `apps/mobile/src/app/progress/analysis.tsx` and
 protected in `apps/mobile/src/app/_layout.tsx`.
 
 ### 4.3 The shared contract

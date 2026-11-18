@@ -10,11 +10,20 @@ import { createTestConfig } from "../../../test/fakes/config";
 import { createAuthRoutes } from "../auth/auth.routes";
 
 import { createBillingRoutes } from "./billing.routes";
+import type { SePayConfig } from "./sepay";
+
+const SEPAY: SePayConfig = {
+  merchantId: "SP-TEST-AIVO",
+  secretKey: "spsk_test_secret",
+  ipnSecretKey: "ipn-secret",
+  environment: "sandbox",
+  returnUrl: "https://web.aivo.website/profile/subscription",
+};
 
 /**
  * Build the billing routes and the routes they share.
  */
-function createApp() {
+function createApp(options: { sepay?: SePayConfig } = {}) {
   const clock = createClock(new Date("2026-11-15T04:00:00.000Z"));
   const authRepository = createMemoryAuthRepository();
   const repository = createMemorySubscriptionRepository();
@@ -37,6 +46,7 @@ function createApp() {
     config,
     authRepository,
     repository,
+    sepay: options.sepay ?? null,
     now: clock.now,
   });
 
@@ -164,7 +174,7 @@ describe("the billing routes", () => {
     const coach = body.usages.find((usage) => usage.feature === "AI_COACH");
 
     expect(coach?.used).toBe(0);
-    // Three questions to the coach a day, on every plan, during the beta.
+    // The Free plan asks the coach three questions a day.
     expect(coach?.remaining).toBe(3);
   });
 
@@ -336,5 +346,110 @@ describe("the billing routes", () => {
     });
 
     expect(response.status).toBe(501);
+  });
+});
+
+describe("the SePay payment routes", () => {
+  async function checkout(context: ReturnType<typeof createApp>, token: string) {
+    const response = await context.app.request("/checkout", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        plan: "PLUS",
+        billingInterval: "MONTHLY",
+        channel: "WEB",
+      }),
+    });
+
+    return {
+      response,
+      body: (await response.json()) as {
+        checkout: {
+          id: string;
+          url: string;
+          method: string;
+          fields: Record<string, string>;
+        };
+      },
+    };
+  }
+
+  it("answers a signed form to submit to SePay", async () => {
+    const context = createApp({ sepay: SEPAY });
+    const { token } = await signIn(context);
+
+    const { response, body } = await checkout(context, token);
+
+    expect(response.status).toBe(200);
+    expect(body.checkout.method).toBe("POST");
+    expect(body.checkout.url).toBe("https://pay-sandbox.sepay.vn/v1/checkout/init");
+    expect(body.checkout.fields["order_amount"]).toBe("79000");
+    expect(body.checkout.fields["signature"]).toBeTruthy();
+    // The secret key never leaves the server.
+    expect(JSON.stringify(body)).not.toContain(SEPAY.secretKey);
+  });
+
+  it("grants the plan when SePay confirms the payment", async () => {
+    const context = createApp({ sepay: SEPAY });
+    const { token } = await signIn(context);
+    const { body } = await checkout(context, token);
+
+    const ipn = await context.app.request("/webhooks/sepay", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-secret-key": "ipn-secret",
+      },
+      body: JSON.stringify({
+        timestamp: 1_763_520_000,
+        notification_type: "ORDER_PAID",
+        order: { order_invoice_number: body.checkout.id, order_amount: "79000" },
+        transaction: { transaction_id: "txn-1" },
+        customer: {},
+      }),
+    });
+
+    expect(ipn.status).toBe(200);
+
+    const subscription = await context.app.request("/subscription", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    const resolved = (await subscription.json()) as {
+      effectivePlan: string;
+      effectiveStatus: string;
+    };
+
+    expect(resolved.effectivePlan).toBe("PLUS");
+    expect(resolved.effectiveStatus).toBe("ACTIVE");
+  });
+
+  it("refuses a notification without the secret of the IPN", async () => {
+    const context = createApp({ sepay: SEPAY });
+
+    const ipn = await context.app.request("/webhooks/sepay", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ notification_type: "ORDER_PAID" }),
+    });
+
+    expect(ipn.status).toBe(401);
+  });
+
+  it("refuses every notification while SePay is not configured", async () => {
+    const context = createApp();
+
+    const ipn = await context.app.request("/webhooks/sepay", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-secret-key": "anything",
+      },
+      body: JSON.stringify({ notification_type: "ORDER_PAID" }),
+    });
+
+    expect(ipn.status).toBe(401);
   });
 });

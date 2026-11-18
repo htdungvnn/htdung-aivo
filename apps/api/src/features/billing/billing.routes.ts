@@ -1,7 +1,9 @@
 import { Hono } from "hono";
 import { resolver } from "hono-openapi";
+import { z } from "zod";
 
 import {
+  checkoutResponseSchema,
   entitlementsResponseSchema,
   plansResponseSchema,
   subscriptionCancelSchema,
@@ -29,7 +31,15 @@ import { resolveBillingConfig } from "./billing.config";
 import { SubscriptionError } from "./billing.errors";
 import type { PaymentProviderAdapter } from "./billing.provider";
 import { UnavailablePaymentProvider } from "./billing.provider";
-import { BillingService } from "./billing.service";
+import { handleSePayIpn, SePayPaymentProvider } from "./billing.sepay.provider";
+import {
+  BillingService,
+  type BillingServiceDependencies,
+} from "./billing.service";
+import type { SePayConfig } from "./sepay";
+
+/** The acknowledgement of a notification of the gateway. */
+const webhookAckSchema = z.object({ success: z.boolean() });
 
 /** The environment of the subscription routes. */
 type BillingEnv = { Variables: AuthVariables };
@@ -40,6 +50,8 @@ type BillingEnv = { Variables: AuthVariables };
 export type BillingRouteDependencies = {
   service: BillingService;
   provider: PaymentProviderAdapter;
+  repository: SubscriptionRepository;
+  sepay: SePayConfig | null;
   authOptions: {
     repository: AuthRepository;
     sessionSecret: string;
@@ -229,7 +241,7 @@ export const BILLING_ROUTES: RouteSpecification<
       operationId: "createBillingCheckout",
       summary: "Start the checkout of a plan",
       description:
-        "Starts the checkout of a plan. AIVO has no payment provider configured yet, so the endpoint reports that the purchase is not available instead of pretending to charge a card.",
+        "Starts the checkout of a prepaid period of a plan on the web. The answer is a signed form the browser submits to the SePay gateway. The plan is granted when SePay confirms the payment to the IPN endpoint, never by the client. The mobile channels and a Worker without SePay credentials answer BILLING_PROVIDER_UNAVAILABLE.",
       tags: ["Billing"],
       security: SESSION_SECURITY,
       requestBody: {
@@ -241,10 +253,7 @@ export const BILLING_ROUTES: RouteSpecification<
         },
       },
       responses: {
-        200: jsonResponse(
-          "The checkout of the plan.",
-          subscriptionResponseSchema,
-        ),
+        200: jsonResponse("The checkout of the plan.", checkoutResponseSchema),
         400: errorResponses[400],
         401: errorResponses[401],
         501: errorResponses[501],
@@ -270,7 +279,7 @@ export const BILLING_ROUTES: RouteSpecification<
       const auth = getAuthContext(c);
 
       try {
-        await deps.provider.createCheckout({
+        const session = await deps.provider.createCheckout({
           userId: auth.userId,
           plan: parsed.data.plan,
           billingInterval: parsed.data.billingInterval,
@@ -278,14 +287,14 @@ export const BILLING_ROUTES: RouteSpecification<
           now: deps.authOptions.now().toISOString(),
         });
 
-        const resolved = await deps.service.getSubscription(auth.userId);
-
         return c.json({
-          subscription: resolved.subscription,
-          effectivePlan: resolved.plan,
-          effectiveStatus: resolved.status,
-          entitlements: resolved.entitlements,
-          trial: resolved.trial,
+          checkout: {
+            id: session.id,
+            url: session.url,
+            method: session.method,
+            fields: session.fields,
+            expiresAt: session.expiresAt,
+          },
         });
       } catch (error) {
         if (error instanceof SubscriptionError) {
@@ -546,6 +555,44 @@ export const BILLING_ROUTES: RouteSpecification<
       }
     },
   },
+
+  /**
+   * The payment notification of SePay.
+   */
+  {
+    method: "post",
+    path: "/webhooks/sepay",
+    spec: {
+      operationId: "receiveSePayNotification",
+      summary: "Receive a payment notification of SePay",
+      description:
+        "The IPN endpoint of the SePay gateway. It is called by SePay, never by a client, and is authenticated by the X-Secret-Key header. A paid order grants its plan once; a repeated notification is acknowledged without being applied twice.",
+      tags: ["Billing"],
+      responses: {
+        200: jsonResponse(
+          "The notification was received.",
+          webhookAckSchema,
+        ),
+        400: errorResponses[400],
+        401: errorResponses[401],
+        500: errorResponses[500],
+      },
+    },
+    handler: (deps) => async (c) => {
+      const body = await c.req.json().catch(() => null);
+
+      const result = await handleSePayIpn({
+        secretHeader: c.req.header("x-secret-key") ?? null,
+        body,
+        config: deps.sepay,
+        repository: deps.repository,
+        billing: deps.service,
+        now: deps.authOptions.now,
+      });
+
+      return c.json(result.body, result.status);
+    },
+  },
 ];
 
 /**
@@ -555,10 +602,18 @@ export type BillingRoutesOptions = {
   config: AuthConfig;
   authRepository: AuthRepository;
   repository: SubscriptionRepository;
-  /** The provider of the payments. It is optional in the MVP. */
+  /**
+   * The provider of the payments. When it is not given, SePay is used when
+   * `sepay` is configured, and the unavailable provider otherwise.
+   */
   provider?: PaymentProviderAdapter | null;
+  /** The configuration of SePay, `null` when it has no credentials. */
+  sepay?: SePayConfig | null;
   now: () => Date;
   billingConfig?: BillingConfig;
+  /** The identity the trial is bound to. */
+  trialIdentity?: BillingServiceDependencies["trialIdentity"];
+  claimSecret?: string;
 };
 
 /**
@@ -581,13 +636,23 @@ export function createBillingRoutes(options: BillingRoutesOptions) {
     );
   });
 
+  const sepay = options.sepay ?? null;
+
   const dependencies: BillingRouteDependencies = {
     service: new BillingService({
       repository: options.repository,
       config: options.billingConfig ?? resolveBillingConfig({}),
       now: options.now,
+      trialIdentity: options.trialIdentity,
+      claimSecret: options.claimSecret,
     }),
-    provider: options.provider ?? new UnavailablePaymentProvider(),
+    repository: options.repository,
+    sepay,
+    provider:
+      options.provider ??
+      (sepay
+        ? new SePayPaymentProvider(sepay, options.repository, options.now)
+        : new UnavailablePaymentProvider()),
     authOptions: {
       repository: options.authRepository,
       sessionSecret: options.config.sessionSecret,

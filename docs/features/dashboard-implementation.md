@@ -313,7 +313,7 @@ visitor can still read the landing page.
 | `apps/api/src/features/dashboard/dashboard.service.test.ts` | The request, the empty dashboard, the missing values, the isolation between two users. |
 | `apps/api/src/features/dashboard/dashboard.routes.test.ts` | The authentication, the invalid periods, the public error shape, the isolation between two users. |
 | `apps/web/src/features/dashboard/dashboard-screen.test.tsx` | The cards, the brief, the recommendations, the missing values, the error state. |
-| `apps/web/app/app/page.test.tsx` | The way into the dashboard, the onboarding gate and the dismissed state. |
+| `apps/web/app/(app)/home/page.test.tsx` | The way into the dashboard, the onboarding gate and the dismissed state. |
 | `apps/web/src/features/landing/hooks/use-post-auth-redirect.test.tsx` | The redirect after a provider sign-in. |
 | `apps/mobile/src/features/dashboard/view-model.test.ts` | The mapping of the kinds onto the translation keys. |
 | `apps/web/e2e/dashboard.spec.ts` | The cards, the score, the brief, the recommendations and the error state in a browser. |

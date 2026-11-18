@@ -26,13 +26,18 @@ export const TRIAL_DAYS = 7;
 export const BILLING_CURRENCY = "VND" as const;
 
 /**
- * The questions a user may ask the coach in a day, on every plan.
+ * The questions a user may ask the coach in a day, per plan.
  *
- * During the beta every user is on the trial, so the limit is the same for
- * every plan: three short, complete answers a day keep the cost of the chat
- * predictable. The window is the UTC day, like every billing window.
+ * The coach is the most visible AI feature, so a paid plan has to feel the
+ * difference: Free 3, Plus 20, Pro 50 a day (decision of 2026-11-19). Every
+ * plan keeps a bound, so the cost of the chat stays predictable. The window
+ * is the UTC day, like every billing window.
  */
-const COACH_QUESTIONS_PER_DAY = 3;
+export const COACH_QUESTIONS_PER_DAY = {
+  FREE: 3,
+  PLUS: 20,
+  PRO: 50,
+} as const;
 
 /**
  * The entitlements of the Free plan.
@@ -41,7 +46,7 @@ const COACH_QUESTIONS_PER_DAY = 3;
  * the basic weekly report stay available, only the AI is limited.
  */
 const FREE_ENTITLEMENTS: Entitlement[] = [
-  { feature: "AI_COACH", enabled: true, limit: COACH_QUESTIONS_PER_DAY, window: "DAILY" },
+  { feature: "AI_COACH", enabled: true, limit: COACH_QUESTIONS_PER_DAY.FREE, window: "DAILY" },
   { feature: "NUTRITION_SCAN", enabled: true, limit: 3, window: "WEEKLY" },
   {
     feature: "MEAL_RECOMMENDATION",
@@ -67,7 +72,7 @@ const FREE_ENTITLEMENTS: Entitlement[] = [
  * limits. The expensive AI features never become unlimited.
  */
 const PLUS_ENTITLEMENTS: Entitlement[] = [
-  { feature: "AI_COACH", enabled: true, limit: COACH_QUESTIONS_PER_DAY, window: "DAILY" },
+  { feature: "AI_COACH", enabled: true, limit: COACH_QUESTIONS_PER_DAY.PLUS, window: "DAILY" },
   { feature: "NUTRITION_SCAN", enabled: true, limit: 50, window: "MONTHLY" },
   {
     feature: "MEAL_RECOMMENDATION",
@@ -93,7 +98,7 @@ const PLUS_ENTITLEMENTS: Entitlement[] = [
  * keeps a bound, so the cost of a plan stays predictable.
  */
 const PRO_ENTITLEMENTS: Entitlement[] = [
-  { feature: "AI_COACH", enabled: true, limit: COACH_QUESTIONS_PER_DAY, window: "DAILY" },
+  { feature: "AI_COACH", enabled: true, limit: COACH_QUESTIONS_PER_DAY.PRO, window: "DAILY" },
   { feature: "NUTRITION_SCAN", enabled: true, limit: 200, window: "MONTHLY" },
   {
     feature: "MEAL_RECOMMENDATION",
@@ -235,6 +240,15 @@ export function planOf(plan: SubscriptionPlan): PlanPricing {
   }
 
   return found;
+}
+
+/**
+ * The name of a plan as the payment gateway and the bank statement show it.
+ *
+ * Plain ASCII on purpose: a bank transfer description drops the accents.
+ */
+export function planLabelOf(plan: SubscriptionPlan): string {
+  return plan === "PRO" ? "AIVO Pro" : plan === "PLUS" ? "AIVO Plus" : "AIVO Free";
 }
 
 /**

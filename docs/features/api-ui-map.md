@@ -98,7 +98,9 @@ per-dimension functions of both `analysis/api.ts` are reached through
 | `POST /schedule/items` | — | `/plan/calendar` | `useScheduleCalendar` |
 | `PUT /schedule/items/:id` | — | `/plan/today` (status `COMPLETED` only) | `useScheduleToday.complete` |
 | `POST /schedule/items/:id/move` | — | `/plan/calendar` | `useScheduleCalendar.move` |
-| `POST /schedule/items/:id/skip` | — | `/plan/today` | `useScheduleToday.skip` |
+| `POST /schedule/items/:id/skip` | — | `/plan/today` | `useScheduleToday.skip` → `/plan/today` |
+| `POST /schedule/items/:id/swap-meal` | `MEAL_REPLACEMENT`, soft | `swapScheduleMeal` → `/plan/today` (the "Đổi món" button) | `useScheduleToday.swapMeal` → `/plan/today` |
+| `POST /schedule/items/:id/swap-exercise` | — | `swapScheduleExercise` → `/plan/today` (the swap button of an exercise) | `useScheduleToday.swapExercise` → `/plan/today` |
 | `GET /reports`, `GET /reports/latest` | `AI_WEEKLY_REPORT`, soft | `/progress/reports` | `useWeeklyReports` → `/coach/reports` |
 | `GET /reports/:id` | — | `/progress/reports/weekly/:reportId` | `useWeeklyReport` → `/coach/reports/weekly/:reportId` |
 | `GET` / `PUT /reports/preferences` | — | `/progress/reports/preferences`, `/profile/email` | `useWeeklyReportPreferences` → `/coach/reports/preferences`, `/profile/notifications`, `/profile/notifications/report`, `/profile/email` |

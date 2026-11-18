@@ -26,6 +26,14 @@ export type CheckoutSession = {
   id: string;
   /** The url the user has to visit to pay. */
   url: string;
+  /**
+   * How the client reaches the url. `GET` is a plain redirect; `POST`
+   * submits `fields` as a form, which is how a signed checkout of SePay
+   * starts.
+   */
+  method: "GET" | "POST";
+  /** The fields of the form, empty for a redirect. */
+  fields: Record<string, string>;
   /** The moment the session expires, as an ISO timestamp. */
   expiresAt: string;
 };

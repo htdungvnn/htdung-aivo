@@ -123,6 +123,9 @@ GET  /coach/workout-sessions
 GET  /coach/workout-sessions/:sessionId
 GET  /coach/body-state
 GET  /coach/recommendations
+POST /coach/chat
+GET  /coach/chat/conversations
+GET  /coach/chat/conversations/:conversationId
 ```
 
 The mobile app measures the session and uploads the metrics. It never

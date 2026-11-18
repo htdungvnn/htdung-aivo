@@ -67,7 +67,9 @@ A route outside the app belongs to no destination.
 /plan
 /plan/today
 /plan/calendar
+/plan/schedule/preferences
 /plan/workout
+/plan/workout/history
 /plan/workout/:workoutId
 /plan/workout/:workoutId/start
 /plan/workout/session/:sessionId
@@ -76,14 +78,23 @@ A route outside the app belongs to no destination.
 /plan/nutrition/meals
 /plan/nutrition/meal-plan
 /plan/nutrition/log
+/plan/nutrition/history
 /plan/nutrition/capture
 /plan/missions
 /plan/week
 /coach
 /coach/chat
+/coach/chat/new
 /coach/chat/:conversationId
 /coach/history
+/coach/analysis
+/coach/analysis/:dimension
+/coach/reports
+/coach/reports/preferences
+/coach/reports/weekly/:reportId
+/coach/streak
 /meals
+/meals/plan
 /progress
 /progress/analysis
 /progress/analysis/:dimension
@@ -92,6 +103,7 @@ A route outside the app belongs to no destination.
 /progress/achievements
 /progress/records
 /progress/reports
+/progress/reports/preferences
 /progress/reports/weekly/:reportId
 /profile
 /profile/personal
@@ -99,6 +111,7 @@ A route outside the app belongs to no destination.
 /profile/preferences
 /profile/integrations
 /profile/notifications
+/profile/notifications/report
 /profile/appearance
 /profile/language
 /profile/email
@@ -111,16 +124,19 @@ Every route carries a `placeholder` flag. A route whose feature is not
 implemented yet keeps the flag `true`, and both clients answer it with the
 placeholder screen instead of a 404, so a deep link never leads nowhere.
 
-At the time of writing, 11 of the 41 routes are implemented and 30 are
+At the time of writing, 49 of the 57 routes are implemented and 8 are
 placeholders.
 
-| Destination | Implemented                                     |
-| ----------- | ----------------------------------------------- |
-| `home`      | `/home`                                        |
-| `plan`      | `/plan`, `/plan/today`, `/plan/week`, `/plan/nutrition`, `/plan/nutrition/meal-plan` |
-| `coach`     | `/coach`                                       |
-| `progress`  | `/progress`, `/progress/reports`, `/progress/reports/weekly/:reportId` |
-| `profile`   | `/profile`, `/profile/subscription`            |
+| Placeholder route | Why it is a placeholder |
+| --- | --- |
+| `/home/missions` | The missions have their own screen under the Coach. |
+| `/plan/workout` | The catalog of the workouts is not built yet. |
+| `/plan/workout/:workoutId` | The detail of a workout is not built yet. |
+| `/plan/workout/:workoutId/start` | The live session is not built yet. |
+| `/plan/nutrition/today` | The diary of the day is shown under the Plan. |
+| `/plan/nutrition/meals` | The list of the meals is shown under the Plan. |
+| `/plan/nutrition/capture` | The scan of a meal is not built yet. |
+| `/profile/support` | The support page is not built yet. |
 
 `matchRoute(pathname)` answers with the route and the destination of a path.
 `resolveNavigationRoute(pathname)` is the function the apps use: it never
