@@ -42,6 +42,7 @@ import {
   schedulePreferencesResponseSchema,
   scheduleWeekResponseSchema,
   skipScheduleItemBodySchema,
+  swapScheduleExerciseBodySchema,
   updateScheduleItemBodySchema,
   updatedScheduleItemResponseSchema,
 } from "./schedule.schemas";
@@ -110,8 +111,14 @@ export const SCHEDULE_ROUTES: RouteSpecification<
 
       const auth = getAuthContext(c);
 
+      const defer = backgroundRunner(c);
+
       return c.json(
-        await deps.service.getToday(auth.userId, request.value),
+        await deps.service.getToday(
+          auth.userId,
+          request.value,
+          defer ? { defer } : {},
+        ),
       );
     },
   },
@@ -457,6 +464,117 @@ export const SCHEDULE_ROUTES: RouteSpecification<
       return c.json(skipped);
     },
   },
+
+  /**
+   * Swap the dish of a meal.
+   */
+  {
+    method: "post",
+    path: "/items/:id/swap-meal",
+    spec: {
+      operationId: "swapScheduleMeal",
+      summary: "Swap the dish of a meal",
+      description:
+        "Replaces the suggested dish of a meal slot with the next dish closest to the target of the slot: the curated library first, then the dishes already stored for every user. A model writes a new dish only when both ran out; the dish is checked, stored for every user and shown as an estimate.",
+      tags: ["Schedule"],
+      security: SESSION_SECURITY,
+      parameters: pathParameters(["id"]),
+      responses: {
+        200: jsonResponse("The meal with its new dish.", scheduleItemResponseSchema),
+        400: errorResponses[400],
+        401: errorResponses[401],
+        404: errorResponses[404],
+        409: errorResponses[409],
+        500: errorResponses[500],
+      },
+    },
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
+
+      const auth = getAuthContext(c);
+
+      try {
+        return c.json(
+          await deps.service.swapMeal(auth.userId, pathParameter(c, "id")),
+        );
+      } catch (error) {
+        if (error instanceof ScheduleRequestError) {
+          return errorResponse("INVALID_REQUEST", error.message, 400);
+        }
+        throw error;
+      }
+    },
+  },
+
+  /**
+   * Swap one exercise of a workout.
+   */
+  {
+    method: "post",
+    path: "/items/:id/swap-exercise",
+    spec: {
+      operationId: "swapScheduleExercise",
+      summary: "Swap an exercise of a workout",
+      description:
+        "Replaces one exercise of a planned workout with another exercise of the catalog: never harder, not already in the session, the same muscles when the catalog has one. The calories of the session are recalculated. No model is called.",
+      tags: ["Schedule"],
+      security: SESSION_SECURITY,
+      parameters: pathParameters(["id"]),
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: resolver(swapScheduleExerciseBodySchema),
+          },
+        },
+      },
+      responses: {
+        200: jsonResponse("The workout with the new exercise.", scheduleItemResponseSchema),
+        400: errorResponses[400],
+        401: errorResponses[401],
+        404: errorResponses[404],
+        409: errorResponses[409],
+        500: errorResponses[500],
+      },
+    },
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
+
+      const body = await readBody(c);
+      let input;
+      try {
+        input = deps.service.parseSwapRequest(body);
+      } catch (error) {
+        if (error instanceof ScheduleRequestError) {
+          return errorResponse("INVALID_REQUEST", error.message, 400);
+        }
+        throw error;
+      }
+
+      const auth = getAuthContext(c);
+
+      try {
+        return c.json(
+          await deps.service.swapExercise(
+            auth.userId,
+            pathParameter(c, "id"),
+            input,
+          ),
+        );
+      } catch (error) {
+        if (error instanceof ScheduleRequestError) {
+          return errorResponse("INVALID_REQUEST", error.message, 400);
+        }
+        throw error;
+      }
+    },
+  },
 ];
 
 /**
@@ -472,6 +590,25 @@ async function readBody(c: {
     return await c.req.json();
   } catch {
     return null;
+  }
+}
+
+/**
+ * The runner of the tasks that finish after the response.
+ *
+ * Hono throws when the request has no execution context, which is the case
+ * of a test that calls the app directly. The runner is then absent and the
+ * service does the work before it answers.
+ */
+function backgroundRunner(c: {
+  executionCtx: { waitUntil(task: Promise<unknown>): void };
+}): ((task: Promise<unknown>) => void) | undefined {
+  try {
+    const context = c.executionCtx;
+
+    return (task) => context.waitUntil(task);
+  } catch {
+    return undefined;
   }
 }
 
@@ -654,6 +791,10 @@ export type ScheduleRoutesOptions = {
   missionRepository: MissionRepository;
   coachRepository: CoachRepository;
   bodyRepository: BodyRepository;
+  /** The meals and the shared dishes. Without it no dish is suggested. */
+  nutritionRepository?: ScheduleServiceDependencies["nutritionRepository"];
+  /** The model that writes a new dish when the data ran out. */
+  mealAiProvider?: ScheduleServiceDependencies["mealAiProvider"];
   now: () => Date;
   scheduleConfig?: ScheduleConfig;
   aiProvider?: ScheduleServiceDependencies["aiProvider"];
@@ -681,6 +822,8 @@ export function createScheduleRoutes(options: ScheduleRoutesOptions) {
       missionRepository: options.missionRepository,
       coachRepository: options.coachRepository,
       bodyRepository: options.bodyRepository,
+      nutritionRepository: options.nutritionRepository ?? null,
+      mealAiProvider: options.mealAiProvider ?? null,
       aiProvider: options.aiProvider ?? null,
       config: options.scheduleConfig ?? resolveScheduleConfig({}),
       now: options.now,

@@ -118,11 +118,6 @@ export const AI_FEATURE_POLICIES: Record<string, AiPolicy> = {
     maxAttempts: 2,
     budget: "VERY_LOW",
   },
-  "COACH.SIMPLE_ANSWER": {
-    tier: "CHEAP_TEXT",
-    maxAttempts: 2,
-    budget: "LOW",
-  },
   "COACH.COMPLEX_REASONING": {
     tier: "STRONG_REASONING",
     maxAttempts: 2,
@@ -139,11 +134,6 @@ export const AI_FEATURE_POLICIES: Record<string, AiPolicy> = {
     budget: "LOW",
   },
   "MISSION.PERSONALIZED": {
-    tier: "CHEAP_TEXT",
-    maxAttempts: 2,
-    budget: "LOW",
-  },
-  "REPORT.WEEKLY_SUMMARY": {
     tier: "CHEAP_TEXT",
     maxAttempts: 2,
     budget: "LOW",

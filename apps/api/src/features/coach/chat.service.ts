@@ -3,6 +3,7 @@ import type {
   CoachChatResponse,
   CoachConversation,
 } from "@aivo/types";
+import { resolveAiPromptBudget } from "@aivo/ai";
 import { MAX_CHAT_HISTORY_MESSAGES } from "@aivo/validation";
 
 import type {
@@ -16,6 +17,10 @@ import type {
 } from "./chat.ai.provider";
 import { chatHistory, CoachChatContextBuilder } from "./chat.context";
 import { coachErrors } from "./coach.errors";
+
+/** The number of the turns of a conversation the prompt carries. */
+const CHAT_PROMPT_TURNS =
+  resolveAiPromptBudget("COACH", "CHAT")?.maxHistoryTurns ?? 6;
 
 /**
  * The dependencies of the chat service.
@@ -127,10 +132,13 @@ export class CoachChatService {
       now: this.now().toISOString(),
     });
 
+    // Only the turns the prompt can carry are read, plus the question that
+    // was just stored. The prompt layer keeps 6 turns, so reading 12 rows
+    // paid for rows that never reached the model.
     const history = await this.repository.listMessages(
       input.userId,
       conversation.id,
-      MAX_CHAT_HISTORY_MESSAGES,
+      Math.min(MAX_CHAT_HISTORY_MESSAGES, CHAT_PROMPT_TURNS + 1),
     );
 
     const turns: CoachChatTurn[] = history
@@ -217,30 +225,37 @@ export class CoachChatService {
       };
     }
 
-    const context = await this.contextBuilder.build(
-      input.userId,
-      input.locale,
-    );
-
+    // The quota is checked first: a refused request never pays for the reads
+    // of the context.
     const reservation = this.guard
       ? await this.guard.reserve(input.userId, "AI_COACH")
       : null;
 
     try {
+      const context = await this.contextBuilder.build(
+        input.userId,
+        input.locale,
+        input.message,
+      );
+
       const answer = await this.aiProvider.answer({
         question: input.message,
-        history: chatHistory(turns, MAX_CHAT_HISTORY_MESSAGES),
+        history: chatHistory(turns, CHAT_PROMPT_TURNS),
         context,
       });
 
-      await reservation?.commit();
-
+      // A model that answered nothing gives the unit back: a failed call
+      // never costs the user.
       if (!answer) {
+        await reservation?.release();
+
         return {
           answer: fallbackAnswer(input.locale),
           aiUnavailable: true,
         };
       }
+
+      await reservation?.commit();
 
       return { answer: answer.content, aiUnavailable: false };
     } catch (error) {

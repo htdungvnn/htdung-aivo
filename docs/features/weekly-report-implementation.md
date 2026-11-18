@@ -335,6 +335,27 @@ implementation. The name says what it is: a coaching score against the
 goals of the user, never a health score and never a comparison with another
 user.
 
+### 8.8 No model writes the report (2026-11-18)
+
+By decision of the product owner the report has no AI wording. The provider
+`weekly-report.ai.provider.ts`, the `REPORT.WEEKLY_SUMMARY` policy and the
+metering of `AI_WEEKLY_REPORT` are removed; the stored content is the content
+of the engine and `aiGeneratedAt` is always `null` (the field stays in the
+contract). `AI_WEEKLY_REPORT` is no longer a row of the pricing card.
+
+### 8.9 One report page for 7 and 30 days, Web only (2026-11-18)
+
+`/progress/reports` is `apps/web/src/features/report/report-screen.tsx`: a
+switch between the last 7 and the last 30 days, a summary table (workouts
+against the plan, training time, average calories and protein against the
+targets, days with logged meals, current weight and its change), four charts
+(calories with the target, protein, training load, weight with the target)
+and a table of every day that carries data. It reads
+`GET /analysis/overview?period=7d|30d`, so every number comes from the
+analysis engine and no endpoint was added. A day a series does not carry
+shows a dash, never a zero. The saved weekly reports moved to
+`/progress/reports/weekly`. The mobile app keeps its screens.
+
 ---
 
 ## 9. How to verify

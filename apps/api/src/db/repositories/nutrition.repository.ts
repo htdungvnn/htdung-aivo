@@ -14,7 +14,9 @@ import type {
   CompleteMealPlanMealInput,
   CreateFoodPreferenceInput,
   CreateFoodScanInput,
+  AiMealRow,
   CreateMealPlanInput,
+  FoodEstimateRow,
   FoodPreferenceRow,
   FoodScanCandidateRow,
   FoodScanRow,
@@ -24,8 +26,28 @@ import type {
   MealRow,
   NutritionRepository,
   ReplaceMealPlanMealInput,
+  SaveAiMealInput,
+  SaveFoodEstimateInput,
   SaveMealInput,
 } from "../types";
+
+function mapAiMeal(row: Record<string, unknown>): AiMealRow {
+  return {
+    id: String(row["id"]),
+    nameKey: String(row["name_key"]),
+    mealType: String(row["meal_type"]),
+    name: String(row["name"]),
+    nutrition: {
+      calories: Number(row["calories"]),
+      protein: Number(row["protein"]),
+      carbohydrates: Number(row["carbohydrates"]),
+      fat: Number(row["fat"]),
+      fiber: Number(row["fiber"] ?? 0),
+    },
+    promptVersion: String(row["prompt_version"]),
+    createdAt: String(row["created_at"]),
+  };
+}
 
 type D1Result<T> = { results?: T[] } | undefined;
 
@@ -399,6 +421,24 @@ export function createD1NutritionRepository(
       return (result?.results ?? []).map(mapMeal);
     },
 
+    async listMealsBetween(
+      userId: string,
+      from: string,
+      to: string,
+    ): Promise<MealRow[]> {
+      // Served by `nutrition_meal_user_date_idx (user_id, consumed_at)`.
+      const result = await db
+        .prepare(
+          `SELECT id, user_id, type, consumed_at, source, scan_id, nutrition, created_at, updated_at
+           FROM nutrition_meal
+           WHERE user_id = ?1 AND consumed_at >= ?2 AND consumed_at <= ?3
+           ORDER BY consumed_at DESC`,
+        )
+        .bind(userId, from, to)
+        .all<Record<string, unknown>>();
+      return (result?.results ?? []).map(mapMeal);
+    },
+
     async deleteMeal(userId: string, mealId: string): Promise<boolean> {
       const existing = await this.findMealById(userId, mealId);
       if (!existing) {
@@ -609,6 +649,130 @@ export function createD1NutritionRepository(
         .bind(userId)
         .all<Record<string, unknown>>();
       return (result?.results ?? []).map(mapPreference);
+    },
+
+    async findFoodEstimates(nameKeys: string[]): Promise<FoodEstimateRow[]> {
+      if (nameKeys.length === 0) {
+        return [];
+      }
+
+      // Only the placeholders are generated; every name is bound. A photo
+      // names a handful of foods, far below the bound parameters of D1.
+      const placeholders = nameKeys.map((_, index) => `?${index + 1}`).join(", ");
+      const result = await db
+        .prepare(
+          `SELECT name_key, name, calories, protein, carbohydrates, fat, fiber,
+                  typical_serving_grams, source, prompt_version, created_at
+           FROM nutrition_food_estimate
+           WHERE name_key IN (${placeholders})`,
+        )
+        .bind(...nameKeys)
+        .all<Record<string, unknown>>();
+
+      return (result?.results ?? []).map((row) => ({
+        nameKey: String(row["name_key"]),
+        name: String(row["name"]),
+        per100g: {
+          calories: Number(row["calories"]),
+          protein: Number(row["protein"]),
+          carbohydrates: Number(row["carbohydrates"]),
+          fat: Number(row["fat"]),
+          fiber: Number(row["fiber"]),
+        },
+        typicalServingGrams: Number(row["typical_serving_grams"]),
+        source: "AI_ESTIMATED" as const,
+        promptVersion: String(row["prompt_version"]),
+        createdAt: String(row["created_at"]),
+      }));
+    },
+
+    async listAiMeals(mealType: string, limit: number): Promise<AiMealRow[]> {
+      // Served by `nutrition_ai_meal_slot_name_unique (meal_type, name_key)`.
+      const result = await db
+        .prepare(
+          `SELECT id, name_key, meal_type, name, calories, protein, carbohydrates,
+                  fat, fiber, prompt_version, created_at
+           FROM nutrition_ai_meal
+           WHERE meal_type = ?1
+           ORDER BY name_key ASC
+           LIMIT ?2`,
+        )
+        .bind(mealType, Math.max(1, Math.floor(limit)))
+        .all<Record<string, unknown>>();
+      return (result?.results ?? []).map(mapAiMeal);
+    },
+
+    async saveAiMeal(input: SaveAiMealInput): Promise<AiMealRow> {
+      await db
+        .prepare(
+          `INSERT INTO nutrition_ai_meal
+             (id, name_key, meal_type, name, calories, protein, carbohydrates,
+              fat, fiber, prompt_version, created_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+           ON CONFLICT (meal_type, name_key) DO NOTHING`,
+        )
+        .bind(
+          input.id,
+          input.nameKey,
+          input.mealType,
+          input.name,
+          input.nutrition.calories,
+          input.nutrition.protein,
+          input.nutrition.carbohydrates,
+          input.nutrition.fat,
+          input.nutrition.fiber,
+          input.promptVersion,
+          input.now,
+        )
+        .run();
+
+      const stored = firstRow(
+        await db
+          .prepare(
+            `SELECT id, name_key, meal_type, name, calories, protein, carbohydrates,
+                    fat, fiber, prompt_version, created_at
+             FROM nutrition_ai_meal
+             WHERE meal_type = ?1 AND name_key = ?2`,
+          )
+          .bind(input.mealType, input.nameKey)
+          .all<Record<string, unknown>>(),
+      );
+      if (!stored) {
+        throw new Error("The dish could not be read after storing it.");
+      }
+      return mapAiMeal(stored);
+    },
+
+    async saveFoodEstimates(input: SaveFoodEstimateInput[]): Promise<void> {
+      if (input.length === 0) {
+        return;
+      }
+
+      await db.batch(
+        input.map((estimate) =>
+          db
+            .prepare(
+              `INSERT INTO nutrition_food_estimate
+                 (name_key, name, calories, protein, carbohydrates, fat, fiber,
+                  typical_serving_grams, source, prompt_version, created_at)
+               VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+               ON CONFLICT (name_key) DO NOTHING`,
+            )
+            .bind(
+              estimate.nameKey,
+              estimate.name,
+              estimate.per100g.calories,
+              estimate.per100g.protein,
+              estimate.per100g.carbohydrates,
+              estimate.per100g.fat,
+              estimate.per100g.fiber,
+              estimate.typicalServingGrams,
+              estimate.source,
+              estimate.promptVersion,
+              estimate.now,
+            ),
+        ),
+      );
     },
   };
 }

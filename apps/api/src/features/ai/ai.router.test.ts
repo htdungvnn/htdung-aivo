@@ -52,8 +52,8 @@ function request(
   overrides: Partial<AiRouterRequest<{ message: string }>> = {},
 ): AiRouterRequest<{ message: string }> {
   return {
-    feature: "COACH",
-    task: "SIMPLE_ANSWER",
+    feature: "ANALYTICS",
+    task: "INSIGHT_EXPLANATION",
     messages: [{ role: "user", content: "Explain this state." }],
     schema: answerSchema,
     ...overrides,
@@ -142,6 +142,31 @@ describe("the AI router", () => {
     expect(result.attempts).toBe(2);
   });
 
+  it("sends the format reminder with the retry of the format", async () => {
+    const { router, calls } = createRouter([
+      { response: "not json" },
+      { response: JSON.stringify({ message: "ok" }) },
+    ]);
+
+    await router.run(request());
+
+    const first = calls[0]?.input as { messages: { content: string }[] };
+    const retry = calls[1]?.input as { messages: { content: string }[] };
+    expect(retry.messages).toHaveLength(first.messages.length + 1);
+    expect(retry.messages.at(-1)?.content).toMatch(/JSON only/);
+  });
+
+  it("caps the answer with the output budget of the task", async () => {
+    const { router, calls } = createRouter([
+      { response: JSON.stringify({ message: "ok" }) },
+    ]);
+
+    await router.run(request());
+
+    const input = calls[0]?.input as { max_tokens?: number };
+    expect(input.max_tokens).toBe(160);
+  });
+
   it("stops after the number of attempts of the policy", async () => {
     const { router, calls } = createRouter([{ response: "not json" }]);
 
@@ -209,7 +234,7 @@ describe("the AI router", () => {
     ]);
 
     const result = await router.run(
-      request({ capabilities: ["EMBEDDING"], task: "SIMPLE_ANSWER" }),
+      request({ capabilities: ["EMBEDDING"], task: "INSIGHT_EXPLANATION" }),
     );
 
     expect(result.success).toBe(false);
@@ -247,8 +272,8 @@ describe("the AI router", () => {
     await router.run(request({ userId: "user-1", promptVersion: "v1" }));
 
     expect(usage.rows).toHaveLength(1);
-    expect(usage.rows[0]?.feature).toBe("COACH");
-    expect(usage.rows[0]?.task).toBe("SIMPLE_ANSWER");
+    expect(usage.rows[0]?.feature).toBe("ANALYTICS");
+    expect(usage.rows[0]?.task).toBe("INSIGHT_EXPLANATION");
     expect(usage.rows[0]?.modelTier).toBe("CHEAP_TEXT");
     expect(usage.rows[0]?.success).toBe(true);
     expect(usage.rows[0]?.userId).toBe("user-1");

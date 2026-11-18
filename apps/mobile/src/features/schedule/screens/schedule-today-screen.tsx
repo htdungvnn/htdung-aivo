@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { scheduleSkipReasonKey } from "@aivo/i18n";
-import type { ScheduleItem } from "@aivo/types";
+import { formatNumber, scheduleSkipReasonKey } from "@aivo/i18n";
+import type { ExerciseId, ScheduleItem } from "@aivo/types";
 
 import { AivoText } from "@/components/aivo-text";
 import { ErrorState } from "@/components/error-state";
@@ -20,8 +20,12 @@ import {
   ScheduleSpacing,
 } from "../scale";
 import {
+  exerciseNameKey,
   itemActions,
+  itemCaloriesBurned,
   itemExplanation,
+  itemMealSuggestion,
+  itemSession,
   itemState,
   itemStatusKey,
   itemTitleKey,
@@ -53,7 +57,7 @@ export function ScheduleTodayScreen() {
   const insets = useSafeAreaInsets();
   const colors = useScheduleColors();
   const styles = useStyles();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const {
     day,
     isLoading,
@@ -63,7 +67,9 @@ export function ScheduleTodayScreen() {
     reload,
     complete,
     skip,
-  } = useScheduleToday();
+    swapExercise,
+    swapMeal,
+  } = useScheduleToday({ explain: true });
 
   if (isLoading && !day) {
     return (
@@ -123,6 +129,30 @@ export function ScheduleTodayScreen() {
         </AivoText>
       ) : null}
 
+      {day.energy?.targetCalories != null && day.energy.remainingCalories != null ? (
+        <AivoText
+          style={[styles.calorieSummary, { color: colors.ink }]}
+          testID="schedule-energy"
+        >
+          {t("schedule.energy.summary", {
+            consumed: formatNumber(locale, day.energy.consumedCalories),
+            target: formatNumber(locale, day.energy.targetCalories),
+            remaining: formatNumber(locale, day.energy.remainingCalories),
+          })}
+        </AivoText>
+      ) : null}
+
+      {day.summary.caloriesBurned !== null && day.summary.caloriesBurned > 0 ? (
+        <AivoText
+          style={[styles.calorieSummary, { color: colors.ink }]}
+          testID="schedule-calories"
+        >
+          {t("schedule.today.caloriesBurned", {
+            kcal: formatNumber(locale, day.summary.caloriesBurned),
+          })}
+        </AivoText>
+      ) : null}
+
       {day.conflicts.length > 0 ? (
         <View
           style={[styles.conflict, { borderColor: colors.danger }]}
@@ -165,6 +195,8 @@ export function ScheduleTodayScreen() {
               key={item.id}
               onComplete={() => void complete(item)}
               onSkip={(reason) => void skip(item, reason)}
+              onSwap={(exerciseId) => swapExercise(item, exerciseId)}
+              onSwapMeal={() => swapMeal(item)}
             />
           ))}
         </View>
@@ -209,21 +241,30 @@ function ScheduleRow({
   busy,
   onComplete,
   onSkip,
+  onSwap,
+  onSwapMeal,
 }: {
   item: ScheduleItem;
   busy: boolean;
   onComplete: () => void;
   onSkip: (reason: (typeof SKIP_REASONS)[number] | undefined) => void;
+  onSwap: (exerciseId: ExerciseId) => Promise<boolean>;
+  onSwapMeal: () => Promise<boolean>;
 }) {
   const colors = useScheduleColors();
   const styles = useStyles();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const [skipping, setSkipping] = useState(false);
+  const [swapFailed, setSwapFailed] = useState(false);
 
   const state = itemState(item);
   const titleKey = itemTitleKey(item);
   const explanation = itemExplanation(item);
   const actions = itemActions(item);
+  const session = itemSession(item);
+  const calories = itemCaloriesBurned(item);
+  const meal = itemMealSuggestion(item);
+  const canSwap = item.status === "PLANNED";
 
   return (
     <View
@@ -287,6 +328,166 @@ function ScheduleRow({
               ? explanation.text
               : t(explanation.key)}
           </AivoText>
+        ) : null}
+
+        {session ? (
+          <View
+            style={[styles.session, { backgroundColor: colors.mist }]}
+            testID={`schedule-session-${item.id}`}
+          >
+            <AivoText style={[styles.sessionTitle, { color: colors.brand }]}>
+              {t("schedule.session.title")}
+            </AivoText>
+
+            {session.warmUpMinutes !== null ? (
+              <View style={styles.sessionRow}>
+                <AivoText style={[styles.mutedText, { color: colors.muted }]}>
+                  {t("schedule.session.warmUp")}
+                </AivoText>
+                <AivoText style={[styles.mutedText, { color: colors.muted }]}>
+                  {t("schedule.session.minutes", {
+                    minutes: session.warmUpMinutes,
+                  })}
+                </AivoText>
+              </View>
+            ) : null}
+
+            {session.exercises.map((block) => {
+              const name = t(exerciseNameKey(block.exerciseId));
+
+              return (
+                <View
+                  key={block.exerciseId}
+                  style={[styles.sessionRow, { borderTopColor: colors.line }]}
+                >
+                  <View style={styles.sessionText}>
+                    <AivoText style={[styles.exerciseName, { color: colors.ink }]}>
+                      {name}
+                    </AivoText>
+                    <AivoText style={[styles.caption, { color: colors.muted }]}>
+                      {block.reps !== null
+                        ? t("schedule.session.reps", {
+                            sets: block.sets,
+                            reps: block.reps,
+                          })
+                        : t("schedule.session.hold", {
+                            sets: block.sets,
+                            seconds: block.holdSeconds ?? 0,
+                          })}
+                      {" · "}
+                      {t("schedule.session.minutes", { minutes: block.minutes })}
+                    </AivoText>
+                  </View>
+
+                  {canSwap ? (
+                    <Pressable
+                      accessibilityLabel={t("schedule.action.swapExerciseLabel", {
+                        name,
+                      })}
+                      accessibilityRole="button"
+                      disabled={busy}
+                      onPress={() => {
+                        setSwapFailed(false);
+                        void onSwap(block.exerciseId).then((swapped) =>
+                          setSwapFailed(!swapped),
+                        );
+                      }}
+                      style={({ pressed }) => [
+                        styles.swapAction,
+                        { borderColor: colors.line },
+                        pressed && styles.pressed,
+                      ]}
+                      testID={`schedule-swap-${item.id}-${block.exerciseId}`}
+                    >
+                      <AivoText
+                        style={[styles.secondaryActionText, { color: colors.ink }]}
+                      >
+                        {t("schedule.action.swapExercise")}
+                      </AivoText>
+                    </Pressable>
+                  ) : null}
+                </View>
+              );
+            })}
+
+            {swapFailed ? (
+              <AivoText
+                accessibilityLiveRegion="polite"
+                style={[styles.caption, { color: colors.danger }]}
+              >
+                {t("schedule.swap.failed")}
+              </AivoText>
+            ) : null}
+          </View>
+        ) : null}
+
+        {calories !== null && calories > 0 ? (
+          <AivoText style={[styles.caption, { color: colors.muted }]}>
+            {t("schedule.session.calories", {
+              kcal: formatNumber(locale, calories),
+            })}
+          </AivoText>
+        ) : null}
+
+        {meal ? (
+          <View
+            style={[styles.session, { backgroundColor: colors.mist }]}
+            testID={`schedule-meal-${item.id}`}
+          >
+            <View style={styles.sessionRow}>
+              <View style={styles.sessionText}>
+                <AivoText style={[styles.exerciseName, { color: colors.ink }]}>
+                  {t("schedule.meal.suggestion", { name: meal.name })}
+                </AivoText>
+                <AivoText style={[styles.caption, { color: colors.muted }]}>
+                  {t("schedule.meal.nutrition", {
+                    kcal: formatNumber(locale, meal.calories),
+                    protein: formatNumber(locale, meal.protein),
+                  })}
+                </AivoText>
+                {meal.isEstimate ? (
+                  <AivoText style={[styles.caption, { color: colors.muted }]}>
+                    {t("schedule.meal.estimate")}
+                  </AivoText>
+                ) : null}
+              </View>
+
+              {canSwap ? (
+                <Pressable
+                  accessibilityLabel={t("schedule.action.swapMealLabel", {
+                    name: meal.name,
+                  })}
+                  accessibilityRole="button"
+                  disabled={busy}
+                  onPress={() => {
+                    setSwapFailed(false);
+                    void onSwapMeal().then((swapped) => setSwapFailed(!swapped));
+                  }}
+                  style={({ pressed }) => [
+                    styles.swapAction,
+                    { borderColor: colors.line },
+                    pressed && styles.pressed,
+                  ]}
+                  testID={`schedule-swap-meal-${item.id}`}
+                >
+                  <AivoText
+                    style={[styles.secondaryActionText, { color: colors.ink }]}
+                  >
+                    {t("schedule.action.swapMeal")}
+                  </AivoText>
+                </Pressable>
+              ) : null}
+            </View>
+
+            {swapFailed ? (
+              <AivoText
+                accessibilityLiveRegion="polite"
+                style={[styles.caption, { color: colors.danger }]}
+              >
+                {t("schedule.meal.swapFailed")}
+              </AivoText>
+            ) : null}
+          </View>
         ) : null}
 
         {skipping ? (
@@ -471,6 +672,50 @@ function useStyles() {
         secondaryActionText: {
           ...Typography.small,
           fontWeight: "600",
+        },
+        calorieSummary: {
+          ...Typography.small,
+          fontWeight: "700",
+        },
+        caption: {
+          ...Typography.caption,
+        },
+        session: {
+          borderRadius: ScheduleRadius.lg,
+          paddingHorizontal: ScheduleSpacing.md,
+          paddingVertical: ScheduleSpacing.sm,
+          marginTop: ScheduleSpacing.xs,
+          gap: 2,
+        },
+        sessionTitle: {
+          ...Typography.caption,
+          fontWeight: "700",
+        },
+        sessionRow: {
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: ScheduleSpacing.sm,
+          paddingVertical: ScheduleSpacing.xs,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderTopColor: "transparent",
+        },
+        sessionText: {
+          flex: 1,
+          gap: 2,
+        },
+        exerciseName: {
+          ...Typography.small,
+          fontWeight: "600",
+        },
+        swapAction: {
+          minHeight: MIN_TOUCH_TARGET,
+          minWidth: MIN_TOUCH_TARGET,
+          borderRadius: ScheduleRadius.pill,
+          borderWidth: 1,
+          paddingHorizontal: ScheduleSpacing.md,
+          alignItems: "center",
+          justifyContent: "center",
         },
         skipRow: {
           flexDirection: "row",

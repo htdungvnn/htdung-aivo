@@ -29,7 +29,9 @@ import type {
   DailyMissionRow,
   DailyProgressRow,
   ExchangeCodeRow,
+  AiMealRow,
   FeatureUsageRow,
+  FoodEstimateRow,
   FoodPreferenceRow,
   FoodScanCandidateRow,
   FoodScanRow,
@@ -424,6 +426,8 @@ export function createMemoryOnboardingRepository(): OnboardingRepository & {
 export function createMemoryNutritionRepository(): NutritionRepository {
   const scans = new Map<string, FoodScanRow>();
   const candidates = new Map<string, FoodScanCandidateRow[]>();
+  const estimates = new Map<string, FoodEstimateRow>();
+  const aiMeals = new Map<string, AiMealRow>();
   const meals = new Map<string, MealRow>();
   const mealFoods = new Map<string, MealFoodRow[]>();
   const plans = new Map<string, MealPlanRow>();
@@ -526,6 +530,12 @@ export function createMemoryNutritionRepository(): NutritionRepository {
     async listMealsByUser(userId) {
       return [...meals.values()]
         .filter((meal) => meal.userId === userId)
+        .sort((a, b) => b.consumedAt.localeCompare(a.consumedAt));
+    },
+    async listMealsBetween(userId, from, to) {
+      return [...meals.values()]
+        .filter((meal) => meal.userId === userId)
+        .filter((meal) => meal.consumedAt >= from && meal.consumedAt <= to)
         .sort((a, b) => b.consumedAt.localeCompare(a.consumedAt));
     },
     async deleteMeal(userId, mealId) {
@@ -644,6 +654,34 @@ export function createMemoryNutritionRepository(): NutritionRepository {
         (entry) => entry.userId === userId,
       );
     },
+    async findFoodEstimates(nameKeys) {
+      return nameKeys
+        .map((nameKey) => estimates.get(nameKey))
+        .filter((row): row is FoodEstimateRow => row !== undefined);
+    },
+    async saveFoodEstimates(input) {
+      for (const { now, ...estimate } of input) {
+        if (!estimates.has(estimate.nameKey)) {
+          estimates.set(estimate.nameKey, { ...estimate, createdAt: now });
+        }
+      }
+    },
+    async listAiMeals(mealType, limit) {
+      return [...aiMeals.values()]
+        .filter((row) => row.mealType === mealType)
+        .sort((left, right) => left.nameKey.localeCompare(right.nameKey))
+        .slice(0, limit);
+    },
+    async saveAiMeal({ now, ...input }) {
+      const key = `${input.mealType}:${input.nameKey}`;
+      const existing = aiMeals.get(key);
+      if (existing) {
+        return existing;
+      }
+      const row: AiMealRow = { ...input, createdAt: now };
+      aiMeals.set(key, row);
+      return row;
+    },
   };
 }
 
@@ -695,6 +733,13 @@ export function createMemoryBodyRepository(): BodyRepository {
       const rows = [...measurements.values()]
         .filter((row) => row.userId === userId)
         .sort((left, right) => left.measuredAt.localeCompare(right.measuredAt));
+
+      return rows[0] ?? null;
+    },
+    async findLatestMeasurement(userId) {
+      const rows = [...measurements.values()]
+        .filter((row) => row.userId === userId)
+        .sort((left, right) => right.measuredAt.localeCompare(left.measuredAt));
 
       return rows[0] ?? null;
     },
@@ -765,6 +810,9 @@ export function createMemoryCoachRepository(): CoachRepository {
     },
     async listSessionExercises(sessionId) {
       return exercises.get(sessionId) ?? [];
+    },
+    async listExercisesForSessions(sessionIds) {
+      return sessionIds.flatMap((sessionId) => exercises.get(sessionId) ?? []);
     },
     async deleteSessionExercises(sessionId) {
       exercises.set(sessionId, []);

@@ -13,8 +13,11 @@ import {
   getScheduleToday,
   getScheduleWeek,
   skipScheduleItem,
+  swapScheduleExercise,
+  swapScheduleMeal,
   updateScheduleItem,
 } from "../api";
+import { skipChangesDay } from "../view-model";
 
 /**
  * The state of the schedule of the day.
@@ -39,6 +42,18 @@ export type ScheduleTodayState = {
     item: ScheduleItem,
     reason?: "BUSY" | "TIRED" | "SORE" | "UNMOTIVATED" | "OTHER",
   ) => Promise<void>;
+  /**
+   * Swap one exercise of a workout.
+   *
+   * @returns `false` when the swap failed, so the screen can say so.
+   */
+  swapExercise: (item: ScheduleItem, exerciseId: string) => Promise<boolean>;
+  /**
+   * Swap the dish of a meal.
+   *
+   * @returns `false` when no other dish could be found.
+   */
+  swapMeal: (item: ScheduleItem) => Promise<boolean>;
 };
 
 /**
@@ -48,7 +63,16 @@ export type ScheduleTodayState = {
  * itself stays thin. It never places an activity and never decides whether
  * an activity is missed: every number comes from the server.
  */
-export function useScheduleToday(): ScheduleTodayState {
+export function useScheduleToday(
+  options: {
+    /**
+     * `true` on the Schedule screen only: it is the one screen that may
+     * start the AI notes of the day. Home reads the same day without it.
+     */
+    explain?: boolean;
+  } = {},
+): ScheduleTodayState {
+  const explain = options.explain === true;
   const { getToken } = useAuth();
 
   const [day, setDay] = useState<ScheduleDayResponse | null>(null);
@@ -72,13 +96,13 @@ export function useScheduleToday(): ScheduleTodayState {
     setHasError(false);
 
     try {
-      setDay(await getScheduleToday(token));
+      setDay(await getScheduleToday(token, { explain }));
     } catch {
       setHasError(true);
     } finally {
       setIsLoading(false);
     }
-  }, [getToken]);
+  }, [getToken, explain]);
 
   useEffect(() => {
     // The load is kicked off from the effect on purpose: the screen reads the
@@ -153,8 +177,82 @@ export function useScheduleToday(): ScheduleTodayState {
         );
 
         setSuggestion(result.suggestion);
+
+        // A tired or sore user gets a recovery session in place of the
+        // workout: the day is read again to show it.
+        if (skipChangesDay(item, reason)) {
+          setReloadToken((value) => value + 1);
+        }
       } catch {
         // The activity keeps its state and the user can try again.
+      } finally {
+        setPendingId(null);
+      }
+    },
+    [getToken],
+  );
+
+  const swapExercise = useCallback(
+    async (item: ScheduleItem, exerciseId: string) => {
+      const token = await getToken();
+
+      if (!token) {
+        return false;
+      }
+
+      setPendingId(item.id);
+
+      try {
+        const result = await swapScheduleExercise(token, item.id, exerciseId);
+
+        setDay((current) =>
+          current
+            ? {
+                ...current,
+                items: current.items.map((candidate) =>
+                  candidate.id === result.item.id ? result.item : candidate,
+                ),
+              }
+            : current,
+        );
+
+        return true;
+      } catch {
+        return false;
+      } finally {
+        setPendingId(null);
+      }
+    },
+    [getToken],
+  );
+
+  const swapMeal = useCallback(
+    async (item: ScheduleItem) => {
+      const token = await getToken();
+
+      if (!token) {
+        return false;
+      }
+
+      setPendingId(item.id);
+
+      try {
+        const result = await swapScheduleMeal(token, item.id);
+
+        setDay((current) =>
+          current
+            ? {
+                ...current,
+                items: current.items.map((candidate) =>
+                  candidate.id === result.item.id ? result.item : candidate,
+                ),
+              }
+            : current,
+        );
+
+        return true;
+      } catch {
+        return false;
       } finally {
         setPendingId(null);
       }
@@ -171,6 +269,8 @@ export function useScheduleToday(): ScheduleTodayState {
     reload: () => setReloadToken((token) => token + 1),
     complete,
     skip,
+    swapExercise,
+    swapMeal,
   };
 }
 

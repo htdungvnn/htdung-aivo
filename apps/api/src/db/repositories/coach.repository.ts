@@ -310,6 +310,36 @@ export function createD1CoachRepository(db: D1Database): CoachRepository {
       return (result.results ?? []).map(mapExercise);
     },
 
+    async listExercisesForSessions(
+      sessionIds: string[],
+    ): Promise<WorkoutExerciseRow[]> {
+      if (sessionIds.length === 0) {
+        return [];
+      }
+
+      // The identifiers are bound one by one; only the placeholders are
+      // generated. D1 accepts up to 100 bound parameters, and a window of the
+      // report holds far fewer sessions, so the list is chunked defensively.
+      const rows: WorkoutExerciseRow[] = [];
+
+      for (let start = 0; start < sessionIds.length; start += 90) {
+        const chunk = sessionIds.slice(start, start + 90);
+        const placeholders = chunk.map(() => "?").join(", ");
+        const result = await db
+          .prepare(
+            `SELECT * FROM "coach_workout_exercise"
+             WHERE "session_id" IN (${placeholders})
+             ORDER BY "session_id", "exercise_id"`,
+          )
+          .bind(...chunk)
+          .all<Record<string, unknown>>();
+
+        rows.push(...(result.results ?? []).map(mapExercise));
+      }
+
+      return rows;
+    },
+
     async deleteSessionExercises(sessionId: string): Promise<void> {
       await db
         .prepare(`DELETE FROM "coach_workout_exercise" WHERE "session_id" = ?`)

@@ -56,40 +56,75 @@ export class CoachChatContextBuilder {
   /**
    * The facts the coach knows about the user.
    */
-  async build(userId: string, locale: "vi" | "en"): Promise<CoachChatContext> {
-    const [profile, plan, bodyState, measurements, meals] = await Promise.all([
-      this.onboardingRepository.findProfile(userId),
-      this.onboardingRepository.findInitialPlan(userId),
-      this.coachRepository.findLatestBodyState(userId),
-      this.bodyRepository.listMeasurements(userId, null, null, 1),
-      this.nutritionRepository.listMealsByUser(userId),
-    ]);
-
-    const sessions = await this.coachRepository.listSessions(
-      userId,
-      this.windowStart(),
-      this.now().toISOString(),
+  /**
+   * @param question The question of the user. When it is given, only the
+   * data of its topics is read, so a question about food never pays for the
+   * sessions of the week, and the prompt carries only the facts that answer
+   * it. Without a question every topic is read.
+   */
+  async build(
+    userId: string,
+    locale: "vi" | "en",
+    question?: string,
+  ): Promise<CoachChatContext> {
+    const topics = new Set<ChatTopic>(
+      question === undefined ? ALL_TOPICS : chatTopics(question),
     );
+    const today = this.now().toISOString().slice(0, 10);
 
-    const consumed = this.consumedToday(meals);
-    const target = plan?.data.nutrition ?? null;
+    // Every read is bounded: one row, or the window the context talks about,
+    // and a topic the question does not touch is not read at all. The goal
+    // and the targets are one row each, and every answer needs the goal.
+    const [profile, plan, bodyState, latestWeight, meals, sessions] =
+      await Promise.all([
+        this.onboardingRepository.findProfile(userId),
+        this.onboardingRepository.findInitialPlan(userId),
+        topics.has("TRAINING")
+          ? this.coachRepository.findLatestBodyState(userId)
+          : null,
+        topics.has("BODY")
+          ? this.bodyRepository.findLatestMeasurement(userId)
+          : null,
+        topics.has("FOOD")
+          ? this.nutritionRepository.listMealsBetween(
+              userId,
+              `${today}T00:00:00.000Z`,
+              `${today}T23:59:59.999Z`,
+            )
+          : null,
+        topics.has("TRAINING")
+          ? this.coachRepository.listSessions(
+              userId,
+              this.windowStart(),
+              this.now().toISOString(),
+            )
+          : null,
+      ]);
+
+    const consumed = meals ? this.consumedToday(meals) : null;
+    const target = topics.has("FOOD") ? (plan?.data.nutrition ?? null) : null;
+    const body = topics.has("BODY");
 
     return {
       goal: profile?.data.primaryGoal ?? null,
-      weightKg: measurements[0]?.weightKg ?? profile?.data.weightKg ?? null,
-      heightCm: profile?.data.heightCm ?? null,
+      weightKg: body
+        ? (latestWeight?.weightKg ?? profile?.data.weightKg ?? null)
+        : null,
+      heightCm: body ? (profile?.data.heightCm ?? null) : null,
       readiness: bodyState?.state.readiness ?? null,
       readinessScore: bodyState?.state.readinessScore ?? null,
-      sessionsLastWeek: sessions.length,
-      minutesLastWeek: Math.round(
-        sessions.reduce(
-          (total, session) => total + (session.durationSeconds / 60),
-          0,
-        ),
-      ),
-      consumedCalories: consumed.calories,
+      sessionsLastWeek: sessions ? sessions.length : null,
+      minutesLastWeek: sessions
+        ? Math.round(
+            sessions.reduce(
+              (total, session) => total + session.durationSeconds / 60,
+              0,
+            ),
+          )
+        : null,
+      consumedCalories: consumed?.calories ?? null,
       calorieTarget: target?.dailyCalories ?? null,
-      consumedProteinGrams: consumed.protein,
+      consumedProteinGrams: consumed?.protein ?? null,
       proteinTargetGrams: target?.proteinGrams ?? null,
       locale,
     };
@@ -109,14 +144,10 @@ export class CoachChatContextBuilder {
    * The nutrition the user consumed today.
    */
   private consumedToday(
-    meals: Awaited<
-      ReturnType<NutritionRepository["listMealsByUser"]>
+    todays: Awaited<
+      ReturnType<NutritionRepository["listMealsBetween"]>
     >,
   ): { calories: number | null; protein: number | null } {
-    const today = this.now().toISOString().slice(0, 10);
-
-    const todays = meals.filter((meal) => meal.consumedAt.slice(0, 10) === today);
-
     if (todays.length === 0) {
       return { calories: null, protein: null };
     }
@@ -130,6 +161,53 @@ export class CoachChatContextBuilder {
       ),
     };
   }
+}
+
+/** A domain a question of the chat may be about. */
+export type ChatTopic = "FOOD" | "TRAINING" | "BODY";
+
+const ALL_TOPICS: ChatTopic[] = ["FOOD", "TRAINING", "BODY"];
+
+/**
+ * The words that place a question in a topic, in Vietnamese and in English.
+ *
+ * The match is a whole word, so "ăn" never matches inside "an toàn".
+ */
+const TOPIC_WORDS: Record<ChatTopic, string[]> = {
+  FOOD: [
+    "ăn", "bữa", "món", "calo", "kcal", "calorie", "calories", "protein",
+    "đạm", "tinh bột", "carb", "chất béo", "thực đơn", "uống", "nước",
+    "food", "eat", "meal", "diet", "drink",
+  ],
+  TRAINING: [
+    "tập", "bài tập", "gym", "chạy", "đi bộ", "mệt", "nghỉ", "đau", "mỏi",
+    "hồi phục", "workout", "exercise", "train", "training", "run", "tired",
+    "sore", "rest", "recovery",
+  ],
+  BODY: [
+    "cân", "cân nặng", "kg", "mỡ", "béo", "vòng eo", "eo", "bmi",
+    "weight", "fat", "waist", "body",
+  ],
+};
+
+function containsWord(text: string, word: string): boolean {
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^\\p{L}])${escaped}($|[^\\p{L}])`, "u").test(text);
+}
+
+/**
+ * The topics of a question.
+ *
+ * A question that names none of the topics reads all of them: the context
+ * then covers whatever the user meant.
+ */
+export function chatTopics(question: string): ChatTopic[] {
+  const text = question.toLowerCase();
+  const topics = ALL_TOPICS.filter((topic) =>
+    TOPIC_WORDS[topic].some((word) => containsWord(text, word)),
+  );
+
+  return topics.length > 0 ? topics : ALL_TOPICS;
 }
 
 /**

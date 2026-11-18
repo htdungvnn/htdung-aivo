@@ -26,13 +26,22 @@ export const TRIAL_DAYS = 7;
 export const BILLING_CURRENCY = "VND" as const;
 
 /**
+ * The questions a user may ask the coach in a day, on every plan.
+ *
+ * During the beta every user is on the trial, so the limit is the same for
+ * every plan: three short, complete answers a day keep the cost of the chat
+ * predictable. The window is the UTC day, like every billing window.
+ */
+const COACH_QUESTIONS_PER_DAY = 3;
+
+/**
  * The entitlements of the Free plan.
  *
  * The Free plan is deliberately useful: the tracking, the basic analysis and
  * the basic weekly report stay available, only the AI is limited.
  */
 const FREE_ENTITLEMENTS: Entitlement[] = [
-  { feature: "AI_COACH", enabled: true, limit: 10, window: "WEEKLY" },
+  { feature: "AI_COACH", enabled: true, limit: COACH_QUESTIONS_PER_DAY, window: "DAILY" },
   { feature: "NUTRITION_SCAN", enabled: true, limit: 3, window: "WEEKLY" },
   {
     feature: "MEAL_RECOMMENDATION",
@@ -58,7 +67,7 @@ const FREE_ENTITLEMENTS: Entitlement[] = [
  * limits. The expensive AI features never become unlimited.
  */
 const PLUS_ENTITLEMENTS: Entitlement[] = [
-  { feature: "AI_COACH", enabled: true, limit: 200, window: "MONTHLY" },
+  { feature: "AI_COACH", enabled: true, limit: COACH_QUESTIONS_PER_DAY, window: "DAILY" },
   { feature: "NUTRITION_SCAN", enabled: true, limit: 50, window: "MONTHLY" },
   {
     feature: "MEAL_RECOMMENDATION",
@@ -84,7 +93,7 @@ const PLUS_ENTITLEMENTS: Entitlement[] = [
  * keeps a bound, so the cost of a plan stays predictable.
  */
 const PRO_ENTITLEMENTS: Entitlement[] = [
-  { feature: "AI_COACH", enabled: true, limit: 1000, window: "MONTHLY" },
+  { feature: "AI_COACH", enabled: true, limit: COACH_QUESTIONS_PER_DAY, window: "DAILY" },
   { feature: "NUTRITION_SCAN", enabled: true, limit: 200, window: "MONTHLY" },
   {
     feature: "MEAL_RECOMMENDATION",

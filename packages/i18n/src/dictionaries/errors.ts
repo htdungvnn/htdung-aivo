@@ -83,6 +83,8 @@ export const errors = {
     "errors.SCHEDULE_LOCKED": "Mục lịch này đang bị khoá.",
     "errors.SCHEDULE_ITEM_ALREADY_COMPLETED":
       "Bạn đã hoàn thành mục lịch này rồi.",
+    "errors.SCHEDULE_NO_ALTERNATIVE":
+      "Chưa có bài nào khác phù hợp để thay bài này.",
     "errors.SCHEDULE_INTERNAL_ERROR": "Đã xảy ra lỗi. Vui lòng thử lại.",
     "errors.REPORT_NOT_FOUND": "Không tìm thấy báo cáo này.",
     "errors.REPORT_INTERNAL_ERROR": "Đã xảy ra lỗi. Vui lòng thử lại.",
@@ -159,6 +161,8 @@ export const errors = {
     "errors.SCHEDULE_LOCKED": "That item is locked.",
     "errors.SCHEDULE_ITEM_ALREADY_COMPLETED":
       "You have already completed that item.",
+    "errors.SCHEDULE_NO_ALTERNATIVE":
+      "No other exercise fits in place of this one yet.",
     "errors.SCHEDULE_INTERNAL_ERROR": "Something went wrong. Please try again.",
     "errors.REPORT_NOT_FOUND": "That report could not be found.",
     "errors.REPORT_INTERNAL_ERROR": "Something went wrong. Please try again.",

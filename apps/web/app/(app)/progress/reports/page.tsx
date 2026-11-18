@@ -1,8 +1,8 @@
-import { WeeklyReportList } from "@/src/features/weekly-report/weekly-report-list";
+import { ReportScreen } from "@/src/features/report/report-screen";
 
 /**
- * The history of the weekly reports.
+ * The report of the last 7 or the last 30 days.
  */
-export default function WeeklyReportsPage() {
-  return <WeeklyReportList />;
+export default function ReportsPage() {
+  return <ReportScreen />;
 }

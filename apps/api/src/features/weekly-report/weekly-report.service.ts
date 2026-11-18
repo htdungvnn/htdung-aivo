@@ -35,14 +35,31 @@ import type {
   WeeklyReportPreferenceRow,
   WeeklyReportRepository,
   WeeklyReportRow,
+  WorkoutExerciseRow,
   WorkoutSessionRow,
 } from "../../db/types";
 
-import type { FeatureGuard } from "../billing/billing.guard";
-import { SubscriptionError } from "../billing/billing.errors";
-import type { WeeklyReportAiProvider } from "./weekly-report.ai.provider";
 import type { WeeklyReportConfig } from "./weekly-report.config";
 import { WeeklyReportError } from "./weekly-report.errors";
+
+/**
+ * The moments that cover a range of local days, in any timezone.
+ *
+ * The rows are stored with UTC moments and the report works in local days. A
+ * local day never starts more than 14 hours away from UTC, so one day of
+ * margin on each side covers every timezone; the rows are then filtered by
+ * their local day, which keeps the result exact.
+ */
+export function momentWindow(
+  fromDate: string,
+  toDate: string,
+): { from: string; to: string } {
+  const day = 24 * 60 * 60 * 1000;
+  const from = new Date(Date.parse(`${fromDate}T00:00:00.000Z`) - day);
+  const to = new Date(Date.parse(`${toDate}T23:59:59.999Z`) + day);
+
+  return { from: from.toISOString(), to: to.toISOString() };
+}
 
 /**
  * The dependencies of the weekly report service.
@@ -59,18 +76,9 @@ export type WeeklyReportServiceDependencies = {
   nutritionRepository: NutritionRepository;
   coachRepository: CoachRepository;
   bodyRepository: BodyRepository;
-  /** The model that rewrites the wording, when it is available. */
-  aiProvider: WeeklyReportAiProvider | null;
   config: WeeklyReportConfig;
   /** The moment the service considers to be now. */
   now: () => Date;
-  /**
-   * The guard of the paid features.
-   *
-   * The AI wording of a report costs an inference, so it is metered. The
-   * guard is optional so that the service stays usable without billing.
-   */
-  guard?: FeatureGuard | null;
 };
 
 /** The request of the endpoints of the weekly report. */
@@ -113,10 +121,8 @@ export class WeeklyReportService {
   private readonly nutritionRepository: NutritionRepository;
   private readonly coachRepository: CoachRepository;
   private readonly bodyRepository: BodyRepository;
-  private readonly aiProvider: WeeklyReportAiProvider | null;
   private readonly config: WeeklyReportConfig;
   private readonly now: () => Date;
-  private readonly guard: FeatureGuard | null;
 
   constructor(dependencies: WeeklyReportServiceDependencies) {
     this.repository = dependencies.repository;
@@ -125,10 +131,8 @@ export class WeeklyReportService {
     this.nutritionRepository = dependencies.nutritionRepository;
     this.coachRepository = dependencies.coachRepository;
     this.bodyRepository = dependencies.bodyRepository;
-    this.aiProvider = dependencies.aiProvider;
     this.config = dependencies.config;
     this.now = dependencies.now;
-    this.guard = dependencies.guard ?? null;
   }
 
   /**
@@ -356,7 +360,10 @@ export class WeeklyReportService {
 
     const report = buildWeeklyReport(input);
 
-    const content = await this.rewriteContent(userId, report, period, timeZone);
+    // The report is the content of the engine. No model rewrites it
+    // (2026-11-18): the web report page shows the same format for every
+    // period, built from the numbers alone.
+    const content = report.content;
 
     const stored = await this.repository.saveReport({
       id: this.buildReportId(userId, period),
@@ -379,7 +386,7 @@ export class WeeklyReportService {
       content,
       score: report.score,
       generatedAt: nowIso,
-      aiGeneratedAt: content.aiGeneratedAt ?? null,
+      aiGeneratedAt: null,
       emailedAt: null,
       now: nowIso,
     });
@@ -401,125 +408,6 @@ export class WeeklyReportService {
   }
 
   /**
-   * Rewrite the wording of the content with the model.
-   *
-   * The deterministic wording stays in place when the model is unavailable or
-   * answers something invalid: a report is never lost because of the model.
-   */
-  private async rewriteContent(
-    userId: string,
-    report: ReturnType<typeof buildWeeklyReport>,
-    period: { from: string; to: string },
-    timeZone: string,
-  ): Promise<WeeklyReportContent & { aiGeneratedAt: string | null }> {
-    const deterministic = report.content;
-
-    if (!this.aiProvider) {
-      return { ...deterministic, aiGeneratedAt: null };
-    }
-
-    // The Free plan gets the deterministic report. The AI wording is a paid
-    // feature, so a user without it keeps the report of the engine.
-    if (this.guard && !(await this.guard.isEnabled(userId, "AI_WEEKLY_REPORT"))) {
-      return { ...deterministic, aiGeneratedAt: null };
-    }
-
-    // The wording costs an inference, so the quota is reserved before it runs
-    // and released when it fails.
-    //
-    // An exhausted quota keeps the report of the engine: the plan carries the
-    // feature, so `isEnabled` passes, but the reservation is still refused
-    // once the window is used up, and the refusal used to fail the report.
-    let reservation: Awaited<ReturnType<FeatureGuard["reserve"]>> | null = null;
-
-    if (this.guard) {
-      try {
-        reservation = await this.guard.reserve(userId, "AI_WEEKLY_REPORT");
-      } catch (error) {
-        if (error instanceof SubscriptionError) {
-          return { ...deterministic, aiGeneratedAt: null };
-        }
-
-        throw error;
-      }
-    }
-
-    try {
-      const rewritten = await this.aiProvider.rewrite({
-        periodStart: period.from,
-        periodEnd: period.to,
-        completedSessions: report.workout.completedSessions,
-        plannedSessions: report.workout.plannedSessions,
-        previousCompletedSessions: report.workout.completedSessions,
-        averageCalories: report.nutrition.averageCalories,
-        targetCalories: report.nutrition.targetCalories,
-        averageProteinGrams: report.nutrition.averageProteinGrams,
-        targetProteinGrams: report.nutrition.targetProteinGrams,
-        loggedDays: report.nutrition.loggedDays,
-        completedMissions: report.missions.completedMissions,
-        totalMissions: report.missions.totalMissions,
-        currentStreak: report.missions.currentStreak,
-        goalProgressPercent: report.goal.progressPercent,
-        score: report.score.score,
-        insightKinds: deterministic.insights.map((insight) => insight.kind),
-        improvementKind: deterministic.improvementArea?.kind ?? null,
-        locale: this.localeOf(userId),
-      });
-
-      if (!rewritten) {
-        await reservation?.release();
-        return { ...deterministic, aiGeneratedAt: null };
-      }
-
-      const insights = deterministic.insights.map((insight) => {
-        const rewrittenInsight = rewritten.insights.find(
-          (candidate) => candidate.kind === insight.kind,
-        );
-
-        if (!rewrittenInsight) {
-          return insight;
-        }
-
-        return {
-          ...insight,
-          title: rewrittenInsight.title,
-          message: rewrittenInsight.message,
-        };
-      });
-
-      const improvementArea =
-        deterministic.improvementArea === null
-          ? null
-          : {
-              ...deterministic.improvementArea,
-              title:
-                rewritten.improvement?.title ?? deterministic.improvementArea.title,
-              message:
-                rewritten.improvement?.message ??
-                deterministic.improvementArea.message,
-              suggestion:
-                rewritten.improvement?.suggestion ??
-                deterministic.improvementArea.suggestion,
-            };
-
-      await reservation?.commit();
-
-      return {
-        headline: rewritten.headline,
-        summary: rewritten.summary,
-        insights,
-        highlight: deterministic.highlight,
-        improvementArea,
-        nextWeekFocus: deterministic.nextWeekFocus,
-        aiGeneratedAt: this.now().toISOString(),
-      };
-    } catch {
-      // The model failed: the deterministic wording is the report.
-      await reservation?.release();
-      return { ...deterministic, aiGeneratedAt: null };
-    }
-  }
-  /**
    * The language of the report of a user.
    *
    * AIVO is a Vietnam-first product, so the report is written in Vietnamese
@@ -539,28 +427,31 @@ export class WeeklyReportService {
     timeZone: string,
     hasBaseline: boolean,
   ): Promise<WeeklyReportEngineInput> {
-    const profile = await this.onboardingRepository.findProfile(userId);
-    const plan = await this.onboardingRepository.findInitialPlan(userId);
-
-    const sessions = await this.readSessions(
-      userId,
-      previous.from,
-      period.to,
-      timeZone,
-    );
-
-    const nutritionDays = await this.readNutritionDays(
-      userId,
-      previous.from,
-      period.to,
-      timeZone,
-    );
-
-    const missionRows = await this.missionRepository.listProgressBetween(
-      userId,
-      previous.from,
-      period.to,
-    );
+    // Every read is bounded to the two weeks of the report, or to one row,
+    // and the reads are independent, so they run together. The meals and the
+    // measurements used to be the whole history of the user.
+    const window = momentWindow(previous.from, period.to);
+    const [
+      profile,
+      plan,
+      sessions,
+      nutritionDays,
+      missionRows,
+      streak,
+      windowMeasurements,
+      latestMeasurement,
+      oldestMeasurement,
+    ] = await Promise.all([
+      this.onboardingRepository.findProfile(userId),
+      this.onboardingRepository.findInitialPlan(userId),
+      this.readSessions(userId, previous.from, period.to, timeZone),
+      this.readNutritionDays(userId, previous.from, period.to, timeZone),
+      this.missionRepository.listProgressBetween(userId, previous.from, period.to),
+      this.missionRepository.findStreak(userId),
+      this.bodyRepository.listMeasurements(userId, window.from, window.to, null),
+      this.bodyRepository.findLatestMeasurement(userId),
+      this.bodyRepository.findOldestMeasurement(userId),
+    ]);
 
     const missionDays: WeeklyMissionDay[] = missionRows.map((row) => ({
       date: row.date,
@@ -570,18 +461,9 @@ export class WeeklyReportService {
       earnedXp: row.earnedXp,
     }));
 
-    const streak = await this.missionRepository.findStreak(userId);
-
-    const measurements = await this.bodyRepository.listMeasurements(
-      userId,
-      null,
-      null,
-      null,
-    );
-
     const bodyMeasurements: WeeklyBodyMeasurement[] = [];
 
-    for (const measurement of measurements) {
+    for (const measurement of windowMeasurements) {
       const date = this.localDate(measurement.measuredAt, timeZone);
 
       if (!date) {
@@ -606,10 +488,11 @@ export class WeeklyReportService {
         measurement.date >= previous.from && measurement.date <= previous.to,
     );
 
-    const currentWeightKg = this.latestWeight(bodyMeasurements);
+    // The last and the first weights of the whole history, each one row.
+    const currentWeightKg = latestMeasurement?.weightKg ?? null;
 
     const goalStartWeightKg =
-      profile?.data.weightKg ?? this.oldestWeight(bodyMeasurements);
+      profile?.data.weightKg ?? oldestMeasurement?.weightKg ?? null;
 
     return {
       periodStart: period.from,
@@ -674,17 +557,35 @@ export class WeeklyReportService {
     to: string,
     timeZone: string,
   ): Promise<WeeklySessionInput[]> {
-    const rows = await this.coachRepository.listSessions(userId, from, to);
+    const window = momentWindow(from, to);
+    const rows = await this.coachRepository.listSessions(
+      userId,
+      window.from,
+      window.to,
+    );
+
+    // The exercises of every session in one read, instead of one read per
+    // session.
+    const allExercises = await this.coachRepository.listExercisesForSessions(
+      rows.map((row) => row.id),
+    );
+    const exercisesBySession = new Map<string, WorkoutExerciseRow[]>();
+    for (const exercise of allExercises) {
+      const list = exercisesBySession.get(exercise.sessionId) ?? [];
+      list.push(exercise);
+      exercisesBySession.set(exercise.sessionId, list);
+    }
+
     const sessions: WeeklySessionInput[] = [];
 
     for (const row of rows) {
       const date = this.localDate(row.completedAt, timeZone);
 
-      if (!date) {
+      if (!date || date < from || date > to) {
         continue;
       }
 
-      const exercises = await this.coachRepository.listSessionExercises(row.id);
+      const exercises = exercisesBySession.get(row.id) ?? [];
       const load = this.sessionLoad(row, exercises);
       const muscleLoad = this.muscleLoad(exercises, load);
 
@@ -750,7 +651,12 @@ export class WeeklyReportService {
     to: string,
     timeZone: string,
   ): Promise<WeeklyNutritionDay[]> {
-    const meals = await this.nutritionRepository.listMealsByUser(userId);
+    const window = momentWindow(from, to);
+    const meals = await this.nutritionRepository.listMealsBetween(
+      userId,
+      window.from,
+      window.to,
+    );
     const byDay = new Map<string, { calories: number; proteinGrams: number }>();
 
     for (const meal of meals) {
@@ -840,32 +746,6 @@ export class WeeklyReportService {
       default:
         return "unknown";
     }
-  }
-
-  /**
-   * The last known weight of the user.
-   */
-  private latestWeight(
-    measurements: WeeklyBodyMeasurement[],
-  ): number | null {
-    const sorted = [...measurements].sort((left, right) =>
-      left.date.localeCompare(right.date),
-    );
-
-    return sorted.length > 0 ? (sorted[sorted.length - 1]?.weightKg ?? null) : null;
-  }
-
-  /**
-   * The oldest known weight of the user.
-   */
-  private oldestWeight(
-    measurements: WeeklyBodyMeasurement[],
-  ): number | null {
-    const sorted = [...measurements].sort((left, right) =>
-      left.date.localeCompare(right.date),
-    );
-
-    return sorted.length > 0 ? (sorted[0]?.weightKg ?? null) : null;
   }
 
   /**

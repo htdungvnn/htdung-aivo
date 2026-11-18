@@ -81,9 +81,13 @@ price of an existing subscriber (§64).
 
 ### 2.1 The entitlement matrix
 
+`AI_COACH` is three questions a day (UTC day) on every plan during the beta
+(2026-11-18), because every user is on the trial. It used to be 10 a week on
+Free, 200 and 1,000 a month on Plus and Pro.
+
 | Feature | Free | Plus | Pro |
 | ------- | ---- | ---- | --- |
-| `AI_COACH` | 10 / week | 200 / month | 1,000 / month |
+| `AI_COACH` | 3 / day | 3 / day | 3 / day |
 | `NUTRITION_SCAN` | 3 / week | 50 / month | 200 / month |
 | `MEAL_RECOMMENDATION` | 3 / week | 100 / month | 500 / month |
 | `MEAL_PLAN` | disabled | 4 / month | 20 / month |
@@ -286,7 +290,7 @@ const days = await guard.historyDays(userId); // the length of the history of th
 | `MEAL_RECOMMENDATION` | `apps/api/src/features/nutrition/recommendation/recommendation.service.ts` |
 | `MEAL_PLAN` | `apps/api/src/features/nutrition/planning/meal-plan.service.ts` |
 | `MEAL_REPLACEMENT` | `apps/api/src/features/nutrition/planning/meal-plan.service.ts` |
-| `AI_COACH` | `apps/api/src/features/coach/recommendation.service.ts` |
+| `AI_COACH` | `apps/api/src/features/coach/chat.service.ts` |
 | `AI_SCHEDULE` | `apps/api/src/features/schedule/schedule.service.ts` |
 | `AI_WEEKLY_REPORT` | `apps/api/src/features/weekly-report/weekly-report.service.ts` |
 | `HISTORY_DAYS` | `apps/api/src/features/analysis/analysis.service.ts` |

@@ -33,6 +33,8 @@ import {
   previousStep,
   reviewRows,
   toggleValue,
+  missingAnswers,
+  withShownDefaults,
   type ChoiceOption,
 } from "@aivo/onboarding-content";
 import type {
@@ -95,6 +97,14 @@ export function OnboardingScreen() {
   } = useOnboarding();
 
   const [plan, setPlan] = useState<PlanSummary | null>(null);
+
+  // The answers still missing before the plan, by the rule of the server.
+  const missing = useMemo(
+    () => (step === "REVIEW" ? missingAnswers(withShownDefaults(draft)) : []),
+    [draft, step],
+  );
+  const firstMissing = missing[0];
+  const hasMissing = firstMissing !== undefined;
 
   const advance = useCallback(
     async (target: OnboardingStep) => {
@@ -227,14 +237,53 @@ export function OnboardingScreen() {
               <OnboardingError>{errorMessage}</OnboardingError>
             ) : null}
 
+            {/*
+              The rule of the server, on the answers the screen shows: the
+              shown units count as chosen, a skipped question does not. The
+              review names what is missing and leads to it, instead of the
+              server refusing the plan with an error that names nothing.
+            */}
+            {step === "REVIEW" && firstMissing ? (
+              <View
+                accessibilityLiveRegion="polite"
+                style={styles.missing}
+                testID="onboarding-missing"
+              >
+                <AivoText style={styles.missingTitle}>
+                  {t("onboarding.missingTitle")}
+                </AivoText>
+                {[...new Set(missing.map((answer) => answer.step))].map(
+                  (missingStep) => (
+                    <AivoText key={missingStep} style={styles.missingItem}>
+                      {`• ${stepTitles(locale)[missingStep]}`}
+                    </AivoText>
+                  ),
+                )}
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setStep(firstMissing.step)}
+                  style={({ pressed }) => [
+                    styles.missingButton,
+                    pressed && styles.pressed,
+                  ]}
+                  testID="onboarding-answer-missing"
+                >
+                  <AivoText style={styles.missingButtonLabel}>
+                    {t("onboarding.answerMissing")}
+                  </AivoText>
+                </Pressable>
+              </View>
+            ) : null}
+
             {step === "REVIEW" ? (
               <Pressable
                 accessibilityRole="button"
-                disabled={isBusy}
+                accessibilityState={{ disabled: isBusy || hasMissing }}
+                disabled={isBusy || hasMissing}
                 onPress={() => void buildPlan()}
                 style={({ pressed }) => [
                   styles.primaryButton,
-                  isBusy && styles.disabled,
+                  (isBusy || hasMissing) && styles.disabled,
                   pressed && styles.pressed,
                 ]}
                 testID="onboarding-build-plan"
@@ -977,6 +1026,40 @@ function useStyles() {
         primaryButtonLabel: {
           color: colors.surface,
           fontSize: 16,
+          fontWeight: "700",
+        },
+        missing: {
+          marginTop: OnboardingSpacing.lg,
+          padding: OnboardingSpacing.lg,
+          borderRadius: OnboardingRadius.lg,
+          borderWidth: 1,
+          borderColor: colors.danger,
+          backgroundColor: colors.surface,
+          gap: OnboardingSpacing.xs,
+        },
+        missingTitle: {
+          color: colors.ink,
+          fontSize: 15,
+          fontWeight: "700",
+        },
+        missingItem: {
+          color: colors.muted,
+          fontSize: 14,
+          lineHeight: 20,
+        },
+        missingButton: {
+          minHeight: MIN_TOUCH_TARGET,
+          marginTop: OnboardingSpacing.sm,
+          alignSelf: "flex-start",
+          justifyContent: "center",
+          paddingHorizontal: OnboardingSpacing.lg,
+          borderRadius: OnboardingRadius.pill,
+          borderWidth: 1.5,
+          borderColor: colors.line,
+        },
+        missingButtonLabel: {
+          color: colors.brand,
+          fontSize: 15,
           fontWeight: "700",
         },
         secondaryButton: {

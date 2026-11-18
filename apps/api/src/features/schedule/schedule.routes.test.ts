@@ -21,8 +21,8 @@ import { subscriptionErrors } from "../billing/billing.errors";
 import { resolveScheduleConfig } from "./schedule.config";
 import { createScheduleRoutes } from "./schedule.routes";
 import type {
-  ScheduleAiContext,
   ScheduleAiProvider,
+  ScheduleDayAiContext,
 } from "./schedule.ai.provider";
 
 /**
@@ -550,54 +550,149 @@ describe("the schedule routes", () => {
     expect(body.items.every((item) => item.explanation === null)).toBe(true);
   });
 
-  it("stores the wording of the model without changing the plan", async () => {
-    const calls: ScheduleAiContext[] = [];
+  it("writes the notes of the day with one request", async () => {
+    const calls: ScheduleDayAiContext[] = [];
 
     const provider: ScheduleAiProvider = {
-      rewrite: async (context) => {
+      explainDay: async (context) => {
         calls.push(context);
 
-        return { explanation: "Buổi tối là khung giờ bạn thường tập." };
+        return {
+          notes: Object.fromEntries(
+            context.items.map((item) => [item.id, "Buổi tối là khung giờ bạn thường tập."]),
+          ),
+        };
       },
     };
 
     const context = createApp(provider);
     const token = await signIn(context);
 
-    const response = await context.app.request("/today", {
+    const response = await context.app.request("/today?explain=true", {
       headers: { authorization: `Bearer ${token}` },
     });
 
     const body = (await response.json()) as {
-      items: { id: string; startTime: string; explanation: string | null }[];
+      items: {
+        id: string;
+        type: string;
+        reason: string | null;
+        explanation: string | null;
+      }[];
     };
 
-    expect(body.items.length).toBeGreaterThan(0);
-    expect(calls.length).toBe(body.items.length);
+    const explained = body.items.filter((item) => item.explanation !== null);
 
-    for (const item of body.items) {
-      expect(item.explanation).toBe(
-        "Buổi tối là khung giờ bạn thường tập.",
-      );
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.items.length).toBeGreaterThan(0);
+    expect(calls[0]!.items.length).toBeLessThanOrEqual(3);
+    // Only the activities that matter get a note: a meal or a reminder is
+    // explained by the reason of the engine, never by a paid model call.
+    expect(
+      calls[0]!.items.every((item) => ["WORKOUT", "RECOVERY"].includes(item.type)),
+    ).toBe(true);
+    expect(explained.map((item) => item.id).sort()).toEqual(
+      calls[0]!.items.map((item) => item.id).sort(),
+    );
+    for (const item of explained) {
+      expect(item.explanation).toBe("Buổi tối là khung giờ bạn thường tập.");
     }
   });
 
-  it("keeps the plan of the engine when the quota of the wording is exhausted", async () => {
-    // The Free plan carries one AI wording per week, and a day has several
-    // activities: the second reservation is refused. The refusal used to
-    // escape the wording and fail the whole day, so the Plan of a Free user
-    // showed "Không tải được lịch" instead of the plan of the engine.
-    let granted = 0;
-    const guard = {
-      reserve: async () => {
-        if (granted >= 1) {
-          throw subscriptionErrors.quotaExceeded("AI_SCHEDULE");
-        }
+  it("never asks the model again for a day it already wrote", async () => {
+    let calls = 0;
+    const context = createApp({
+      explainDay: async () => {
+        calls += 1;
+        return null;
+      },
+    });
+    const token = await signIn(context);
 
-        granted += 1;
+    for (let index = 0; index < 3; index += 1) {
+      await context.app.request("/today?explain=true", {
+        headers: { authorization: `Bearer ${token}` },
+      });
+    }
+
+    expect(calls).toBe(1);
+  });
+
+  it("never asks the model for the days of the week", async () => {
+    let calls = 0;
+    const context = createApp({
+      explainDay: async () => {
+        calls += 1;
+        return null;
+      },
+    });
+    const token = await signIn(context);
+
+    const week = await context.app.request("/week", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    expect(week.status).toBe(200);
+    expect(calls).toBe(0);
+
+    // Today is still written once, when the user opens it.
+    await context.app.request("/today?explain=true", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(calls).toBe(1);
+  });
+
+  it("returns the plan before the notes when the Worker can wait", async () => {
+    const tasks: Promise<unknown>[] = [];
+    const executionCtx = {
+      waitUntil: (task: Promise<unknown>) => {
+        tasks.push(task);
+      },
+      passThroughOnException: () => undefined,
+      props: {},
+    };
+
+    const context = createApp({
+      explainDay: async (day) => ({
+        notes: Object.fromEntries(day.items.map((item) => [item.id, "Một ghi chú."])),
+      }),
+    });
+    const token = await signIn(context);
+
+    const first = await context.app.request(
+      "/today?explain=true",
+      { headers: { authorization: `Bearer ${token}` } },
+      undefined,
+      executionCtx,
+    );
+    const firstBody = (await first.json()) as {
+      items: { explanation: string | null }[];
+    };
+
+    expect(first.status).toBe(200);
+    expect(firstBody.items.every((item) => item.explanation === null)).toBe(true);
+    expect(tasks).toHaveLength(1);
+
+    await Promise.all(tasks);
+
+    const second = await context.app.request("/today?explain=true", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    const secondBody = (await second.json()) as {
+      items: { explanation: string | null }[];
+    };
+
+    expect(secondBody.items.some((item) => item.explanation === "Một ghi chú.")).toBe(true);
+  });
+
+  it("reserves one unit of the quota for the whole day", async () => {
+    const reservations: string[] = [];
+    const guard = {
+      reserve: async (_userId: string, feature: string) => {
+        reservations.push(feature);
 
         return {
-          feature: "AI_SCHEDULE",
+          feature,
           commit: async () => undefined,
           release: async () => undefined,
         };
@@ -605,38 +700,91 @@ describe("the schedule routes", () => {
     } as unknown as FeatureGuard;
 
     const context = createApp(
-      { rewrite: async () => ({ explanation: "Một câu giải thích." }) },
+      {
+        explainDay: async (day) => ({
+          notes: Object.fromEntries(day.items.map((item) => [item.id, "Ghi chú."])),
+        }),
+      },
       guard,
     );
     const token = await signIn(context);
 
-    const today = await context.app.request("/today", {
+    await context.app.request("/today?explain=true", {
       headers: { authorization: `Bearer ${token}` },
     });
-    const week = await context.app.request("/week", {
+
+    expect(reservations).toEqual(["AI_SCHEDULE"]);
+  });
+
+  it("gives the unit back when the model writes nothing", async () => {
+    const events: string[] = [];
+    const guard = {
+      reserve: async (_userId: string, feature: string) => ({
+        feature,
+        commit: async () => {
+          events.push("commit");
+        },
+        release: async () => {
+          events.push("release");
+        },
+      }),
+    } as unknown as FeatureGuard;
+
+    const context = createApp({ explainDay: async () => null }, guard);
+    const token = await signIn(context);
+
+    await context.app.request("/today?explain=true", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    expect(events).toEqual(["release"]);
+  });
+
+  it("keeps the plan of the engine when the quota of the notes is exhausted", async () => {
+    // The Free plan carries one AI note a week. A refusal must leave the
+    // plan of the engine in place instead of failing the day.
+    const guard = {
+      reserve: async () => {
+        throw subscriptionErrors.quotaExceeded("AI_SCHEDULE");
+      },
+    } as unknown as FeatureGuard;
+
+    let calls = 0;
+    const context = createApp(
+      {
+        explainDay: async () => {
+          calls += 1;
+          return null;
+        },
+      },
+      guard,
+    );
+    const token = await signIn(context);
+
+    const today = await context.app.request("/today?explain=true", {
       headers: { authorization: `Bearer ${token}` },
     });
 
     expect(today.status).toBe(200);
-    expect(week.status).toBe(200);
+    expect(calls).toBe(0);
 
     const body = (await today.json()) as {
       items: { explanation: string | null }[];
     };
 
-    expect(body.items.length).toBeGreaterThan(1);
-    // The one granted wording is kept; the refused ones fall back to the
-    // reason of the engine, which the client renders.
-    expect(body.items.filter((item) => item.explanation !== null).length).toBe(1);
+    expect(body.items.length).toBeGreaterThan(0);
+    expect(body.items.every((item) => item.explanation === null)).toBe(true);
   });
 
   it("never lets the model change a time of the plan", async () => {
     const context = createApp({
-      rewrite: async () => ({ explanation: "Một câu bất kỳ." }),
+      explainDay: async (day) => ({
+        notes: Object.fromEntries(day.items.map((item) => [item.id, "Một câu bất kỳ."])),
+      }),
     });
     const token = await signIn(context);
 
-    const withoutModel = await context.app.request("/today", {
+    const withoutModel = await context.app.request("/today?explain=true", {
       headers: { authorization: `Bearer ${token}` },
     });
 
@@ -647,7 +795,7 @@ describe("the schedule routes", () => {
     const other = createApp();
     const otherToken = await signIn(other);
 
-    const withModel = await other.app.request("/today", {
+    const withModel = await other.app.request("/today?explain=true", {
       headers: { authorization: `Bearer ${otherToken}` },
     });
 
@@ -664,11 +812,11 @@ describe("the schedule routes", () => {
 
   it("keeps the plan when the model answers something invalid", async () => {
     const context = createApp({
-      rewrite: async () => null,
+      explainDay: async () => null,
     });
     const token = await signIn(context);
 
-    const response = await context.app.request("/today", {
+    const response = await context.app.request("/today?explain=true", {
       headers: { authorization: `Bearer ${token}` },
     });
 
@@ -679,5 +827,186 @@ describe("the schedule routes", () => {
     };
 
     expect(body.items.every((item) => item.explanation === null)).toBe(true);
+  });
+});
+
+describe("the notes of the Schedule screen", () => {
+  it("never asks the model for a day read by another screen", async () => {
+    let calls = 0;
+    const context = createApp({
+      explainDay: async () => {
+        calls += 1;
+        return null;
+      },
+    });
+    const token = await signIn(context);
+
+    await context.app.request("/today", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    await context.app.request("/today?explain=false", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(calls).toBe(0);
+
+    await context.app.request("/today?explain=true", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    await context.app.request("/today?explain=true", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(calls).toBe(1);
+  });
+});
+
+type DayItem = {
+  id: string;
+  type: string;
+  status: string;
+  metadata: Record<string, unknown> | null;
+};
+
+async function weekWorkout(
+  context: ReturnType<typeof createApp>,
+  token: string,
+): Promise<{ date: string; item: DayItem }> {
+  const response = await context.app.request("/week", {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  const body = (await response.json()) as {
+    days: { date: string; items: DayItem[] }[];
+  };
+  for (const day of body.days) {
+    const item = day.items.find((candidate) => candidate.type === "WORKOUT");
+    if (item) {
+      return { date: day.date, item };
+    }
+  }
+  throw new Error("The week holds no workout.");
+}
+
+describe("the sessions of the schedule", () => {
+  it("lists the exercises and the calories of a workout", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const { item } = await weekWorkout(context, token);
+    const session = item.metadata?.["session"] as {
+      exercises: { exerciseId: string; minutes: number }[];
+    };
+
+    expect(session.exercises.length).toBeGreaterThan(0);
+    expect("caloriesBurned" in (item.metadata ?? {})).toBe(true);
+  });
+
+  it("replaces a workout skipped for tiredness with a recovery session", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+    const { date, item } = await weekWorkout(context, token);
+
+    const response = await context.app.request(
+      `/items/${encodeURIComponent(item.id)}/skip`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ reason: "TIRED" }),
+      },
+    );
+    expect(response.status).toBe(200);
+
+    const week = await context.app.request(`/week?from=${date}`, {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    const body = (await week.json()) as {
+      days: { date: string; items: DayItem[] }[];
+    };
+    const day = body.days.find((entry) => entry.date === date)!;
+
+    expect(day.items.find((entry) => entry.id === item.id)?.status).toBe("SKIPPED");
+    const recovery = day.items.find(
+      (entry) => entry.type === "RECOVERY" && entry.metadata?.["replaces"] === item.id,
+    );
+    expect(recovery?.status).toBe("PLANNED");
+  });
+
+  it("remembers the sore muscles of a workout skipped for soreness", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+    const { item } = await weekWorkout(context, token);
+
+    const response = await context.app.request(
+      `/items/${encodeURIComponent(item.id)}/skip`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ reason: "SORE" }),
+      },
+    );
+    const body = (await response.json()) as { item: DayItem };
+
+    expect(body.item.metadata?.["soreFamilies"]).toEqual(expect.any(Array));
+    expect((body.item.metadata?.["soreFamilies"] as string[]).length).toBeGreaterThan(0);
+  });
+
+  it("swaps an exercise of a workout", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+    const { item } = await weekWorkout(context, token);
+    const session = item.metadata?.["session"] as {
+      exercises: { exerciseId: string }[];
+    };
+    const first = session.exercises[0]!.exerciseId;
+
+    const response = await context.app.request(
+      `/items/${encodeURIComponent(item.id)}/swap-exercise`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ exerciseId: first }),
+      },
+    );
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { item: DayItem };
+    const swapped = body.item.metadata?.["session"] as {
+      exercises: { exerciseId: string }[];
+    };
+    expect(swapped.exercises[0]!.exerciseId).not.toBe(first);
+  });
+
+  it("refuses to swap an exercise the workout does not hold", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+    const { item } = await weekWorkout(context, token);
+    const session = item.metadata?.["session"] as {
+      exercises: { exerciseId: string }[];
+    };
+    const held = new Set(session.exercises.map((entry) => entry.exerciseId));
+    const absent = ["SQUAT", "PUSH_UP", "BICEP_CURL", "LUNGE", "SHOULDER_PRESS", "PLANK"].find(
+      (id) => !held.has(id),
+    );
+
+    const response = await context.app.request(
+      `/items/${encodeURIComponent(item.id)}/swap-exercise`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ exerciseId: absent }),
+      },
+    );
+
+    expect(response.status).toBe(400);
   });
 });

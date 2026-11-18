@@ -44,6 +44,17 @@ export {
 } from "./policy";
 
 export {
+  AI_PROMPT_BUDGETS,
+  buildCompactPrompt,
+  clampText,
+  compactFacts,
+  encodeFacts,
+  fitHistory,
+  resolveAiPromptBudget,
+  type AiPromptBudget,
+} from "./prompt";
+
+export {
   candidateTiers,
   selectAiCandidates,
   tierForComplexity,

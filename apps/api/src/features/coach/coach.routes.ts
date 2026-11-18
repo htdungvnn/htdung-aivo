@@ -33,7 +33,6 @@ import {
 import type { AuthConfig } from "../auth/auth.config";
 import type { AuthRepository } from "../../db/types";
 import type { FeatureGuard } from "../billing/billing.guard";
-import type { CoachAiProvider } from "./ai.provider";
 import { BodyStateService } from "./body-state.service";
 import type { CoachChatAiProvider } from "./chat.ai.provider";
 import { CoachChatContextBuilder } from "./chat.context";
@@ -81,13 +80,6 @@ export type CoachRouteDependencies = {
     now: () => Date;
   };
   /**
-   * The provider of the explanation.
-   *
-   * It is optional: without it the coach answers with the deterministic
-   * recommendations and reports that the AI was unavailable.
-   */
-  aiProvider: CoachAiProvider | null;
-  /**
    * The provider of the answer of the chat.
    *
    * It is optional: without it the coach answers with the deterministic
@@ -117,7 +109,7 @@ export type CoachRouteDependencies = {
   /**
    * The guard of the paid features.
    *
-   * The guard meters the explanation of the coach. It is optional so that the
+   * The guard meters the answers of the chat. It is optional so that the
    * routes stay usable without billing.
    */
   guard?: FeatureGuard | null;
@@ -370,10 +362,8 @@ export const COACH_ROUTES: RouteSpecification<
 
       const service = new RecommendationService({
         repository: deps.repository,
-        aiProvider: deps.aiProvider,
         now: deps.now,
         generateId: deps.generateId,
-        guard: deps.guard,
       });
 
       const { recommendations, aiUnavailable } = await service.getLatest(
@@ -581,8 +571,6 @@ export type CoachRoutesOptions = {
   config: AuthConfig;
   authRepository: AuthRepository;
   repository: CoachRepository;
-  /** The provider of the explanation. It is optional. */
-  aiProvider?: CoachAiProvider | null;
   /** The provider of the answer of the chat. It is optional. */
   chatAiProvider?: CoachChatAiProvider | null;
   /** The repository of the conversations of the coach. */
@@ -631,7 +619,6 @@ export function createCoachRoutes(options: CoachRoutesOptions) {
       cookieName: options.config.sessionCookieName,
       now: options.now,
     },
-    aiProvider: options.aiProvider ?? null,
     chatAiProvider: options.chatAiProvider ?? null,
     chatRepository: options.chatRepository,
     contextBuilder: options.contextBuilder,

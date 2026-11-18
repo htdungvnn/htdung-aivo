@@ -158,6 +158,72 @@ deterministic fallback:
 The write of the usage row is wrapped: a failed write never fails the answer
 the user asked for. The usage is an observation, not a contract.
 
+### The prompt layer keeps every prompt small (2026-11-18)
+
+`packages/ai/src/prompt.ts` applies §40 of the specification ("Backend
+Aggregation → Relevant Context Selection → Compact JSON → AI") in one place.
+Every provider builds its prompt with it:
+
+- `compactFacts` / `encodeFacts` remove what carries no information (`null`,
+  an empty string, an empty list or object), keep `0` and `false`, round the
+  numbers to one decimal and write JSON without whitespace.
+- `buildCompactPrompt` writes one system line: the role, the shared rules
+  (only the given facts, no invented number or time, no medical advice, no
+  supplement, no shaming), the rules of the task and the language. The rules
+  used to be a paragraph repeated in every provider.
+- `clampText` and `fitHistory` keep a conversation inside its budget: the
+  most recent turns win, every turn is clamped, the oldest are dropped.
+- `AI_PROMPT_BUDGETS` gives every `FEATURE.TASK` of a policy an input budget
+  and an output cap. The router sends the cap as `max_tokens`, and it is the
+  output estimate of the cost, so a model never writes more than the feature
+  shows. `prompt-budget.test.ts` asserts every provider against its budget.
+
+The retry of a format now sends its reminder. `buildInput` used to read the
+messages of the request instead of the messages of the attempt, so the retry
+paid for the same prompt twice without the reminder.
+
+Every provider records a `promptVersion` (`schedule-day-v1`,
+`coach-summary-v2`, `coach-chat-v2`, `weekly-report-v2`, `food-vision-v2`),
+so `ai_usage` can compare the tokens of two versions.
+
+Estimated input tokens (characters ÷ 4), same inputs, before → after:
+
+| Prompt                         | Before                | After        |
+| ------------------------------ | --------------------- | ------------ |
+| Schedule notes of a day        | 6 calls × 202 = 1,212 | 1 call × 125 |
+| Coach summary                  | 186                   | 118          |
+| Coach chat (10 turns)          | 680                   | 390          |
+| Coach chat (20 long turns)     | 7,390                 | ≤ 800        |
+| Weekly report                  | 269                   | 159          |
+| Answer cap (`max_tokens`)      | none                  | 160–600      |
+
+### The context of a prompt is read in bounded windows (2026-11-18)
+
+The facts of a prompt come from D1, and the reads were the larger cost: some
+of them read the whole history of a user to keep one day.
+
+| Context        | Before                                                                 | After                                                                 |
+| -------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Coach chat     | every meal ever; the **oldest** weight as "the weight"; 12 history rows; the context read before the quota check | `listMealsBetween` for today; `findLatestMeasurement`; 7 rows (6 turns + the question); the quota first, so a refused request reads nothing |
+| Schedule notes | every session ever, twice; the day read twice before planning          | sessions of the last 2 days; the duplicate read removed; independent reads in parallel |
+| Weekly report  | every meal and every measurement ever; one exercise read per session; 9 reads in sequence | a 2-week window (`momentWindow`), the latest and the oldest weight as one row each, one read for every exercise (`listExercisesForSessions`), all reads in parallel |
+
+Two defects found on the way:
+
+- The chat sent the first weight the user ever recorded as the current weight.
+  `listMeasurements(…, 1)` sorts oldest first.
+- The weekly report sent `previousCompletedSessions` with the sessions of the
+  same week, and the sessions read used a local date as an upper bound
+  (`completed_at <= "2026-11-15"`), which dropped the sessions of the last day.
+
+The quota of a chat answer is given back when the model answers nothing, the
+same rule as the schedule notes and the weekly report.
+
+`migrations/0012_aivo_index_cleanup.sql` drops four indexes that another index
+already covers (`nutrition_scan_user_idx`, `nutrition_meal_plan_user_idx`,
+`nutrition_food_preference_user_idx`, `body_weight_measurement_user_measured_idx`)
+and adds `coach_recommendation (user_id, session_id)`. It never touches a row.
+
 ## The models
 
 The prices are the estimated prices of a million tokens, and they change over

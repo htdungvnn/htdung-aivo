@@ -491,6 +491,14 @@ export interface NutritionRepository {
   findMealById(userId: string, mealId: string): Promise<MealRow | null>;
   listMealFoods(mealId: string): Promise<MealFoodRow[]>;
   listMealsByUser(userId: string): Promise<MealRow[]>;
+  /**
+   * The meals of a user consumed inside a range of moments, most recent
+   * first.
+   *
+   * The AI contexts and the weekly report read a window, never the whole
+   * history of a user.
+   */
+  listMealsBetween(userId: string, from: string, to: string): Promise<MealRow[]>;
   deleteMeal(userId: string, mealId: string): Promise<boolean>;
 
   createMealPlan(input: CreateMealPlanInput): Promise<MealPlanRow>;
@@ -508,7 +516,65 @@ export interface NutritionRepository {
     input: CreateFoodPreferenceInput,
   ): Promise<FoodPreferenceRow>;
   listFoodPreferences(userId: string): Promise<FoodPreferenceRow[]>;
+
+  /**
+   * The stored estimates of the foods the curated library does not know,
+   * by normalized name. The estimates are shared by every user.
+   */
+  findFoodEstimates(nameKeys: string[]): Promise<FoodEstimateRow[]>;
+  /**
+   * Store estimates. A name that already has one keeps it: the first
+   * estimate of a food is the one every user reads.
+   */
+  saveFoodEstimates(input: SaveFoodEstimateInput[]): Promise<void>;
+
+  /** The dishes a model wrote for a meal slot, shared by every user. */
+  listAiMeals(mealType: string, limit: number): Promise<AiMealRow[]>;
+  /**
+   * Store a dish a model wrote. A dish of the same name and slot keeps the
+   * one already stored, which is returned.
+   */
+  saveAiMeal(input: SaveAiMealInput): Promise<AiMealRow>;
 }
+
+/** A dish a model wrote, as stored in D1. It holds no user. */
+export type AiMealRow = {
+  id: string;
+  /** The normalized name, without diacritics, in lower case. */
+  nameKey: string;
+  mealType: string;
+  name: string;
+  /** The nutrition of one portion. */
+  nutrition: NutritionSummary;
+  promptVersion: string;
+  createdAt: string;
+};
+
+/** The data required to store a dish a model wrote. */
+export type SaveAiMealInput = Omit<AiMealRow, "createdAt"> & { now: string };
+
+/**
+ * The estimate of a food the curated library does not know, as stored in D1.
+ *
+ * The row holds no user: it is shared, and it carries only the name and the
+ * nutrition of 100 grams.
+ */
+export type FoodEstimateRow = {
+  /** The normalized name, without diacritics, in lower case. */
+  nameKey: string;
+  /** The name as the model named it. */
+  name: string;
+  per100g: NutritionSummary;
+  typicalServingGrams: number;
+  source: "AI_ESTIMATED";
+  promptVersion: string;
+  createdAt: string;
+};
+
+/** The data required to store an estimate. */
+export type SaveFoodEstimateInput = Omit<FoodEstimateRow, "createdAt"> & {
+  now: string;
+};
 
 /** A workout session as stored in D1. */
 export type WorkoutSessionRow = {
@@ -664,6 +730,15 @@ export interface CoachRepository {
   listSessionExercises(
     sessionId: string,
   ): Promise<WorkoutExerciseRow[]>;
+  /**
+   * The exercises of several sessions, in one read.
+   *
+   * The weekly report used to read the exercises of every session one by
+   * one.
+   */
+  listExercisesForSessions(
+    sessionIds: string[],
+  ): Promise<WorkoutExerciseRow[]>;
   deleteSessionExercises(sessionId: string): Promise<void>;
 
   saveBodyState(input: CreateBodyStateInput): Promise<BodyStateRow>;
@@ -761,7 +836,7 @@ export interface BodyRepository {
     userId: string,
     measuredAt: string,
   ): Promise<BodyWeightMeasurementRow | null>;
-  /** The measurements of a user, most recent first. */
+  /** The measurements of a user, oldest first. */
   listMeasurements(
     userId: string,
     from: string | null,
@@ -770,6 +845,10 @@ export interface BodyRepository {
   ): Promise<BodyWeightMeasurementRow[]>;
   /** The oldest measurement of a user, if there is one. */
   findOldestMeasurement(
+    userId: string,
+  ): Promise<BodyWeightMeasurementRow | null>;
+  /** The most recent measurement of a user, if there is one. */
+  findLatestMeasurement(
     userId: string,
   ): Promise<BodyWeightMeasurementRow | null>;
 }

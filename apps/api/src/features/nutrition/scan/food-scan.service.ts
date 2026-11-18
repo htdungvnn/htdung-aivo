@@ -4,16 +4,29 @@ import type {
   FoodScanCandidate,
   MealType,
   NutritionSummary,
+  PortionAmount,
 } from "@aivo/types";
-import { sumNutrition } from "@aivo/nutrition-content";
+import {
+  normalizeFoodText,
+  scaleToGrams,
+  sumNutrition,
+} from "@aivo/nutrition-content";
 
-import type { NutritionRepository } from "../../../db/types";
+import type { FoodEstimateRow, NutritionRepository } from "../../../db/types";
 import { generateToken } from "../../auth/crypto";
 import type { FeatureGuard } from "../../billing/billing.guard";
 import { nutritionErrors } from "../nutrition.errors";
 import { resolveCandidate } from "../food.service";
 import { toDataUri } from "./image-hash";
-import type { NutritionVisionProvider } from "./food-vision.provider";
+import {
+  FOOD_ESTIMATE_PROMPT_VERSION,
+  type FoodNutritionEstimate,
+  type FoodNutritionEstimator,
+} from "./food-estimate.provider";
+import type {
+  FoodVisionResult,
+  NutritionVisionProvider,
+} from "./food-vision.provider";
 
 /**
  * The food scan domain.
@@ -27,6 +40,11 @@ import type { NutritionVisionProvider } from "./food-vision.provider";
 export type FoodScanServiceContext = {
   repository: NutritionRepository;
   provider: NutritionVisionProvider;
+  /**
+   * The estimator of the foods neither the curated library nor the stored
+   * estimates know. Without it such a food keeps no nutrition.
+   */
+  estimator?: FoodNutritionEstimator | null;
   /** The confidence below which the analysis needs a review. */
   confidenceThreshold: number;
   now: () => Date;
@@ -50,6 +68,49 @@ export type ScanRequest = {
   mediaType: string;
   mealType: MealType;
 };
+
+/** The values of a stored or a fresh estimate the scan uses. */
+type FoodEstimateValues = Pick<
+  FoodEstimateRow,
+  "per100g" | "typicalServingGrams"
+>;
+
+/** The normalized names a food may be stored under, the local name first. */
+function nameKeysOf(food: { name: string; localName: string | null }): string[] {
+  return [food.localName, food.name]
+    .filter((value): value is string => value !== null && value.trim().length > 0)
+    .map(normalizeFoodText);
+}
+
+/** The estimate of a food, by any of its names. */
+function estimateOf(
+  estimates: Map<string, FoodEstimateValues>,
+  food: { name: string; localName: string | null },
+): FoodEstimateValues | null {
+  for (const key of nameKeysOf(food)) {
+    const estimate = estimates.get(key);
+    if (estimate) {
+      return estimate;
+    }
+  }
+  return null;
+}
+
+/**
+ * The weight of a portion of an estimated food.
+ *
+ * A portion in grams is kept. A bowl, a plate, a cup or a piece is a number
+ * of typical servings of the estimate.
+ */
+function estimatedGrams(
+  amount: PortionAmount,
+  estimate: FoodEstimateValues,
+): number {
+  if (amount.unit === "GRAM") {
+    return amount.value;
+  }
+  return Math.round(amount.value * estimate.typicalServingGrams);
+}
 
 /**
  * Turn a raw confidence into a product level classification.
@@ -117,13 +178,48 @@ export class FoodScanService {
 
     await reservation?.commit();
 
-    const candidates: FoodScanCandidate[] = vision.foods.map(
-      (food, position) => {
-        const resolved = resolveCandidate({
-          name: food.name,
-          localName: food.localName,
-          estimatedAmount: food.estimatedAmount,
-        });
+    // The data first: the curated library, then the estimates every user
+    // shares. Only a food found nowhere goes to the estimator.
+    const resolvedFoods = vision.foods.map((food) => ({
+      food,
+      resolved: resolveCandidate({
+        name: food.name,
+        localName: food.localName,
+        estimatedAmount: food.estimatedAmount,
+      }),
+    }));
+    const estimates = await this.estimatesFor(
+      resolvedFoods
+        .filter((entry) => entry.resolved.food === null)
+        .map((entry) => entry.food),
+    );
+
+    const candidates: FoodScanCandidate[] = resolvedFoods.map(
+      ({ food, resolved }, position) => {
+        const level = toConfidenceLevel(
+          food.confidence,
+          this.ctx.confidenceThreshold,
+        );
+        const estimate =
+          resolved.food === null ? estimateOf(estimates, food) : null;
+
+        if (estimate) {
+          const grams = estimatedGrams(food.estimatedAmount, estimate);
+
+          return {
+            id: `candidate_${position}`,
+            foodId: null,
+            name: resolved.name,
+            localName: resolved.localName,
+            amount: resolved.amount,
+            grams,
+            // An estimate always waits for the confirmation of the user.
+            confidence: level === "HIGH" ? "NEEDS_REVIEW" : level,
+            rawConfidence: food.confidence,
+            nutrition: scaleToGrams(estimate.per100g, grams),
+            source: "AI_ESTIMATED",
+          };
+        }
 
         return {
           id: `candidate_${position}`,
@@ -132,10 +228,7 @@ export class FoodScanService {
           localName: resolved.localName,
           amount: resolved.amount,
           grams: resolved.grams,
-          confidence: toConfidenceLevel(
-            food.confidence,
-            this.ctx.confidenceThreshold,
-          ),
+          confidence: level,
           rawConfidence: food.confidence,
           nutrition: resolved.nutrition,
           source: resolved.source,
@@ -146,10 +239,15 @@ export class FoodScanService {
     const estimatedNutrition = sumNutrition(
       candidates.map((candidate) => candidate.nutrition),
     );
-    const confidence = this.overallConfidence(
+    const measured = this.overallConfidence(
       candidates,
       vision.mealConfidence,
     );
+    const confidence =
+      measured === "HIGH" &&
+      candidates.some((candidate) => candidate.source === "AI_ESTIMATED")
+        ? "NEEDS_REVIEW"
+        : measured;
 
     const row = await this.ctx.repository.createScan({
       id: generateToken(16),
@@ -177,6 +275,71 @@ export class FoodScanService {
     });
 
     return this.toFoodScan(row, candidates);
+  }
+
+  /**
+   * The estimates of the foods the curated library does not know.
+   *
+   * The stored estimates are read first, in one query. The foods without one
+   * go to the estimator in one request, and its plausible answers are stored
+   * for every user. A failed estimate leaves the food without nutrition,
+   * which the user completes by hand: the scan itself never fails because of
+   * it.
+   */
+  private async estimatesFor(
+    foods: FoodVisionResult["foods"],
+  ): Promise<Map<string, FoodEstimateValues>> {
+    const estimates = new Map<string, FoodEstimateValues>();
+
+    if (foods.length === 0) {
+      return estimates;
+    }
+
+    const keys = [...new Set(foods.flatMap(nameKeysOf))];
+    for (const row of await this.ctx.repository.findFoodEstimates(keys)) {
+      estimates.set(row.nameKey, row);
+    }
+
+    const missing = foods.filter((food) => !estimateOf(estimates, food));
+    const estimator = this.ctx.estimator;
+
+    if (missing.length === 0 || !estimator) {
+      return estimates;
+    }
+
+    let answered: FoodNutritionEstimate[] | null = null;
+    try {
+      answered = await estimator.estimate(
+        missing.map((food) => ({ name: food.name, localName: food.localName })),
+      );
+    } catch {
+      answered = null;
+    }
+
+    if (!answered || answered.length === 0) {
+      return estimates;
+    }
+
+    const now = this.ctx.now().toISOString();
+    const rows = answered.map((estimate) => ({
+      nameKey: normalizeFoodText(estimate.name),
+      name: estimate.name,
+      per100g: estimate.per100g,
+      typicalServingGrams: estimate.typicalServingGrams,
+      source: "AI_ESTIMATED" as const,
+      promptVersion: FOOD_ESTIMATE_PROMPT_VERSION,
+      now,
+    }));
+
+    await this.ctx.repository.saveFoodEstimates(rows);
+
+    for (const row of rows) {
+      if (!estimates.has(row.nameKey)) {
+        estimates.set(row.nameKey, row);
+      }
+    }
+
+    return estimates;
   }
 
   /**

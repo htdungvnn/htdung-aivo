@@ -59,7 +59,6 @@ function createServices() {
     }),
     recommendationService: new RecommendationService({
       repository,
-      aiProvider: null,
       now: () => now,
       generateId: () => `id-${(counter += 1)}`,
     }),
@@ -278,11 +277,7 @@ describe("the recommendations", () => {
     services = createServices();
   });
 
-  it("keeps the recommendations of the engine when the quota of the coach is exhausted", async () => {
-    // The explanation of the coach is optional. The Free plan carries ten a
-    // week; once they are used, the refused reservation used to escape the
-    // explanation and fail the request, although the recommendations were
-    // already stored.
+  it("recommends without a model", async () => {
     const repository = createMemoryCoachRepository();
     let counter = 0;
     const now = new Date("2026-11-13T03:00:00.000Z");
@@ -292,12 +287,6 @@ describe("the recommendations", () => {
     const bodyStateService = new BodyStateService({ repository, now: () => now, generateId });
     const recommendationService = new RecommendationService({
       repository,
-      aiProvider: { summarize: async () => ({ summary: "unused" }) } as never,
-      guard: {
-        reserve: async () => {
-          throw subscriptionErrors.quotaExceeded("AI_COACH");
-        },
-      } as unknown as FeatureGuard,
       now: () => now,
       generateId,
     });
@@ -315,7 +304,7 @@ describe("the recommendations", () => {
     const result = await recommendationService.recommend("user-1", "session-1", state);
 
     expect(result.recommendations.length).toBeGreaterThan(0);
-    expect(result.aiUnavailable).toBe(true);
+    expect(result.aiUnavailable).toBe(false);
   });
 
   it("recommends a light exercise after a heavy lower body session", async () => {
@@ -377,33 +366,6 @@ describe("the recommendations", () => {
     expect(
       recommendations.some((recommendation) => recommendation.type === "PROTEIN"),
     ).toBe(true);
-  });
-
-  it("still answers when the AI is unavailable", async () => {
-    await services.sessionService.upload("user-1", payload());
-
-    const state = await services.bodyStateService.calculate(
-      "user-1",
-      "session-1",
-      {
-        sleepHours: 8,
-        soreness: 1,
-        energy: 9,
-        caloriesRemaining: 300,
-        proteinRemainingGrams: 0,
-        hoursSinceLastSession: 96,
-      },
-    );
-
-    const { recommendations, aiUnavailable } =
-      await services.recommendationService.recommend(
-        "user-1",
-        "session-1",
-        state,
-      );
-
-    expect(aiUnavailable).toBe(true);
-    expect(recommendations.length).toBeGreaterThan(0);
   });
 
   it("gives every recommendation a reason", async () => {

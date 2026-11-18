@@ -43,3 +43,36 @@ overrides:
 
 patchedDependencies:
   expo-mediapipe-pose@0.4.0: patches/expo-mediapipe-pose@0.4.0.patch
+
+# The advisories that `pnpm audit` reports and that no published version
+# fixes.
+#
+# `picomatch` is affected by GHSA-fc5q-39xc-vjpf, a ReDoS through a single
+# branch of repeated extglobs. The advisory covers every published version,
+# up to and including the latest 4.0.7, so there is no version to upgrade to
+# and no `overrides` entry can clear it.
+#
+# The advisory is ignored on purpose, for three reasons:
+#
+#   1. The vulnerable code path is a glob pattern that an attacker controls.
+#      Every package that pulls `picomatch` in this workspace uses it to match
+#      a path that the build or the test runner already knows, never a
+#      pattern that comes from a request.
+#   2. `picomatch` is never part of a shipped bundle. It is a transitive
+#      dependency of `vitest`, of `vite` and of the Expo Metro toolchain, all
+#      of which run on the developer machine or on the CI runner and never
+#      inside the Worker, the web bundle or the mobile application.
+#   3. The advisory has no upstream fix, so failing the gate on it would
+#      block every release with no action that could ever clear it.
+#
+# The advisory is reviewed on every dependency update. When a patched version
+# of `picomatch` is published, remove this entry and delete the `picomatch`
+# override above.
+#
+# The four **moderate** advisories (`@humanfs/node`, `fflate`, `glob` and
+# `minimatch`) stay below the `high` threshold of the gate. They only affect
+# local tooling and none of them has a fix that can be applied without an
+# upstream major upgrade.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-fc5q-39xc-vjpf

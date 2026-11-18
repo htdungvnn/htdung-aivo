@@ -10,6 +10,7 @@ import {
 } from "../scale";
 
 import { AivoText } from "@/components/aivo-text";
+import { useLocale } from "@/features/settings/locale-provider";
 
 /**
  * The heading of an onboarding step.
@@ -34,10 +35,11 @@ export function OnboardingLead({ children }: { children: string }) {
  */
 export function OnboardingContext({ children }: { children: string }) {
   const styles = useStyles();
+  const { t } = useLocale();
 
   return (
     <View style={styles.context}>
-      <AivoText style={styles.contextLabel}>Why AIVO asks</AivoText>
+      <AivoText style={styles.contextLabel}>{t("onboarding.whyAivoAsks")}</AivoText>
       <AivoText style={styles.contextText}>{children}</AivoText>
     </View>
   );

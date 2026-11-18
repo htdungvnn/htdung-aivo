@@ -30,8 +30,8 @@ function model(overrides: Partial<AiModelDefinition> = {}): AiModelDefinition {
  */
 function request(overrides: Partial<AiRouteRequest> = {}): AiRouteRequest {
   return {
-    feature: "COACH",
-    task: "SIMPLE_ANSWER",
+    feature: "ANALYTICS",
+    task: "INSIGHT_EXPLANATION",
     complexity: "LOW",
     capabilities: ["TEXT", "JSON"],
     latency: "NORMAL",

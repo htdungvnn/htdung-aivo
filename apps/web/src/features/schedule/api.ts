@@ -40,9 +40,18 @@ async function toScheduleError(response: Response): Promise<Error> {
 
 /**
  * Read the schedule of the day.
+ *
+ * @param options.explain `true` from the Schedule screen only: it is the one
+ * screen that may start the AI notes of the day, once a day.
  */
-export async function getScheduleToday(): Promise<ScheduleDayResponse> {
+export async function getScheduleToday(
+  options: { explain?: boolean } = {},
+): Promise<ScheduleDayResponse> {
   const parameters = new URLSearchParams({ tz: clientTimeZone() });
+
+  if (options.explain) {
+    parameters.set("explain", "true");
+  }
 
   const response = await fetch(`${API_BASE_URL}/schedule/today?${parameters}`, {
     credentials: "include",
@@ -225,6 +234,50 @@ export async function moveScheduleItem(
   };
 
   return { ...body, suggestion: null };
+}
+
+/**
+ * Swap the dish of a meal. The data is read first; a model writes a new
+ * dish only when the data ran out.
+ */
+export async function swapScheduleMeal(
+  itemId: string,
+): Promise<ScheduleItemMutation> {
+  const response = await fetch(
+    `${API_BASE_URL}/schedule/items/${encodeURIComponent(itemId)}/swap-meal`,
+    { method: "POST", credentials: "include" },
+  );
+
+  if (!response.ok) {
+    throw await toScheduleError(response);
+  }
+
+  return (await response.json()) as ScheduleItemMutation;
+}
+
+/**
+ * Swap one exercise of a workout. The engine of the server picks the
+ * replacement; no model is called.
+ */
+export async function swapScheduleExercise(
+  itemId: string,
+  exerciseId: string,
+): Promise<ScheduleItemMutation> {
+  const response = await fetch(
+    `${API_BASE_URL}/schedule/items/${encodeURIComponent(itemId)}/swap-exercise`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ exerciseId }),
+    },
+  );
+
+  if (!response.ok) {
+    throw await toScheduleError(response);
+  }
+
+  return (await response.json()) as ScheduleItemMutation;
 }
 
 /**

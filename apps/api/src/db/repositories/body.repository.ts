@@ -145,5 +145,21 @@ export function createD1BodyRepository(db: D1Database): BodyRepository {
 
       return row ? mapMeasurement(row) : null;
     },
+
+    async findLatestMeasurement(
+      userId: string,
+    ): Promise<BodyWeightMeasurementRow | null> {
+      const row = firstRow(
+        await db
+          .prepare(
+            `SELECT * FROM "body_weight_measurement"
+             WHERE "user_id" = ? ORDER BY "measured_at" DESC LIMIT 1`,
+          )
+          .bind(userId)
+          .all<Record<string, unknown>>(),
+      );
+
+      return row ? mapMeasurement(row) : null;
+    },
   };
 }

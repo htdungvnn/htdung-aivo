@@ -7,9 +7,6 @@ import type {
 import { MUSCLE_GROUP_FAMILY } from "@aivo/coach-content";
 
 import type { CoachRepository, CoachRecommendationRow } from "../../db/types";
-import type { FeatureGuard } from "../billing/billing.guard";
-import { SubscriptionError } from "../billing/billing.errors";
-import type { CoachAiProvider } from "./ai.provider";
 import { coachErrors } from "./coach.errors";
 
 /**
@@ -17,19 +14,10 @@ import { coachErrors } from "./coach.errors";
  */
 export type RecommendationServiceDependencies = {
   repository: CoachRepository;
-  /** The provider of the explanation. It may be unavailable. */
-  aiProvider: CoachAiProvider | null;
   /** The moment the service considers to be now. */
   now: () => Date;
   /** The generator of the identifiers of the server. */
   generateId: () => string;
-  /**
-   * The guard of the paid features.
-   *
-   * The explanation of the coach costs an inference, so it is metered. The
-   * guard is optional so that the service stays usable without billing.
-   */
-  guard?: FeatureGuard | null;
 };
 
 /**
@@ -108,30 +96,25 @@ export const EXERCISE_CANDIDATES: ExerciseCandidate[] = [
  * The service of the recommendations.
  *
  * The deterministic rules filter the candidates first: a heavy lower body
- * session never produces a heavy lower body recommendation. The AI only
- * chooses among the candidates that survived the filter and writes the
- * reason.
+ * session never produces a heavy lower body recommendation. The reason of
+ * a recommendation is written by the rules; no model is called.
  */
 export class RecommendationService {
   private readonly repository: CoachRepository;
-  private readonly aiProvider: CoachAiProvider | null;
   private readonly now: () => Date;
   private readonly generateId: () => string;
-  private readonly guard: FeatureGuard | null;
 
   constructor(dependencies: RecommendationServiceDependencies) {
     this.repository = dependencies.repository;
-    this.aiProvider = dependencies.aiProvider;
     this.now = dependencies.now;
     this.generateId = dependencies.generateId;
-    this.guard = dependencies.guard ?? null;
   }
 
   /**
    * The recommendations for a session.
    *
-   * @returns The recommendations, and whether the AI explanation was
-   * available.
+   * @returns The recommendations. `aiUnavailable` stays in the contract of
+   * the clients and is always `false`: the recommendations use no model.
    */
   async recommend(
     userId: string,
@@ -192,11 +175,9 @@ export class RecommendationService {
       );
     }
 
-    const aiUnavailable = !(await this.explain(userId, session.id, bodyState));
-
     return {
       recommendations: recommendations.map(toRecommendation),
-      aiUnavailable,
+      aiUnavailable: false,
     };
   }
 
@@ -331,63 +312,6 @@ export class RecommendationService {
     return recommendations;
   }
 
-  /**
-   * Ask the AI for an explanation.
-   *
-   * @returns `true` when the explanation was produced.
-   */
-  private async explain(
-    userId: string,
-    sessionId: string,
-    bodyState: BodyState,
-  ): Promise<boolean> {
-    if (!this.aiProvider) {
-      return false;
-    }
-
-    // The explanation of the coach costs an inference, so the quota is
-    // reserved before it runs and released when it fails.
-    //
-    // The explanation is optional: the recommendations of the engine are
-    // already stored. A locked coach or an exhausted quota therefore reports
-    // the explanation as unavailable instead of failing the request.
-    let reservation: Awaited<ReturnType<FeatureGuard["reserve"]>> | null = null;
-
-    if (this.guard) {
-      try {
-        reservation = await this.guard.reserve(userId, "AI_COACH");
-      } catch (error) {
-        if (error instanceof SubscriptionError) {
-          return false;
-        }
-
-        throw error;
-      }
-    }
-
-    try {
-      const summary = await this.aiProvider.summarize({
-        readiness: bodyState.readiness,
-        readinessScore: bodyState.readinessScore,
-        factors: bodyState.factors,
-        missingInputs: bodyState.missingInputs,
-        movementQualityScore: bodyState.movementQualityScore,
-        trainedMuscleGroups: bodyState.muscleGroups.map(
-          (group) => group.muscleGroup,
-        ),
-        totalReps: 0,
-        validReps: 0,
-        locale: "vi",
-      });
-
-      await reservation?.commit();
-
-      return summary !== null;
-    } catch (error) {
-      await reservation?.release();
-      throw error;
-    }
-  }
 }
 
 /**

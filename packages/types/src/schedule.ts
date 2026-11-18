@@ -160,6 +160,12 @@ export type ScheduleDaySummary = {
   remainingItems: number;
   /** The number of minutes of training of the day. */
   workoutMinutes: number;
+  /**
+   * The calories the activities still to do or done burn, in kcal,
+   * estimated by the engine (MET × weight × time). `null` when no activity
+   * knows its calories, for example without a weight.
+   */
+  caloriesBurned: number | null;
 };
 
 /** The summary of a week of the schedule, counted by the engine. */
@@ -224,6 +230,24 @@ export type ScheduleWeekResponse = {
   updatedAt: string;
 };
 
+/**
+ * The energy of a day, computed by the engine.
+ *
+ * What is left to eat is the target minus what was eaten. The calories the
+ * activities burn are shown next to it; they are not added to it, because
+ * the target already counts the activity level of the user.
+ */
+export type ScheduleEnergyBalance = {
+  /** The calorie target of the plan, in kcal. `null` without a plan. */
+  targetCalories: number | null;
+  /** The calories of the meals logged today, in kcal. */
+  consumedCalories: number;
+  /** The calories the activities burn, in kcal. `null` without a weight. */
+  burnedCalories: number | null;
+  /** What is left to eat today, in kcal, never below zero. */
+  remainingCalories: number | null;
+};
+
 /** The response of `GET /schedule/today`. */
 export type ScheduleDayResponse = {
   date: string;
@@ -232,6 +256,8 @@ export type ScheduleDayResponse = {
   items: ScheduleItem[];
   summary: ScheduleDaySummary;
   conflicts: ScheduleConflict[];
+  /** The energy of the day. Absent from a server that does not compute it. */
+  energy?: ScheduleEnergyBalance | null;
   updatedAt: string;
 };
 
@@ -307,4 +333,5 @@ export type ScheduleErrorCode =
   | "SCHEDULE_CONFLICT"
   | "SCHEDULE_LOCKED"
   | "SCHEDULE_ITEM_ALREADY_COMPLETED"
+  | "SCHEDULE_NO_ALTERNATIVE"
   | "SCHEDULE_INTERNAL_ERROR";

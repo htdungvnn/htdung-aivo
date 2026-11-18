@@ -122,6 +122,11 @@ export const scheduleQuerySchema = z.object({
   tz: scheduleTimeZoneSchema.optional(),
   /** The first day of the week, as `YYYY-MM-DD`. */
   from: scheduleDateSchema.optional(),
+  /**
+   * `true` when the Schedule screen asks for the day. Only that screen may
+   * start the AI notes of the day, once a day; Home and the week never do.
+   */
+  explain: z.enum(["true", "false"]).optional(),
 });
 
 /**
@@ -186,6 +191,21 @@ export const skipScheduleItemSchema = z.object({
     .optional(),
 });
 
+/**
+ * The body of `POST /schedule/items/:id/swap-exercise`.
+ */
+export const swapScheduleExerciseSchema = z.object({
+  exerciseId: z.enum([
+    "SQUAT",
+    "PUSH_UP",
+    "BICEP_CURL",
+    "LUNGE",
+    "SHOULDER_PRESS",
+    "PLANK",
+  ]),
+});
+
+export type SwapScheduleExerciseInput = z.infer<typeof swapScheduleExerciseSchema>;
 export type ScheduleQueryInput = z.infer<typeof scheduleQuerySchema>;
 export type SchedulePreferencesInput = z.infer<typeof schedulePreferencesSchema>;
 export type CreateScheduleItemInput = z.infer<typeof createScheduleItemSchema>;

@@ -4,11 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
 import type {
+  ExerciseId,
   ScheduleDayResponse,
   ScheduleItem,
   ScheduleSuggestion,
 } from "@aivo/types";
-import { scheduleSkipReasonKey } from "@aivo/i18n";
+import { formatNumber, scheduleSkipReasonKey } from "@aivo/i18n";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
@@ -18,15 +19,22 @@ import { ErrorState } from "@aivo/ui";
 import {
   getScheduleToday,
   skipScheduleItem,
+  swapScheduleExercise,
+  swapScheduleMeal,
   updateScheduleItem,
 } from "./api";
 import {
+  exerciseNameKey,
   itemActions,
+  itemCaloriesBurned,
   itemExplanation,
+  itemMealSuggestion,
+  itemSession,
   itemState,
   itemStatusKey,
   itemTitleKey,
   itemTypeKey,
+  skipChangesDay,
 } from "./view-model";
 
 /**
@@ -52,7 +60,7 @@ const SKIP_REASONS = [
 ] as const;
 
 export function ScheduleTodayScreen() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const failureMessage = useFailureMessage();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -64,13 +72,17 @@ export function ScheduleTodayScreen() {
     itemId: string;
     suggestion: ScheduleSuggestion;
   } | null>(null);
+  const [swapError, setSwapError] = useState<{
+    itemId: string;
+    message: string;
+  } | null>(null);
 
   const load = useCallback(() => {
     let active = true;
 
     setLoadState("loading");
 
-    void getScheduleToday()
+    void getScheduleToday({ explain: true })
       .then((result) => {
         if (!active) {
           return;
@@ -119,6 +131,60 @@ export function ScheduleTodayScreen() {
     }
   };
 
+  const swap = async (item: ScheduleItem, exerciseId: ExerciseId) => {
+    setPendingId(item.id);
+    setSwapError(null);
+
+    try {
+      const result = await swapScheduleExercise(item.id, exerciseId);
+
+      setDay((current) =>
+        current
+          ? {
+              ...current,
+              items: current.items.map((candidate) =>
+                candidate.id === result.item.id ? result.item : candidate,
+              ),
+            }
+          : current,
+      );
+    } catch (caught) {
+      setSwapError({
+        itemId: item.id,
+        message: failureMessage(caught, "schedule.swap.failed"),
+      });
+    } finally {
+      setPendingId(null);
+    }
+  };
+
+  const swapMeal = async (item: ScheduleItem) => {
+    setPendingId(item.id);
+    setSwapError(null);
+
+    try {
+      const result = await swapScheduleMeal(item.id);
+
+      setDay((current) =>
+        current
+          ? {
+              ...current,
+              items: current.items.map((candidate) =>
+                candidate.id === result.item.id ? result.item : candidate,
+              ),
+            }
+          : current,
+      );
+    } catch (caught) {
+      setSwapError({
+        itemId: item.id,
+        message: failureMessage(caught, "schedule.meal.swapFailed"),
+      });
+    } finally {
+      setPendingId(null);
+    }
+  };
+
   const skip = async (
     item: ScheduleItem,
     reason: (typeof SKIP_REASONS)[number] | undefined,
@@ -127,6 +193,14 @@ export function ScheduleTodayScreen() {
 
     try {
       const result = await skipScheduleItem(item.id, reason);
+
+      // A tired or sore user gets a recovery session in place of the
+      // workout: the day is read again to show it.
+      if (skipChangesDay(item, reason)) {
+        setSkippingId(null);
+        load();
+        return;
+      }
 
       setDay((current) =>
         current
@@ -212,6 +286,24 @@ export function ScheduleTodayScreen() {
               {t("schedule.today.missed", { count: day.summary.missedItems })}
             </p>
           ) : null}
+
+          {day.energy?.targetCalories != null && day.energy.remainingCalories != null ? (
+            <p className="text-sm font-semibold text-ink" data-testid="schedule-energy">
+              {t("schedule.energy.summary", {
+                consumed: formatNumber(locale, day.energy.consumedCalories),
+                target: formatNumber(locale, day.energy.targetCalories),
+                remaining: formatNumber(locale, day.energy.remainingCalories),
+              })}
+            </p>
+          ) : null}
+
+          {day.summary.caloriesBurned !== null && day.summary.caloriesBurned > 0 ? (
+            <p className="text-sm font-semibold text-ink">
+              {t("schedule.today.caloriesBurned", {
+                kcal: formatNumber(locale, day.summary.caloriesBurned),
+              })}
+            </p>
+          ) : null}
         </header>
 
         {day.conflicts.length > 0 ? (
@@ -259,7 +351,10 @@ export function ScheduleTodayScreen() {
                 onComplete={() => void complete(item)}
                 onSkip={(reason) => void skip(item, reason)}
                 onStartSkipping={() => setSkippingId(item.id)}
+                onSwap={(exerciseId) => void swap(item, exerciseId)}
+                onSwapMeal={() => void swapMeal(item)}
                 skipping={skippingId === item.id}
+                swapError={swapError?.itemId === item.id ? swapError.message : null}
               />
             ))}
           </ol>
@@ -313,23 +408,33 @@ function ScheduleRow({
   actions,
   busy,
   skipping,
+  swapError,
   onComplete,
   onSkip,
   onStartSkipping,
+  onSwap,
+  onSwapMeal,
 }: {
   item: ScheduleItem;
   actions: ReturnType<typeof itemActions>;
   busy: boolean;
   skipping: boolean;
+  swapError: string | null;
   onComplete: () => void;
   onSkip: (reason: (typeof SKIP_REASONS)[number] | undefined) => void;
   onStartSkipping: () => void;
+  onSwap: (exerciseId: ExerciseId) => void;
+  onSwapMeal: () => void;
 }) {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
+  const meal = itemMealSuggestion(item);
 
   const state = itemState(item);
   const titleKey = itemTitleKey(item);
   const explanation = itemExplanation(item);
+  const session = itemSession(item);
+  const calories = itemCaloriesBurned(item);
+  const canSwap = item.status === "PLANNED";
 
   return (
     <li
@@ -395,6 +500,117 @@ function ScheduleRow({
 
         {item.description ? (
           <p className="text-sm leading-relaxed text-muted">{item.description}</p>
+        ) : null}
+
+        {session ? (
+          <div
+            className="mt-2 rounded-[var(--radius-card)] bg-mist px-4 py-3"
+            data-testid={`schedule-session-${item.id}`}
+          >
+            <h3 className="text-xs font-semibold tracking-wide text-brand/70">
+              {t("schedule.session.title")}
+            </h3>
+
+            <ul className="mt-2 flex flex-col">
+              {session.warmUpMinutes !== null ? (
+                <li className="flex items-center justify-between gap-3 py-1.5 text-sm text-muted">
+                  <span>{t("schedule.session.warmUp")}</span>
+                  <span className="tabular-nums">
+                    {t("schedule.session.minutes", { minutes: session.warmUpMinutes })}
+                  </span>
+                </li>
+              ) : null}
+
+              {session.exercises.map((block) => {
+                const name = t(exerciseNameKey(block.exerciseId));
+
+                return (
+                  <li
+                    className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line/60 py-2 first:border-t-0"
+                    key={block.exerciseId}
+                  >
+                    <div className="flex min-w-0 flex-col">
+                      <span className="text-sm font-semibold text-ink">{name}</span>
+                      <span className="text-xs text-muted tabular-nums">
+                        {block.reps !== null
+                          ? t("schedule.session.reps", { sets: block.sets, reps: block.reps })
+                          : t("schedule.session.hold", {
+                              sets: block.sets,
+                              seconds: block.holdSeconds ?? 0,
+                            })}
+                        {" · "}
+                        {t("schedule.session.minutes", { minutes: block.minutes })}
+                      </span>
+                    </div>
+
+                    {canSwap ? (
+                      <button
+                        aria-label={t("schedule.action.swapExerciseLabel", { name })}
+                        className="min-h-11 rounded-full border border-line px-3 text-xs font-semibold text-ink hover:border-brand/40 focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50"
+                        disabled={busy}
+                        onClick={() => onSwap(block.exerciseId)}
+                        type="button"
+                      >
+                        {t("schedule.action.swapExercise")}
+                      </button>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+
+            {swapError ? (
+              <p className="mt-2 text-xs text-danger" role="alert">
+                {swapError}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {calories !== null && calories > 0 ? (
+          <p className="text-xs text-muted">
+            {t("schedule.session.calories", { kcal: formatNumber(locale, calories) })}
+          </p>
+        ) : null}
+
+        {meal ? (
+          <div
+            className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] bg-mist px-4 py-3"
+            data-testid={`schedule-meal-${item.id}`}
+          >
+            <div className="flex min-w-0 flex-col">
+              <span className="text-sm font-semibold text-ink">
+                {t("schedule.meal.suggestion", { name: meal.name })}
+              </span>
+              <span className="text-xs text-muted tabular-nums">
+                {t("schedule.meal.nutrition", {
+                  kcal: formatNumber(locale, meal.calories),
+                  protein: formatNumber(locale, meal.protein),
+                })}
+              </span>
+              {meal.isEstimate ? (
+                <span className="text-xs text-muted">{t("schedule.meal.estimate")}</span>
+              ) : null}
+            </div>
+
+            {canSwap ? (
+              <button
+                aria-label={t("schedule.action.swapMealLabel", { name: meal.name })}
+                className="min-h-11 rounded-full border border-line px-3 text-xs font-semibold text-ink hover:border-brand/40 focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50"
+                disabled={busy}
+                onClick={onSwapMeal}
+                type="button"
+              >
+                {t("schedule.action.swapMeal")}
+              </button>
+            ) : null}
+
+            {swapError ? (
+              <p className="w-full text-xs text-danger" role="alert">
+                {swapError}
+              </p>
+            ) : null}
+          </div>
         ) : null}
 
         {skipping ? (

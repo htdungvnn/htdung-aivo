@@ -4,6 +4,7 @@ import {
   estimateAiCost,
   estimateAiTokens,
   resolveAiPolicy,
+  resolveAiPromptBudget,
   selectAiCandidates,
   tierForComplexity,
 } from "@aivo/ai";
@@ -282,7 +283,9 @@ async function runRequest<T>(
   const capabilities = request.capabilities ?? ["TEXT"];
   const latency = request.latency ?? "NORMAL";
   const quality = request.quality ?? "NORMAL";
-  const outputTokens = request.expectedOutputTokens ?? DEFAULT_OUTPUT_TOKENS;
+  // The cost is estimated with the cap the model receives, so the ranking
+  // and the budget match what the request can really spend.
+  const outputTokens = maxOutputTokensOf(request);
   const inputTokens = estimateInputTokens(request);
 
   const tier = tierForComplexity(policy.tier, complexity);
@@ -513,7 +516,7 @@ async function runAttempt<T>(
   try {
     const response = await ai.run(
       model.id,
-      buildInput(request) as unknown as Record<string, unknown>,
+      buildInput(request, messages) as unknown as Record<string, unknown>,
       buildGatewayOptions(config.gatewayId),
     );
 
@@ -645,13 +648,24 @@ function parseAnswer<T>(
  */
 function buildInput<T>(
   request: AiRouterRequest<T>,
+  messages: AiRouterMessage[],
 ): Record<string, unknown> {
+  // The messages of the attempt, not of the request: the retry of a format
+  // adds a reminder, and the reminder used to be dropped here, so the retry
+  // paid for the same prompt twice.
   const input: Record<string, unknown> = {
-    messages: request.messages.map((message) => ({
+    messages: messages.map((message) => ({
       role: message.role,
       content: message.content,
     })),
   };
+
+  // The answer is capped by the budget of the task, so a model never writes
+  // more tokens than the feature shows.
+  const maxTokens = maxOutputTokensOf(request);
+  if (maxTokens > 0) {
+    input["max_tokens"] = maxTokens;
+  }
 
   if (request.jsonSchema) {
     input["response_format"] = {
@@ -669,6 +683,20 @@ function buildInput<T>(
   }
 
   return input;
+}
+
+/**
+ * The largest answer of a request, in tokens.
+ *
+ * The request may lower the budget of its task, never raise it.
+ */
+function maxOutputTokensOf<T>(request: AiRouterRequest<T>): number {
+  const budget = resolveAiPromptBudget(request.feature, request.task);
+  const cap = budget?.maxOutputTokens ?? DEFAULT_OUTPUT_TOKENS;
+
+  return request.expectedOutputTokens === undefined
+    ? cap
+    : Math.min(cap, request.expectedOutputTokens);
 }
 
 /**

@@ -59,6 +59,8 @@ export const onboarding = {
     "onboarding.sessionLength": "Thời lượng mỗi buổi",
     "onboarding.reviewHeading": "AIVO đã hiểu về bạn như sau",
     "onboarding.edit": "Sửa",
+    "onboarding.missingTitle": "AIVO cần thêm câu trả lời cho:",
+    "onboarding.answerMissing": "Trả lời câu còn thiếu",
     "onboarding.couldNotSave":
       "Không lưu được câu trả lời của bạn. Tiến độ của bạn vẫn được giữ.",
     "onboarding.couldNotFinish":
@@ -126,6 +128,8 @@ export const onboarding = {
     "onboarding.sessionLength": "Average session length",
     "onboarding.reviewHeading": "Here's what we've learned",
     "onboarding.edit": "Edit",
+    "onboarding.missingTitle": "AIVO still needs an answer to:",
+    "onboarding.answerMissing": "Answer the missing question",
     "onboarding.couldNotSave":
       "We couldn't save your answer. Your progress is still here.",
     "onboarding.couldNotFinish":

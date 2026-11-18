@@ -194,6 +194,87 @@ describe("OnboardingFlow", () => {
     expect(screen.getByText(/2.100 kcal/)).toBeInTheDocument();
   });
 
+  it("builds the plan of a user who kept the metric units shown as chosen", async () => {
+    // The bug: the units read "METRIC" but were never saved, so the server
+    // answered ONBOARDING_INCOMPLETE at the last step.
+    getOnboardingState.mockResolvedValue(
+      state({
+        currentStep: "REVIEW",
+        profile: {
+          primaryGoal: "IMPROVE_FITNESS",
+          heightCm: 186,
+          weightKg: 86,
+          activityLevel: "LIGHTLY_ACTIVE",
+          trainingExperience: "OCCASIONAL",
+          workoutDaysPerWeek: 3,
+          workoutDurationMinutes: 30,
+        },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<OnboardingFlow />);
+
+    await user.click(await screen.findByTestId("onboarding-build-plan"));
+
+    await waitFor(() => {
+      expect(completeOnboarding).toHaveBeenCalled();
+    });
+    // The shown units are saved first, then the plan is built.
+    expect(saveOnboardingDraft).toHaveBeenCalledWith(
+      expect.objectContaining({ units: "METRIC", heightCm: 186 }),
+      "REVIEW",
+    );
+    expect(saveOnboardingDraft.mock.invocationCallOrder[0]).toBeLessThan(
+      completeOnboarding.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("saves the units shown as chosen when the user continues", async () => {
+    getOnboardingState.mockResolvedValue(state({ currentStep: "BASIC_PROFILE" }));
+    const user = userEvent.setup();
+    render(<OnboardingFlow />);
+
+    await user.click(await screen.findByTestId("onboarding-continue"));
+
+    await waitFor(() => {
+      expect(saveOnboardingDraft).toHaveBeenCalledWith(
+        expect.objectContaining({ units: "METRIC" }),
+        "BODY_PROFILE",
+      );
+    });
+  });
+
+  it("names a missing answer and leads to it instead of failing at the end", async () => {
+    getOnboardingState.mockResolvedValue(
+      state({
+        currentStep: "REVIEW",
+        profile: {
+          primaryGoal: "IMPROVE_FITNESS",
+          units: "METRIC",
+          heightCm: 186,
+          weightKg: 86,
+          trainingExperience: "OCCASIONAL",
+          workoutDaysPerWeek: 3,
+        },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<OnboardingFlow />);
+
+    const notice = await screen.findByTestId("onboarding-missing");
+    expect(notice).toHaveTextContent("Một ngày bình thường của bạn trông như thế nào?");
+    expect(screen.getByTestId("onboarding-build-plan")).toBeDisabled();
+
+    await user.click(screen.getByTestId("onboarding-answer-missing"));
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Một ngày bình thường của bạn trông như thế nào?",
+      }),
+    ).toBeInTheDocument();
+    expect(completeOnboarding).not.toHaveBeenCalled();
+  });
+
   it("keeps the answers when the plan generation fails", async () => {
     getOnboardingState.mockResolvedValue(
       state({

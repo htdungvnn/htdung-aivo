@@ -1,3 +1,4 @@
+import { buildCompactPrompt, clampText } from "@aivo/ai";
 import { z } from "zod";
 
 import type { AiModelRouter } from "../ai/ai.router";
@@ -5,122 +6,255 @@ import type { AiModelRouter } from "../ai/ai.router";
 /**
  * The AI provider of the schedule.
  *
- * The AI never produces a time, a duration or a day of the schedule. It
- * receives the structured state that the deterministic engine calculated and
- * rewrites the wording of the explanations only: the reason why an activity
- * sits where it sits. It never adds an activity, never removes one and
- * never changes a time.
+ * The AI never produces a time, a duration or a day of the schedule. The
+ * deterministic engine plans the day; the model only writes one short note
+ * per important activity of that day, from the context of the day.
+ *
+ * One request covers the whole day. The notes of a day used to cost one
+ * request per activity, each one repeating the same instruction and the same
+ * context, and the week view paid for seven days at once.
  *
  * The provider never names a model: it asks the router for the task
  * `SCHEDULE.EXPLANATION`, and the router resolves the cheapest model that
  * can answer it.
  */
 
-/** The context the AI receives. */
-export type ScheduleAiContext = {
-  /** The local day, as `YYYY-MM-DD`. */
-  date: string;
-  /** The kind of the activity. */
+/** An activity of the day the model writes a note for. */
+export type ScheduleDayAiItem = {
+  id: string;
   type: string;
   /** The start of the activity, as `HH:mm`. */
   startTime: string;
-  /** The length of the activity, in minutes. */
   durationMinutes: number;
   /** The code of the reason of the deterministic engine. */
   reason: string;
-  /** The number of sessions the user planned in the week. */
-  workoutsPerWeek: number;
+};
+
+/** The context of the day the model receives. */
+export type ScheduleDayAiContext = {
+  /** The local day, as `YYYY-MM-DD`. */
+  date: string;
   /** The state of the recovery of the user. */
   recovery: "GOOD" | "MODERATE" | "LOW";
+  /** The number of sessions the user planned in the week. */
+  workoutsPerWeek: number;
   /** The preferred moment of the user. */
   preferredWorkoutTime: string;
-  /** The language the explanation is written in. */
+  /** The activities that get a note, at most a few. */
+  items: ScheduleDayAiItem[];
+  /**
+   * The meal slots whose dish the model picks, each with the short list of
+   * the engine. The model only picks; it never writes a dish or a number.
+   */
+  meals?: ScheduleDayAiMeal[];
+  /** The language of the notes. */
   locale: "vi" | "en";
 };
 
-/** The wording the AI produced. */
-export type ScheduleAiContent = {
-  /** The rewritten explanation of the activity. */
-  explanation: string;
+/** A meal slot the model picks a dish for. */
+export type ScheduleDayAiMeal = {
+  itemId: string;
+  slot: string;
+  options: { mealId: string; name: string; calories: number; protein: number }[];
 };
+
+/** What the AI wrote, keyed by the identifier of the activity. */
+export type ScheduleDayAiContent = {
+  notes: Record<string, string>;
+  /** The dish picked for a meal slot, by the identifier of the activity. */
+  meals?: Record<string, string>;
+};
+
+/** The longest note, in characters. */
+const MAX_NOTE_CHARS = 200;
 
 /**
  * The schema of the answer of the model.
  *
- * The output of a model is never an application contract: it is validated
- * before it is used, and an invalid answer is treated as no answer at all.
+ * The activities are numbered from 1 in the prompt instead of being named by
+ * their identifiers, because an identifier costs a dozen tokens each way.
  */
-export const scheduleAiContentSchema = z.object({
-  explanation: z.string().trim().min(1).max(400),
+export const scheduleDayAiAnswerSchema = z.object({
+  notes: z
+    .array(
+      z.object({
+        n: z.number().int().min(1),
+        text: z.string().trim().min(1).max(400),
+      }),
+    )
+    .max(5),
+  /** The option `o` picked for the meal slot `s`, both numbered from 1. */
+  meals: z
+    .array(z.object({ s: z.number().int().min(1), o: z.number().int().min(1) }))
+    .max(5)
+    .default([]),
 });
 
-/**
- * The provider of the wording of the schedule.
- */
-export interface ScheduleAiProvider {
-  /**
-   * Rewrite the explanation of an activity.
-   *
-   * @returns The wording, or `null` when the model is unavailable.
-   */
-  rewrite(context: ScheduleAiContext): Promise<ScheduleAiContent | null>;
-}
-
-/**
- * The instruction the model receives.
- *
- * The instruction forbids the model from producing a medical claim, from
- * inventing a number and from contradicting the state it is given.
- */
-const SYSTEM_PROMPT = [
-  "You are the writer of the AIVO schedule, a fitness and nutrition app for Vietnam.",
-  "You receive the schedule a deterministic engine already calculated.",
-  "Rules you must never break:",
-  "- Never calculate, change or invent a time, a duration or a number. Use only the input.",
-  "- Never add an activity and never remove one: rewrite the explanation of the one you receive.",
-  "- Never diagnose, never mention a medical condition and never give medical advice.",
-  "- Never shame the user: a light day is a light day, never a failure.",
-  "- Answer in the language of the locale.",
-  "- Keep the explanation under 2 short sentences.",
-].join("\n");
+type ScheduleDayAiAnswer = z.infer<typeof scheduleDayAiAnswerSchema>;
 
 /**
  * The JSON schema the model must answer with.
  */
-const SCHEDULE_JSON_SCHEMA = {
+const SCHEDULE_DAY_JSON_SCHEMA = {
   type: "object",
   properties: {
-    explanation: { type: "string" },
+    notes: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          n: { type: "integer" },
+          text: { type: "string" },
+        },
+        required: ["n", "text"],
+        additionalProperties: false,
+      },
+    },
+    meals: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          s: { type: "integer" },
+          o: { type: "integer" },
+        },
+        required: ["s", "o"],
+        additionalProperties: false,
+      },
+    },
   },
-  required: ["explanation"],
+  required: ["notes", "meals"],
   additionalProperties: false,
 } as const;
 
+/** The version of the prompt, recorded with the usage. */
+export const SCHEDULE_DAY_PROMPT_VERSION = "schedule-day-v1";
+
 /**
- * The provider of the wording of the schedule, backed by the router.
+ * Build the prompt of a day.
  *
- * The provider only calls the model and validates its answer. It never sends
- * a measurement, a weight or any other sensitive datum: the context carries
- * the numbers the deterministic engine calculated and nothing else.
+ * The activities travel as tuples, `[n, type, start, minutes, reason]`,
+ * which is the shortest form a model still reads reliably.
+ */
+export function buildScheduleDayPrompt(context: ScheduleDayAiContext): {
+  system: string;
+  user: string;
+} {
+  const meals = context.meals ?? [];
+
+  return buildCompactPrompt({
+    role: "schedule writer",
+    task: [
+      "notes: 1 short sentence per item n, why it sits at that time today. items=[n,type,start,min,reason]",
+      ...(meals.length > 0
+        ? ["meals: for each slot s pick the option o that suits today best. meals=[s,slot,[[o,name,kcal,protein]]]"]
+        : []),
+    ].join("\n"),
+    rules: ["Max 1 sentence per note. Pick only listed options."],
+    facts: {
+      recovery: context.recovery,
+      workoutsPerWeek: context.workoutsPerWeek,
+      preferred: context.preferredWorkoutTime,
+      items: context.items.map((item, index) => [
+        index + 1,
+        item.type,
+        item.startTime,
+        item.durationMinutes,
+        item.reason,
+      ]),
+      meals: meals.map((meal, index) => [
+        index + 1,
+        meal.slot,
+        meal.options.map((option, optionIndex) => [
+          optionIndex + 1,
+          option.name,
+          Math.round(option.calories),
+          Math.round(option.protein),
+        ]),
+      ]),
+    },
+    locale: context.locale,
+  });
+}
+
+/**
+ * Map the numbered notes of the model back onto the activities.
+ *
+ * A note for a number that is not an activity of the day is dropped.
+ */
+export function notesByItem(
+  context: ScheduleDayAiContext,
+  answer: ScheduleDayAiAnswer,
+): Record<string, string> {
+  const notes: Record<string, string> = {};
+
+  for (const note of answer.notes) {
+    const item = context.items[note.n - 1];
+    if (item && notes[item.id] === undefined) {
+      notes[item.id] = clampText(note.text, MAX_NOTE_CHARS);
+    }
+  }
+
+  return notes;
+}
+
+/**
+ * Map the numbered picks of the model back onto the meal activities.
+ *
+ * A pick of a slot or of an option that does not exist is dropped: the model
+ * can only choose among the dishes the engine offered.
+ */
+export function picksByItem(
+  context: ScheduleDayAiContext,
+  answer: ScheduleDayAiAnswer,
+): Record<string, string> {
+  const picks: Record<string, string> = {};
+  const meals = context.meals ?? [];
+
+  for (const pick of answer.meals) {
+    const meal = meals[pick.s - 1];
+    const option = meal?.options[pick.o - 1];
+
+    if (meal && option && picks[meal.itemId] === undefined) {
+      picks[meal.itemId] = option.mealId;
+    }
+  }
+
+  return picks;
+}
+
+/**
+ * The provider of the notes of the schedule.
+ */
+export interface ScheduleAiProvider {
+  /**
+   * Write the notes of the important activities of a day.
+   *
+   * @returns The notes, or `null` when the model is unavailable.
+   */
+  explainDay(context: ScheduleDayAiContext): Promise<ScheduleDayAiContent | null>;
+}
+
+/**
+ * The provider of the notes of the schedule, backed by the router.
+ *
+ * The provider never sends a measurement, a weight or any other sensitive
+ * datum: the context carries the codes the deterministic engine calculated
+ * and nothing else.
  */
 export class CloudflareScheduleAiProvider implements ScheduleAiProvider {
   constructor(private readonly router: AiModelRouter) {}
 
-  async rewrite(
-    context: ScheduleAiContext,
-  ): Promise<ScheduleAiContent | null> {
-    const payload = {
-      date: context.date,
-      type: context.type,
-      startTime: context.startTime,
-      durationMinutes: context.durationMinutes,
-      reason: context.reason,
-      workoutsPerWeek: context.workoutsPerWeek,
-      recovery: context.recovery,
-      preferredWorkoutTime: context.preferredWorkoutTime,
-    };
+  async explainDay(
+    context: ScheduleDayAiContext,
+  ): Promise<ScheduleDayAiContent | null> {
+    if (context.items.length === 0 && (context.meals ?? []).length === 0) {
+      return null;
+    }
 
-    const result = await this.router.run<ScheduleAiContent>({
+    const prompt = buildScheduleDayPrompt(context);
+
+    const result = await this.router.run<ScheduleDayAiAnswer>({
       feature: "SCHEDULE",
       task: "EXPLANATION",
       complexity: "LOW",
@@ -128,16 +262,23 @@ export class CloudflareScheduleAiProvider implements ScheduleAiProvider {
       latency: "NORMAL",
       quality: "LOW",
       messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        {
-          role: "user",
-          content: `Explain this activity in ${context.locale}.\n${JSON.stringify(payload)}`,
-        },
+        { role: "system", content: prompt.system },
+        { role: "user", content: prompt.user },
       ],
-      jsonSchema: SCHEDULE_JSON_SCHEMA,
-      schema: scheduleAiContentSchema,
+      jsonSchema: SCHEDULE_DAY_JSON_SCHEMA,
+      schema: scheduleDayAiAnswerSchema,
+      promptVersion: SCHEDULE_DAY_PROMPT_VERSION,
     });
 
-    return result.success ? result.data : null;
+    if (!result.success || !result.data) {
+      return null;
+    }
+
+    const notes = notesByItem(context, result.data);
+    const meals = picksByItem(context, result.data);
+
+    return Object.keys(notes).length > 0 || Object.keys(meals).length > 0
+      ? { notes, meals }
+      : null;
   }
 }

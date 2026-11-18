@@ -15,19 +15,14 @@ import { createTestConfig } from "../../../test/fakes/config";
 import { createAuthRoutes } from "../auth/auth.routes";
 import { createOnboardingRoutes } from "../onboarding/onboarding.routes";
 
-import type { FeatureGuard } from "../billing/billing.guard";
-import { subscriptionErrors } from "../billing/billing.errors";
 
-import type { WeeklyReportAiProvider } from "./weekly-report.ai.provider";
 import { resolveWeeklyReportConfig } from "./weekly-report.config";
 import { createWeeklyReportRoutes } from "./weekly-report.routes";
 
 /**
  * Build the weekly report routes and the routes they share.
  */
-function createApp(
-  options: { aiProvider?: WeeklyReportAiProvider; guard?: FeatureGuard } = {},
-) {
+function createApp() {
   const clock = createClock(new Date("2026-11-14T04:00:00.000Z"));
   const authRepository = createMemoryAuthRepository();
   const reportRepository = createMemoryWeeklyReportRepository();
@@ -69,8 +64,6 @@ function createApp(
     bodyRepository,
     weeklyReportConfig: resolveWeeklyReportConfig({}),
     now: clock.now,
-    ...(options.aiProvider ? { aiProvider: options.aiProvider } : {}),
-    ...(options.guard ? { guard: options.guard } : {}),
   });
 
   return {
@@ -208,33 +201,13 @@ describe("the weekly report routes", () => {
     expect(body.report?.isFirstReport).toBe(true);
   });
 
-  it("keeps the report of the engine when the quota of the wording is exhausted", async () => {
-    // The plan carries the AI wording, so `isEnabled` passes, but the window
-    // is used up and the reservation is refused. The refusal used to escape
-    // the wording and fail the report.
-    let rewrites = 0;
-    const guard = {
-      isEnabled: async () => true,
-      reserve: async () => {
-        throw subscriptionErrors.quotaExceeded("AI_WEEKLY_REPORT");
-      },
-    } as unknown as FeatureGuard;
-    const aiProvider = {
-      rewrite: async () => {
-        rewrites += 1;
-
-        return null;
-      },
-    } as unknown as WeeklyReportAiProvider;
-
-    const context = createApp({ aiProvider, guard });
+  it("writes the report with the engine alone", async () => {
+    const context = createApp();
     const token = await signIn(context);
 
     const response = await context.app.request("/latest", {
       headers: { authorization: `Bearer ${token}` },
     });
-
-    expect(response.status).toBe(200);
 
     const body = (await response.json()) as {
       report: { status: string; aiGeneratedAt: string | null } | null;
@@ -242,8 +215,6 @@ describe("the weekly report routes", () => {
 
     expect(body.report?.status).toBe("GENERATED");
     expect(body.report?.aiGeneratedAt).toBeNull();
-    // A refused reservation never runs the model.
-    expect(rewrites).toBe(0);
   });
 
   it("generates one report per period", async () => {

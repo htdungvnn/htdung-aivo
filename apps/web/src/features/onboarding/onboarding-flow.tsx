@@ -24,6 +24,7 @@ import {
   INITIAL_ONBOARDING_FLOW_STATE,
   locationOptions,
   mergeAnswers,
+  missingAnswers,
   nextStep,
   nutritionOptions,
   onboardingFlowReducer,
@@ -40,6 +41,7 @@ import {
   trainingTimeOptions,
   TOTAL_STEPS,
   unitOptions,
+  withShownDefaults,
   type ChoiceOption,
 } from "@aivo/onboarding-content";
 
@@ -138,7 +140,9 @@ export function OnboardingFlow() {
       dispatch({ type: "busy" });
       setErrorMessage(null);
       try {
-        const merged = mergeAnswers(profile, answers);
+        // The answers the screen shows as chosen (the metric units) are saved
+        // with the others, so the server receives what the user saw.
+        const merged = withShownDefaults(mergeAnswers(profile, answers));
         const state = await saveOnboardingDraft(merged, target);
         dispatch({
           type: "saved",
@@ -168,6 +172,13 @@ export function OnboardingFlow() {
     setIsGenerating(true);
     setErrorMessage(null);
     try {
+      // A profile saved before the fix may lack the units the screen showed
+      // as chosen: they are saved first, so the server can build the plan
+      // instead of answering ONBOARDING_INCOMPLETE.
+      if (profile.units === undefined) {
+        const saved = await saveOnboardingDraft(withShownDefaults(profile), "REVIEW");
+        dispatch({ type: "saved", profile: saved.profile, step: "REVIEW" });
+      }
       const result = await completeOnboarding();
       setPlan({
         workoutsPerWeek: result.plan.workoutsPerWeek,
@@ -186,7 +197,7 @@ export function OnboardingFlow() {
     } finally {
       setIsGenerating(false);
     }
-  }, [failureMessage]);
+  }, [failureMessage, profile]);
 
   const skip = useCallback(() => {
     void dismissOnboarding()
@@ -245,6 +256,7 @@ export function OnboardingFlow() {
             isSaving={isBusy}
             onBack={goBack}
             onBuildPlan={buildPlan}
+            onGoTo={(target) => dispatch({ type: "step", step: target })}
             onSubmit={advance}
             onUpdate={update}
             step={step}
@@ -318,6 +330,7 @@ function StepView({
   isGenerating,
   onBack,
   onBuildPlan,
+  onGoTo,
   onSubmit,
   onUpdate,
 }: {
@@ -328,6 +341,7 @@ function StepView({
   isGenerating: boolean;
   onBack: () => void;
   onBuildPlan: () => Promise<void>;
+  onGoTo: (step: OnboardingStep) => void;
   onSubmit: (
     answers: OnboardingProfile,
     target: OnboardingStep,
@@ -636,6 +650,7 @@ function StepView({
             isGenerating={isGenerating}
             onEdit={onBack}
             onBuildPlan={onBuildPlan}
+            onGoTo={onGoTo}
           />
         ) : null}
       </div>
@@ -798,17 +813,49 @@ function Review({
   isGenerating,
   onEdit,
   onBuildPlan,
+  onGoTo,
 }: {
   draft: OnboardingProfile;
   isGenerating: boolean;
   onEdit: () => void;
   onBuildPlan: () => Promise<void>;
+  onGoTo: (step: OnboardingStep) => void;
 }) {
   const { locale, t } = useLocale();
   const rows = useMemo(() => reviewRows(draft, locale), [draft, locale]);
+  // The rule of the server, on the answers the screen shows: the shown
+  // units count as chosen, a skipped question does not.
+  const missing = useMemo(() => missingAnswers(withShownDefaults(draft)), [draft]);
+  const titles = stepTitles(locale);
+  const firstMissing = missing[0];
 
   return (
     <div>
+      {firstMissing ? (
+        <div
+          className="mb-6 rounded-[var(--radius-card)] border border-danger/40 bg-danger/5 p-5"
+          data-testid="onboarding-missing"
+          role="alert"
+        >
+          <p className="text-[0.9375rem] font-semibold text-ink">
+            {t("onboarding.missingTitle")}
+          </p>
+          <ul className="mt-2 list-disc pl-5 text-sm text-muted">
+            {[...new Set(missing.map((answer) => answer.step))].map((step) => (
+              <li key={step}>{titles[step]}</li>
+            ))}
+          </ul>
+          <button
+            className="mt-4 min-h-11 rounded-full border border-line bg-surface px-5 text-sm font-semibold text-brand hover:bg-mist focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            data-testid="onboarding-answer-missing"
+            onClick={() => onGoTo(firstMissing.step)}
+            type="button"
+          >
+            {t("onboarding.answerMissing")}
+          </button>
+        </div>
+      ) : null}
+
       <div className="flex flex-col gap-3">
         {rows.map((row) => (
           <div
@@ -835,7 +882,7 @@ function Review({
       <button
         className="mt-8 w-full rounded-full bg-brand-surface px-7 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
         data-testid="onboarding-build-plan"
-        disabled={isGenerating}
+        disabled={isGenerating || firstMissing !== undefined}
         onClick={() => void onBuildPlan()}
         type="button"
       >

@@ -6,13 +6,19 @@ import {
   formatScheduleTime,
   parseScheduleTime,
   settleMissedItems,
+  replacementRecoveryItem,
+  sessionCalories,
+  SESSION_EXERCISES,
   summarizeScheduleDay,
   summarizeScheduleWeek,
+  swapExercise as swapSessionExercise,
   weekdayOf,
   weekDays,
+  type MuscleFamily,
   type ScheduleDayInput,
   type SchedulePlanItem,
   type ScheduleRecoveryState,
+  type SessionPlan,
 } from "@aivo/analytics";
 import type {
   ScheduleConflict,
@@ -30,8 +36,10 @@ import {
   schedulePreferencesSchema,
   scheduleQuerySchema,
   skipScheduleItemSchema,
+  swapScheduleExerciseSchema,
   updateScheduleItemSchema,
   type CreateScheduleItemInput,
+  type SwapScheduleExerciseInput,
   type MoveScheduleItemInput,
   type SchedulePreferencesInput,
   type ScheduleQueryInput,
@@ -43,6 +51,7 @@ import type {
   BodyRepository,
   CoachRepository,
   MissionRepository,
+  NutritionRepository,
   OnboardingRepository,
   ScheduleItemRow,
   SchedulePreferenceRow,
@@ -52,8 +61,113 @@ import type {
 import type { FeatureGuard } from "../billing/billing.guard";
 import { SubscriptionError } from "../billing/billing.errors";
 import type { ScheduleAiProvider } from "./schedule.ai.provider";
+import type { ScheduleMealAiProvider } from "./schedule-meal.ai.provider";
+import {
+  mealSlotOf,
+  ScheduleMealPlanner,
+  type MealMetadata,
+  type StoredMealSuggestion,
+} from "./schedule-meals";
 import type { ScheduleConfig } from "./schedule.config";
 import { ScheduleError } from "./schedule.errors";
+
+/**
+ * The key of the metadata that records when the notes of an activity were
+ * asked for. An activity that carries it is never sent to the model again.
+ */
+const NOTE_ATTEMPT_KEY = "aiNoteAttemptedAt";
+
+/** The muscle groups a stored session trains. */
+function sessionFamiliesOf(
+  metadata: Record<string, unknown> | null,
+): MuscleFamily[] {
+  const session = metadata?.["session"] as SessionPlan | undefined;
+  const families = new Set<MuscleFamily>();
+
+  for (const block of session?.exercises ?? []) {
+    for (const family of SESSION_EXERCISES[block.exerciseId]?.families ?? []) {
+      families.add(family);
+    }
+  }
+
+  return [...families];
+}
+
+/**
+ * What the workouts the user skipped on a day say about the next one.
+ *
+ * A workout skipped because the user was tired or sore makes the next day
+ * lighter; the sore muscles are avoided the next day.
+ */
+export function skipSignalsOf(items: ScheduleItemRow[]): {
+  lighter: boolean;
+  soreFamilies: MuscleFamily[];
+} {
+  const skipped = items.filter(
+    (item) => item.type === "WORKOUT" && item.status === "SKIPPED",
+  );
+  const reasons = skipped.map((item) => item.metadata?.["skipReason"]);
+  const sore = new Set<MuscleFamily>();
+
+  for (const item of skipped) {
+    const families = item.metadata?.["soreFamilies"];
+    if (Array.isArray(families)) {
+      for (const family of families) {
+        sore.add(family as MuscleFamily);
+      }
+    }
+  }
+
+  return {
+    lighter: reasons.includes("TIRED") || reasons.includes("SORE"),
+    soreFamilies: [...sore],
+  };
+}
+
+/** The kinds of activity that get a note of the model. */
+const NOTED_TYPES: ReadonlySet<string> = new Set(["WORKOUT", "RECOVERY"]);
+
+/** The largest number of notes of a day. */
+const MAX_NOTES_PER_DAY = 3;
+
+/**
+ * The activities of a day that still need a note.
+ *
+ * Only the activities whose moment is a decision get one: a workout and a
+ * recovery session. A meal, a reminder or an activity the user created is
+ * explained by the reason of the engine, which costs nothing.
+ */
+export function itemsNeedingNotes(items: ScheduleItemRow[]): ScheduleItemRow[] {
+  return items
+    .filter(
+      (item) =>
+        NOTED_TYPES.has(item.type) &&
+        item.reason !== null &&
+        item.reason !== "USER_REQUEST" &&
+        item.source !== "USER" &&
+        item.explanation === null &&
+        item.metadata?.[NOTE_ATTEMPT_KEY] === undefined,
+    )
+    .slice(0, MAX_NOTES_PER_DAY);
+}
+
+/**
+ * The meal activities whose dish the model may pick: a slot still planned,
+ * with a short list of at least two dishes, never asked before.
+ */
+export function mealsNeedingPick(items: ScheduleItemRow[]): ScheduleItemRow[] {
+  return items.filter((item) => {
+    const shortlist = item.metadata?.["shortlist"];
+
+    return (
+      item.type === "MEAL" &&
+      item.status === "PLANNED" &&
+      Array.isArray(shortlist) &&
+      shortlist.length > 1 &&
+      item.metadata?.[NOTE_ATTEMPT_KEY] === undefined
+    );
+  });
+}
 
 /**
  * The dependencies of the schedule service.
@@ -69,6 +183,13 @@ export type ScheduleServiceDependencies = {
   missionRepository: MissionRepository;
   coachRepository: CoachRepository;
   bodyRepository: BodyRepository;
+  /**
+   * The meals of the user and the dishes shared by every user. Without it
+   * the schedule suggests no dish and computes no energy.
+   */
+  nutritionRepository?: NutritionRepository | null;
+  /** The model that writes a new dish when the data ran out. Optional. */
+  mealAiProvider?: ScheduleMealAiProvider | null;
   /** The model that rewrites the wording, when it is available. */
   aiProvider: ScheduleAiProvider | null;
   config: ScheduleConfig;
@@ -88,6 +209,11 @@ export type ScheduleRequest = {
   timeZone: string;
   /** The first day of the week, as `YYYY-MM-DD`. */
   from: string | null;
+  /**
+   * True when the Schedule screen asks for the day. It is the only request
+   * that may write the AI notes of the day.
+   */
+  explain?: boolean;
 };
 
 /** The request of the endpoint of the preferences. */
@@ -126,6 +252,7 @@ export class ScheduleService {
   private readonly config: ScheduleConfig;
   private readonly now: () => Date;
   private readonly guard: FeatureGuard | null;
+  private readonly meals: ScheduleMealPlanner | null;
 
   constructor(dependencies: ScheduleServiceDependencies) {
     this.repository = dependencies.repository;
@@ -137,6 +264,16 @@ export class ScheduleService {
     this.config = dependencies.config;
     this.now = dependencies.now;
     this.guard = dependencies.guard ?? null;
+    this.meals = dependencies.nutritionRepository
+      ? new ScheduleMealPlanner({
+          nutritionRepository: dependencies.nutritionRepository,
+          onboardingRepository: dependencies.onboardingRepository,
+          mealAiProvider: dependencies.mealAiProvider ?? null,
+          locale: dependencies.config.explanationLocale,
+          now: dependencies.now,
+          guard: dependencies.guard ?? null,
+        })
+      : null;
   }
 
   /**
@@ -156,6 +293,7 @@ export class ScheduleService {
     return {
       timeZone: input.tz ?? this.config.defaultTimeZone,
       from: input.from ?? null,
+      explain: input.explain === "true",
     };
   }
 
@@ -222,6 +360,21 @@ export class ScheduleService {
   }
 
   /**
+   * Read the body of the endpoint that swaps an exercise.
+   */
+  parseSwapRequest(body: unknown): SwapScheduleExerciseInput {
+    const parsed = swapScheduleExerciseSchema.safeParse(body);
+
+    if (!parsed.success) {
+      throw new ScheduleRequestError(
+        parsed.error.issues[0]?.message ?? "The body is invalid.",
+      );
+    }
+
+    return parsed.data;
+  }
+
+  /**
    * Read the body of the endpoint that skips an activity.
    */
   parseSkipRequest(body: unknown): SkipScheduleItemInput {
@@ -246,21 +399,54 @@ export class ScheduleService {
   async getToday(
     userId: string,
     request: ScheduleRequest,
+    options: {
+      /**
+       * Run a task after the response, when the Worker can wait for it.
+       *
+       * The notes of the day are written there, so the plan never waits for
+       * a model. Without it the notes are written before the response.
+       */
+      defer?: (task: Promise<unknown>) => void;
+    } = {},
   ): Promise<ScheduleDayResponse> {
     const now = this.now();
     const today = this.localDate(now, request.timeZone);
 
     await this.settleEndedDays(userId, request.timeZone, today);
 
-    const items = await this.ensureDayPlan(userId, today, request.timeZone);
+    const planned = await this.ensureDayPlan(userId, today, request.timeZone);
+    // Only the Schedule screen starts the notes, once a day. Home reads the
+    // same day and never pays for a model call.
+    const items = request.explain
+      ? await this.writeTodayNotes(
+          userId,
+          today,
+          request.timeZone,
+          planned,
+          options.defer,
+        )
+      : planned;
+
+    const summary = summarizeScheduleDay(items.map((item) => this.toPlanItem(item)));
+    const energy = this.meals
+      ? (
+          await this.meals.energy(
+            userId,
+            today,
+            request.timeZone,
+            summary.caloriesBurned,
+          )
+        ).balance
+      : null;
 
     return {
       date: today,
       weekday: weekdayOf(today),
       timezone: request.timeZone,
       items: items.map((item) => this.toItem(item)),
-      summary: summarizeScheduleDay(items.map((item) => this.toPlanItem(item))),
+      summary,
       conflicts: detectConflicts(items.map((item) => this.toPlanItem(item))),
+      energy,
       updatedAt: now.toISOString(),
     };
   }
@@ -602,16 +788,37 @@ export class ScheduleService {
     }
 
     const now = this.now().toISOString();
+    const reason = request.reason ?? "OTHER";
+    const bodySignal =
+      row.type === "WORKOUT" && (reason === "TIRED" || reason === "SORE");
 
     const updated = await this.repository.updateItem({
       ...this.toSaveInput(row),
       status: "SKIPPED",
       metadata: {
         ...(row.metadata ?? {}),
-        skipReason: request.reason ?? "OTHER",
+        skipReason: reason,
+        // The muscles of the session, so tomorrow's session avoids them.
+        ...(row.type === "WORKOUT" && reason === "SORE"
+          ? { soreFamilies: sessionFamiliesOf(row.metadata) }
+          : {}),
       },
       now,
     });
+
+    // A tired or sore user still gets a light session at the same moment:
+    // stretching instead of the workout. No model is asked.
+    if (bodySignal) {
+      const weight = await this.bodyRepository.findLatestMeasurement(userId);
+      const recovery = replacementRecoveryItem(
+        this.toPlanItem(row),
+        weight?.weightKg ?? null,
+      );
+
+      await this.repository.saveItems([
+        { ...this.toSaveInputFromPlan(recovery), userId, now },
+      ]);
+    }
 
     const items = await this.repository.listItems(userId, row.date);
     const conflicts = detectConflicts(
@@ -623,6 +830,77 @@ export class ScheduleService {
       conflicts,
       suggestion: await this.suggestionFor(userId, updated),
     };
+  }
+
+  /**
+   * Replace one exercise of a workout.
+   *
+   * The engine picks the replacement: never harder, not already in the
+   * session, the same muscles when the catalog has one. The calories of the
+   * session are recalculated. No model is asked.
+   */
+  async swapExercise(
+    userId: string,
+    itemId: string,
+    request: SwapScheduleExerciseInput,
+  ): Promise<{
+    item: ScheduleItem;
+    conflicts: ScheduleConflict[];
+    suggestion: ScheduleSuggestion | null;
+  }> {
+    const row = await this.repository.findItem(userId, itemId);
+
+    if (!row) {
+      throw new ScheduleError(
+        "SCHEDULE_ITEM_NOT_FOUND",
+        "This activity does not exist.",
+        404,
+      );
+    }
+
+    if (row.status === "COMPLETED") {
+      throw new ScheduleError(
+        "SCHEDULE_ITEM_ALREADY_COMPLETED",
+        "This activity is already completed.",
+        409,
+      );
+    }
+
+    const session = row.metadata?.["session"] as SessionPlan | undefined;
+    const held = session?.exercises.some(
+      (block) => block.exerciseId === request.exerciseId,
+    );
+
+    if (row.type !== "WORKOUT" || !session || !held) {
+      throw new ScheduleRequestError(
+        "This workout does not hold that exercise.",
+      );
+    }
+
+    const swapped = swapSessionExercise(session, request.exerciseId);
+
+    if (!swapped) {
+      throw new ScheduleError(
+        "SCHEDULE_NO_ALTERNATIVE",
+        "No other exercise can replace this one.",
+        409,
+      );
+    }
+
+    const weight = await this.bodyRepository.findLatestMeasurement(userId);
+    const now = this.now().toISOString();
+
+    const updated = await this.repository.updateItem({
+      ...this.toSaveInput(row),
+      metadata: {
+        ...(row.metadata ?? {}),
+        session: swapped,
+        caloriesBurned: sessionCalories(swapped, weight?.weightKg ?? null),
+      },
+      now,
+    });
+
+    return { item: this.toItem(updated), conflicts: [], suggestion: null };
   }
 
   /**
@@ -643,101 +921,300 @@ export class ScheduleService {
       return stored;
     }
 
-    const preferences = this.toPreferences(
-      await this.repository.findPreferences(userId),
-    );
+    // The day has no activity yet, so there is no activity of the user to
+    // keep: the day used to be read a second time to find none. The two
+    // remaining reads are independent.
+    const [preferenceRow, measuredRecovery, latestWeight, yesterday] =
+      await Promise.all([
+        this.repository.findPreferences(userId),
+        this.recoveryState(userId, timeZone),
+        this.bodyRepository.findLatestMeasurement(userId),
+        this.repository.listItems(userId, this.addDays(date, -1)),
+      ]);
+    const preferences = this.toPreferences(preferenceRow);
+    const signals = skipSignalsOf(yesterday);
 
-    const existing = await this.readUserItems(userId, date, timeZone);
-    const recovery = await this.recoveryState(userId, timeZone);
+    // A workout skipped yesterday because the user was tired or sore makes
+    // today lighter, and a sore muscle group is left out of today's session.
+    const recovery: ScheduleRecoveryState = signals.lighter
+      ? "LOW"
+      : measuredRecovery;
+
     const plan = await this.buildDayPlan(
       userId,
       date,
       preferences,
       recovery,
-      existing,
+      [],
+      {
+        weightKg: latestWeight?.weightKg ?? null,
+        avoidFamilies: signals.soreFamilies,
+      },
     );
 
     const now = this.now().toISOString();
-    const inputs = [];
+    const suggestions = await this.suggestMeals(userId, date, timeZone, plan);
 
-    for (const item of plan) {
-      inputs.push({
-        ...this.toSaveInputFromPlan(item),
-        userId,
-        explanation: await this.explanationFor(
+    // The plan is stored without a note: planning a day never waits for a
+    // model. The notes of today are written afterwards, in one request.
+    await this.repository.saveItems(
+      plan.map((item) => {
+        const meal = suggestions.get(item.id);
+
+        return {
+          ...this.toSaveInputFromPlan(item),
+          metadata: meal ? { ...(item.metadata ?? {}), ...meal } : item.metadata,
           userId,
-          item,
-          preferences,
-          recovery,
-        ),
-        now,
-      });
-    }
-
-    await this.repository.saveItems(inputs);
+          now,
+        };
+      }),
+    );
 
     return this.repository.listItems(userId, date);
   }
 
   /**
-   * The wording of the explanation of an activity.
+   * The dishes of the meal slots of a day that are still to come.
    *
-   * The wording comes from the model when it is available, and it never
-   * replaces the deterministic reason: it explains the reason, it never
-   * becomes the reason. A missing model leaves the explanation empty and the
-   * client renders the reason of the engine.
+   * A past day gets none. Today gets the slots that start after now. A day
+   * to come gets every slot.
    */
-  private async explanationFor(
+  private async suggestMeals(
     userId: string,
-    item: SchedulePlanItem,
-    preferences: SchedulePreferences,
-    recovery: ScheduleRecoveryState,
-  ): Promise<string | null> {
-    if (!this.aiProvider || !item.reason) {
-      return null;
+    date: string,
+    timeZone: string,
+    plan: SchedulePlanItem[],
+  ): Promise<Map<string, MealMetadata>> {
+    if (!this.meals) {
+      return new Map();
     }
 
-    // The wording costs an inference, so the quota is reserved before it runs
-    // and released when it fails.
-    //
-    // The wording is optional: a plan without it is still the plan. A locked
-    // feature or an exhausted quota therefore leaves the explanation empty
-    // instead of failing the day. The Free plan carries one wording a week
-    // and a day has several activities, so the refusal used to fail the
-    // whole schedule of every Free user.
+    const moment = this.now();
+    const today = this.localDate(moment, timeZone);
+
+    if (date < today) {
+      return new Map();
+    }
+
+    const time = this.localTime(moment, timeZone);
+    const upcoming = plan.filter(
+      (item) =>
+        item.type === "MEAL" &&
+        item.status === "PLANNED" &&
+        (date > today || item.startTime > time),
+    );
+
+    return this.meals.suggest(userId, date, timeZone, upcoming);
+  }
+
+  /**
+   * Swap the dish of a meal activity.
+   *
+   * The dish comes from the curated library first, then from the dishes a
+   * model already wrote for the slot; a model writes a new one only when both
+   * ran out, and the dish is stored for every user.
+   */
+  async swapMeal(
+    userId: string,
+    itemId: string,
+  ): Promise<{
+    item: ScheduleItem;
+    conflicts: ScheduleConflict[];
+    suggestion: ScheduleSuggestion | null;
+  }> {
+    const row = await this.repository.findItem(userId, itemId);
+
+    if (!row) {
+      throw new ScheduleError(
+        "SCHEDULE_ITEM_NOT_FOUND",
+        "This activity does not exist.",
+        404,
+      );
+    }
+
+    if (row.status === "COMPLETED") {
+      throw new ScheduleError(
+        "SCHEDULE_ITEM_ALREADY_COMPLETED",
+        "This activity is already completed.",
+        409,
+      );
+    }
+
+    if (row.type !== "MEAL" || !row.metadata?.["suggestion"] || !this.meals) {
+      throw new ScheduleRequestError("This activity has no dish to swap.");
+    }
+
+    const next = await this.meals.swap(userId, row);
+
+    if (!next) {
+      throw new ScheduleError(
+        "SCHEDULE_NO_ALTERNATIVE",
+        "No other dish can replace this one.",
+        409,
+      );
+    }
+
+    const updated = await this.repository.updateItem({
+      ...this.toSaveInput(row),
+      metadata: { ...row.metadata, ...next },
+      now: this.now().toISOString(),
+    });
+
+    return { item: this.toItem(updated), conflicts: [], suggestion: null };
+  }
+
+  /**
+   * Write the notes of today when the day still needs them.
+   *
+   * The notes cost one request for the whole day, only for today and only
+   * once: a day whose notes were attempted is never sent again, whether the
+   * model answered or not. The plan of the engine never waits for them when
+   * the Worker can finish them after the response.
+   */
+  private async writeTodayNotes(
+    userId: string,
+    date: string,
+    timeZone: string,
+    items: ScheduleItemRow[],
+    defer: ((task: Promise<unknown>) => void) | undefined,
+  ): Promise<ScheduleItemRow[]> {
+    const pending = itemsNeedingNotes(items);
+    const pendingMeals = mealsNeedingPick(items);
+
+    if (!this.aiProvider || (pending.length === 0 && pendingMeals.length === 0)) {
+      return items;
+    }
+
+    const task = this.explainDay(userId, timeZone, pending, pendingMeals);
+
+    if (defer) {
+      // A note is optional, so a failure after the response is dropped.
+      defer(task.catch(() => undefined));
+      return items;
+    }
+
+    await task;
+
+    return this.repository.listItems(userId, date);
+  }
+
+  /**
+   * Ask the model for the notes of the important activities of a day.
+   *
+   * One unit of the quota covers the whole day. It is given back when the
+   * model writes nothing, because a failed call must never cost the user.
+   */
+  private async explainDay(
+    userId: string,
+    timeZone: string,
+    pending: ScheduleItemRow[],
+    pendingMeals: ScheduleItemRow[] = [],
+  ): Promise<void> {
+    if (!this.aiProvider) {
+      return;
+    }
+
     let reservation: Awaited<ReturnType<FeatureGuard["reserve"]>> | null = null;
 
     if (this.guard) {
       try {
         reservation = await this.guard.reserve(userId, "AI_SCHEDULE");
       } catch (error) {
+        // A locked feature or an exhausted quota leaves the reason of the
+        // engine in place instead of failing the day.
         if (error instanceof SubscriptionError) {
-          return null;
+          return;
         }
 
         throw error;
       }
     }
 
+    let notes: Record<string, string> = {};
+    let picks: Record<string, string> = {};
+
     try {
-      const content = await this.aiProvider.rewrite({
-        date: item.date,
-        type: item.type,
-        startTime: item.startTime,
-        durationMinutes: item.durationMinutes,
-        reason: item.reason,
-        workoutsPerWeek: preferences.workoutsPerWeek,
+      const [preferenceRow, recovery] = await Promise.all([
+        this.repository.findPreferences(userId),
+        this.recoveryState(userId, timeZone),
+      ]);
+      const preferences = this.toPreferences(preferenceRow);
+
+      const content = await this.aiProvider.explainDay({
+        date: (pending[0] ?? pendingMeals[0])!.date,
+        meals: pendingMeals.map((row) => ({
+          itemId: row.id,
+          slot: mealSlotOf(row) ?? "MEAL",
+          options: (row.metadata?.["shortlist"] as StoredMealSuggestion[]).map(
+            (option) => ({
+              mealId: option.mealId,
+              name: option.name,
+              calories: option.calories,
+              protein: option.protein,
+            }),
+          ),
+        })),
         recovery,
+        workoutsPerWeek: preferences.workoutsPerWeek,
         preferredWorkoutTime: preferences.preferredWorkoutTime,
+        items: pending.map((row) => ({
+          id: row.id,
+          type: row.type,
+          startTime: row.startTime,
+          durationMinutes: row.durationMinutes,
+          reason: row.reason ?? "",
+        })),
         locale: this.config.explanationLocale,
       });
 
-      await reservation?.commit();
+      notes = content?.notes ?? {};
+      picks = content?.meals ?? {};
 
-      return content?.explanation ?? null;
+      if (Object.keys(notes).length > 0 || Object.keys(picks).length > 0) {
+        await reservation?.commit();
+      } else {
+        await reservation?.release();
+      }
     } catch (error) {
       await reservation?.release();
       throw error;
+    } finally {
+      // The day is marked even when the model failed, so a failing model is
+      // never called again on every refresh of the same day.
+      const now = this.now().toISOString();
+
+      for (const row of pending) {
+        await this.repository.updateItem({
+          ...this.toSaveInput(row),
+          explanation: notes[row.id] ?? row.explanation,
+          metadata: { ...(row.metadata ?? {}), [NOTE_ATTEMPT_KEY]: now },
+          now,
+        });
+      }
+
+      // The dish the model picked replaces the dish of the engine only when
+      // the engine offered it; the slot is never asked again either way.
+      for (const row of pendingMeals) {
+        const shortlist = (row.metadata?.["shortlist"] ?? []) as StoredMealSuggestion[];
+        const picked = shortlist.find((option) => option.mealId === picks[row.id]);
+        const seen = (row.metadata?.["seenMealIds"] ?? []) as string[];
+
+        await this.repository.updateItem({
+          ...this.toSaveInput(row),
+          metadata: {
+            ...(row.metadata ?? {}),
+            ...(picked
+              ? {
+                  suggestion: picked,
+                  seenMealIds: seen.includes(picked.mealId) ? seen : [...seen, picked.mealId],
+                  aiPicked: true,
+                }
+              : {}),
+            [NOTE_ATTEMPT_KEY]: now,
+          },
+          now,
+        });
+      }
     }
   }
 
@@ -750,6 +1227,10 @@ export class ScheduleService {
     preferences: SchedulePreferences,
     recovery: ScheduleRecoveryState,
     existing: SchedulePlanItem[],
+    body: { weightKg: number | null; avoidFamilies: MuscleFamily[] } = {
+      weightKg: null,
+      avoidFamilies: [],
+    },
   ): Promise<SchedulePlanItem[]> {
     const distribution = distributeTrainingDays({
       from: date,
@@ -765,6 +1246,8 @@ export class ScheduleService {
       trainingDays: distribution.trainingDays,
       recovery,
       existingItems: existing,
+      weightKg: body.weightKg,
+      avoidFamilies: body.avoidFamilies,
     };
 
     return buildDayPlan(input);
@@ -791,9 +1274,13 @@ export class ScheduleService {
     userId: string,
     timeZone: string,
   ): Promise<ScheduleRecoveryState> {
+    // Only the sessions of the local day count. A day never spans more than
+    // 14 hours of offset from UTC, so the read starts 2 days back and the
+    // local filter below stays exact. It used to read every session ever.
+    const since = new Date(this.now().getTime() - 2 * 24 * 60 * 60 * 1000);
     const sessions = await this.coachRepository.listSessions(
       userId,
-      null,
+      since.toISOString(),
       null,
     );
 
@@ -824,24 +1311,6 @@ export class ScheduleService {
     }
 
     return "GOOD";
-  }
-
-  /**
-   * The activities the user created and locked on a day.
-   *
-   * The engine never places an activity on top of them, so they are read
-   * before the plan of the day is built.
-   */
-  private async readUserItems(
-    userId: string,
-    date: string,
-    _timeZone: string,
-  ): Promise<SchedulePlanItem[]> {
-    const rows = await this.repository.listItems(userId, date);
-
-    return rows
-      .filter((row) => row.source === "USER" || row.isLocked)
-      .map((row) => this.toPlanItem(row));
   }
 
   /**

@@ -1,3 +1,9 @@
+import {
+  buildCompactPrompt,
+  clampText,
+  fitHistory,
+  resolveAiPromptBudget,
+} from "@aivo/ai";
 import { z } from "zod";
 
 import type { AiModelRouter } from "../ai/ai.router";
@@ -98,23 +104,53 @@ export interface CoachChatAiProvider {
   }): Promise<CoachChatAnswer | null>;
 }
 
+/** The version of the prompt, recorded with the usage. */
+export const COACH_CHAT_PROMPT_VERSION = "coach-chat-v2";
+
+/** The longest question the model reads, in characters. */
+const MAX_QUESTION_CHARS = 600;
+
 /**
- * The instruction the model receives.
+ * Build the messages of a turn of the chat.
  *
- * The instruction forbids the model from producing medical claims, from
- * inventing a number and from contradicting the facts it is given.
+ * The conversation is the expensive part of a chat: every turn is paid for
+ * again on every question. Only the most recent turns travel, each one
+ * clamped, and the facts travel once, compacted, with the question.
  */
-const SYSTEM_PROMPT = [
-  "You are the coach of AIVO, a fitness and nutrition app for Vietnam.",
-  "You answer the questions of the user about their training, their food and their progress.",
-  "Rules you must never break:",
-  "- Never diagnose, never mention a medical condition and never give medical advice.",
-  "- Never invent a number: use only the numbers of the facts you are given, and say that a value is missing when it is.",
-  "- Never contradict the facts you are given.",
-  "- Never recommend a supplement, a medicine or a weight loss extreme.",
-  "- Keep the answer short: at most four sentences, and no list of more than three points.",
-  "- Answer in the language of the locale.",
-].join("\n");
+export function buildCoachChatMessages(input: {
+  question: string;
+  history: CoachChatTurn[];
+  context: CoachChatContext;
+}): { role: "system" | "user" | "assistant"; content: string }[] {
+  const budget = resolveAiPromptBudget("COACH", "CHAT");
+  const { locale, ...facts } = input.context;
+
+  const prompt = buildCompactPrompt({
+    role: "coach",
+    task: `Q: ${clampText(input.question, MAX_QUESTION_CHARS)}`,
+    rules: [
+      "Answer Q first, then 1 concrete step using the user's numbers. Max 4 short sentences.",
+      "A fact not listed is unknown: say so. action: the app section the answer leads to.",
+    ],
+    facts,
+    locale,
+  });
+
+  const history = fitHistory(input.history, {
+    maxTurns: budget?.maxHistoryTurns ?? 6,
+    maxTurnChars: budget?.maxTurnChars ?? 400,
+    maxChars: budget?.maxHistoryChars ?? 1600,
+  });
+
+  return [
+    { role: "system", content: prompt.system },
+    ...history.map((turn) => ({
+      role: turn.role === "user" ? ("user" as const) : ("assistant" as const),
+      content: turn.content,
+    })),
+    { role: "user", content: prompt.user },
+  ];
+}
 
 /**
  * The JSON schema the model must answer with.
@@ -147,17 +183,7 @@ export class CloudflareCoachChatAiProvider implements CoachChatAiProvider {
     history: CoachChatTurn[];
     context: CoachChatContext;
   }): Promise<CoachChatAnswer | null> {
-    const messages = [
-      { role: "system" as const, content: SYSTEM_PROMPT },
-      ...input.history.map((turn) => ({
-        role: turn.role === "user" ? ("user" as const) : ("assistant" as const),
-        content: turn.content,
-      })),
-      {
-        role: "user" as const,
-        content: `These are the facts about the user:\n${JSON.stringify(input.context)}\n\nQuestion: ${input.question}`,
-      },
-    ];
+    const messages = buildCoachChatMessages(input);
 
     const result = await this.router.run<CoachChatAnswer>({
       feature: "COACH",
@@ -169,7 +195,7 @@ export class CloudflareCoachChatAiProvider implements CoachChatAiProvider {
       messages,
       jsonSchema: COACH_CHAT_JSON_SCHEMA,
       schema: coachChatAnswerSchema,
-      expectedOutputTokens: 400,
+      promptVersion: COACH_CHAT_PROMPT_VERSION,
     });
 
     return result.success ? result.data : null;

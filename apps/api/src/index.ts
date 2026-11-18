@@ -24,10 +24,10 @@ import { GoogleProvider } from "./features/auth/oauth/google.provider";
 import { createNutritionRoutes } from "./features/nutrition/nutrition.routes";
 import { resolveNutritionConfig } from "./features/nutrition/nutrition.config";
 import { CloudflareNutritionVisionProvider } from "./features/nutrition/scan/cloudflare-vision.provider";
+import { CloudflareFoodNutritionEstimator } from "./features/nutrition/scan/food-estimate.provider";
 import { createOnboardingRoutes } from "./features/onboarding/onboarding.routes";
 import { createCoachRoutes } from "./features/coach/coach.routes";
 import { resolveCoachConfig } from "./features/coach/coach.config";
-import { CloudflareCoachAiProvider } from "./features/coach/ai.provider";
 import { CloudflareCoachChatAiProvider } from "./features/coach/chat.ai.provider";
 import { CoachChatContextBuilder } from "./features/coach/chat.context";
 import { createBodyRoutes } from "./features/body/body.routes";
@@ -41,9 +41,9 @@ import { createProfileRoutes } from "./features/profile/profile.routes";
 import { createScheduleRoutes } from "./features/schedule/schedule.routes";
 import { resolveScheduleConfig } from "./features/schedule/schedule.config";
 import { CloudflareScheduleAiProvider } from "./features/schedule/schedule.ai.provider";
+import { CloudflareScheduleMealAiProvider } from "./features/schedule/schedule-meal.ai.provider";
 import { createWeeklyReportRoutes } from "./features/weekly-report/weekly-report.routes";
 import { resolveWeeklyReportConfig } from "./features/weekly-report/weekly-report.config";
-import { CloudflareWeeklyReportAiProvider } from "./features/weekly-report/weekly-report.ai.provider";
 import { createBillingRoutes } from "./features/billing/billing.routes";
 import { resolveBillingConfig } from "./features/billing/billing.config";
 import { BillingService } from "./features/billing/billing.service";
@@ -230,6 +230,9 @@ function buildNutritionRoutes(env: CloudflareBindings) {
       buildAiRouter(env),
       nutritionConfig,
     ),
+    estimator: env.AI
+      ? new CloudflareFoodNutritionEstimator(buildAiRouter(env))
+      : null,
     maxImageBytes: nutritionConfig.maxImageBytes,
     confidenceThreshold: nutritionConfig.visionConfidenceThreshold,
     now: () => new Date(),
@@ -253,9 +256,6 @@ function buildCoachRoutes(env: CloudflareBindings) {
     config,
     authRepository: createD1AuthRepository(env.DB),
     repository: createD1CoachRepository(env.DB),
-    aiProvider: env.AI
-      ? new CloudflareCoachAiProvider(buildAiRouter(env))
-      : null,
     chatAiProvider: env.AI
       ? new CloudflareCoachChatAiProvider(buildAiRouter(env))
       : null,
@@ -402,6 +402,10 @@ function buildScheduleRoutes(env: CloudflareBindings) {
     missionRepository: createD1MissionRepository(env.DB),
     coachRepository: createD1CoachRepository(env.DB),
     bodyRepository: createD1BodyRepository(env.DB),
+    nutritionRepository: createD1NutritionRepository(env.DB),
+    mealAiProvider: env.AI
+      ? new CloudflareScheduleMealAiProvider(buildAiRouter(env))
+      : null,
     aiProvider: env.AI
       ? new CloudflareScheduleAiProvider(buildAiRouter(env))
       : null,
@@ -432,12 +436,8 @@ function buildWeeklyReportRoutes(env: CloudflareBindings) {
     nutritionRepository: createD1NutritionRepository(env.DB),
     coachRepository: createD1CoachRepository(env.DB),
     bodyRepository: createD1BodyRepository(env.DB),
-    aiProvider: env.AI
-      ? new CloudflareWeeklyReportAiProvider(buildAiRouter(env))
-      : null,
     weeklyReportConfig,
     now: () => new Date(),
-    guard: buildFeatureGuard(env),
   });
 }
 

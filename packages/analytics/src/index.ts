@@ -197,6 +197,7 @@ export {
   formatScheduleTime,
   parseScheduleTime,
   preferredWindow,
+  replacementRecoveryItem,
   scheduleItemId,
   SCHEDULE_HYDRATION_COUNT,
   SCHEDULE_HYDRATION_MINUTES,
@@ -217,6 +218,36 @@ export {
   type ScheduleWeekDistribution,
   type ScheduleWeekInput,
 } from "./schedule";
+
+export {
+  dayEnergyBalance,
+  MEAL_SLOT_SHARE,
+  nextMealOption,
+  planDayMeals,
+  remainingEnergy,
+  slotTargets,
+  type EnergyTarget,
+  type MealOption,
+  type MealSlot,
+} from "./meal-suggestion";
+
+export {
+  ACTIVITY_MET,
+  caloriesBurned,
+  selectSessionExercises,
+  sessionCalories,
+  sessionFocusOf,
+  SESSION_EXERCISES,
+  swapExercise,
+  WARM_UP_MINUTES,
+  type MuscleFamily,
+  type PlannedExercise,
+  type PlannedWarmUp,
+  type SessionExercise,
+  type SessionFocus,
+  type SessionPlan,
+  type SessionRecovery,
+} from "./workout-plan";
 
 export {
   buildWeeklyBody,

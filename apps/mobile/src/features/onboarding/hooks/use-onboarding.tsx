@@ -22,6 +22,7 @@ import {
   INITIAL_ONBOARDING_FLOW_STATE,
   mergeAnswers,
   onboardingFlowReducer,
+  withShownDefaults,
   type OnboardingLoadState,
 } from "@aivo/onboarding-content";
 
@@ -156,7 +157,9 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
           dispatch({ type: "settled" });
           return false;
         }
-        const merged = mergeAnswers(profile, answers);
+        // The answers the screen shows as chosen (the metric units) are saved
+        // with the others, so the server receives what the user saw.
+        const merged = withShownDefaults(mergeAnswers(profile, answers));
         const result = await saveOnboardingDraft(token, merged, target);
         setState(result);
         dispatch({
@@ -186,6 +189,18 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
         dispatch({ type: "settled" });
         return null;
       }
+      // A profile saved before the fix may lack the units the screen showed
+      // as chosen: they are saved first, so the server can build the plan
+      // instead of answering ONBOARDING_INCOMPLETE.
+      if (profile.units === undefined) {
+        const saved = await saveOnboardingDraft(
+          token,
+          withShownDefaults(profile),
+          "REVIEW",
+        );
+        setState(saved);
+        dispatch({ type: "saved", profile: saved.profile, step: "REVIEW" });
+      }
       const result = await completeOnboarding(token);
       setState((current) =>
         current
@@ -205,7 +220,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       dispatch({ type: "settled" });
       return null;
     }
-  }, [getToken, t, toMessage]);
+  }, [getToken, profile, t, toMessage]);
 
   const dismiss = useCallback(async () => {
     try {

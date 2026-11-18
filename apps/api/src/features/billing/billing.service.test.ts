@@ -151,9 +151,9 @@ describe("the subscription service", () => {
     expect(reservation.granted).toBe(true);
 
     await service.commit("user-1", "AI_COACH", {
-      window: "MONTHLY",
-      start: "2026-11-01T00:00:00.000Z",
-      end: "2026-12-01T00:00:00.000Z",
+      window: "DAILY",
+      start: "2026-11-15T00:00:00.000Z",
+      end: "2026-11-16T00:00:00.000Z",
     });
 
     const { usages } = await service.getUsage("user-1");
@@ -161,7 +161,32 @@ describe("the subscription service", () => {
     const coach = usages.find((usage) => usage.feature === "AI_COACH");
 
     expect(coach?.used).toBe(1);
-    expect(coach?.remaining).toBe(999);
+    expect(coach?.remaining).toBe(2);
+  });
+
+  it("allows three questions to the coach a day on every plan", async () => {
+    const { service, clock } = createService();
+
+    await service.startTrial("user-1");
+
+    for (let index = 0; index < 3; index += 1) {
+      const { reservation } = await service.reserve("user-1", "AI_COACH");
+      expect(reservation.granted).toBe(true);
+      await service.commit("user-1", "AI_COACH", {
+        window: "DAILY",
+        start: "2026-11-15T00:00:00.000Z",
+        end: "2026-11-16T00:00:00.000Z",
+      });
+    }
+
+    await expect(service.reserve("user-1", "AI_COACH")).rejects.toMatchObject({
+      code: "BILLING_QUOTA_EXCEEDED",
+    });
+
+    // The next day starts a new window.
+    clock.advance(24 * 60 * 60 * 1000);
+    const { reservation } = await service.reserve("user-1", "AI_COACH");
+    expect(reservation.granted).toBe(true);
   });
 
   it("refuses a feature that the plan does not carry", async () => {
@@ -175,13 +200,13 @@ describe("the subscription service", () => {
   it("refuses the quota when the limit is reached", async () => {
     const { service, clock } = createService();
 
-    // The Free plan allows ten AI coach messages a week.
-    for (let index = 0; index < 10; index += 1) {
+    // Every plan allows three questions to the coach a day during the beta.
+    for (let index = 0; index < 3; index += 1) {
       const { reservation } = await service.reserve("user-1", "AI_COACH");
       expect(reservation.granted).toBe(true);
       await service.commit("user-1", "AI_COACH", {
-        window: "WEEKLY",
-        start: "2026-11-09T00:00:00.000Z",
+        window: "DAILY",
+        start: "2026-11-15T00:00:00.000Z",
         end: "2026-11-16T00:00:00.000Z",
       });
     }
@@ -202,10 +227,10 @@ describe("the subscription service", () => {
 
     const coach = usages.find((usage) => usage.feature === "AI_COACH");
 
-    expect(coach?.limit).toBe(1000);
+    expect(coach?.limit).toBe(3);
     expect(coach?.used).toBe(0);
-    expect(coach?.remaining).toBe(1000);
-    expect(coach?.resetsAt).toBe("2026-12-01T00:00:00.000Z");
+    expect(coach?.remaining).toBe(3);
+    expect(coach?.resetsAt).toBe("2026-11-16T00:00:00.000Z");
   });
 
   it("releases a reservation when the operation failed", async () => {

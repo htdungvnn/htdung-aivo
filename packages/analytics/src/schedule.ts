@@ -31,6 +31,14 @@ import type {
 } from "@aivo/types";
 
 import { addDays } from "./period";
+import {
+  ACTIVITY_MET,
+  caloriesBurned,
+  selectSessionExercises,
+  sessionCalories,
+  sessionFocusOf,
+  type MuscleFamily,
+} from "./workout-plan";
 
 /** The minutes of a day. */
 const MINUTES_PER_DAY = 1_440;
@@ -99,6 +107,18 @@ export type ScheduleDayInput = {
    * engine, so the engine never places an activity on top of them.
    */
   existingItems: SchedulePlanItem[];
+  /**
+   * The latest weight of the user, in kilograms.
+   *
+   * It estimates the calories of the activities. A missing weight leaves the
+   * calories unknown instead of guessed.
+   */
+  weightKg?: number | null;
+  /**
+   * The muscle groups the session of the day avoids, for example after the
+   * user reported soreness.
+   */
+  avoidFamilies?: MuscleFamily[];
 };
 
 /**
@@ -715,6 +735,18 @@ function buildWorkoutItem(
           ? "AVAILABILITY"
           : "PREFERRED_WINDOW";
 
+    // The focus rotates over the training days of the week, so the muscles
+    // of one session rest during the next one.
+    const trainingIndex = [...input.trainingDays]
+      .sort((left, right) => left - right)
+      .indexOf(input.weekday);
+    const session = selectSessionExercises({
+      focus: sessionFocusOf(Math.max(0, trainingIndex)),
+      recovery: input.recovery,
+      durationMinutes: duration,
+      avoidFamilies: input.avoidFamilies ?? [],
+    });
+
     return {
       id: scheduleItemId(input.userId, input.date, "WORKOUT"),
       date: input.date,
@@ -734,11 +766,57 @@ function buildWorkoutItem(
       metadata: {
         recovery: input.recovery,
         plannedDurationMinutes: planned,
+        session,
+        caloriesBurned: sessionCalories(session, input.weightKg ?? null),
       },
     };
   }
 
   return null;
+}
+
+/**
+ * The metadata of a light activity: its calories, from its MET.
+ */
+function lightActivityMetadata(
+  met: number,
+  minutes: number,
+  weightKg: number | null | undefined,
+): Record<string, unknown> {
+  return { caloriesBurned: caloriesBurned(met, weightKg ?? null, minutes) };
+}
+
+/**
+ * The recovery session that replaces a workout the user skipped because they
+ * were tired or sore: stretching, at the moment of the workout.
+ */
+export function replacementRecoveryItem(
+  workout: SchedulePlanItem,
+  weightKg: number | null,
+): SchedulePlanItem {
+  const start = parseScheduleTime(workout.startTime) ?? 0;
+
+  return {
+    ...workout,
+    id: `${workout.id}_RECOVERY`,
+    type: "RECOVERY",
+    titleKey: "schedule.item.recovery",
+    title: "Recovery session",
+    endTime: formatScheduleTime(start + SCHEDULE_RECOVERY_MINUTES),
+    durationMinutes: SCHEDULE_RECOVERY_MINUTES,
+    priority: "NORMAL",
+    status: "PLANNED",
+    isLocked: false,
+    reason: "RECOVERY_ADJUSTED",
+    metadata: {
+      ...lightActivityMetadata(
+        ACTIVITY_MET.STRETCHING,
+        SCHEDULE_RECOVERY_MINUTES,
+        weightKg,
+      ),
+      replaces: workout.id,
+    },
+  };
 }
 
 /**
@@ -771,7 +849,11 @@ function buildRecoveryItem(
     relatedEntityId: null,
     isLocked: false,
     reason: "RECOVERY_DAY",
-    metadata: null,
+    metadata: lightActivityMetadata(
+      ACTIVITY_MET.STRETCHING,
+      SCHEDULE_RECOVERY_MINUTES,
+      input.weightKg,
+    ),
   };
 }
 
@@ -808,7 +890,11 @@ function buildWalkItem(
     relatedEntityId: null,
     isLocked: false,
     reason: "MOVEMENT",
-    metadata: null,
+    metadata: lightActivityMetadata(
+      ACTIVITY_MET.WALK,
+      SCHEDULE_WALK_MINUTES,
+      input.weightKg,
+    ),
   };
 }
 
@@ -936,6 +1022,7 @@ export function summarizeScheduleDay(items: SchedulePlanItem[]): {
   missedItems: number;
   remainingItems: number;
   workoutMinutes: number;
+  caloriesBurned: number | null;
 } {
   const completedItems = items.filter(
     (item) => item.status === "COMPLETED",
@@ -959,7 +1046,34 @@ export function summarizeScheduleDay(items: SchedulePlanItem[]): {
     missedItems,
     remainingItems,
     workoutMinutes,
+    caloriesBurned: caloriesOfDay(items),
   };
+}
+
+/**
+ * The calories the activities of a day burn, in kcal.
+ *
+ * Only the activities that are done or still to do count: a skipped, a
+ * missed or a cancelled activity burned nothing. The value is unknown when
+ * no activity of the day knows its calories, for example without a weight.
+ */
+function caloriesOfDay(items: SchedulePlanItem[]): number | null {
+  const known = items.filter(
+    (item) => typeof item.metadata?.["caloriesBurned"] === "number",
+  );
+
+  if (known.length === 0) {
+    return null;
+  }
+
+  return known
+    .filter(
+      (item) =>
+        item.status === "PLANNED" ||
+        item.status === "IN_PROGRESS" ||
+        item.status === "COMPLETED",
+    )
+    .reduce((sum, item) => sum + (item.metadata?.["caloriesBurned"] as number), 0);
 }
 
 /**
@@ -977,6 +1091,7 @@ export function summarizeScheduleWeek(days: SchedulePlanItem[][]): {
   missedItems: number;
   remainingItems: number;
   workoutMinutes: number;
+  caloriesBurned: number | null;
 } {
   const items = days.flat();
   const day = summarizeScheduleDay(items);
@@ -989,6 +1104,7 @@ export function summarizeScheduleWeek(days: SchedulePlanItem[][]): {
     missedItems: day.missedItems,
     remainingItems: day.remainingItems,
     workoutMinutes: day.workoutMinutes,
+    caloriesBurned: day.caloriesBurned,
   };
 }
 

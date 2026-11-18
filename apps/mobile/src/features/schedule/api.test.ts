@@ -39,7 +39,20 @@ describe("the schedule api client", () => {
       .calls[0];
 
     expect(url).toContain("/schedule/today?");
+    expect(url).not.toContain("explain");
     expect(init.headers.authorization).toBe("Bearer session-token");
+  });
+
+  it("asks for the notes of the day only when the Schedule screen says so", async () => {
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
+      jsonResponse({ date: "2026-11-16", items: [] }),
+    );
+
+    await getScheduleToday("session-token", { explain: true });
+
+    const [url] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+
+    expect(url).toContain("explain=true");
   });
 
   it("sends the timezone of the device so a day is a day of the user", async () => {

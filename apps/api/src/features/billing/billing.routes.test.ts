@@ -164,7 +164,8 @@ describe("the billing routes", () => {
     const coach = body.usages.find((usage) => usage.feature === "AI_COACH");
 
     expect(coach?.used).toBe(0);
-    expect(coach?.remaining).toBe(10);
+    // Three questions to the coach a day, on every plan, during the beta.
+    expect(coach?.remaining).toBe(3);
   });
 
   it("answers with the state of the trial", async () => {

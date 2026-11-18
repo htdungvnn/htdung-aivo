@@ -319,6 +319,97 @@ full planner: it receives the calculated state and it is validated before
 it is used. The wording it produces is stored next to the deterministic
 reason, so a client always has an explanation, even without a model.
 
+**One request per day, for today only (2026-11-18).** The wording used to
+cost one model call per activity, sequentially, inside the request: the
+first open of the week made up to 7 days × every activity of a day, and the
+Plan screen waited for all of them. Now:
+
+- Planning a day never calls a model. The plan is stored without a note.
+- `GET /schedule/today` asks `explainDay` once for the whole day, with the
+  context of the day (recovery, sessions of the week, preferred moment) and
+  at most 3 activities: the workouts and the recovery sessions the engine
+  placed (§16 "Prefer explanations for workout changes, recovery changes").
+  A meal, a reminder or an activity of the user keeps the reason of the
+  engine.
+- The activities travel as numbered tuples, never with their identifiers.
+- `GET /schedule/week` never calls a model.
+- A day is asked once: the activities carry `metadata.aiNoteAttemptedAt`
+  after the attempt, whether the model answered or not, so a failing model
+  is not called again on every refresh.
+- One `AI_SCHEDULE` unit covers the day, and it is released when the model
+  writes nothing.
+- On the Worker the notes are written in `executionCtx.waitUntil`, after the
+  response, so the plan never waits for a model; the next read shows them.
+  Without an execution context (the tests) they are written before the
+  response.
+
+**Only the Schedule screen starts the notes (2026-11-18).** `GET
+/schedule/today` writes the notes only with `explain=true`, which the Schedule
+screen of the Web (`schedule-today-screen.tsx`) and of the Mobile app
+(`useScheduleToday({ explain: true })`) send. Home ("Kế hoạch hôm nay") and the
+week read the same day without it and never call a model. With the marker
+above, the model runs at most once a day per user, and only when the user
+opens the Schedule screen.
+
+### 8.1a The sessions, their calories and the body signals (2026-11-18)
+
+- A workout carries `metadata.session` (`SessionPlan` of
+  `packages/analytics/src/workout-plan.ts`): a 5 minute warm-up when the
+  session lasts 20 minutes or more, then the exercises of the catalog with
+  their sets, reps or hold and minutes, filling the duration exactly. The
+  focus rotates over the training days of the week (lower body, upper body,
+  full body); a low recovery keeps the light exercises, 2 sets, 75 % of the
+  reps.
+- Every workout, recovery session and walk carries
+  `metadata.caloriesBurned` = MET × latest weight × hours (`null` without a
+  weight). `summary.caloriesBurned` of a day and of a week adds the
+  activities planned, under way or done; a skipped one burned nothing.
+- `POST /schedule/items/:id/skip` with `TIRED` or `SORE` on a workout adds a
+  15 minute stretching session at the same moment (`metadata.replaces`), and
+  the next day is planned with a `LOW` recovery. `SORE` also stores the
+  muscle groups of the session (`metadata.soreFamilies`), which the next
+  day's session avoids. `BUSY` keeps the suggestion of the next free slot.
+- `POST /schedule/items/:id/swap-exercise` `{ exerciseId }` replaces one
+  exercise: never harder, not already in the session, the same muscles when
+  the catalog has one (it has two lower body exercises only, so a lower body
+  session may fall back to another light exercise). The calories are
+  recalculated. A missing exercise answers `400`, no replacement
+  `409 SCHEDULE_NO_ALTERNATIVE`.
+
+None of these calls a model.
+
+### 8.1b The meals of the day (2026-11-18)
+
+- `packages/analytics/src/meal-suggestion.ts`: what is left to eat = target −
+  eaten (never below zero); the target of a slot = what is left × the share of
+  the slot (breakfast 25 %, lunch 35 %, dinner 40 %) over the slots still to
+  come; the dish of a slot = the option closest to its target, calories first
+  and protein at half weight, never twice a day. The calories the activities
+  burn are shown next to the balance but not added to it: the target already
+  counts the activity level.
+- When a day is planned, every meal slot still to come (today: after now; a
+  day to come: every slot; a past day: none) gets `metadata.suggestion`, a
+  `shortlist` of 3 dishes, its target and `seenMealIds`. The options are the
+  curated library filtered by the allergens and the diet of the onboarding,
+  then the dishes stored in `nutrition_ai_meal` for the slot. Without a plan
+  target no dish is suggested.
+- `GET /schedule/today` carries `energy` (`ScheduleEnergyBalance`): target,
+  eaten (the meals of the local day, read in a bounded window), burned and
+  left.
+- The one AI request of the day (Schedule screen only) also lets the model
+  pick one dish per slot among the shortlist of the engine. A pick outside the
+  shortlist is dropped; the slot is never asked again.
+- `POST /schedule/items/:id/swap-meal`: the next dish closest to the target
+  the user has not seen, from the library, then from `nutrition_ai_meal`. Only
+  when both ran out does a model write one dish
+  (`schedule-meal.ai.provider.ts`, `NUTRITION.MEAL_RECOMMENDATION`), metered as
+  `MEAL_REPLACEMENT`. The dish is kept only when it is plausible (100–1,500
+  kcal, energy within 25 % of its macronutrients), stored once for every user
+  (`migrations/0014_aivo_ai_meal.sql`, unique per slot and name) and shown as
+  "Ước tính bởi AI". Nothing left answers `409 SCHEDULE_NO_ALTERNATIVE`.
+- The Schedule screens of the Web and the Mobile app show the dish with its
+  calories and protein, a "Đổi món" button and the energy line.
+
 ### 8.2 The schedule of the day is the entry point, the week is planned with it
 
 The specification asks the week to be the source of the plan of the day. The

@@ -163,6 +163,9 @@ formatted once.
 file. It performs four checks:
 
 1. `pnpm audit --audit-level=high` — fails on a high or critical advisory.
+   The advisories that no published version fixes are listed in the
+   `auditConfig.ignoreGhsas` of `pnpm-workspace.yaml`, and the reasoning of
+   every entry is written next to it.
 2. `gitleaks/gitleaks-action` — scans the committed git history.
 3. A tracked-secret-file check — asserts that `apps/api/.dev.vars`,
    `apps/api/.dev.vars.local`, `.dev.vars`, `.env` and `.env.local` are not
@@ -520,6 +523,18 @@ the security gate passes:
 `vite` is pinned to an exact version rather than a range so that the bundler
 does not change underneath a release. 8.3.3 is the lowest release that fixes
 the advisory. Raise it deliberately and re-run `pnpm build` afterwards.
+
+**The advisories that no version fixes.** `pnpm-workspace.yaml` also carries an
+`auditConfig.ignoreGhsas` list, for the advisories that no published version
+resolves. Today it holds one entry:
+
+| Advisory    | Package     | Why it is ignored                                                                                                    |
+| ----------- | ----------- | --------------------------------------------------------------------------------------------------------------------- |
+| `GHSA-fc5q-39xc-vjpf` | `picomatch` | Every published version is affected, up to and including the latest 4.0.7, so there is no version to upgrade to. The vulnerable path is a glob that an attacker would have to control; every package that pulls `picomatch` in this workspace matches a path the build or the test runner already knows. The package is never part of a shipped bundle: it is a transitive dependency of `vitest`, of `vite` and of the Expo Metro toolchain, all of which run on the developer machine or on the CI runner. |
+
+The entry is reviewed on every dependency update. When a patched version of
+`picomatch` is published, remove the entry **and** the `picomatch` override
+above.
 
 Four **moderate** advisories remain (`@humanfs/node`, `fflate`, `glob` and
 `minimatch`). They all sit below the `high` threshold that the gate uses, they

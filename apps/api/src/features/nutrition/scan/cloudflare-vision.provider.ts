@@ -53,13 +53,11 @@ const visionAnswerSchema = z.object({
  * model from producing nutrition values, because the nutrition values must
  * come from the curated library and never from a model's guess.
  */
-const VISION_PROMPT = [
-  "You identify the food on a plate in a photo.",
-  "List every food you can see, with the name in Vietnamese and in English, and the estimated weight in grams.",
-  "If you are unsure about a food, still list it but give it a low confidence.",
-  "Do not output calories, protein, fat or any other nutrition value.",
-  "Answer with JSON only, matching the requested schema.",
-].join(" ");
+const VISION_PROMPT =
+  "List each food in the photo: name (English), localName (Vietnamese), estimated amount, confidence 0-1 (low if unsure). No nutrition values. JSON only.";
+
+/** The version of the prompt, recorded with the usage. */
+export const VISION_PROMPT_VERSION = "food-vision-v2";
 
 /**
  * The JSON schema the model must answer with.
@@ -160,11 +158,9 @@ export class CloudflareNutritionVisionProvider implements NutritionVisionProvide
       quality: "NORMAL",
       messages: [
         { role: "system", content: VISION_PROMPT },
-        {
-          role: "user",
-          content: "What food is on this plate? Answer with JSON only.",
-        },
+        { role: "user", content: "Identify the food." },
       ],
+      promptVersion: VISION_PROMPT_VERSION,
       image: {
         base64: image.imageBase64,
         mediaType: image.mediaType,

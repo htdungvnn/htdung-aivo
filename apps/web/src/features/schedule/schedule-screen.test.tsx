@@ -10,13 +10,18 @@ const getScheduleToday = vi.fn();
 const getScheduleWeek = vi.fn();
 const updateScheduleItem = vi.fn();
 const skipScheduleItem = vi.fn();
+const swapScheduleExercise = vi.fn();
+const swapScheduleMeal = vi.fn();
 
 vi.mock("./api", () => ({
-  getScheduleToday: () => getScheduleToday(),
+  getScheduleToday: (options?: unknown) => getScheduleToday(options),
   getScheduleWeek: () => getScheduleWeek(),
   updateScheduleItem: (id: string, changes: unknown) =>
     updateScheduleItem(id, changes),
   skipScheduleItem: (id: string, reason?: unknown) => skipScheduleItem(id, reason),
+  swapScheduleExercise: (id: string, exerciseId: string) =>
+    swapScheduleExercise(id, exerciseId),
+  swapScheduleMeal: (id: string) => swapScheduleMeal(id),
 }));
 
 const item = {
@@ -53,6 +58,7 @@ const day: ScheduleDayResponse = {
     missedItems: 0,
     remainingItems: 1,
     workoutMinutes: 45,
+    caloriesBurned: null,
   },
   conflicts: [],
   updatedAt: "2026-11-16T00:00:00.000Z",
@@ -73,6 +79,7 @@ const week: ScheduleWeekResponse = {
         missedItems: 0,
         remainingItems: 1,
         workoutMinutes: 45,
+        caloriesBurned: null,
       },
     },
   ],
@@ -85,6 +92,7 @@ const week: ScheduleWeekResponse = {
     missedItems: 0,
     remainingItems: 1,
     workoutMinutes: 45,
+    caloriesBurned: null,
   },
   conflicts: [],
   updatedAt: "2026-11-16T00:00:00.000Z",
@@ -107,6 +115,8 @@ describe("the schedule of the day", () => {
     });
 
     expect(screen.getByText("18:30")).toBeInTheDocument();
+    // The Schedule screen is the one screen that starts the notes.
+    expect(getScheduleToday).toHaveBeenCalledWith({ explain: true });
     expect(screen.getByText("Buổi tập")).toBeInTheDocument();
     expect(screen.getByText("Đây là khung giờ bạn thường tập.")).toBeInTheDocument();
   });
@@ -131,6 +141,7 @@ describe("the schedule of the day", () => {
         missedItems: 0,
         remainingItems: 0,
         workoutMinutes: 0,
+        caloriesBurned: null,
       },
     });
 
@@ -161,6 +172,204 @@ describe("the schedule of the day", () => {
         status: "COMPLETED",
       });
     });
+  });
+});
+
+describe("the session of a workout", () => {
+  const session = {
+    focus: "LOWER_BODY",
+    recovery: "GOOD",
+    warmUp: { activity: "STRETCHING", minutes: 5, met: 2.3 },
+    exercises: [
+      { exerciseId: "SQUAT", sets: 3, reps: 12, holdSeconds: null, minutes: 20, met: 5 },
+      { exerciseId: "PLANK", sets: 3, reps: null, holdSeconds: 40, minutes: 20, met: 3 },
+    ],
+  };
+  const workout = {
+    ...item,
+    metadata: { session, caloriesBurned: 180 },
+  };
+  const workoutDay: ScheduleDayResponse = {
+    ...day,
+    items: [workout],
+    summary: { ...day.summary, caloriesBurned: 180 },
+  };
+
+  beforeEach(() => {
+    getScheduleToday.mockReset();
+    skipScheduleItem.mockReset();
+    swapScheduleExercise.mockReset();
+  });
+
+  it("lists the exercises, the warm-up and the calories of the session", async () => {
+    getScheduleToday.mockResolvedValue(workoutDay);
+
+    render(<ScheduleTodayScreen />);
+
+    const list = await screen.findByTestId("schedule-session-item-1");
+
+    expect(list).toHaveTextContent("Khởi động, giãn cơ");
+    expect(list).toHaveTextContent("Squat");
+    expect(list).toHaveTextContent("3 hiệp × 12 lần");
+    expect(list).toHaveTextContent("3 hiệp × giữ 40 giây");
+    expect(screen.getByText("Ước tính đốt khoảng 180 kcal")).toBeInTheDocument();
+    expect(screen.getByText("Hôm nay dự kiến đốt khoảng 180 kcal")).toBeInTheDocument();
+  });
+
+  it("swaps an exercise and shows the new one", async () => {
+    getScheduleToday.mockResolvedValue(workoutDay);
+    swapScheduleExercise.mockResolvedValue({
+      item: {
+        ...workout,
+        metadata: {
+          caloriesBurned: 170,
+          session: {
+            ...session,
+            exercises: [
+              { exerciseId: "LUNGE", sets: 3, reps: 10, holdSeconds: null, minutes: 20, met: 4 },
+              session.exercises[1],
+            ],
+          },
+        },
+      },
+      conflicts: [],
+      suggestion: null,
+    });
+
+    render(<ScheduleTodayScreen />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Đổi bài Squat" }));
+
+    await waitFor(() => {
+      expect(swapScheduleExercise).toHaveBeenCalledWith("item-1", "SQUAT");
+    });
+    expect(await screen.findByText("Lunge")).toBeInTheDocument();
+  });
+
+  it("says when an exercise could not be swapped", async () => {
+    getScheduleToday.mockResolvedValue(workoutDay);
+    swapScheduleExercise.mockRejectedValue(new Error("no alternative"));
+
+    render(<ScheduleTodayScreen />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Đổi bài Squat" }));
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+
+  it("reads the day again when a tired user skips the workout", async () => {
+    getScheduleToday.mockResolvedValue(workoutDay);
+    skipScheduleItem.mockResolvedValue({
+      item: { ...workout, status: "SKIPPED" },
+      conflicts: [],
+      suggestion: null,
+    });
+
+    render(<ScheduleTodayScreen />);
+
+    fireEvent.click(await screen.findByTestId("schedule-skip-item-1"));
+    fireEvent.click(screen.getByTestId("schedule-skip-TIRED"));
+
+    await waitFor(() => {
+      expect(skipScheduleItem).toHaveBeenCalledWith("item-1", "TIRED");
+      expect(getScheduleToday).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it("shows no exercise list for an activity without a session", async () => {
+    getScheduleToday.mockResolvedValue(day);
+
+    render(<ScheduleTodayScreen />);
+
+    await screen.findByTestId("schedule-today-list");
+
+    expect(screen.queryByTestId("schedule-session-item-1")).toBeNull();
+  });
+});
+
+describe("the dish of a meal", () => {
+  const meal = {
+    ...item,
+    id: "meal-1",
+    type: "MEAL" as const,
+    titleKey: "schedule.item.meal.lunch",
+    title: "Lunch",
+    startTime: "12:30",
+    metadata: {
+      suggestion: {
+        mealId: "meal-com-ga",
+        name: "Cơm gà",
+        calories: 650,
+        protein: 38,
+        source: "AIVO_CURATED",
+      },
+    },
+  };
+  const mealDay: ScheduleDayResponse = {
+    ...day,
+    items: [meal],
+    energy: {
+      targetCalories: 1900,
+      consumedCalories: 450,
+      burnedCalories: 180,
+      remainingCalories: 1450,
+    },
+  };
+
+  beforeEach(() => {
+    getScheduleToday.mockReset();
+    swapScheduleMeal.mockReset();
+  });
+
+  it("shows the suggested dish and the energy of the day", async () => {
+    getScheduleToday.mockResolvedValue(mealDay);
+
+    render(<ScheduleTodayScreen />);
+
+    expect(await screen.findByText("Gợi ý: Cơm gà")).toBeInTheDocument();
+    expect(screen.getByText("650 kcal · 38 g protein")).toBeInTheDocument();
+    expect(
+      screen.getByText("Đã ăn 450 / 1.900 kcal · còn 1.450 kcal"),
+    ).toBeInTheDocument();
+  });
+
+  it("swaps the dish and marks an estimate", async () => {
+    getScheduleToday.mockResolvedValue(mealDay);
+    swapScheduleMeal.mockResolvedValue({
+      item: {
+        ...meal,
+        metadata: {
+          suggestion: {
+            mealId: "ai-meal:1",
+            name: "Gỏi cuốn",
+            calories: 420,
+            protein: 28,
+            source: "AI_ESTIMATED",
+          },
+        },
+      },
+      conflicts: [],
+      suggestion: null,
+    });
+
+    render(<ScheduleTodayScreen />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Đổi món Cơm gà" }));
+
+    expect(await screen.findByText("Gợi ý: Gỏi cuốn")).toBeInTheDocument();
+    expect(swapScheduleMeal).toHaveBeenCalledWith("meal-1");
+    expect(screen.getByText("Ước tính bởi AI")).toBeInTheDocument();
+  });
+
+  it("says when no other dish fits", async () => {
+    getScheduleToday.mockResolvedValue(mealDay);
+    swapScheduleMeal.mockRejectedValue(new Error("none"));
+
+    render(<ScheduleTodayScreen />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Đổi món Cơm gà" }));
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 });
 

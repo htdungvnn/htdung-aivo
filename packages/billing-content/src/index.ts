@@ -234,7 +234,6 @@ export const PRICING_FEATURES: readonly SubscriptionFeature[] = [
   "NUTRITION_SCAN",
   "MEAL_RECOMMENDATION",
   "MEAL_PLAN",
-  "AI_WEEKLY_REPORT",
   "ADVANCED_ANALYTICS",
   "HISTORY_DAYS",
 ] as const;

@@ -195,6 +195,8 @@ session, never the video.
 | Section 11, the async processing | The specification says `Cloudflare Queues`. The implementation is synchronous. There is no Queue binding. |
 | Section 26, the sync API | The specification writes `POST /api/coach/workouts/sessions`. The API of AIVO mounts every feature at the root, so the endpoint is `POST /coach/workout-sessions`. |
 | Section 45, the MVP exercises | The six exercises of `ExerciseId` are implemented, with the camera each one is tracked from. |
+| The AI explanation of a session (2026-11-18) | Removed by decision of the product owner. The recommendations and their reasons come from the rules of `recommendation.service.ts`; no model is called, and `aiUnavailable` is always `false`. The `COACH.SIMPLE_ANSWER` policy is removed. |
+| The chat (2026-11-18) | Three questions a day on every plan (`AI_COACH`, `DAILY`). The context reads only the topics of the question (`chatTopics`: food, training, body; all three when none matches), and the answer comes first, then one step with the numbers of the user, in at most four short sentences. The quota is reserved before any read, and given back when the model answers nothing. |
 
 ---
 

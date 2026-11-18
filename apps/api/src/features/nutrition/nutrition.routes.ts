@@ -45,6 +45,7 @@ import { NutritionTargetService } from "./target.service";
 import { RecommendationService } from "./recommendation/recommendation.service";
 import { FoodScanService } from "./scan/food-scan.service";
 import type { NutritionVisionProvider } from "./scan/food-vision.provider";
+import type { FoodNutritionEstimator } from "./scan/food-estimate.provider";
 import { hashImage } from "./scan/image-hash";
 
 export type NutritionRoutesOptions = {
@@ -53,6 +54,8 @@ export type NutritionRoutesOptions = {
   repository: NutritionRepository;
   onboardingRepository: OnboardingRepository;
   provider: NutritionVisionProvider;
+  /** The estimator of the foods the library does not know. Optional. */
+  estimator?: FoodNutritionEstimator | null;
   /** The largest accepted image, in bytes. */
   maxImageBytes: number;
   /** The confidence below which the analysis needs a review. */
@@ -994,6 +997,7 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
     scanService: new FoodScanService({
       repository: options.repository,
       provider: options.provider,
+      estimator: options.estimator ?? null,
       confidenceThreshold: options.confidenceThreshold,
       now: options.now,
       hashImage,

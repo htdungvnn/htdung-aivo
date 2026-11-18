@@ -441,6 +441,7 @@ describe("the summary of a week of the schedule", () => {
       missedItems: 1,
       remainingItems: 2,
       workoutMinutes: 75,
+      caloriesBurned: null,
     });
   });
 
@@ -453,6 +454,7 @@ describe("the summary of a week of the schedule", () => {
       missedItems: 0,
       remainingItems: 0,
       workoutMinutes: 0,
+      caloriesBurned: null,
     });
   });
 });

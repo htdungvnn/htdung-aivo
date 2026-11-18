@@ -5,6 +5,7 @@ import {
   moveScheduleItemSchema,
   schedulePreferencesSchema,
   skipScheduleItemSchema,
+  swapScheduleExerciseSchema,
   updateScheduleItemSchema,
 } from "@aivo/validation";
 
@@ -103,6 +104,7 @@ export const scheduleDaySummarySchema: z.ZodType<ScheduleDaySummary> =
     missedItems: z.number(),
     remainingItems: z.number(),
     workoutMinutes: z.number(),
+    caloriesBurned: z.number().nullable(),
   });
 
 /** The schema of the summary of a week. */
@@ -115,6 +117,7 @@ export const scheduleWeekSummarySchema: z.ZodType<ScheduleWeekSummary> =
     missedItems: z.number(),
     remainingItems: z.number(),
     workoutMinutes: z.number(),
+    caloriesBurned: z.number().nullable(),
   });
 
 /** The schema of a day of the schedule. */
@@ -176,6 +179,15 @@ export const scheduleDayResponseSchema: z.ZodType<ScheduleDayResponse> = z.objec
   items: z.array(scheduleItemSchema),
   summary: scheduleDaySummarySchema,
   conflicts: z.array(scheduleConflictSchema),
+  energy: z
+    .object({
+      targetCalories: z.number().nullable(),
+      consumedCalories: z.number(),
+      burnedCalories: z.number().nullable(),
+      remainingCalories: z.number().nullable(),
+    })
+    .nullable()
+    .optional(),
   updatedAt: z.string(),
 });
 
@@ -229,3 +241,6 @@ export const moveScheduleItemBodySchema = moveScheduleItemSchema;
 
 /** The body of `POST /schedule/items/:id/skip`. */
 export const skipScheduleItemBodySchema = skipScheduleItemSchema;
+
+/** The body of `POST /schedule/items/:id/swap-exercise`. */
+export const swapScheduleExerciseBodySchema = swapScheduleExerciseSchema;
