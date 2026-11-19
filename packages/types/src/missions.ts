@@ -106,6 +106,16 @@ export type DailyProgress = {
   protected: boolean;
   completedMissionCount: number;
   totalMissionCount: number;
+  /**
+   * The mission XP still missing to reach the daily goal; `0` once reached.
+   * Sent with the progress of today. Optional for backward compatibility.
+   */
+  remainingXp?: number;
+  /**
+   * The fewest pending missions whose XP covers `remainingXp`, or `null`
+   * when the pending missions cannot cover it.
+   */
+  missionsNeeded?: number | null;
 };
 
 /** The state of a day in the streak calendar. */

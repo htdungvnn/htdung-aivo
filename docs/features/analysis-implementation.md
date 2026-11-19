@@ -258,3 +258,9 @@ The local database needs the migrations:
 ```bash
 pnpm --filter api db:migrate:local
 ```
+
+## Localized training minutes (2026-11 review fix)
+
+The training duration of the workout metrics renders through
+`analysis.metric.minutesValue` ("{minutes} phút" / "{minutes} min") instead of
+a hard-coded "min".

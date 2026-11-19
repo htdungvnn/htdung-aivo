@@ -53,3 +53,12 @@ The `NUTRITION_SCAN` unit covers the whole scan, the estimate included.
 | ----- | --------- |
 | A dish written by a model (2026-11-18) | When a swap of the schedule exhausted the curated library and the stored dishes of a slot, a model writes one dish with its nutrition. Same guards as the estimate below: a plausibility check, one shared row in `nutrition_ai_meal`, shown as an estimate. See `schedule-implementation.md` §8.1b. |
 | A number written by a model (2026-11-18) | `AGENTS.md` says a model never produces a number. The product owner decided that a dish the curated library does not know gets an AI estimate instead of zero calories. The estimate is the only number a model writes in AIVO; it is guarded by the plausibility check, stored once for every user, and always marked as an estimate the user confirms. A reviewed food belongs in the curated library. |
+
+## "Fits the remaining calories" (2026-11 review fix)
+
+`FITS_REMAINING_CALORIES` was given to every dish below the calories left
+for the day, so a 693 kcal dish was said to use up 2,265 kcal. The reason now
+requires the dish to be within ±15 % of the remaining calories
+(`coversRemainingCalories`, `REMAINING_CALORIES_FIT_TOLERANCE` in
+`packages/analytics/src/meal-suggestion.ts`). A dish outside the band gets no
+calorie reason. The curated orange juice (`meal-tra-chan`) is a `SNACK` only.

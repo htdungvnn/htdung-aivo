@@ -6,10 +6,30 @@ import { DEFAULT_LOCALE } from "@aivo/i18n";
 import { LocaleProvider } from "@/src/features/settings/locale-provider";
 import { ThemeScript } from "@/src/features/settings/theme-script";
 
+/** The production origin of the web app, as configured in the Worker. */
+const SITE_URL = "https://web.aivo.website";
+
+const SITE_TITLE = "AIVO — Huấn luyện viên AI cho dinh dưỡng, tập luyện và tiến độ";
+const SITE_DESCRIPTION =
+  "Lập kế hoạch dinh dưỡng, tập luyện và theo dõi tiến độ cá nhân hoá cùng huấn luyện viên AI thích nghi theo bạn.";
+
 export const metadata: Metadata = {
-  title: "AIVO — AI Coach for Nutrition, Fitness & Progress",
-  description:
-    "Build a personalized plan for nutrition, workouts and progress with an AI coach that adapts with you.",
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    locale: "vi_VN",
+    type: "website",
+    siteName: "AIVO",
+    url: "/",
+  },
+  twitter: {
+    card: "summary",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({

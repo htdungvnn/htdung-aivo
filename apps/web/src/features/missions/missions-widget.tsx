@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import type { DailyMission, DailyMissionsResponse } from "@aivo/types";
@@ -11,6 +12,7 @@ import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 import { Button, ErrorState, Panel } from "@aivo/ui";
 
 import { completeMission, getMissions } from "./api";
+import { missionAction } from "./mission-action";
 
 /**
  * The daily missions widget.
@@ -188,7 +190,12 @@ export function MissionsWidget() {
             >
               {t("missions.goal.complete")}
             </p>
-          ) : remaining > 0 ? (
+          ) : (progress.remainingXp ?? 0) > 0 ? (
+            <p className="mt-4 text-sm text-muted" data-testid="missions-goal-left">
+              {t("missions.goal.xpLeft", { xp: progress.remainingXp ?? 0 })}
+            </p>
+          ) : progress.remainingXp === undefined && remaining > 0 ? (
+            // An older API carries no remaining XP: the count is the fallback.
             <p className="mt-4 text-sm text-muted">
               {t("missions.goal.missionsLeft", { count: remaining })}
             </p>
@@ -216,6 +223,7 @@ export function MissionsWidget() {
         <ul className="mt-7 flex flex-col gap-1" data-testid="missions-list">
           {missions.missions.map((mission) => {
             const completed = mission.status === "COMPLETED";
+            const action = missionAction(mission);
 
             return (
               <li
@@ -270,6 +278,20 @@ export function MissionsWidget() {
                     >
                       {t("missions.mission.manual")}
                     </Button>
+                  ) : null}
+
+                  {action ? (
+                    <Link
+                      aria-label={t("navigation.missionAction.label", {
+                        action: t(`navigation.quickActions.${action.labelAction}`),
+                        mission: t(`missions.kind.${mission.kind}`),
+                      })}
+                      className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold text-ink transition-colors hover:border-brand/40 focus-visible:outline-2 focus-visible:outline-brand"
+                      data-testid={`missions-action-${mission.kind}`}
+                      href={action.href}
+                    >
+                      {t(`navigation.quickActions.${action.labelAction}`)}
+                    </Link>
                   ) : null}
                 </span>
               </li>

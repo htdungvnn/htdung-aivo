@@ -395,7 +395,8 @@ export const MEALS: CuratedMeal[] = [
     "meal-tra-chan",
     "Nước cam",
     "Orange juice",
-    ["SNACK", "BREAKFAST"],
+    // A drink is an add-on: it never stands for a breakfast on its own.
+    ["SNACK"],
     [{ id: "fruit-juice", grams: 250 }],
     15000,
     5,

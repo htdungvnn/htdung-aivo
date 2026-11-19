@@ -26,7 +26,10 @@ export const missions = {
     "missions.goal.progress": "{earned} / {required} XP",
     "missions.goal.complete": "🔥 HOÀN THÀNH MỤC TIÊU",
     "missions.goal.missionsLeft":
-      "Còn {count} nhiệm vụ để hoàn thành mục tiêu hôm nay.",
+      "{count} nhiệm vụ đang chờ. Chỉ cần hoàn thành một phần để đạt mục tiêu hôm nay.",
+    "missions.goal.xpLeft": "Còn {xp} XP để đạt mục tiêu hôm nay.",
+    "missions.goal.xpLeftMissions":
+      "Còn {xp} XP để đạt mục tiêu hôm nay, chỉ cần thêm {count} nhiệm vụ.",
     "missions.goal.oneMissionLeft": "Còn 1 nhiệm vụ để giữ chuỗi ngày.",
     "missions.mission.completed": "✓ {title}",
     "missions.mission.pending": "○ {title}",
@@ -94,7 +97,10 @@ export const missions = {
     "missions.goal.progress": "{earned} / {required} XP",
     "missions.goal.complete": "🔥 DAILY GOAL COMPLETE",
     "missions.goal.missionsLeft":
-      "{count} missions left to reach today's goal.",
+      "{count} missions pending. Completing some of them reaches today's goal.",
+    "missions.goal.xpLeft": "{xp} XP left to reach today's goal.",
+    "missions.goal.xpLeftMissions":
+      "{xp} XP left to reach today's goal, as few as {count} more missions.",
     "missions.goal.oneMissionLeft": "One mission left to keep your streak alive.",
     "missions.mission.completed": "✓ {title}",
     "missions.mission.pending": "○ {title}",

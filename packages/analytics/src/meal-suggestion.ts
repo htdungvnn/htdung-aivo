@@ -31,6 +31,11 @@ export type MealOption = {
   calories: number;
   /** The protein of one portion, in grams. */
   protein: number;
+  /**
+   * True when the dish is only a drink (a juice, a milk tea). A drink is an
+   * add-on: it never fills a main meal slot on its own.
+   */
+  drinkOnly?: boolean;
 };
 
 /** The calories and the protein of a meal or of a part of a day. */
@@ -45,6 +50,24 @@ export const MEAL_SLOT_SHARE: Record<MealSlot, number> = {
 
 /** The number of options of the short list of a slot. */
 const SHORTLIST_SIZE = 3;
+
+/**
+ * The smallest part of the target of a slot a dish must bring to count as
+ * the meal of that slot: half of the calories and a quarter of the protein.
+ *
+ * A dish below it (a fruit, a juice) is never the meal of the slot, so a
+ * breakfast is a breakfast and not a side. When no dish reaches it, the slot
+ * gets no dish and the caller may write a new one.
+ */
+export const MEAL_SLOT_MINIMUM_SHARE = { calories: 0.5, protein: 0.25 } as const;
+
+/** True when an option brings the minimum share of the target of a slot. */
+export function meetsSlotMinimum(option: MealOption, target: EnergyTarget): boolean {
+  return (
+    option.calories >= target.calories * MEAL_SLOT_MINIMUM_SHARE.calories &&
+    option.protein >= target.proteinGrams * MEAL_SLOT_MINIMUM_SHARE.protein
+  );
+}
 
 /**
  * What is left to eat in the day.
@@ -143,8 +166,16 @@ function rankOptions(
   options: readonly MealOption[],
   exclude: ReadonlySet<string>,
 ): MealOption[] {
+  // Every slot of the schedule is a main meal: a drink never fills one, and
+  // a dish below the minimum share of the slot is a side, not a meal.
   return options
-    .filter((option) => option.mealTypes.includes(slot) && !exclude.has(option.id))
+    .filter(
+      (option) =>
+        option.mealTypes.includes(slot) &&
+        !option.drinkOnly &&
+        meetsSlotMinimum(option, target) &&
+        !exclude.has(option.id),
+    )
     .map((option) => ({ option, score: distance(option, target) }))
     .sort((left, right) =>
       left.score !== right.score
@@ -201,4 +232,29 @@ export function nextMealOption(input: {
   exclude: readonly string[];
 }): MealOption | null {
   return rankOptions(input.slot, input.target, input.options, new Set(input.exclude))[0] ?? null;
+}
+
+/**
+ * How close a dish must be to what is left of the day to be said to "use up"
+ * the remaining calories: within 15 %, above or below.
+ */
+export const REMAINING_CALORIES_FIT_TOLERANCE = 0.15;
+
+/**
+ * True when a dish covers what is left of the day: its calories are within
+ * the tolerance of the remaining calories. A 693 kcal dish does not use up
+ * 2,265 kcal, so it is not said to.
+ */
+export function coversRemainingCalories(
+  dishCalories: number,
+  remainingCalories: number,
+): boolean {
+  if (remainingCalories <= 0) {
+    return false;
+  }
+
+  return (
+    Math.abs(dishCalories - remainingCalories) <=
+    remainingCalories * REMAINING_CALORIES_FIT_TOLERANCE
+  );
 }

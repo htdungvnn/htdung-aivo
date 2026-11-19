@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  coversRemainingCalories,
   dayEnergyBalance,
   nextMealOption,
   planDayMeals,
@@ -153,5 +154,85 @@ describe("the next dish of a slot", () => {
         exclude: ["pho", "banh-mi"],
       }),
     ).toBeNull();
+  });
+});
+
+describe("a main meal slot", () => {
+  const juice: MealOption = {
+    id: "nuoc-cam",
+    mealTypes: ["SNACK", "BREAKFAST"],
+    calories: 113,
+    protein: 1.8,
+    drinkOnly: true,
+  };
+  const fruit: MealOption = {
+    id: "chuoi",
+    mealTypes: ["SNACK", "BREAKFAST"],
+    calories: 120,
+    protein: 1.5,
+  };
+
+  it("never picks a drink, even when it is the only breakfast option", () => {
+    const plan = planDayMeals({
+      slots: ["BREAKFAST"],
+      remaining: { calories: 120, proteinGrams: 2 },
+      options: [juice],
+    });
+
+    expect(plan[0]!.choice).toBeNull();
+    expect(plan[0]!.shortlist).toEqual([]);
+  });
+
+  it("only picks a dish that brings the minimum share of the slot", () => {
+    // Breakfast aims at 500 kcal and 30 g: the bread brings more than half of
+    // the calories and a quarter of the protein, the fruit does not.
+    const plan = planDayMeals({
+      slots: ["BREAKFAST"],
+      remaining: { calories: 500, proteinGrams: 30 },
+      options: [juice, fruit, options[1]!],
+    });
+
+    expect(plan[0]!.choice?.id).toBe("banh-mi");
+    expect(plan[0]!.shortlist.map((option) => option.id)).toEqual(["banh-mi"]);
+  });
+
+  it("leaves the slot empty rather than offering a side as the meal", () => {
+    const plan = planDayMeals({
+      slots: ["BREAKFAST"],
+      remaining: { calories: 500, proteinGrams: 30 },
+      options: [juice, fruit],
+    });
+
+    expect(plan[0]!.choice).toBeNull();
+  });
+
+  it("never swaps to a drink either", () => {
+    expect(
+      nextMealOption({
+        slot: "BREAKFAST",
+        target: { calories: 400, proteinGrams: 20 },
+        options: [juice],
+        exclude: [],
+      }),
+    ).toBeNull();
+  });
+});
+
+describe("a dish that uses up the remaining calories", () => {
+  it("is within 15 % of what is left", () => {
+    expect(coversRemainingCalories(600, 650)).toBe(true);
+    expect(coversRemainingCalories(740, 650)).toBe(true);
+  });
+
+  it("is not a third of what is left", () => {
+    expect(coversRemainingCalories(693, 2265)).toBe(false);
+  });
+
+  it("is not a dish far above what is left", () => {
+    expect(coversRemainingCalories(900, 650)).toBe(false);
+  });
+
+  it("never applies once nothing is left", () => {
+    expect(coversRemainingCalories(0, 0)).toBe(false);
   });
 });

@@ -10,6 +10,7 @@ import {
   formatNumber,
   formatWeight,
   formatWeightChange,
+  t,
   type Locale,
   type TranslationKey,
 } from "@aivo/i18n";
@@ -201,7 +202,9 @@ export function workoutMetrics(
     },
     {
       label: "analysis.metric.duration",
-      value: `${formatNumber(locale, Math.round(workout.durationMinutes))} min`,
+      value: t(locale, "analysis.metric.minutesValue", {
+        minutes: formatNumber(locale, Math.round(workout.durationMinutes)),
+      }),
     },
     {
       label: "analysis.metric.trainingLoad",

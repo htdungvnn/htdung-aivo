@@ -125,7 +125,8 @@ export function BodySection({
 
       <p className="mt-4 text-sm text-muted">
         {t(trendKey(body.weightTrend.direction))} ·{" "}
-        {t("analysis.metric.confidence")}: {body.confidence}
+        {t("analysis.metric.confidence")}:{" "}
+        {t(`analysis.confidence.${body.confidence}` as const)}
       </p>
     </section>
   );

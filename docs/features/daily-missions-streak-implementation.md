@@ -301,3 +301,16 @@ The local database needs the migrations:
 ```bash
 pnpm --filter api db:migrate:local
 ```
+
+## Gap to the daily goal (2026-11 review fix)
+
+The widgets said "Còn N nhiệm vụ" with N = every pending mission, although the
+goal is half of the XP of the day. `dailyGoalGap` in
+`packages/analytics/src/missions.ts` now computes the mission XP still missing
+(`remainingXp`) and the fewest pending missions that cover it, largest reward
+first (`missionsNeeded`, `null` when the pending missions cannot cover it).
+The service adds both fields to the `progress` of `GET /missions/today` and
+`POST /missions/:id/complete`; they are optional in `DailyProgress`, so older
+clients keep working. The copy is `missions.goal.xpLeft` /
+`missions.goal.xpLeftMissions`; `missions.goal.missionsLeft` no longer claims
+that every pending mission is needed.

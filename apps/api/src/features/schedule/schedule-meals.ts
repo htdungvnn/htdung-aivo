@@ -169,6 +169,10 @@ export class ScheduleMealPlanner {
         mealTypes: meal.mealTypes,
         calories: nutrition.calories,
         protein: nutrition.protein,
+        // A dish made only of drinks never fills a main meal slot.
+        drinkOnly: meal.ingredients.every(
+          (ingredient) => ingredient.food.category === "DRINK",
+        ),
         name: meal.name,
         nameEn: meal.nameEn,
         source: "AIVO_CURATED" as const,

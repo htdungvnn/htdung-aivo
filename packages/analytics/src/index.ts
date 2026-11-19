@@ -164,6 +164,8 @@ export {
 export {
   buildStreakCalendar,
   DAILY_GOAL_BONUS_XP,
+  dailyGoalGap,
+  type DailyGoalGap,
   DAILY_GOAL_SHARE,
   EMPTY_STREAK,
   evaluateMissions,
@@ -220,8 +222,12 @@ export {
 } from "./schedule";
 
 export {
+  coversRemainingCalories,
   dayEnergyBalance,
+  REMAINING_CALORIES_FIT_TOLERANCE,
+  MEAL_SLOT_MINIMUM_SHARE,
   MEAL_SLOT_SHARE,
+  meetsSlotMinimum,
   nextMealOption,
   planDayMeals,
   remainingEnergy,

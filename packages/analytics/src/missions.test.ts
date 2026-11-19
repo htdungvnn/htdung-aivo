@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildStreakCalendar,
+  dailyGoalGap,
   DAILY_GOAL_SHARE,
   EMPTY_STREAK,
   evaluateMissions,
@@ -445,5 +446,53 @@ describe("the calendar of the streak", () => {
     const days = buildStreakCalendar(["2026-11-13"], progress, "2026-11-14");
 
     expect(days[0]?.state).toBe("COMPLETED");
+  });
+});
+
+describe("the gap to the daily goal", () => {
+  function mission(xpReward: number, completed = false) {
+    return {
+      ...missionFixture(),
+      id: `m-${xpReward}-${Math.random()}`,
+      xpReward,
+      status: completed ? ("COMPLETED" as const) : ("PENDING" as const),
+    };
+  }
+
+  it("counts the XP left instead of every pending mission", () => {
+    // 10 + 20 + 10 + 20 = 60 XP, the goal asks for 30.
+    const missions = [mission(10), mission(20), mission(10), mission(20)];
+    const progress = summarizeProgress("2026-11-14", missions);
+
+    expect(progress.requiredXp).toBe(30);
+    expect(dailyGoalGap(missions, progress.requiredXp)).toEqual({
+      remainingXp: 30,
+      missionsNeeded: 2,
+    });
+  });
+
+  it("subtracts the XP already earned", () => {
+    const missions = [mission(10, true), mission(20), mission(10), mission(20)];
+
+    expect(dailyGoalGap(missions, 30)).toEqual({
+      remainingXp: 20,
+      missionsNeeded: 1,
+    });
+  });
+
+  it("is closed once the goal is reached", () => {
+    const missions = [mission(20, true), mission(20, true), mission(10)];
+
+    expect(dailyGoalGap(missions, 30)).toEqual({
+      remainingXp: 0,
+      missionsNeeded: 0,
+    });
+  });
+
+  it("reports no mission count when the pending missions cannot cover the gap", () => {
+    expect(dailyGoalGap([mission(10)], 30)).toEqual({
+      remainingXp: 30,
+      missionsNeeded: null,
+    });
   });
 });

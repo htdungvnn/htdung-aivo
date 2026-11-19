@@ -6,6 +6,7 @@ import type {
   RecommendationReason,
   RecommendationResponse,
 } from "@aivo/types";
+import { coversRemainingCalories } from "@aivo/analytics";
 import { MEALS, mealNutrition } from "@aivo/nutrition-content";
 import type { CuratedMeal } from "@aivo/nutrition-content";
 
@@ -269,7 +270,9 @@ export class RecommendationService {
     if (nutrition.protein >= 20) {
       reasons.push("HIGH_PROTEIN");
     }
-    if (remaining.calories > 0 && nutrition.calories <= remaining.calories) {
+    // The dish is said to use up the remaining calories only when it is close
+    // to them: a 693 kcal dish does not use up 2,265 kcal.
+    if (coversRemainingCalories(nutrition.calories, remaining.calories)) {
       reasons.push("FITS_REMAINING_CALORIES");
     }
     if (

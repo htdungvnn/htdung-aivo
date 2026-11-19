@@ -106,11 +106,15 @@ export function GoalOfDay() {
       <AivoText style={[styles.muted, { color: colors.muted }]}>
         {progress.totalMissionCount === 0
           ? t("missions.empty")
-          : remaining === 0
+          : progress.goalCompleted || remaining === 0
             ? t("missions.goal.complete")
-            : remaining === 1
-              ? t("missions.goal.oneMissionLeft")
-              : t("missions.goal.missionsLeft", { count: remaining })}
+            : progress.remainingXp !== undefined
+              ? // The goal is a number of XP, not every mission: the server
+                // says how many XP are still missing.
+                t("missions.goal.xpLeft", { xp: progress.remainingXp })
+              : remaining === 1
+                ? t("missions.goal.oneMissionLeft")
+                : t("missions.goal.missionsLeft", { count: remaining })}
       </AivoText>
     </Panel>
   );

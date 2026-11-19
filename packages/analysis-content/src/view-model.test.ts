@@ -275,6 +275,16 @@ describe("the metrics of the dimensions", () => {
     ]);
   });
 
+  it("writes the training minutes in Vietnamese", () => {
+    const base = overview();
+    const metrics = workoutMetrics(
+      "vi",
+      overview({ workout: { ...base.workout, durationMinutes: 0 } }).workout,
+    );
+
+    expect(metrics[2]?.value).toBe("0 phút");
+  });
+
   it("shows the movement metrics of the server", () => {
     const base = overview();
     const metrics = movementMetrics(

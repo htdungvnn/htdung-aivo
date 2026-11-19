@@ -82,6 +82,8 @@ export const dailyProgressSchema: z.ZodType<DailyProgress> = z.object({
   protected: z.boolean(),
   completedMissionCount: z.number(),
   totalMissionCount: z.number(),
+  remainingXp: z.number().optional(),
+  missionsNeeded: z.number().nullable().optional(),
 });
 
 /** The schema of the streak of a user. */

@@ -32,8 +32,9 @@ const NOW = new Date("2026-11-18T03:00:00.000Z");
 function createApp(options: {
   aiProvider?: ScheduleAiProvider;
   mealAiProvider?: ScheduleMealAiProvider;
+  now?: Date;
 } = {}) {
-  const clock = createClock(NOW);
+  const clock = createClock(options.now ?? NOW);
   const authRepository = createMemoryAuthRepository();
   const onboardingRepository = createMemoryOnboardingRepository();
   const nutritionRepository = createMemoryNutritionRepository();
@@ -168,6 +169,25 @@ describe("the meals of the day", () => {
     expect(suggestionOf(lunch!)?.source).toBe("AIVO_CURATED");
     expect(suggestionOf(dinner!)?.source).toBe("AIVO_CURATED");
     expect(suggestionOf(lunch!)?.mealId).not.toBe(suggestionOf(dinner!)?.mealId);
+  });
+
+  it("never suggests a drink alone for a main meal, and a breakfast brings its share", async () => {
+    // 22:00 UTC is 05:00 in Ho Chi Minh City: every slot is still to come.
+    const context = createApp({ now: new Date("2026-11-17T22:00:00.000Z") });
+    const { token } = await signIn(context);
+
+    const day = await today(context, token);
+    const slots = meals(day.items);
+
+    expect(slots).toHaveLength(3);
+
+    for (const slot of slots) {
+      const suggestion = suggestionOf(slot)!;
+      const target = slot.metadata!["targetCalories"] as number;
+
+      expect(suggestion.mealId).not.toBe("meal-tra-chan");
+      expect(suggestion.calories).toBeGreaterThanOrEqual(target * 0.5);
+    }
   });
 
   it("balances the energy of the day", async () => {

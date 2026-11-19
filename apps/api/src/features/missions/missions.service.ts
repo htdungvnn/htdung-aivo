@@ -8,6 +8,7 @@ import {
   settleDay,
   streakMilestones,
   summarizeProgress,
+  dailyGoalGap,
   toLocalDateKey,
   type MissionGenerationInput,
   type MissionObservationInput,
@@ -371,7 +372,10 @@ export class MissionsService {
       now: nowIso,
     });
 
-    return { missions: merged, progress };
+    return {
+      missions: merged,
+      progress: { ...progress, ...dailyGoalGap(merged, progress.requiredXp) },
+    };
   }
 
   /**
@@ -488,7 +492,8 @@ export class MissionsService {
     timeZone: string,
   ): Promise<DailyProgress> {
     const rows = await this.repository.listMissions(userId, date);
-    const progress = summarizeProgress(date, rows.map((row) => this.toMission(row)));
+    const missions = rows.map((row) => this.toMission(row));
+    const progress = summarizeProgress(date, missions);
 
     const nowIso = this.now().toISOString();
 
@@ -506,7 +511,7 @@ export class MissionsService {
       now: nowIso,
     });
 
-    return progress;
+    return { ...progress, ...dailyGoalGap(missions, progress.requiredXp) };
   }
 
   /**

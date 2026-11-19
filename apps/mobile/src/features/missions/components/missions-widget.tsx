@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
 import { AivoText } from "@/components/aivo-text";
@@ -10,6 +11,7 @@ import { useThemeMode } from "@/features/settings/theme-provider";
 import { paletteFor } from "@aivo/theme";
 
 import { useMissions } from "../hooks/use-missions";
+import { missionAction } from "./mission-action";
 
 /**
  * The daily missions widget.
@@ -26,6 +28,7 @@ import { useMissions } from "../hooks/use-missions";
  */
 export function MissionsWidget() {
   const { t } = useLocale();
+  const router = useRouter();
   const { mode } = useThemeMode();
   const colors = paletteFor(mode);
   const { missions, isLoading, hasError, pendingId, reload, complete } =
@@ -113,7 +116,15 @@ export function MissionsWidget() {
           >
             {t("missions.goal.complete")}
           </AivoText>
-        ) : remaining > 0 ? (
+        ) : (progress.remainingXp ?? 0) > 0 ? (
+          <AivoText
+            style={[styles.muted, { color: colors.muted }]}
+            testID="missions-goal-left"
+          >
+            {t("missions.goal.xpLeft", { xp: progress.remainingXp ?? 0 })}
+          </AivoText>
+        ) : progress.remainingXp === undefined && remaining > 0 ? (
+          // An older API carries no remaining XP: the count is the fallback.
           <AivoText style={[styles.muted, { color: colors.muted }]}>
             {t("missions.goal.missionsLeft", { count: remaining })}
           </AivoText>
@@ -139,6 +150,7 @@ export function MissionsWidget() {
         <View testID="missions-list">
           {missions.missions.map((mission) => {
             const completed = mission.status === "COMPLETED";
+            const action = missionAction(mission);
 
             return (
               <View
@@ -194,6 +206,23 @@ export function MissionsWidget() {
                   >
                     <AivoText style={[styles.completeText, { color: colors.ink }]}>
                       {t("missions.mission.manual")}
+                    </AivoText>
+                  </Pressable>
+                ) : null}
+
+                {action ? (
+                  <Pressable
+                    accessibilityLabel={t("navigation.missionAction.label", {
+                      action: t(`navigation.quickActions.${action.labelAction}`),
+                      mission: t(`missions.kind.${mission.kind}`),
+                    })}
+                    accessibilityRole="link"
+                    onPress={() => router.push(action.href)}
+                    style={[styles.complete, { borderColor: colors.line }]}
+                    testID={`missions-action-${mission.kind}`}
+                  >
+                    <AivoText style={[styles.completeText, { color: colors.ink }]}>
+                      {t(`navigation.quickActions.${action.labelAction}`)}
                     </AivoText>
                   </Pressable>
                 ) : null}

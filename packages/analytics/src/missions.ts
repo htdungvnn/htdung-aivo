@@ -563,6 +563,57 @@ export function summarizeProgress(
   };
 }
 
+/** What is left before the daily goal is reached. */
+export type DailyGoalGap = {
+  /** The mission XP still missing to reach the goal. `0` once reached. */
+  remainingXp: number;
+  /**
+   * The smallest number of pending missions whose XP covers `remainingXp`,
+   * or `null` when even every pending mission does not cover it.
+   */
+  missionsNeeded: number | null;
+};
+
+/**
+ * The distance of a day from its daily goal.
+ *
+ * The goal is a share of the XP of the day, so the number of pending
+ * missions overstates what the user must do. The gap counts the XP that is
+ * missing and the fewest pending missions that cover it, taking the largest
+ * rewards first.
+ */
+export function dailyGoalGap(
+  missions: DailyMission[],
+  requiredXp: number,
+): DailyGoalGap {
+  const missionXp = missions
+    .filter((mission) => mission.status === "COMPLETED")
+    .reduce((sum, mission) => sum + mission.xpReward, 0);
+
+  const remainingXp = Math.max(0, requiredXp - missionXp);
+
+  if (remainingXp === 0) {
+    return { remainingXp: 0, missionsNeeded: 0 };
+  }
+
+  const pendingRewards = missions
+    .filter((mission) => mission.status !== "COMPLETED")
+    .map((mission) => mission.xpReward)
+    .sort((left, right) => right - left);
+
+  let covered = 0;
+
+  for (const [index, reward] of pendingRewards.entries()) {
+    covered += reward;
+
+    if (covered >= remainingXp) {
+      return { remainingXp, missionsNeeded: index + 1 };
+    }
+  }
+
+  return { remainingXp, missionsNeeded: null };
+}
+
 /**
  * The state of the streak of a user.
  */

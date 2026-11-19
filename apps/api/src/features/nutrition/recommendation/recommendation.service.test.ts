@@ -263,4 +263,36 @@ describe("RecommendationService.recommend", () => {
     expect(response.remaining.calories).toBe(1840);
     expect(response.remaining.protein).toBe(120);
   });
+
+  it("only says a dish uses up the remaining calories when it is close to them", async () => {
+    const context = createService();
+    await seedTarget(context, 2265, 120);
+
+    const response = await context.service.recommend("user-1", {
+      mealType: "LUNCH",
+    });
+
+    expect(response.recommendations.length).toBeGreaterThan(0);
+    for (const recommendation of response.recommendations) {
+      expect(recommendation.reasons).not.toContain("FITS_REMAINING_CALORIES");
+    }
+  });
+
+  it("says a dish uses up the remaining calories when it is within 15 % of them", async () => {
+    const context = createService();
+    await seedTarget(context, 600, 40);
+
+    const response = await context.service.recommend("user-1", {
+      mealType: "LUNCH",
+    });
+
+    const fitting = response.recommendations.filter((recommendation) =>
+      recommendation.reasons.includes("FITS_REMAINING_CALORIES"),
+    );
+
+    expect(fitting.length).toBeGreaterThan(0);
+    for (const recommendation of fitting) {
+      expect(Math.abs(recommendation.nutrition.calories - 600)).toBeLessThanOrEqual(90);
+    }
+  });
 });
