@@ -14,12 +14,13 @@ export function Navbar() {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const { t } = useLocale();
 
+  // The links follow the order of the sections on the page.
   const navLinks = [
-    { href: "#features", label: t("nav.features") },
     { href: "#how-it-works", label: t("nav.howItWorks") },
     { href: "#ai-coach", label: t("nav.aiCoach") },
-    { href: "#progress", label: t("nav.progress") },
+    { href: "#features", label: t("nav.features") },
     { href: "#pricing", label: t("nav.pricing") },
+    { href: "#progress", label: t("nav.progress") },
   ];
 
   useEffect(() => {

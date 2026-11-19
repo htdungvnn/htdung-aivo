@@ -8,9 +8,73 @@ import { formatNumber, streakDayStateKey } from "@aivo/i18n";
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
+import { shareLink } from "@aivo/navigation";
 import { ErrorState, Panel } from "@aivo/ui";
 
 import { getStreak, getStreakCalendar } from "./api";
+
+type ShareState = "idle" | "copied" | "failed";
+
+/**
+ * Share the streak with a friend.
+ *
+ * The message holds the length of the streak and a link to the public page
+ * of AIVO, nothing else: no weight, no calorie and no other health value
+ * leaves the app. The browser share sheet is used when there is one; the
+ * message is copied otherwise.
+ */
+function ShareStreakButton({ days }: { days: number }) {
+  const { t } = useLocale();
+  const [state, setState] = useState<ShareState>("idle");
+
+  const share = async () => {
+    const text = t("missions.shareMessage", {
+      days,
+      url: shareLink("streak"),
+    });
+
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({ text });
+        setState("idle");
+        return;
+      }
+
+      await navigator.clipboard.writeText(text);
+      setState("copied");
+    } catch (caught) {
+      // Closing the share sheet is a choice of the user, not a failure.
+      if (caught instanceof DOMException && caught.name === "AbortError") {
+        return;
+      }
+      setState("failed");
+    }
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <button
+        className="min-h-11 rounded-full bg-brand-surface px-5 text-[0.9375rem] font-semibold text-white transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        data-testid="streak-share"
+        onClick={() => void share()}
+        type="button"
+      >
+        {t("missions.share")}
+      </button>
+
+      <p
+        className={`text-sm ${state === "failed" ? "text-danger" : "text-muted"}`}
+        role="status"
+      >
+        {state === "copied"
+          ? t("missions.shareCopied")
+          : state === "failed"
+            ? t("missions.shareFailed")
+            : ""}
+      </p>
+    </div>
+  );
+}
 
 /**
  * The streak of the user.
@@ -109,6 +173,10 @@ export function StreakScreen() {
         <p className="text-[1.0625rem] text-muted">
           {t("missions.streak.days", { days: streak.streak.longestStreak })}
         </p>
+
+        {streak.streak.currentStreak > 0 ? (
+          <ShareStreakButton days={streak.streak.currentStreak} />
+        ) : null}
       </header>
 
       <div className="grid gap-4 sm:grid-cols-3">

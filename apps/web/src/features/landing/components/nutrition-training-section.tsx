@@ -18,7 +18,7 @@ export function NutritionTrainingSection() {
   const { t } = useLocale();
 
   return (
-    <section className="py-16 lg:py-24">
+    <section className="py-16 lg:py-24" id="features">
       <Container>
         <SectionHeader
           eyebrow={t("landing.nutritionTrainingEyebrow")}

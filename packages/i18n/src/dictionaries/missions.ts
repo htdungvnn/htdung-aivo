@@ -22,6 +22,11 @@ export const missions = {
     "missions.streak.title": "Chuỗi ngày",
     "missions.streak.unit": "ngày liên tiếp",
     "missions.streak.days": "{days} ngày",
+    "missions.share": "Chia sẻ chuỗi ngày",
+    "missions.shareMessage":
+      "Mình đã giữ chuỗi {days} ngày liên tiếp với AIVO. Thử cùng mình nhé: {url}",
+    "missions.shareCopied": "Đã sao chép lời mời.",
+    "missions.shareFailed": "Không chia sẻ được. Hãy thử lại.",
     "missions.goal.title": "MỤC TIÊU HÔM NAY",
     "missions.goal.progress": "{earned} / {required} XP",
     "missions.goal.complete": "🔥 HOÀN THÀNH MỤC TIÊU",
@@ -93,6 +98,11 @@ export const missions = {
     "missions.streak.title": "Day streak",
     "missions.streak.unit": "days in a row",
     "missions.streak.days": "{days} days",
+    "missions.share": "Share my streak",
+    "missions.shareMessage":
+      "I've kept a {days}-day streak with AIVO. Try it with me: {url}",
+    "missions.shareCopied": "Invite copied.",
+    "missions.shareFailed": "Sharing did not work. Please try again.",
     "missions.goal.title": "TODAY'S GOAL",
     "missions.goal.progress": "{earned} / {required} XP",
     "missions.goal.complete": "🔥 DAILY GOAL COMPLETE",

@@ -42,6 +42,22 @@ test.describe("landing page", () => {
     await expect(cta).toHaveAttribute("href", "#how-it-works");
   });
 
+  test("keeps the headline on three lines on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+
+    const lines = await page
+      .getByRole("heading", { level: 1 })
+      .evaluate((element) =>
+        Math.round(
+          element.getBoundingClientRect().height /
+            Number.parseFloat(getComputedStyle(element).lineHeight),
+        ),
+      );
+
+    expect(lines).toBe(3);
+  });
+
   test("presents every product section", async ({ page }) => {
     for (const id of [
       "features",

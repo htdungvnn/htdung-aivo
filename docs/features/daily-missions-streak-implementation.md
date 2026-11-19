@@ -314,3 +314,12 @@ The service adds both fields to the `progress` of `GET /missions/today` and
 clients keep working. The copy is `missions.goal.xpLeft` /
 `missions.goal.xpLeftMissions`; `missions.goal.missionsLeft` no longer claims
 that every pending mission is needed.
+
+## Sharing the streak (2026-11-19)
+
+The specification has no share requirement, so this is an addition. It brings friends of a user to AIVO.
+
+- The streak screen of both clients offers "Chia sẻ chuỗi ngày" once the current streak is at least one day.
+- The message holds the length of the streak and the public link `shareLink("streak")` of `@aivo/navigation`, which points at the home page with `utm_source=share&utm_medium=streak`. It holds no weight, no calorie and no other health value, per `legal.md` §43.
+- Web: `apps/web/src/features/missions/streak-screen.tsx` uses `navigator.share` when the browser has it and copies the message otherwise. Closing the share sheet is not reported as a failure. Tests: `apps/web/src/features/missions/streak-screen.test.tsx`.
+- Mobile: `apps/mobile/src/features/missions/screens/streak-screen.tsx` uses the `Share` API of React Native, so no native dependency and no new build is needed.

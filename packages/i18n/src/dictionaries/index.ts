@@ -7,6 +7,7 @@ import { coach } from "./coach";
 import { common } from "./common";
 import { dashboard } from "./dashboard";
 import { errors } from "./errors";
+import { foodPages } from "./food-pages";
 import { landing } from "./landing";
 import { mobile } from "./mobile";
 import { missions } from "./missions";
@@ -50,6 +51,7 @@ export const vi = {
   ...subscription.vi,
   ...plan.vi,
   ...report.vi,
+  ...foodPages.vi,
 };
 
 /** Every translation key of AIVO. */
@@ -85,6 +87,7 @@ export const en: Record<TranslationKey, string> = {
   ...subscription.en,
   ...plan.en,
   ...report.en,
+  ...foodPages.en,
 };
 
 /**

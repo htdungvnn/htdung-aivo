@@ -213,6 +213,9 @@ export const landing = {
     "landing.finalCtaHeading": "Kế hoạch của bạn bắt đầu từ chính bạn.",
     "landing.finalCtaBody":
       "Cho AIVO biết hôm nay bạn đang ở đâu. AIVO sẽ giúp bạn tìm bước tiếp theo.",
+    "landing.heroTrial":
+      "Dùng thử AIVO Pro {days} ngày sau khi thiết lập. Không cần thẻ.",
+    "landing.footerFoodCalories": "Calo món Việt",
     "landing.madeInVietnam": "Phát triển tại Việt Nam",
     "landing.footerProduct": "Sản phẩm",
     "landing.footerGetStarted": "Bắt đầu",
@@ -430,6 +433,9 @@ export const landing = {
     "landing.finalCtaHeading": "Your plan starts with you.",
     "landing.finalCtaBody":
       "Tell AIVO where you are today. We'll help you figure out what comes next.",
+    "landing.heroTrial":
+      "Try AIVO Pro free for {days} days after setup. No card needed.",
+    "landing.footerFoodCalories": "Vietnamese food calories",
     "landing.madeInVietnam": "Made in Vietnam",
     "landing.footerProduct": "Product",
     "landing.footerGetStarted": "Get started",

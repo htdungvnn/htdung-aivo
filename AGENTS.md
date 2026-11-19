@@ -87,6 +87,7 @@ feature is implemented, both files are updated together.
 | `legal.md`                  | Required before production launch |
 | `push-notifications.md`     | Draft, waiting for decisions |
 | `api-ui-map.md`             | Reference map of the API and the clients |
+| `food-calories.md`          | Implemented (Phase 1)     |
 
 Before implementing any feature:
 

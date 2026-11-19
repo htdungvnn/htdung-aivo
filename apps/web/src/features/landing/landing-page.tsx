@@ -11,7 +11,6 @@ import { NutritionTrainingSection } from "./components/nutrition-training-sectio
 import { PersonalizationSection } from "./components/personalization-section";
 import { PricingSection } from "./components/pricing-section";
 import { ProgressSection } from "./components/progress-section";
-import { ValueStrip } from "./components/value-strip";
 import { VietnamFirstSection } from "./components/vietnam-first-section";
 import { useLocale } from "@/src/features/settings/locale-provider";
 
@@ -38,14 +37,18 @@ export function LandingPage() {
 
       <main id="main">
         <Hero />
-        <ValueStrip />
         <HowItWorks />
         <AiCoachSection />
         <NutritionTrainingSection />
+        {/*
+          The pricing follows the three sections that show the value, so a
+          visitor on a phone meets it after about five screens instead of
+          eleven. The sections after it confirm the choice.
+        */}
+        <PricingSection />
         <ProgressSection />
         <PersonalizationSection />
         <VietnamFirstSection />
-        <PricingSection />
         <FinalCta />
       </main>
 

@@ -160,6 +160,53 @@ describe("LandingPage", () => {
     expect(body).not.toMatch(/chẩn đoán|chữa bệnh/i);
   });
 
+  it("promises the trial with the number of days of the catalogue", async () => {
+    getBillingPlansMock.mockResolvedValue({
+      checkoutAvailable: false,
+      plans: [
+        {
+          plan: "FREE",
+          priceVersion: "TEST_FREE",
+          currency: "VND",
+          monthlyPriceVnd: 0,
+          annualPriceVnd: 0,
+          // A number the catalogue of AIVO does not use, so the test proves
+          // the hero reads the server.
+          trialDays: 9,
+          entitlements: [],
+        },
+      ],
+    });
+
+    render(<LandingPage />);
+
+    expect(await screen.findByTestId("hero-trial")).toHaveTextContent(
+      "Dùng thử AIVO Pro 9 ngày sau khi thiết lập. Không cần thẻ.",
+    );
+  });
+
+  it("makes no trial promise while the catalogue is unknown", () => {
+    render(<LandingPage />);
+
+    expect(screen.queryByTestId("hero-trial")).not.toBeInTheDocument();
+  });
+
+  it("shows the pricing right after the sections that show the value", () => {
+    render(<LandingPage />);
+
+    const headings = screen
+      .getAllByRole("heading", { level: 2 })
+      .map((heading) => heading.textContent ?? "");
+    const pricing = headings.findIndex((text) =>
+      /bắt đầu miễn phí\. nâng cấp khi bạn cần\./i.test(text),
+    );
+    const nutrition = headings.findIndex((text) =>
+      /ăn và tập, chung một kế hoạch\./i.test(text),
+    );
+
+    expect(pricing).toBe(nutrition + 1);
+  });
+
   it("offers a skip link to the main content", () => {
     render(<LandingPage />);
 

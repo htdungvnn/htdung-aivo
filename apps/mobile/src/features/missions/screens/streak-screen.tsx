@@ -1,11 +1,14 @@
-import { ScrollView, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { ScrollView, Share, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { StreakDay } from "@aivo/types";
 import { streakDayStateKey } from "@aivo/i18n";
+import { shareLink } from "@aivo/navigation";
 import { paletteFor } from "@aivo/theme";
 
 import { AivoText } from "@/components/aivo-text";
+import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { Panel } from "@/components/panel";
@@ -78,6 +81,10 @@ export function StreakScreen() {
               : t("missions.streak.none")}
           </AivoText>
 
+          {streak.streak.currentStreak > 0 ? (
+            <ShareStreakButton days={streak.streak.currentStreak} />
+          ) : null}
+
           {streak.streak.streakFreezeCount > 0 ? (
             <AivoText style={[styles.muted, { color: colors.muted }]}>
               {t("missions.freeze.available", {
@@ -104,6 +111,51 @@ export function StreakScreen() {
         </>
       ) : null}
     </ScrollView>
+  );
+}
+
+/**
+ * Share the streak with a friend through the share sheet of the system.
+ *
+ * The message holds the length of the streak and a link to the public page
+ * of AIVO, nothing else: no weight, no calorie and no other health value
+ * leaves the app.
+ */
+function ShareStreakButton({ days }: { days: number }) {
+  const { t } = useLocale();
+  const { mode } = useThemeMode();
+  const colors = paletteFor(mode);
+  const [failed, setFailed] = useState(false);
+
+  const share = async () => {
+    setFailed(false);
+
+    try {
+      await Share.share({
+        message: t("missions.shareMessage", { days, url: shareLink("streak") }),
+      });
+    } catch {
+      setFailed(true);
+    }
+  };
+
+  return (
+    <View style={styles.share}>
+      <Button
+        label={t("missions.share")}
+        onPress={() => void share()}
+        size="sm"
+        testID="streak-share"
+      />
+      {failed ? (
+        <AivoText
+          accessibilityLiveRegion="polite"
+          style={[styles.muted, { color: colors.danger }]}
+        >
+          {t("missions.shareFailed")}
+        </AivoText>
+      ) : null}
+    </View>
   );
 }
 
@@ -171,6 +223,10 @@ const styles = StyleSheet.create({
   },
   muted: {
     ...Typography.small,
+  },
+  share: {
+    alignItems: "flex-start",
+    gap: FeatureSpacing.xs,
   },
   calendar: {
     flexDirection: "row",

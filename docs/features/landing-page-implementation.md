@@ -73,3 +73,14 @@ keeps the wording of the specification.
 - The "AIVO chưa nhận thanh toán" footnote shows only while `checkoutAvailable` is false.
 - The product preview says "bước" instead of "steps" (`landing.stepsUnit`).
 - The closed mobile menu is `inert`, so its links no longer take the keyboard focus.
+
+## Shorter page and the trial line (2026-11-19)
+
+These are deviations from §8 and §31, and the specification was revised with them.
+
+- The Connected Value Strip (`value-strip.tsx`) was removed. It repeated the hero subtitle and the steps of How AIVO Works, and it cost about 700px on a phone.
+- The pricing now follows Nutrition + Training. On a 390px phone it starts at about 5,000px instead of 9,300px. Progress, Personalization and Vietnam-first follow it.
+- The `#features` anchor moved to the Nutrition + Training section, so the navigation and the footer still have a target. The links of both now follow the order of the page.
+- The hero headline is `2.25rem` below the `sm` breakpoint, so the three lines of §10 stay three lines on a 390px phone. Before the change it broke into four. `e2e/landing.spec.ts` checks the line count.
+- The hero shows the optional supporting line of §10 as `landing.heroTrial`: "Dùng thử AIVO Pro {days} ngày sau khi thiết lập. Không cần thẻ." The days come from `GET /billing/plans`. The line is hidden while the catalogue is unknown and for a signed-in visitor, because the trial starts after the onboarding and is granted once.
+- The footer links to the public calorie pages (`/calo`, see `food-calories.md`). Its `anchorBase` prop points the section anchors at the home page when the footer is rendered on another page.

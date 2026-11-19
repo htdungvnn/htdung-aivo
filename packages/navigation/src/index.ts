@@ -35,3 +35,9 @@ export {
 export { QUICK_ACTIONS, resolveQuickAction } from "./quick-actions";
 
 export { buildNavigationEvent } from "./events";
+
+export {
+  AIVO_WEB_URL,
+  shareLink,
+  type ShareSource,
+} from "./public-links";

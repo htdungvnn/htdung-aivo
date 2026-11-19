@@ -251,13 +251,13 @@ Navbar
    ↓
 Hero
    ↓
-Connected Value Strip
-   ↓
 How AIVO Works
    ↓
 AI Coach
    ↓
 Nutrition + Workout
+   ↓
+Pricing
    ↓
 Progress
    ↓
@@ -269,6 +269,11 @@ Final CTA
    ↓
 Footer
 ```
+
+Revision (2026-11-19): the Connected Value Strip was removed because it
+repeated the hero and How AIVO Works, and Pricing moved up to follow the
+three sections that show the value. On a 390px phone the pricing used to
+start after about eleven screens. Section 12 is kept as history.
 
 ---
 
@@ -1267,17 +1272,17 @@ Final recommended page order:
 02  Hero
     "Your health. One plan. Built around you."
 
-03  Connected Value
-    Nutrition + Training + Progress + AI
-
-04  How AIVO Works
+03  How AIVO Works
     Tell us → Plan → Adapt
 
-05  AI Coach
+04  AI Coach
     AIVO's key differentiator
 
-06  Nutrition + Training
+05  Nutrition + Training
     Show connected product experience
+
+06  Pricing
+    Start free, the Pro trial, the paid plans
 
 07  Progress
     Show improvement and consistency

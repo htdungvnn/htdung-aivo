@@ -12,15 +12,24 @@ import { useLocale } from "@/src/features/settings/locale-provider";
  * Every link points at a page or an anchor that exists. There are no
  * placeholder links to pages that were never built.
  */
-export function Footer() {
+export function Footer({
+  anchorBase = "",
+}: {
+  /**
+   * The page the section anchors belong to. The landing page links to its
+   * own sections; another page links to the sections of the home page.
+   */
+  anchorBase?: string;
+}) {
   const { t } = useLocale();
 
   const productLinks = [
-    { href: "#features", label: t("nav.features") },
-    { href: "#how-it-works", label: t("nav.howItWorks") },
-    { href: "#ai-coach", label: t("nav.aiCoach") },
-    { href: "#progress", label: t("nav.progress") },
-    { href: "#pricing", label: t("nav.pricing") },
+    { href: `${anchorBase}#how-it-works`, label: t("nav.howItWorks") },
+    { href: `${anchorBase}#ai-coach`, label: t("nav.aiCoach") },
+    { href: `${anchorBase}#features`, label: t("nav.features") },
+    { href: `${anchorBase}#pricing`, label: t("nav.pricing") },
+    { href: `${anchorBase}#progress`, label: t("nav.progress") },
+    { href: "/calo", label: t("landing.footerFoodCalories") },
   ];
 
   return (
