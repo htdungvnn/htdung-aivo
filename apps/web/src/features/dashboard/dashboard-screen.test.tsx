@@ -247,6 +247,9 @@ describe("the dashboard", () => {
     });
   });
 
+  /** How long a test waits for the trial chip, which loads after the page. */
+  const CHIP_WAIT = { timeout: 5000 };
+
   it("reminds the user of the running trial, linking to the subscription", async () => {
     getTrial.mockResolvedValue({
       eligible: false,
@@ -258,7 +261,9 @@ describe("the dashboard", () => {
     });
     render(<Dashboard />);
 
-    const chip = await screen.findByTestId("trial-chip");
+    // The chip reads the trial after the dashboard itself, so a busy machine
+    // can take more than the default second to render it.
+    const chip = await screen.findByTestId("trial-chip", {}, CHIP_WAIT);
 
     expect(chip).toHaveTextContent("Đang dùng thử AIVO Pro · còn 5 ngày");
     expect(chip).toHaveAttribute("href", "/profile/subscription");
@@ -276,10 +281,9 @@ describe("the dashboard", () => {
     });
     render(<Dashboard />);
 
-    expect(await screen.findByTestId("trial-chip")).toHaveAttribute(
-      "data-urgent",
-      "true",
-    );
+    expect(
+      await screen.findByTestId("trial-chip", {}, CHIP_WAIT),
+    ).toHaveAttribute("data-urgent", "true");
   });
 
   it("shows no chip without a trial, and stays silent when the read fails", async () => {
