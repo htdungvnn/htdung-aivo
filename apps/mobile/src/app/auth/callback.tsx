@@ -28,7 +28,7 @@ import { useTheme } from "@/hooks/use-theme";
 export default function AuthCallbackScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { completeExchange } = useAuth();
+  const { completeExchange, state } = useAuth();
   const { goToReturnPath } = useReturnPath();
   const { t } = useLocale();
   const colors = useTheme();
@@ -69,6 +69,9 @@ export default function AuthCallbackScreen() {
   }, [code, completeExchange, goToReturnPath]);
 
   const hasError = failure || !code;
+  // A signed-in user who opened an old link keeps their session: the way out
+  // is back into the app, not to the sign-in screen.
+  const stillSignedIn = hasError && state === "authenticated";
 
   const styles = useMemo(
     () =>
@@ -115,14 +118,24 @@ export default function AuthCallbackScreen() {
             {t("auth.error.OAUTH_FAILED")}
           </ThemedText>
           <AivoText style={styles.error} testID="auth-callback-error">
-            {t("auth.error.OAUTH_STATE_INVALID")}
+            {stillSignedIn
+              ? t("auth.stillSignedIn")
+              : t("auth.error.OAUTH_STATE_INVALID")}
           </AivoText>
           <View style={styles.action}>
-            <AuthButton
-              label={t("auth.backToSignIn")}
-              onPress={() => router.replace("/login")}
-              testID="auth-callback-back"
-            />
+            {stillSignedIn ? (
+              <AuthButton
+                label={t("auth.backToApp")}
+                onPress={() => router.replace("/home")}
+                testID="auth-callback-back-to-app"
+              />
+            ) : (
+              <AuthButton
+                label={t("auth.backToSignIn")}
+                onPress={() => router.replace("/login")}
+                testID="auth-callback-back"
+              />
+            )}
           </View>
         </View>
       ) : (

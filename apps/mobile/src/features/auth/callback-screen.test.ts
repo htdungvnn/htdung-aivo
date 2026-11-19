@@ -25,6 +25,13 @@ describe("the OAuth callback screen", () => {
     expect(source).toContain('testID="auth-callback-back"');
   });
 
+  it("sends a user who is still signed in back into the app", () => {
+    expect(source).toContain('state === "authenticated"');
+    expect(source).toContain('label={t("auth.backToApp")}');
+    expect(source).toContain('router.replace("/home")');
+    expect(source).toContain('t("auth.stillSignedIn")');
+  });
+
   it("announces the failure to a screen reader", () => {
     expect(source).toContain('accessibilityRole="alert"');
   });

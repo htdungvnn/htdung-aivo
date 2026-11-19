@@ -17,7 +17,7 @@ import {
   requestOtp,
   verifyOtp,
 } from "../api";
-import { exchangeCodeOnce } from "../exchange";
+import { exchangeCodeOnce, stateAfterFailedExchange } from "../exchange";
 import { startOAuth, type OAuthProvider } from "../oauth";
 import {
   clearSessionToken,
@@ -185,6 +185,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const completeExchange = useCallback(
     async (code: string) => {
+      // A signed-in user may open an old sign-in link: their session must
+      // survive a refused code.
+      const tokenBefore = tokenRef.current;
       setState("authenticating");
       setError(null);
       try {
@@ -210,7 +213,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(resolvedUser);
         setState("authenticated");
       } catch (caught) {
-        setState("unauthenticated");
+        setState(
+          stateAfterFailedExchange({
+            tokenBefore,
+            tokenAfter: tokenRef.current,
+          }),
+        );
         applyError(caught);
         throw caught;
       }

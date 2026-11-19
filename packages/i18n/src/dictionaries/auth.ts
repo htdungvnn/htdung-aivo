@@ -36,6 +36,8 @@ export const auth = {
     "auth.welcomeToAivo": "Chào mừng đến với AIVO",
     "auth.useDifferentEmail": "Dùng email khác",
     "auth.backToSignIn": "Quay lại đăng nhập",
+    "auth.stillSignedIn":
+      "Liên kết này đã hết hạn hoặc đã được dùng. Bạn vẫn đang đăng nhập như trước.",
     "auth.error.INVALID_REQUEST": "Yêu cầu không hợp lệ. Vui lòng thử lại.",
     "auth.error.RATE_LIMITED":
       "Bạn đã yêu cầu quá nhiều lần. Vui lòng thử lại sau ít phút.",
@@ -82,6 +84,8 @@ export const auth = {
     "auth.welcomeToAivo": "Welcome to AIVO",
     "auth.useDifferentEmail": "Use a different email",
     "auth.backToSignIn": "Back to sign in",
+    "auth.stillSignedIn":
+      "This link expired or was already used. You are still signed in.",
     "auth.error.INVALID_REQUEST": "That request was not valid.",
     "auth.error.RATE_LIMITED":
       "You have asked for too many codes. Please try again in a moment.",

@@ -99,3 +99,23 @@ export function createExchangeRunner(
  * route redeem a code only once between them.
  */
 export const exchangeCodeOnce = createExchangeRunner();
+
+/**
+ * The state of the app after a failed code redemption.
+ *
+ * A signed-in user who opens an old or already used sign-in link must not be
+ * shown as signed out: the code was refused before a new token was stored,
+ * so the session they had is untouched and still valid. Only a visitor
+ * without a session, or a new token that was stored but could not be
+ * validated, ends signed out.
+ */
+export function stateAfterFailedExchange(input: {
+  /** The session token before the redemption started. */
+  tokenBefore: string | null;
+  /** The session token when the redemption failed. */
+  tokenAfter: string | null;
+}): "authenticated" | "unauthenticated" {
+  return input.tokenBefore !== null && input.tokenAfter === input.tokenBefore
+    ? "authenticated"
+    : "unauthenticated";
+}

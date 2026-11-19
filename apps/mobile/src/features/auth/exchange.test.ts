@@ -1,6 +1,32 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createExchangeRunner, parseExchangeCode } from "./exchange";
+import {
+  createExchangeRunner,
+  parseExchangeCode,
+  stateAfterFailedExchange,
+} from "./exchange";
+
+describe("stateAfterFailedExchange", () => {
+  it("keeps a signed-in user signed in when an old link fails", () => {
+    // The code was refused before any new token was stored: the session of
+    // the user is untouched and still valid.
+    expect(
+      stateAfterFailedExchange({ tokenBefore: "session-1", tokenAfter: "session-1" }),
+    ).toBe("authenticated");
+  });
+
+  it("signs out a visitor who had no session", () => {
+    expect(
+      stateAfterFailedExchange({ tokenBefore: null, tokenAfter: null }),
+    ).toBe("unauthenticated");
+  });
+
+  it("signs out when the new token was stored but could not be validated", () => {
+    expect(
+      stateAfterFailedExchange({ tokenBefore: "session-1", tokenAfter: "session-2" }),
+    ).toBe("unauthenticated");
+  });
+});
 
 describe("parseExchangeCode", () => {
   it("reads the code from the mobile deep link", () => {
