@@ -83,7 +83,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </main>
 
           <div className="sticky bottom-0 border-t border-line bg-surface px-1 py-1 md:hidden">
-            <PrimaryNavigation orientation="horizontal" />
+            <PrimaryNavigation orientation="horizontal" testIdPrefix="tab" />
           </div>
         </div>
       </div>

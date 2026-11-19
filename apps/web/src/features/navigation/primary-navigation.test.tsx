@@ -100,6 +100,22 @@ describe("the primary navigation", () => {
     expect(classes).not.toContain("px-0.5");
   });
 
+  it("gives a second copy of the navigation its own test ids", () => {
+    // The shell renders the sidebar and the bottom bar at once and hides one
+    // with CSS, so two links sharing an id would make every lookup ambiguous.
+    pathname.mockReturnValue("/home");
+
+    render(
+      <NavigationProvider>
+        <PrimaryNavigation />
+        <PrimaryNavigation orientation="horizontal" testIdPrefix="tab" />
+      </NavigationProvider>,
+    );
+
+    expect(screen.getAllByTestId("nav-home")).toHaveLength(1);
+    expect(screen.getByTestId("tab-home")).toHaveAttribute("href", "/home");
+  });
+
   it("names the navigation for a screen reader", () => {
     renderNavigation("/home");
 

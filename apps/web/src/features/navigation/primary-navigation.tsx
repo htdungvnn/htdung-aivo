@@ -46,8 +46,14 @@ const ICONS: Record<Exclude<PrimaryDestination, "coach">, LucideIcon> = {
  */
 export function PrimaryNavigation({
   orientation = "vertical",
+  testIdPrefix = "nav",
 }: {
   orientation?: "vertical" | "horizontal";
+  /**
+   * The prefix of the test id of each link. The shell renders a second copy
+   * of the navigation for small screens, which needs ids of its own.
+   */
+  testIdPrefix?: string;
 }) {
   const pathname = usePathname();
   const { t } = useLocale();
@@ -84,7 +90,7 @@ export function PrimaryNavigation({
                 ? "bg-mist text-brand"
                 : "text-muted hover:bg-mist/50 hover:text-ink",
             ].join(" ")}
-            data-testid={`nav-${destination}`}
+            data-testid={`${testIdPrefix}-${destination}`}
             href={metadata.href}
             key={destination}
             onClick={() => {
