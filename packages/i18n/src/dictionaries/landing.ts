@@ -191,6 +191,9 @@ export const landing = {
     "landing.mealBunBoDetail": "Bún, chả bò và một tô nước dùng đậm vị",
     "landing.mealComNha": "Cơm nhà",
     "landing.mealComNhaDetail": "Cơm nhà với những món cả gia đình cùng ăn",
+    "landing.stepsUnit": "bước",
+    "landing.pricingCtaPlus": "Bắt đầu, dùng thử Pro {days} ngày",
+    "landing.pricingCtaPro": "Dùng thử Pro {days} ngày miễn phí",
     "landing.pricingEyebrow": "Bảng giá",
     "landing.pricingHeading": "Bắt đầu miễn phí. Nâng cấp khi bạn cần.",
     "landing.pricingLead":
@@ -405,6 +408,9 @@ export const landing = {
     "landing.mealBunBoDetail": "Noodles, beef cakes and a rich bowl of broth",
     "landing.mealComNha": "Cơm nhà",
     "landing.mealComNhaDetail": "Home-cooked rice with whatever the family ate",
+    "landing.stepsUnit": "steps",
+    "landing.pricingCtaPlus": "Get started, try Pro free for {days} days",
+    "landing.pricingCtaPro": "Try Pro free for {days} days",
     "landing.pricingEyebrow": "Pricing",
     "landing.pricingHeading": "Start free. Upgrade when you need more.",
     "landing.pricingLead":

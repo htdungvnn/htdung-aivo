@@ -123,6 +123,7 @@ export const featureUsageSchema: z.ZodType<FeatureUsage> = z.object({
 /** The response of `GET /billing/plans`. */
 export const plansResponseSchema = z.object({
   plans: z.array(planPricingSchema),
+  checkoutAvailable: z.boolean(),
 });
 
 /** The response of `GET /billing/subscription`. */

@@ -4,13 +4,11 @@ import type {
   EntitlementsResponse,
   FeatureUsage,
   PlanPricing,
-  SubscriptionPlan,
   SubscriptionResponse,
   TrialState,
 } from "@aivo/types";
 import {
   entitlementRows,
-  paywallReason,
   subscriptionSummary,
   trialPresentation,
   usageRows,
@@ -25,10 +23,7 @@ import {
   getSubscription,
   getTrial,
   getUsage,
-  openPortal,
-  restorePurchases,
   resumeSubscription,
-  startCheckout,
 } from "../api";
 
 /**
@@ -55,14 +50,8 @@ export type SubscriptionState = {
   notice: string | null;
   /** Load the subscription again. */
   reload: () => void;
-  /** Start the checkout of a plan. */
-  choosePlan: (plan: SubscriptionPlan) => Promise<void>;
   /** Cancel the subscription, or resume it when it is already cancelled. */
   toggleCancellation: () => Promise<void>;
-  /** Open the portal where the subscriber manages the payment. */
-  managePayment: () => Promise<void>;
-  /** Restore the purchases of the user. */
-  restore: () => Promise<void>;
 };
 
 /**
@@ -138,45 +127,6 @@ export function useSubscription(): SubscriptionState {
     setReloadToken((value) => value + 1);
   }, []);
 
-  const choosePlan = useCallback(
-    async (plan: SubscriptionPlan) => {
-      const token = await getToken();
-
-      if (!token) {
-        return;
-      }
-
-      setIsBusy(true);
-      setNotice(null);
-
-      try {
-        const result = await startCheckout(token, plan, "MONTHLY");
-
-        setSubscription(result);
-      } catch (error) {
-        const code =
-          error instanceof Error && "code" in error
-            ? String((error as { code: unknown }).code)
-            : null;
-
-        // The two codes of the paywall are named here, so the screen never
-        // builds the prompt from the message of the server.
-        const reason = paywallReason(code);
-
-        setNotice(
-          reason === "quotaExceeded"
-            ? "BILLING_QUOTA_EXCEEDED"
-            : reason === "featureLocked"
-              ? "BILLING_FEATURE_LOCKED"
-              : (code ?? "BILLING_INTERNAL_ERROR"),
-        );
-      } finally {
-        setIsBusy(false);
-      }
-    },
-    [getToken],
-  );
-
   const toggleCancellation = useCallback(async () => {
     const token = await getToken();
 
@@ -200,58 +150,6 @@ export function useSubscription(): SubscriptionState {
     }
   }, [getToken, subscription]);
 
-  const managePayment = useCallback(async () => {
-    const token = await getToken();
-
-    if (!token) {
-      return;
-    }
-
-    setIsBusy(true);
-    setNotice(null);
-
-    try {
-      const result = await openPortal(token);
-
-      setSubscription(result);
-    } catch (error) {
-      const code =
-        error instanceof Error && "code" in error
-          ? String((error as { code: unknown }).code)
-          : null;
-
-      setNotice(code ?? "BILLING_INTERNAL_ERROR");
-    } finally {
-      setIsBusy(false);
-    }
-  }, [getToken]);
-
-  const restore = useCallback(async () => {
-    const token = await getToken();
-
-    if (!token) {
-      return;
-    }
-
-    setIsBusy(true);
-    setNotice(null);
-
-    try {
-      const result = await restorePurchases(token);
-
-      setSubscription(result);
-    } catch (error) {
-      const code =
-        error instanceof Error && "code" in error
-          ? String((error as { code: unknown }).code)
-          : null;
-
-      setNotice(code ?? "BILLING_INTERNAL_ERROR");
-    } finally {
-      setIsBusy(false);
-    }
-  }, [getToken]);
-
   return {
     plans,
     subscription,
@@ -263,10 +161,7 @@ export function useSubscription(): SubscriptionState {
     isBusy,
     notice,
     reload,
-    choosePlan,
     toggleCancellation,
-    managePayment,
-    restore,
   };
 }
 

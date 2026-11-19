@@ -105,6 +105,20 @@ describe("the billing routes", () => {
     expect(body.plans[2]?.monthlyPriceVnd).toBe(149_000);
   });
 
+  it("reports that no checkout is available without SePay", async () => {
+    const response = await createApp().app.request("/plans");
+    const body = (await response.json()) as { checkoutAvailable: boolean };
+
+    expect(body.checkoutAvailable).toBe(false);
+  });
+
+  it("reports that a checkout is available with SePay", async () => {
+    const response = await createApp({ sepay: SEPAY }).app.request("/plans");
+    const body = (await response.json()) as { checkoutAvailable: boolean };
+
+    expect(body.checkoutAvailable).toBe(true);
+  });
+
   it("refuses an unauthenticated request", async () => {
     const context = createApp();
 

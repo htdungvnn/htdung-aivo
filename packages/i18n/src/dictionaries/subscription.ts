@@ -57,6 +57,7 @@ export const subscription = {
     "subscription.status.expired": "Đã hết hạn",
     "subscription.status.canceled": "Đã huỷ",
     "subscription.trial.title": "Dùng thử AIVO Pro",
+    "subscription.trial.chip": "Đang dùng thử AIVO Pro · còn {days} ngày",
     "subscription.trial.active": "Bạn đang dùng thử AIVO Pro, còn {days} ngày.",
     "subscription.trial.expired": "Thời gian dùng thử AIVO Pro của bạn đã kết thúc.",
     "subscription.trial.available": "Bạn có {days} ngày dùng thử AIVO Pro miễn phí.",
@@ -116,6 +117,8 @@ export const subscription = {
     "subscription.beta.body":
       "AIVO đang trong giai đoạn beta nên chưa nhận thanh toán. Bạn vẫn dùng được gói hiện tại, và tài khoản mới được dùng thử AIVO Pro miễn phí.",
     "subscription.beta.close": "Đã hiểu",
+    "subscription.mobile.webNote":
+      "Nâng cấp tại web AIVO. Gói của bạn sẽ tự cập nhật trong ứng dụng.",
     "subscription.action.renew": "Gia hạn",
     "subscription.price.perMonth": "≈ {price} / tháng",
     "subscription.payment.methods":
@@ -161,6 +164,7 @@ export const subscription = {
     "subscription.status.expired": "Expired",
     "subscription.status.canceled": "Canceled",
     "subscription.trial.title": "AIVO Pro trial",
+    "subscription.trial.chip": "AIVO Pro trial · {days} days left",
     "subscription.trial.active": "You are trialing AIVO Pro, {days} days left.",
     "subscription.trial.expired": "Your AIVO Pro trial is over.",
     "subscription.trial.available": "You have {days} days of AIVO Pro for free.",
@@ -222,6 +226,8 @@ export const subscription = {
     "subscription.beta.body":
       "AIVO is in beta and does not take payments yet. You keep your current plan, and new accounts get a free AIVO Pro trial.",
     "subscription.beta.close": "Got it",
+    "subscription.mobile.webNote":
+      "Upgrade on the AIVO website. Your plan updates in the app automatically.",
     "subscription.action.renew": "Renew",
     "subscription.price.perMonth": "≈ {price} / month",
     "subscription.payment.methods":

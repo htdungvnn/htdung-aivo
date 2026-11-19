@@ -13,6 +13,10 @@ import {
   RETURN_PATH_QUERY,
   useReturnPath,
 } from "@/src/features/auth/hooks/use-return-path";
+import {
+  FacebookMark,
+  GoogleMark,
+} from "@/src/features/auth/components/provider-icons";
 import { Logo } from "@/src/features/landing/components/logo";
 import { useLocale } from "@/src/features/settings/locale-provider";
 
@@ -75,18 +79,20 @@ export default function LoginPage() {
 
         <div className="flex flex-col gap-3">
           <a
-            className="rounded-[var(--radius-control)] border border-line bg-surface px-4 py-3 text-center text-sm font-medium text-ink transition-colors hover:bg-mist disabled:opacity-60"
+            className="flex min-h-11 items-center justify-center gap-3 rounded-[var(--radius-control)] border border-line bg-surface px-4 py-3 text-center text-sm font-medium text-ink transition-colors hover:bg-mist disabled:opacity-60"
             data-testid="google-login"
             href={buildOAuthStartUrl("google", origin)}
           >
+            <GoogleMark />
             {t("auth.continueWithGoogle")}
           </a>
 
           <a
-            className="rounded-[var(--radius-control)] border border-line bg-surface px-4 py-3 text-center text-sm font-medium text-ink transition-colors hover:bg-mist disabled:opacity-60"
+            className="flex min-h-11 items-center justify-center gap-3 rounded-[var(--radius-control)] border border-line bg-surface px-4 py-3 text-center text-sm font-medium text-ink transition-colors hover:bg-mist disabled:opacity-60"
             data-testid="facebook-login"
             href={buildOAuthStartUrl("facebook", origin)}
           >
+            <FacebookMark />
             {t("auth.continueWithFacebook")}
           </a>
 

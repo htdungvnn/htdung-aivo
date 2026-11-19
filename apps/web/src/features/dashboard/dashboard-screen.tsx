@@ -13,6 +13,7 @@ import type { ChartColorRole } from "@aivo/theme";
 import { formatNumber, type TranslationKey } from "@aivo/i18n";
 import { Card, ErrorState, Panel } from "@aivo/ui";
 
+import { TrialChip } from "@/src/features/billing/trial-chip";
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
@@ -204,6 +205,8 @@ export function Dashboard({ view = "today" }: { view?: DashboardView } = {}) {
 
         {view === "today" ? (
           <>
+            <TrialChip />
+
             {/*
               The daily missions come first: the streak and the goal of the
               day are what the user opens the app for.

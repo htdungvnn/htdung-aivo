@@ -25,6 +25,7 @@ import { AivoBarChart } from "@/features/analysis/charts/aivo-bar-chart";
 import { AivoLineChart } from "@/features/analysis/charts/aivo-line-chart";
 import { AivoMeter } from "@/features/analysis/charts/aivo-meter";
 import { AivoRing } from "@/features/analysis/charts/aivo-ring";
+import { TrialChip } from "@/features/billing/components/trial-chip";
 import { MissionsWidget } from "@/features/missions/components/missions-widget";
 
 import { DASHBOARD_PERIODS } from "../api";
@@ -190,6 +191,8 @@ export function DashboardContent({
       */}
       {view === "today" ? (
       <ViewFade key="today" style={styles.body}>
+      <TrialChip />
+
       {/*
         The daily missions come first: the streak and the goal of the day are
         what the user opens the app for.

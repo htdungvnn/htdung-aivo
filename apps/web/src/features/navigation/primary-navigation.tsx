@@ -60,7 +60,7 @@ export function PrimaryNavigation({
       className={
         orientation === "vertical"
           ? "flex flex-col gap-1"
-          : "flex flex-row items-center gap-1"
+          : "flex flex-row items-stretch gap-0.5"
       }
     >
       {PRIMARY_DESTINATIONS.map((destination) => {
@@ -72,8 +72,14 @@ export function PrimaryNavigation({
           <Link
             aria-current={isActive ? "page" : undefined}
             className={[
-              "flex items-center gap-3 rounded-[var(--radius-control)] px-3 py-2.5 text-sm font-medium transition-colors",
-              orientation === "horizontal" ? "flex-col gap-1 py-2" : "",
+              "flex items-center rounded-[var(--radius-control)] font-medium transition-colors",
+              // The padding of each layout is applied on its own: two
+              // competing padding classes are resolved by the order of the
+              // stylesheet, not by the order of the string, so an override
+              // would silently lose.
+              orientation === "horizontal"
+                ? "min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5 px-0.5 py-1.5 text-[0.625rem] leading-tight min-[400px]:text-[0.6875rem] md:text-xs"
+                : "gap-3 px-3 py-2.5 text-sm max-lg:justify-center",
               isActive
                 ? "bg-mist text-brand"
                 : "text-muted hover:bg-mist/50 hover:text-ink",
@@ -102,7 +108,15 @@ export function PrimaryNavigation({
                 strokeWidth={isActive ? 2.2 : 1.8}
               />
             )}
-            <span>{t(metadata.labelKey)}</span>
+            <span
+              className={
+                orientation === "horizontal"
+                  ? "max-w-full overflow-hidden text-ellipsis whitespace-nowrap"
+                  : "whitespace-nowrap max-lg:sr-only"
+              }
+            >
+              {t(metadata.labelKey)}
+            </span>
           </Link>
         );
       })}

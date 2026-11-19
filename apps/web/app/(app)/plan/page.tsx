@@ -4,16 +4,16 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
-import { MissionsWidget } from "@/src/features/missions/missions-widget";
+import { ScheduleTodaySummary } from "@/src/features/schedule/schedule-today-summary";
 import { PLAN_SECTIONS } from "@/src/features/navigation/plan-sections";
 
 /**
  * The Plan destination.
  *
- * The Plan answers the question "what should I do?". The missions of the day
- * come first, then every part of the plan: the schedule of the day, of the
+ * The Plan answers the question "what should I do?". The schedule of the day
+ * comes first, then every part of the plan: the schedule of the day, of the
  * week and of the month, the missions, the nutrition and the preferences of
- * the schedule.
+ * the schedule. The missions card stays on the home screen.
  */
 export default function PlanPage() {
   const { t } = useLocale();
@@ -27,7 +27,7 @@ export default function PlanPage() {
         <p className="text-[1.0625rem] text-muted">{t("plan.question")}</p>
       </header>
 
-      <MissionsWidget />
+      <ScheduleTodaySummary />
 
       <nav aria-label={t("plan.title")}>
         <ul className="overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface">

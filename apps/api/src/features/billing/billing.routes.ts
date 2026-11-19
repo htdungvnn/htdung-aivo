@@ -89,7 +89,10 @@ export const BILLING_ROUTES: RouteSpecification<
       },
     },
     handler: (deps) => async (c) => {
-      return c.json(deps.service.listPlans());
+      return c.json({
+        ...deps.service.listPlans(),
+        checkoutAvailable: deps.sepay !== null,
+      });
     },
   },
 

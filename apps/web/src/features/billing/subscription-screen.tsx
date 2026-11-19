@@ -95,6 +95,9 @@ export function SubscriptionScreen() {
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [plans, setPlans] = useState<PlanPricing[]>([]);
+  // False only when the API says no provider is configured; an older API
+  // that omits the field keeps the old behavior of trying the checkout.
+  const [checkoutAvailable, setCheckoutAvailable] = useState(true);
   const [subscription, setSubscription] = useState<SubscriptionResponse | null>(
     null,
   );
@@ -138,6 +141,7 @@ export function SubscriptionScreen() {
         }
 
         setPlans(planList.plans);
+        setCheckoutAvailable(planList.checkoutAvailable !== false);
         setSubscription(current);
         setEntitlements(allowed);
         setUsages(usage.usages);
@@ -188,6 +192,13 @@ export function SubscriptionScreen() {
         return;
       }
 
+      if (!checkoutAvailable) {
+        // No gateway is configured: skip a call that can only answer 501.
+        openBetaNotice(trigger);
+
+        return;
+      }
+
       setPendingPlan(plan);
       setNoticeMessage(null);
 
@@ -211,7 +222,14 @@ export function SubscriptionScreen() {
         setNoticeMessage(failureMessage(caught, "subscription.error.internal"));
       }
     },
-    [failureMessage, billingInterval, openBetaNotice, pendingPlan, t],
+    [
+      checkoutAvailable,
+      failureMessage,
+      billingInterval,
+      openBetaNotice,
+      pendingPlan,
+      t,
+    ],
   );
 
   const toggleCancellation = useCallback(async () => {

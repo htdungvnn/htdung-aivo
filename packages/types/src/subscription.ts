@@ -115,6 +115,8 @@ export type PlanPricing = {
 /** The response of `GET /billing/plans`. */
 export type PlanListResponse = {
   plans: PlanPricing[];
+  /** True when a real payment provider is configured: a checkout can succeed. */
+  checkoutAvailable: boolean;
 };
 
 /** The state of the trial of a user. */

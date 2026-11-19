@@ -69,7 +69,7 @@ function TodayPlanCard() {
         <div className="flex items-baseline justify-between gap-4">
           <dt className="text-muted">{t("landing.movement")}</dt>
           <dd className="font-semibold text-ink tabular-nums">
-            {formatNumber(locale, 8240)} steps
+            {formatNumber(locale, 8240)} {t("landing.stepsUnit")}
           </dd>
         </div>
         <div className="flex items-baseline justify-between gap-4">

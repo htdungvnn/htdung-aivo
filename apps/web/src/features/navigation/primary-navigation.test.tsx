@@ -71,6 +71,35 @@ describe("the primary navigation", () => {
     expect(screen.getByTestId("nav-profile")).toHaveAttribute("href", "/profile");
   });
 
+  it("keeps the padding of the sidebar off the bottom bar", () => {
+    // Two competing padding classes are resolved by the order of the
+    // stylesheet, so the 12px side padding of the sidebar silently beat the
+    // 2px of the bottom bar and cut every label ("Trang...") on a phone.
+    pathname.mockReturnValue("/home");
+
+    render(
+      <NavigationProvider>
+        <PrimaryNavigation orientation="horizontal" />
+      </NavigationProvider>,
+    );
+
+    const classes = screen.getByTestId("nav-home").className.split(/\s+/);
+
+    expect(classes).toContain("px-0.5");
+    expect(classes).not.toContain("px-3");
+    expect(classes).not.toContain("py-2.5");
+    expect(classes).not.toContain("text-sm");
+  });
+
+  it("keeps the padding of the bottom bar off the sidebar", () => {
+    renderNavigation("/home");
+
+    const classes = screen.getByTestId("nav-home").className.split(/\s+/);
+
+    expect(classes).toContain("px-3");
+    expect(classes).not.toContain("px-0.5");
+  });
+
   it("names the navigation for a screen reader", () => {
     renderNavigation("/home");
 

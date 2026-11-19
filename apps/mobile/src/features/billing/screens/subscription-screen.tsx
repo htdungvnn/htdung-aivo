@@ -1,6 +1,5 @@
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -39,13 +38,14 @@ import {
  * period. The prices come from the catalogue of the API, so a price is never
  * written twice.
  *
- * The purchase itself is not implemented yet: AIVO is a beta with no payment
- * provider. The payment actions open the beta notice instead, so the screen
- * never pretends to charge a card.
+ * The mobile app never sells a subscription: a digital plan must go through
+ * the in-app purchase of the stores, and the API refuses the IOS and ANDROID
+ * channels. The plans are bought on the AIVO web, so the screen compares the
+ * plans and points to the web instead of showing a purchase button.
  */
 export function SubscriptionScreen() {
   const insets = useSafeAreaInsets();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { mode } = useThemeMode();
   const colors = paletteFor(mode);
   const state = useSubscription();
@@ -59,15 +59,6 @@ export function SubscriptionScreen() {
     reload,
     toggleCancellation,
   } = state;
-
-  // AIVO is a beta and takes no payment: choosing a plan, managing the
-  // payment and restoring a purchase open the native alert of the platform
-  // instead of calling the payment endpoints, which answer 501.
-  const showBetaNotice = () => {
-    Alert.alert(t("subscription.beta.title"), t("subscription.beta.body"), [
-      { text: t("subscription.beta.close"), style: "default" },
-    ]);
-  };
 
   const summary = subscriptionSummaryOf(state);
   const trial = trialPresentationOf(state);
@@ -112,6 +103,12 @@ export function SubscriptionScreen() {
   }
 
   const currentPlan = subscription?.effectivePlan ?? "FREE";
+  const periodEndIso = subscription?.subscription?.currentPeriodEndsAt ?? null;
+  const periodEnd = periodEndIso
+    ? new Date(periodEndIso).toLocaleDateString(
+        locale === "vi" ? "vi-VN" : "en-US",
+      )
+    : null;
   const noticeMessage = notice
     ? notice === "BILLING_PROVIDER_UNAVAILABLE"
       ? t("subscription.provider.unavailable")
@@ -157,6 +154,15 @@ export function SubscriptionScreen() {
           </AivoText>
         </View>
       ) : null}
+
+      <View
+        style={[styles.notice, { backgroundColor: colors.surface }]}
+        testID="subscription-web-note"
+      >
+        <AivoText style={[styles.muted, { color: colors.muted }]}>
+          {t("subscription.mobile.webNote")}
+        </AivoText>
+      </View>
 
       {noticeMessage ? (
         <View
@@ -207,31 +213,14 @@ export function SubscriptionScreen() {
                   })}
             </AivoText>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: isCurrent || isBusy }}
-              disabled={isCurrent || isBusy}
-              onPress={showBetaNotice}
-              style={[
-                styles.button,
-                {
-                  backgroundColor: isCurrent ? "transparent" : colors.accent,
-                  borderColor: isCurrent ? colors.line : colors.accent,
-                },
-              ]}
-              testID={`subscription-choose-${plan.plan}`}
-            >
+            {isCurrent ? (
               <AivoText
-                style={[
-                  styles.buttonText,
-                  { color: isCurrent ? colors.muted : colors.canvas },
-                ]}
+                style={[styles.buttonText, { color: colors.brand }]}
+                testID={`subscription-current-${plan.plan}`}
               >
-                {isCurrent
-                  ? t("subscription.action.current")
-                  : t("subscription.action.choose")}
+                {t("subscription.action.current")}
               </AivoText>
-            </Pressable>
+            ) : null}
           </View>
         );
       })}
@@ -335,62 +324,35 @@ export function SubscriptionScreen() {
             {summary ? t(summary.statusKey) : null}
           </AivoText>
 
-          <View style={styles.actions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: isBusy }}
-              disabled={isBusy}
-              onPress={() => toggleCancellation()}
-              style={[styles.retry, { borderColor: colors.line }]}
-              testID="subscription-toggle-cancellation"
+          {subscription.subscription.provider === "sepay" ? (
+            <AivoText
+              style={[styles.muted, { color: colors.muted }]}
+              testID="subscription-prepaid"
             >
-              <AivoText style={[styles.retryText, { color: colors.ink }]}>
-                {subscription.subscription.cancelAtPeriodEnd
-                  ? t("subscription.action.resume")
-                  : t("subscription.action.cancel")}
-              </AivoText>
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: isBusy }}
-              disabled={isBusy}
-              onPress={showBetaNotice}
-              style={[styles.retry, { borderColor: colors.line }]}
-              testID="subscription-manage"
-            >
-              <AivoText style={[styles.retryText, { color: colors.ink }]}>
-                {t("subscription.action.manage")}
-              </AivoText>
-            </Pressable>
-          </View>
+              {t("subscription.payment.prepaid", {
+                date: periodEnd ?? "",
+              })}
+            </AivoText>
+          ) : (
+            <View style={styles.actions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: isBusy }}
+                disabled={isBusy}
+                onPress={() => toggleCancellation()}
+                style={[styles.retry, { borderColor: colors.line }]}
+                testID="subscription-toggle-cancellation"
+              >
+                <AivoText style={[styles.retryText, { color: colors.ink }]}>
+                  {subscription.subscription.cancelAtPeriodEnd
+                    ? t("subscription.action.resume")
+                    : t("subscription.action.cancel")}
+                </AivoText>
+              </Pressable>
+            </View>
+          )}
         </View>
       ) : null}
-
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: colors.surface, borderColor: colors.line },
-        ]}
-        testID="subscription-restore"
-      >
-        <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
-          {t("subscription.action.restore")}
-        </AivoText>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: isBusy }}
-          disabled={isBusy}
-          onPress={showBetaNotice}
-          style={[styles.retry, { borderColor: colors.line }]}
-          testID="subscription-restore-button"
-        >
-          <AivoText style={[styles.retryText, { color: colors.ink }]}>
-            {t("subscription.action.restore")}
-          </AivoText>
-        </Pressable>
-      </View>
     </ScrollView>
   );
 }

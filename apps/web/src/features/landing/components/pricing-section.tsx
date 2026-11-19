@@ -41,7 +41,8 @@ export function PricingSection() {
   const { t } = useLocale();
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [plans, setPlans] = useState<PlanPricing[]>([]);
-  const [billingInterval, setBillingInterval] = useState<Interval>("MONTHLY");
+  const [checkoutAvailable, setCheckoutAvailable] = useState(false);
+  const [billingInterval, setBillingInterval] = useState<Interval>("ANNUAL");
 
   const load = useCallback(() => {
     let active = true;
@@ -52,6 +53,7 @@ export function PricingSection() {
       .then((response) => {
         if (active) {
           setPlans(response.plans);
+          setCheckoutAvailable(response.checkoutAvailable === true);
           setLoadState("ready");
         }
       })
@@ -136,7 +138,12 @@ export function PricingSection() {
             <Reveal>
               <ul className="grid gap-5 lg:grid-cols-3">
                 {plans.map((plan) => (
-                  <PlanCard interval={billingInterval} key={plan.plan} plan={plan} />
+                  <PlanCard
+                    interval={billingInterval}
+                    key={plan.plan}
+                    plan={plan}
+                    trialDays={trialDays ?? 7}
+                  />
                 ))}
               </ul>
 
@@ -146,7 +153,11 @@ export function PricingSection() {
                     {t("landing.pricingTrial", { days: trialDays })}
                   </p>
                 )}
-                <p>{t("landing.pricingPaymentNote")}</p>
+                {checkoutAvailable ? null : (
+                  <p data-testid="pricing-beta-note">
+                    {t("landing.pricingPaymentNote")}
+                  </p>
+                )}
               </div>
             </Reveal>
           ) : null}
@@ -159,11 +170,27 @@ export function PricingSection() {
 /**
  * One plan of the catalogue.
  */
-function PlanCard({ plan, interval }: { plan: PlanPricing; interval: Interval }) {
+function PlanCard({
+  plan,
+  interval,
+  trialDays,
+}: {
+  plan: PlanPricing;
+  interval: Interval;
+  trialDays: number;
+}) {
   const { t } = useLocale();
   const recommended = plan.plan === RECOMMENDED_PLAN;
   const price = interval === "MONTHLY" ? plan.monthlyPriceVnd : plan.annualPriceVnd;
   const tagline = planTaglineKey(plan.plan);
+  const isAnnual = interval === "ANNUAL";
+  const saving = plan.monthlyPriceVnd * 12 - plan.annualPriceVnd;
+  const ctaKey =
+    plan.plan === "PRO"
+      ? "landing.pricingCtaPro"
+      : plan.plan === "PLUS"
+        ? "landing.pricingCtaPlus"
+        : null;
 
   return (
     <li
@@ -204,6 +231,21 @@ function PlanCard({ plan, interval }: { plan: PlanPricing; interval: Interval })
         )}
       </p>
 
+      {price === 0 ? null : isAnnual ? (
+        <p className="mt-1 text-[0.875rem] text-muted">
+          {t("subscription.price.perMonth", {
+            price: formatPrice(Math.round(plan.annualPriceVnd / 12)),
+          })}
+          {saving > 0 ? (
+            <span className="ml-2 font-semibold text-brand">
+              {t("subscription.price.annualSaving", {
+                saving: formatPrice(saving),
+              })}
+            </span>
+          ) : null}
+        </p>
+      ) : null}
+
       <ul className="mt-7 flex-1 space-y-3 border-t border-line pt-6">
         {pricingRows(plan.entitlements).map((row) => {
           const copy = entitlementLimitCopy(row);
@@ -229,6 +271,7 @@ function PlanCard({ plan, interval }: { plan: PlanPricing; interval: Interval })
       </ul>
 
       <PrimaryCta
+        label={ctaKey ? t(ctaKey, { days: trialDays }) : undefined}
         className={`mt-8 flex min-h-12 items-center justify-center rounded-full px-6 text-[0.9375rem] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
           recommended
             ? "bg-brand-surface text-white hover:bg-brand-hover"

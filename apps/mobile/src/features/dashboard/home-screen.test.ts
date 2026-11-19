@@ -57,3 +57,17 @@ describe("the copy of the metrics of the body", () => {
     expect(vi["dashboard.body.metric.bmi"]).toBe("Chỉ số BMI");
   });
 });
+
+describe("the trial chip of the home screen", () => {
+  it("is mounted on the today view and links to the subscription", () => {
+    const dashboard = readFileSync(join(process.cwd(), DASHBOARD), "utf8");
+    const chip = readFileSync(
+      join(process.cwd(), "src/features/billing/components/trial-chip.tsx"),
+      "utf8",
+    );
+
+    expect(dashboard).toContain("<TrialChip />");
+    expect(chip).toContain("/profile/subscription");
+    expect(chip).toContain("subscription.trial.chip");
+  });
+});

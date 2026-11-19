@@ -13,10 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import {
-  QUICK_ACTIONS,
-  resolveSurface,
-} from "@aivo/navigation";
+import { QUICK_ACTIONS } from "@aivo/navigation";
 import { AIVO_BRAND_NAME } from "@aivo/theme";
 import type { QuickActionId } from "@aivo/types";
 
@@ -42,27 +39,14 @@ const ACTION_ICONS: Record<QuickActionId, LucideIcon> = {
  *
  * The shell renders the navigation around the screen. On a desktop it is a
  * sidebar, on a tablet a rail and on a phone a bottom bar, exactly as the
- * navigation specification asks. The information architecture stays the same
+ * navigation specification asks. CSS breakpoints (768 and 1024 pixels, the
+ * values of `@aivo/navigation`) pick the surface, so there is no layout flash
+ * after the first paint. The information architecture stays the same
  * on every surface.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { track } = useNavigationEvents();
-  const [surface, setSurface] = useState<"bottom" | "rail" | "sidebar">(
-    "sidebar",
-  );
-
-  // The surface follows the width of the viewport. The width is read after
-  // the first paint, so the server and the client agree on the first frame.
-  useEffect(() => {
-    const update = () => setSurface(resolveSurface(window.innerWidth));
-
-    update();
-    window.addEventListener("resize", update);
-
-    return () => window.removeEventListener("resize", update);
-  }, []);
-
   useEffect(() => {
     track("screen_viewed", { route: pathname });
   }, [pathname, track]);
@@ -72,46 +56,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <SkipToContent />
 
       <div className="flex min-h-screen">
-        {surface !== "bottom" ? (
-          <aside
-            className={[
-              "sticky top-0 flex h-screen shrink-0 flex-col gap-8 border-r border-line bg-surface",
-              surface === "rail" ? "w-20 px-3 py-6" : "w-64 px-5 py-8",
-            ].join(" ")}
+        <aside className="sticky top-0 hidden h-screen w-20 shrink-0 flex-col gap-8 border-r border-line bg-surface px-3 py-6 md:flex lg:w-64 lg:px-5 lg:py-8">
+          <Link
+            className="flex items-center gap-2.5 px-2"
+            href="/home"
+            onClick={() =>
+              track("navigation_tab_opened", { destination: "home" })
+            }
           >
-            <Link
-              className="flex items-center gap-2.5 px-2"
-              href="/home"
-              onClick={() =>
-                track("navigation_tab_opened", { destination: "home" })
-              }
-            >
-              <Logo />
-              {surface === "sidebar" ? (
-                <span className="text-sm font-semibold tracking-wide text-brand">
-                  {AIVO_BRAND_NAME}
-                </span>
-              ) : null}
-            </Link>
+            <Logo />
+            <span className="hidden text-sm font-semibold tracking-wide text-brand lg:inline">
+              {AIVO_BRAND_NAME}
+            </span>
+          </Link>
 
-            <PrimaryNavigation />
+          <PrimaryNavigation />
 
-            <div className="mt-auto">
-              <QuickActions />
-            </div>
-          </aside>
-        ) : null}
+          <div className="mt-auto">
+            <QuickActions />
+          </div>
+        </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
           <main className="flex-1" id="main">
             {children}
           </main>
 
-          {surface === "bottom" ? (
-            <div className="sticky bottom-0 border-t border-line bg-surface px-3 py-2">
-              <PrimaryNavigation orientation="horizontal" />
-            </div>
-          ) : null}
+          <div className="sticky bottom-0 border-t border-line bg-surface px-1 py-1 md:hidden">
+            <PrimaryNavigation orientation="horizontal" />
+          </div>
         </div>
       </div>
     </div>

@@ -7,6 +7,11 @@ import type { DashboardResponse } from "@aivo/types";
 import { Dashboard } from "./dashboard-screen";
 
 const getDashboard = vi.fn();
+const getTrial = vi.fn();
+
+vi.mock("@/src/features/billing/api", () => ({
+  getTrial: () => getTrial(),
+}));
 
 vi.mock("./api", () => ({
   DASHBOARD_PERIODS: ["7d", "30d"],
@@ -231,6 +236,62 @@ describe("the dashboard", () => {
   beforeEach(() => {
     getDashboard.mockReset();
     getDashboard.mockResolvedValue(dashboard);
+    getTrial.mockReset();
+    getTrial.mockResolvedValue({
+      eligible: false,
+      active: false,
+      startedAt: null,
+      endsAt: null,
+      daysRemaining: null,
+      trialDays: 7,
+    });
+  });
+
+  it("reminds the user of the running trial, linking to the subscription", async () => {
+    getTrial.mockResolvedValue({
+      eligible: false,
+      active: true,
+      startedAt: "2026-11-10T00:00:00.000Z",
+      endsAt: "2026-11-17T00:00:00.000Z",
+      daysRemaining: 5,
+      trialDays: 7,
+    });
+    render(<Dashboard />);
+
+    const chip = await screen.findByTestId("trial-chip");
+
+    expect(chip).toHaveTextContent("Đang dùng thử AIVO Pro · còn 5 ngày");
+    expect(chip).toHaveAttribute("href", "/profile/subscription");
+    expect(chip).toHaveAttribute("data-urgent", "false");
+  });
+
+  it("emphasizes the chip in the last two days", async () => {
+    getTrial.mockResolvedValue({
+      eligible: false,
+      active: true,
+      startedAt: null,
+      endsAt: null,
+      daysRemaining: 2,
+      trialDays: 7,
+    });
+    render(<Dashboard />);
+
+    expect(await screen.findByTestId("trial-chip")).toHaveAttribute(
+      "data-urgent",
+      "true",
+    );
+  });
+
+  it("shows no chip without a trial, and stays silent when the read fails", async () => {
+    render(<Dashboard />);
+    await screen.findByTestId("dashboard-today");
+    expect(screen.queryByTestId("trial-chip")).toBeNull();
+
+    getTrial.mockRejectedValue(new Error("offline"));
+    render(<Dashboard />);
+    await waitFor(() => expect(getTrial).toHaveBeenCalledTimes(2));
+    expect(screen.queryByTestId("trial-chip")).toBeNull();
+    expect(screen.queryByTestId("dashboard-error-notice")).toBeNull();
   });
 
   it("shows the day as three rings", async () => {

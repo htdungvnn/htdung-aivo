@@ -1,8 +1,6 @@
 import type {
   EntitlementsResponse,
   PlanListResponse,
-  SubscriptionBillingInterval,
-  SubscriptionPlan,
   SubscriptionResponse,
   TrialState,
   UsageResponse,
@@ -138,33 +136,6 @@ export async function getTrial(token: string): Promise<TrialState> {
 }
 
 /**
- * Start the checkout of a plan.
- *
- * AIVO has no payment provider configured yet, so the API answers with
- * `BILLING_PROVIDER_UNAVAILABLE` until the merchant account exists.
- */
-export async function startCheckout(
-  token: string,
-  plan: SubscriptionPlan,
-  billingInterval: SubscriptionBillingInterval,
-): Promise<SubscriptionResponse> {
-  const response = await fetch(`${API_BASE_URL}/billing/checkout`, {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ plan, billingInterval, channel: "MOBILE" }),
-  });
-
-  if (!response.ok) {
-    throw await toBillingApiError(response);
-  }
-
-  return (await response.json()) as SubscriptionResponse;
-}
-
-/**
  * Cancel the subscription at the end of the paid period.
  */
 export async function cancelSubscription(
@@ -189,42 +160,6 @@ export async function resumeSubscription(
   token: string,
 ): Promise<SubscriptionResponse> {
   const response = await fetch(`${API_BASE_URL}/billing/resume`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${token}` },
-  });
-
-  if (!response.ok) {
-    throw await toBillingApiError(response);
-  }
-
-  return (await response.json()) as SubscriptionResponse;
-}
-
-/**
- * Open the portal where the subscriber manages the payment.
- */
-export async function openPortal(
-  token: string,
-): Promise<SubscriptionResponse> {
-  const response = await fetch(`${API_BASE_URL}/billing/portal`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${token}` },
-  });
-
-  if (!response.ok) {
-    throw await toBillingApiError(response);
-  }
-
-  return (await response.json()) as SubscriptionResponse;
-}
-
-/**
- * Restore the purchases of the user.
- */
-export async function restorePurchases(
-  token: string,
-): Promise<SubscriptionResponse> {
-  const response = await fetch(`${API_BASE_URL}/billing/restore`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}` },
   });

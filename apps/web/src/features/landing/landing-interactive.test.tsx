@@ -212,6 +212,7 @@ const PLANS: PlanListResponse = {
       ],
     },
   ],
+  checkoutAvailable: false,
 };
 
 describe("the pricing of the landing page", () => {
@@ -232,25 +233,55 @@ describe("the pricing of the landing page", () => {
 
     const plus = await screen.findByTestId("pricing-plan-PLUS");
     expect(plus.textContent).toContain("AIVO Plus");
-    expect(plus.textContent).toContain("99.000đ");
+    // The yearly period is the default, like the subscription screen.
+    expect(plus.textContent).toContain("990.000đ");
+    expect(plus.textContent).toContain("≈ 82.500đ / tháng");
+    expect(plus.textContent).toContain("Tiết kiệm");
     expect(within(screen.getByTestId("pricing-plan-FREE")).getByText("Miễn phí"))
       .toBeInTheDocument();
   });
 
-  it("switches to the yearly prices", async () => {
+  it("switches to the monthly prices", async () => {
     const user = userEvent.setup();
     renderPricing();
 
     await screen.findByTestId("pricing-plan-PLUS");
-    await user.click(screen.getByRole("button", { name: "Theo năm" }));
-
-    expect(screen.getByTestId("pricing-plan-PLUS").textContent).toContain(
-      "990.000đ",
-    );
     expect(screen.getByRole("button", { name: "Theo năm" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
+
+    await user.click(screen.getByRole("button", { name: "Theo tháng" }));
+
+    expect(screen.getByTestId("pricing-plan-PLUS").textContent).toContain(
+      "99.000đ",
+    );
+    expect(screen.getByTestId("pricing-plan-PLUS").textContent).not.toContain(
+      "Tiết kiệm",
+    );
+  });
+
+  it("shows the beta footnote only while no checkout is available", async () => {
+    const { unmount } = renderPricing();
+    expect(await screen.findByTestId("pricing-beta-note")).toBeInTheDocument();
+    unmount();
+
+    getBillingPlans.mockResolvedValue({ ...PLANS, checkoutAvailable: true });
+    renderPricing();
+    await screen.findByTestId("pricing-plan-PLUS");
+    expect(screen.queryByTestId("pricing-beta-note")).not.toBeInTheDocument();
+  });
+
+  it("words the call to action of each plan", async () => {
+    renderPricing();
+    await screen.findByTestId("pricing-plan-PLUS");
+
+    const link = (plan: string) =>
+      within(screen.getByTestId(`pricing-plan-${plan}`)).getByRole("link");
+
+    expect(link("FREE")).toHaveTextContent("Bắt đầu miễn phí");
+    expect(link("PLUS")).toHaveTextContent("Bắt đầu, dùng thử Pro 14 ngày");
+    expect(link("PRO")).toHaveTextContent("Dùng thử Pro 14 ngày miễn phí");
   });
 
   it("writes every limit the way a person reads it", async () => {

@@ -65,3 +65,11 @@ The Vietnamese copy was rewritten where it read as a translation: the hero
 chung một kế hoạch.", "Cho cuộc sống thật. Và bữa ăn thật của bạn.", and the
 smaller labels ("Thân trên", "Tinh bột", "AIVO theo dõi gì"). The English copy
 keeps the wording of the specification.
+
+## Pricing and conversion (2026-11-19)
+
+- The pricing section opens on the yearly period, with the per-month equivalent and the yearly saving (`subscription.price.perMonth`, `subscription.price.annualSaving`).
+- Free keeps "Bắt đầu miễn phí"; Plus and Pro offer the 7-day Pro trial. Every card goes to `/login`.
+- The "AIVO chưa nhận thanh toán" footnote shows only while `checkoutAvailable` is false.
+- The product preview says "bước" instead of "steps" (`landing.stepsUnit`).
+- The closed mobile menu is `inert`, so its links no longer take the keyboard focus.

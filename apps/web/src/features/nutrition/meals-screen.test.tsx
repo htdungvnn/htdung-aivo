@@ -15,6 +15,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("./api", () => ({
   getRecommendations: (request: unknown) => getRecommendations(request),
   createMeal: (input: unknown) => createMeal(input),
+  getToday: () => Promise.resolve({ target: { calories: 2000 } }),
   ApiError: class ApiError extends Error {
     readonly code: string;
 

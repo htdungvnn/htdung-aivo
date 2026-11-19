@@ -84,11 +84,13 @@ export default function PlanScreen() {
           </ViewFade>
         ) : (
           <ViewFade key={view}>
-            <ScreenHeader
-              canGoBack={false}
-              description={t("plan.question")}
-              title={t("plan.title")}
-            />
+            {/* The selected tab already names the view: only the question. */}
+            <AivoText
+              style={[styles.question, { color: colors.muted }]}
+              testID="plan-question"
+            >
+              {t("plan.question")}
+            </AivoText>
 
             <FinishSetupPrompt testID="plan-finish-setup" />
 
@@ -147,6 +149,9 @@ const styles = StyleSheet.create({
     maxWidth: MaxContentWidth,
     alignSelf: "center",
     gap: Spacing.four,
+  },
+  question: {
+    ...Typography.body,
   },
   panel: {
     padding: 0,

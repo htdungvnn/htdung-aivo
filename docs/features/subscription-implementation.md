@@ -369,7 +369,8 @@ never from the message.
 plan, managing the payment and restoring a purchase open the notice "Phiên
 bản beta" (`subscription.beta.*`): a modal dialog on Web
 (`apps/web/src/features/billing/beta-notice-dialog.tsx`, focus moved in and
-given back, Escape closes) and the native alert on Mobile. They no longer
+given back, Escape closes). The Mobile screen no longer sells a plan at all
+(see the deviations below). They no longer
 call `POST /billing/checkout`, `/portal` or `/restore`. The endpoints are
 unchanged and still answer `BILLING_PROVIDER_UNAVAILABLE`.
 
@@ -638,3 +639,11 @@ The remaining items of §74, in the order of the specification:
 
 The payment provider stays behind `PaymentProviderAdapter`, so adding a real
 provider never changes the endpoints and never touches the clients.
+
+## 12b. Conversion surfaces (2026-11-19)
+
+- `GET /billing/plans` also answers `checkoutAvailable` (true when SePay is configured). The field is additive.
+- The web subscription screen opens the beta notice without calling the checkout when `checkoutAvailable` is false. The mobile screen never sells a plan, so it does not read it.
+- **Mobile sells nothing.** The mobile subscription screen has no "Chọn gói này", "Quản lý thanh toán" or "Khôi phục giao dịch" button. It compares the plans, shows the trial, the entitlements and the usage, and a note (`subscription.mobile.webNote`) sends the user to the AIVO web to upgrade. Cancel and resume appear only when `subscription.provider !== 'sepay'`; a prepaid SePay plan shows `subscription.payment.prepaid` with the end date. The client functions `startCheckout` (which sent the invalid channel `MOBILE`), `openPortal` and `restorePurchases` were removed. The beta alert on Mobile and its test (`beta-notice.test.ts`) were replaced by `no-mobile-purchase.test.ts`.
+- The mission `RECORD_WEIGHT` leads to `/profile/personal` (the weight entry) on both clients.
+- A trial chip ("Đang dùng thử AIVO Pro · còn N ngày", key `subscription.trial.chip`) sits on the Home screen of both clients and links to `/profile/subscription`. It is emphasized when two days or fewer are left, and a failed read renders nothing.

@@ -169,6 +169,17 @@ describe("SubscriptionScreen", () => {
     expect(within(dialog).getByRole("button", { name: "Đã hiểu" })).toHaveFocus();
   });
 
+  it("opens the beta notice without a checkout call when the API reports no gateway", async () => {
+    getBillingPlans.mockResolvedValue({ plans, checkoutAvailable: false });
+    const user = userEvent.setup();
+    render(<SubscriptionScreen />);
+
+    await user.click(await screen.findByRole("button", { name: "Chọn gói này" }));
+
+    expect(await screen.findByRole("dialog", { name: "Phiên bản beta" })).toBeInTheDocument();
+    expect(startCheckout).not.toHaveBeenCalled();
+  });
+
   it("starts the yearly checkout of SePay by default", async () => {
     const checkout = {
       id: "AIVO20261119ABC",

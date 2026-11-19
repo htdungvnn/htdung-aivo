@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import type {
@@ -10,8 +11,9 @@ import type {
 } from "@aivo/types";
 import { MEAL_BY_ID, mealTypeLabels } from "@aivo/nutrition-content";
 import { formatNumber } from "@aivo/i18n";
+import { EmptyState } from "@aivo/ui";
 
-import { ApiError, createMeal, getRecommendations } from "../api";
+import { ApiError, createMeal, getRecommendations, getToday } from "../api";
 import { MEAL_SLOTS } from "./scan-flow";
 import { RecommendationCard } from "./recommendation-card";
 import { useLocale } from "@/src/features/settings/locale-provider";
@@ -44,6 +46,9 @@ export function RecommendationPanel() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLogging, setIsLogging] = useState<string | null>(null);
+  // `null` while the target of the user is being checked. Without a target
+  // the server answers 409, so the panel never asks for a menu.
+  const [hasTarget, setHasTarget] = useState<boolean | null>(null);
   // `read` is stable, so it can sit in a dependency array; the whole state
   // object changes on every render and would loop the effect.
   const {
@@ -52,7 +57,32 @@ export function RecommendationPanel() {
     dismiss: dismissPaywall,
   } = usePaywall();
 
+  useEffect(() => {
+    let active = true;
+
+    getToday()
+      .then((today) => {
+        if (active) {
+          setHasTarget(today.target !== null);
+        }
+      })
+      .catch(() => {
+        // The check is a courtesy: when it fails the menu request decides.
+        if (active) {
+          setHasTarget(true);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const load = useCallback(async () => {
+    if (hasTarget !== true) {
+      return;
+    }
+
     setIsLoading(true);
     setErrorMessage(null);
     dismissPaywall();
@@ -73,6 +103,10 @@ export function RecommendationPanel() {
         router.replace("/login");
         return;
       }
+      if (caught instanceof ApiError && caught.code === "NUTRITION_NO_TARGET") {
+        setHasTarget(false);
+        return;
+      }
       if (readPaywall(caught) !== null) {
         return;
       }
@@ -81,6 +115,7 @@ export function RecommendationPanel() {
       setIsLoading(false);
     }
   }, [
+    hasTarget,
     budgetAmount,
     maxTimeMinutes,
     mealType,
@@ -127,6 +162,28 @@ export function RecommendationPanel() {
   );
 
   const mealLabels = mealTypeLabels(locale);
+
+  if (hasTarget === false) {
+    return (
+      <section
+        className="rounded-[var(--radius-panel)] border border-line bg-surface"
+        data-testid="nutrition-no-target"
+      >
+        <EmptyState
+          action={
+            <Link
+              className="inline-flex min-h-11 items-center rounded-full bg-brand-surface px-6 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-brand"
+              href="/onboarding"
+            >
+              {t("navigation.mealsNoTarget.action")}
+            </Link>
+          }
+          description={t("navigation.mealsNoTarget.body")}
+          title={t("navigation.mealsNoTarget.title")}
+        />
+      </section>
+    );
+  }
 
   return (
     <>
@@ -209,7 +266,7 @@ export function RecommendationPanel() {
 
       <FeaturePaywall reason={paywallReason} testId="recommendations-paywall" />
 
-      {isLoading ? (
+      {isLoading || hasTarget === null ? (
         <p className="text-sm text-muted">{t("nutrition.findingMatch")}</p>
       ) : paywallReason ? null : response && response.infeasible ? (
         <p

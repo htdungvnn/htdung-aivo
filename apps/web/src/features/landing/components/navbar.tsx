@@ -114,9 +114,10 @@ export function Navbar() {
 
       <div
         className={`overflow-hidden border-line/70 bg-canvas/95 backdrop-blur-xl transition-[max-height] duration-300 lg:hidden ${
-          menuOpen ? "max-h-[26rem] border-t" : "max-h-0"
+          menuOpen ? "max-h-[26rem] border-t" : "invisible max-h-0"
         }`}
         id="mobile-menu"
+        inert={!menuOpen}
       >
         <nav
           aria-label={t("a11y.mobileNavigation")}

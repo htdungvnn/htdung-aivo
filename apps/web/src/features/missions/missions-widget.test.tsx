@@ -89,6 +89,29 @@ describe("the missions widget", () => {
     getMissions.mockResolvedValue(missions);
   });
 
+  it("links an automatic mission to the screen that records its data", async () => {
+    getMissions.mockResolvedValue({
+      ...missions,
+      missions: [
+        {
+          ...missions.missions[1]!,
+          status: "PENDING",
+          currentValue: 1,
+          completedAt: null,
+        },
+        { ...missions.missions[0]!, manual: false, kind: "STEPS", id: "s" },
+      ],
+    });
+
+    render(<MissionsWidget />);
+
+    const link = await screen.findByTestId("missions-action-LOG_ALL_MEALS");
+
+    expect(link).toHaveAttribute("href", "/plan/nutrition/log");
+    expect(link).toHaveAccessibleName("Ghi bữa ăn: Ghi đủ 3 bữa");
+    expect(screen.queryByTestId("missions-action-STEPS")).toBeNull();
+  });
+
   it("shows the streak and the progress of the day", async () => {
     render(<MissionsWidget />);
 
