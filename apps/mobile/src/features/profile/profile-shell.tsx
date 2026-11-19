@@ -1,4 +1,10 @@
-import { ScrollView, StyleSheet, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ScreenHeader } from "@/components/screen-header";
@@ -20,16 +26,25 @@ export function ProfileScreenShell({
   children,
   description,
   title,
+  keyboardAware = false,
 }: {
   children: React.ReactNode;
   description: string;
   title: string;
+  /** Lifts the content above the keyboard. For a page with fields. */
+  keyboardAware?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const colors = useTheme();
 
+  const Container = keyboardAware ? KeyboardAvoidingView : View;
+  const containerProps = keyboardAware
+    ? { behavior: Platform.OS === "ios" ? ("padding" as const) : undefined }
+    : {};
+
   return (
-    <View
+    <Container
+      {...containerProps}
       style={[
         styles.container,
         {
@@ -39,6 +54,7 @@ export function ProfileScreenShell({
       ]}
     >
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
           { paddingBottom: insets.bottom + FeatureSpacing.xl },
@@ -48,7 +64,7 @@ export function ProfileScreenShell({
 
         {children}
       </ScrollView>
-    </View>
+    </Container>
   );
 }
 

@@ -131,6 +131,21 @@ export class PlanService {
   }
 
   /**
+   * The nutrition target of a profile, on its own.
+   *
+   * The profile feature recomputes it when the user edits the body, so the
+   * target follows the body without the training part of the plan changing
+   * underneath the user. The formula is the one of `generate`.
+   */
+  nutrition(profile: OnboardingProfile): InitialPlan["nutrition"] {
+    return this.calculateNutrition(
+      profile,
+      profile.primaryGoal ?? "MAINTAIN_HEALTH",
+      profile.activityLevel ?? "SEDENTARY",
+    );
+  }
+
+  /**
    * Reduce a plan to the summary the clients display.
    */
   summarize(plan: InitialPlan): PlanSummary {

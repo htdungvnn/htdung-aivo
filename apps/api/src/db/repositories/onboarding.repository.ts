@@ -201,5 +201,17 @@ export function createD1OnboardingRepository(
       const row = firstRow(result);
       return row ? mapPlan(row) : null;
     },
+
+    async updateInitialPlan(input): Promise<InitialPlanRow | null> {
+      // Scoped to the user: a user can never rewrite the plan of another.
+      // An UPDATE never creates a plan, so the onboarding stays the only
+      // place a plan is born.
+      await db
+        .prepare(`UPDATE initial_plan SET data = ?2 WHERE user_id = ?1`)
+        .bind(input.userId, JSON.stringify(input.data))
+        .run();
+
+      return this.findInitialPlan(input.userId);
+    },
   };
 }

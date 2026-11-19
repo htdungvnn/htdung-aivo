@@ -42,6 +42,35 @@ export const settings = {
     "settings.goals.progressUnavailable":
       "Ghi lại cân nặng để xem tiến độ tới mục tiêu.",
 
+    // The body: the inputs of the nutrition target.
+    "settings.body.title": "Thông tin cơ thể",
+    "settings.body.description":
+      "AIVO dùng tuổi, thể trạng, chiều cao và cân nặng để tính lượng calo và protein mỗi ngày của bạn.",
+    "settings.body.age": "Tuổi",
+    "settings.body.ageUnit": "tuổi",
+    "settings.body.physiologicalProfile": "Thể trạng dùng để tính năng lượng",
+    "settings.body.physiologicalProfileHint":
+      "Chỉ dùng cho công thức năng lượng, không dùng cho mục đích khác.",
+    "settings.body.female": "Nữ",
+    "settings.body.male": "Nam",
+    "settings.body.height": "Chiều cao",
+    "settings.body.weight": "Cân nặng dùng để tính",
+    "settings.body.save": "Lưu và tính lại",
+    "settings.body.saving": "Đang lưu...",
+    "settings.body.saved": "Đã lưu. Mục tiêu của bạn đã được tính lại.",
+    "settings.body.savedNoPlan":
+      "Đã lưu. Mục tiêu sẽ có khi bạn hoàn tất kế hoạch.",
+    "settings.body.saveFailed": "Không lưu được thông tin cơ thể.",
+    "settings.body.loadFailed": "Không tải được thông tin cơ thể.",
+    "settings.body.incomplete": "Hãy điền đủ cả bốn thông tin để AIVO tính mục tiêu.",
+    "settings.body.invalid": "Có giá trị nằm ngoài khoảng cho phép.",
+    "settings.body.targetTitle": "Mục tiêu mỗi ngày",
+    "settings.body.target": "{calories} kcal · {protein} g protein",
+    "settings.body.noTarget":
+      "Chưa có mục tiêu dinh dưỡng. Điền đủ thông tin để AIVO tính cho bạn.",
+    "settings.body.notMedical":
+      "Đây là ước tính để lập kế hoạch, không phải chẩn đoán y tế.",
+
     // The preferences.
     "settings.preferences.title": "Tùy chọn",
     "settings.preferences.description":
@@ -175,6 +204,35 @@ export const settings = {
     "settings.goals.progress": "Progress",
     "settings.goals.progressUnavailable":
       "Record your weight to see the progress towards your goal.",
+
+    // The body: the inputs of the nutrition target.
+    "settings.body.title": "Body details",
+    "settings.body.description":
+      "AIVO uses your age, physiological profile, height and weight to calculate your daily calories and protein.",
+    "settings.body.age": "Age",
+    "settings.body.ageUnit": "years",
+    "settings.body.physiologicalProfile": "Profile used for the energy calculation",
+    "settings.body.physiologicalProfileHint":
+      "Only used by the energy formula, never for anything else.",
+    "settings.body.female": "Female",
+    "settings.body.male": "Male",
+    "settings.body.height": "Height",
+    "settings.body.weight": "Weight used for the calculation",
+    "settings.body.save": "Save and recalculate",
+    "settings.body.saving": "Saving...",
+    "settings.body.saved": "Saved. Your target was recalculated.",
+    "settings.body.savedNoPlan":
+      "Saved. Your target will appear once you finish your plan.",
+    "settings.body.saveFailed": "We couldn't save your body details.",
+    "settings.body.loadFailed": "We couldn't load your body details.",
+    "settings.body.incomplete": "Fill in all four details so AIVO can calculate your target.",
+    "settings.body.invalid": "A value is outside the allowed range.",
+    "settings.body.targetTitle": "Daily target",
+    "settings.body.target": "{calories} kcal · {protein} g protein",
+    "settings.body.noTarget":
+      "No nutrition target yet. Fill in your details so AIVO can calculate it.",
+    "settings.body.notMedical":
+      "This is an estimate for planning, not a medical assessment.",
 
     // The preferences.
     "settings.preferences.title": "Preferences",

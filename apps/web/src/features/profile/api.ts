@@ -1,5 +1,7 @@
 import type {
   AuthIdentitiesResponse,
+  ProfileBodyInput,
+  ProfileBodyResponse,
   ProfilePreferencesResponse,
 } from "@aivo/types";
 
@@ -58,6 +60,41 @@ export async function saveProfilePreferences(
   }
 
   return (await response.json()) as ProfilePreferencesResponse;
+}
+
+/**
+ * Read the body details of the profile and the target they produce.
+ */
+export async function getProfileBody(): Promise<ProfileBodyResponse> {
+  const response = await fetch(`${API_BASE_URL}/profile/body`, {
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    throw await toApiError(response, "PROFILE_INTERNAL_ERROR" as never);
+  }
+
+  return (await response.json()) as ProfileBodyResponse;
+}
+
+/**
+ * Store the body details. The four values are always sent in cm and kg.
+ */
+export async function saveProfileBody(
+  input: ProfileBodyInput,
+): Promise<ProfileBodyResponse> {
+  const response = await fetch(`${API_BASE_URL}/profile/body`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    throw await toApiError(response, "PROFILE_INTERNAL_ERROR" as never);
+  }
+
+  return (await response.json()) as ProfileBodyResponse;
 }
 
 /**

@@ -301,6 +301,19 @@ export interface OnboardingRepository {
   completeProfile(userId: string, now: string): Promise<void>;
   createInitialPlan(input: CreateInitialPlanInput): Promise<InitialPlanRow>;
   findInitialPlan(userId: string): Promise<InitialPlanRow | null>;
+  /**
+   * Replace the content of the plan of a user.
+   *
+   * The plan keeps its identifier and its creation date. Nothing is written
+   * when the user has no plan: a plan is only ever created by the
+   * completion of the onboarding.
+   *
+   * @returns The stored plan, or `null` when the user has none.
+   */
+  updateInitialPlan(input: {
+    userId: string;
+    data: InitialPlan;
+  }): Promise<InitialPlanRow | null>;
 }
 
 /** A food scan as stored in D1. */

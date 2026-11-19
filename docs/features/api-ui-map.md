@@ -70,6 +70,7 @@ generated lazily, on the first read.
 | `POST /onboarding/dismiss` | `dismissOnboarding` → `/onboarding` | `useOnboarding` → `/onboarding` |
 | `POST /onboarding/complete` (starts the trial) | `completeOnboarding` → `/onboarding` | `useOnboarding` → `/onboarding` |
 | `GET` / `PUT /profile/preferences` | `/profile/goals`, `/profile/preferences` | `useProfilePreferences` → same URLs |
+| `GET` / `PUT /profile/body` | `/profile/body` | `useProfileBody` → `/profile/body` |
 | `POST` / `GET /body/measurements` | `body-screen.tsx` → `/profile/personal` | `useBodyHistory`, `useSaveBodyMeasurement` → `/profile/personal` |
 
 ## 4. Dashboard, analysis and missions

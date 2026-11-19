@@ -1,7 +1,14 @@
 import type { ProfileErrorCode } from "@aivo/types";
 import { z } from "zod";
 
-import { MAX_WEIGHT_KG, MIN_WEIGHT_KG } from "./onboarding";
+import {
+  MAX_AGE,
+  MAX_HEIGHT_CM,
+  MAX_WEIGHT_KG,
+  MIN_AGE,
+  MIN_HEIGHT_CM,
+  MIN_WEIGHT_KG,
+} from "./onboarding";
 
 /**
  * The validation of the profile preferences.
@@ -42,6 +49,21 @@ export const profilePreferencesSchema = z
   );
 
 /**
+ * The body of `PUT /profile/body`.
+ *
+ * The four inputs of the energy model, with the ranges the onboarding
+ * accepts, so a value the onboarding would refuse can never reach the plan.
+ * The four are sent together: a target computed from three of them would be
+ * a guess.
+ */
+export const profileBodySchema = z.object({
+  age: z.number().int().min(MIN_AGE).max(MAX_AGE),
+  physiologicalProfile: z.enum(["FEMALE", "MALE"]),
+  heightCm: z.number().min(MIN_HEIGHT_CM).max(MAX_HEIGHT_CM),
+  weightKg: z.number().min(MIN_WEIGHT_KG).max(MAX_WEIGHT_KG),
+});
+
+/**
  * The errors of the profile feature.
  */
 export class ProfileError extends Error {
@@ -57,3 +79,4 @@ export class ProfileError extends Error {
 }
 
 export type ProfilePreferencesInput = z.infer<typeof profilePreferencesSchema>;
+export type ProfileBodySchemaInput = z.infer<typeof profileBodySchema>;

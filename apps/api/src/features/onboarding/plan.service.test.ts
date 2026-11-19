@@ -27,6 +27,15 @@ describe("PlanService", () => {
     expect(plan.nutrition?.dailyCalories).toBeGreaterThan(1200);
   });
 
+  it("computes the nutrition on its own exactly as the whole plan does", () => {
+    expect(service.nutrition(completeProfile)).toEqual(
+      service.generate(completeProfile, generatedAt).nutrition,
+    );
+
+    const { age: _age, ...withoutAge } = completeProfile;
+    expect(service.nutrition(withoutAge)).toBeNull();
+  });
+
   it("does not produce nutrition targets without the physiological profile", () => {
     const { physiologicalProfile: _ignored, ...withoutProfile } =
       completeProfile;

@@ -13,6 +13,7 @@ export const PROFILE_ICONS: Record<
   keyof typeof Ionicons.glyphMap
 > = {
   personal: "body-outline",
+  body: "fitness-outline",
   goals: "flag-outline",
   preferences: "restaurant-outline",
   notifications: "notifications-outline",

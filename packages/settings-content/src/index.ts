@@ -21,6 +21,7 @@ import type { TranslationKey } from "@aivo/i18n";
  */
 export type ProfileSectionId =
   | "personal"
+  | "body"
   | "goals"
   | "preferences"
   | "notifications"
@@ -50,6 +51,9 @@ export type ProfileSection = {
  */
 export const PROFILE_SECTIONS: readonly ProfileSection[] = [
   { id: "personal", href: "/profile/personal", labelKey: "body.title" },
+  // The inputs of the nutrition target: a user who finished the onboarding
+  // edits them here, and the target follows.
+  { id: "body", href: "/profile/body", labelKey: "settings.body.title" },
   { id: "goals", href: "/profile/goals", labelKey: "settings.goals.title" },
   {
     id: "preferences",

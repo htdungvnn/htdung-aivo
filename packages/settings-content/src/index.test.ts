@@ -17,6 +17,7 @@ describe("the sections of the profile", () => {
   it("carries every section of the profile", () => {
     expect(PROFILE_SECTIONS.map((section) => section.id)).toEqual([
       "personal",
+      "body",
       "goals",
       "preferences",
       "notifications",

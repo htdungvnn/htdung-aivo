@@ -126,7 +126,16 @@ export function NutritionHomeScreen() {
             </View>
           </>
         ) : (
-          <NutritionLead>{t("nutrition.noTargetYet")}</NutritionLead>
+          <>
+            <NutritionLead>{t("nutrition.noTargetYet")}</NutritionLead>
+            <Button
+              label={t("settings.body.title")}
+              onPress={() => router.push("/profile/body")}
+              size="sm"
+              testID="nutrition-body-cta"
+              variant="secondary"
+            />
+          </>
         )}
       </View>
 

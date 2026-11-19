@@ -50,6 +50,49 @@ export type ProfilePreferencesResponse = {
   onboardingCompleted: boolean;
 };
 
+/** The physiological profile the energy model reads. */
+export type ProfilePhysiologicalProfile = "FEMALE" | "MALE";
+
+/**
+ * The body of `PUT /profile/body`.
+ *
+ * The four values the energy model needs, always in the stored units
+ * (centimeters, kilograms). A client converts an imperial input before it
+ * sends it, with `measurementField` of `@aivo/units`.
+ */
+export type ProfileBodyInput = {
+  age: number;
+  physiologicalProfile: ProfilePhysiologicalProfile;
+  heightCm: number;
+  weightKg: number;
+};
+
+/** The daily nutrition target of the plan, as the body produces it. */
+export type ProfileNutritionTarget = {
+  dailyCalories: number;
+  proteinGrams: number;
+  fatGrams: number;
+  carbohydrateGrams: number;
+};
+
+/**
+ * The response of `GET` and `PUT /profile/body`.
+ *
+ * A value is `null` when the user never answered it. The nutrition target is
+ * the one the plan uses now, so the screen shows the effect of a change.
+ */
+export type ProfileBodyResponse = {
+  age: number | null;
+  physiologicalProfile: ProfilePhysiologicalProfile | null;
+  heightCm: number | null;
+  weightKg: number | null;
+  units: ProfileUnitSystem;
+  /** The daily target of the plan, `null` while an input is missing. */
+  nutrition: ProfileNutritionTarget | null;
+  /** True when the user has a plan whose target follows the body. */
+  hasPlan: boolean;
+};
+
 /**
  * Stable, public profile error codes.
  *

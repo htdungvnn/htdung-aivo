@@ -354,7 +354,9 @@ change, so it cannot drift.
 | Method | Path                   | Purpose                       |
 | ------ | ---------------------- | ----------------------------- |
 | `GET`  | `/profile/preferences` | Read the preferences of the user |
-| `PUT`  | `/profile/preferences` | Save the preferences          |
+| `PUT`  | `/profile/preferences` | Save the preferences (a new goal recomputes the nutrition target) |
+| `GET`  | `/profile/body`        | Read age, physiological profile, height, weight and the daily target |
+| `PUT`  | `/profile/body`        | Save the four, recompute the nutrition part of the plan |
 
 ### Analysis — `/analysis`
 

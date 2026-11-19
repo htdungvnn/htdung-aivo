@@ -173,7 +173,7 @@ export function RecommendationPanel() {
           action={
             <Link
               className="inline-flex min-h-11 items-center rounded-full bg-brand-surface px-6 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-brand"
-              href="/onboarding"
+              href="/profile/body"
             >
               {t("navigation.mealsNoTarget.action")}
             </Link>

@@ -1,5 +1,7 @@
 import type {
   AuthIdentitiesResponse,
+  ProfileBodyResponse,
+  ProfilePhysiologicalProfile,
   ProfilePreferencesResponse,
 } from "@aivo/types";
 
@@ -120,4 +122,57 @@ export async function getAuthIdentities(
   }
 
   return (await response.json()) as AuthIdentitiesResponse;
+}
+
+/**
+ * The body details the client can save.
+ *
+ * All four are required and always in centimeters and kilograms: the screen
+ * converts from the unit of the user before it calls the API.
+ */
+export type ProfileBodyInput = {
+  age: number;
+  physiologicalProfile: ProfilePhysiologicalProfile;
+  heightCm: number;
+  weightKg: number;
+};
+
+/**
+ * Read the body details and the current nutrition target.
+ */
+export async function getProfileBody(
+  token: string,
+): Promise<ProfileBodyResponse> {
+  const response = await fetch(`${API_BASE_URL}/profile/body`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    throw await toProfileApiError(response);
+  }
+
+  return (await response.json()) as ProfileBodyResponse;
+}
+
+/**
+ * Store the body details. The server recalculates the nutrition target.
+ */
+export async function saveProfileBody(
+  token: string,
+  input: ProfileBodyInput,
+): Promise<ProfileBodyResponse> {
+  const response = await fetch(`${API_BASE_URL}/profile/body`, {
+    method: "PUT",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    throw await toProfileApiError(response);
+  }
+
+  return (await response.json()) as ProfileBodyResponse;
 }

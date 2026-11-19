@@ -31,7 +31,7 @@ export const navigation = {
     "navigation.missionAction.label": "{action}: {mission}",
     "navigation.mealsNoTarget.title": "Chưa có mục tiêu dinh dưỡng",
     "navigation.mealsNoTarget.body": "AIVO cần tuổi, giới tính, chiều cao và cân nặng của bạn để tính mục tiêu dinh dưỡng và gợi ý bữa ăn.",
-    "navigation.mealsNoTarget.action": "Hoàn thiện kế hoạch",
+    "navigation.mealsNoTarget.action": "Cập nhật thông tin cơ thể",
     "navigation.placeholder.title": "Sắp có",
     "navigation.placeholder.body": "AIVO đang hoàn thiện phần này. Bạn có thể xem {destination} trong lúc chờ.",
     "navigation.placeholder.back": "Về trang chủ",
@@ -63,7 +63,7 @@ export const navigation = {
     "navigation.missionAction.label": "{action}: {mission}",
     "navigation.mealsNoTarget.title": "No nutrition target yet",
     "navigation.mealsNoTarget.body": "AIVO needs your age, sex, height and weight to calculate a nutrition target and suggest meals.",
-    "navigation.mealsNoTarget.action": "Complete your plan",
+    "navigation.mealsNoTarget.action": "Update your body details",
     "navigation.placeholder.title": "Coming soon",
     "navigation.placeholder.body":
       "This part is still being built. You can explore {destination} while you wait.",

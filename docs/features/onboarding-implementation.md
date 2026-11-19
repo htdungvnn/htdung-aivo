@@ -86,3 +86,26 @@ the nutrition card when the plan has targets. On Web it now uses
 Tests: `completion.test.ts`, `flow.test.ts`, `onboarding-flow.test.tsx`,
 `onboarding-completion.test.ts`, `onboarding.service.test.ts`,
 `packages/validation/src/onboarding.test.ts`.
+
+## Editing the body after the onboarding (2026-11-19)
+
+Users who finished the onboarding before age and the physiological profile
+were required have a plan without a nutrition target, and the onboarding
+sends a finished user back to Home. The settings section "Thông tin cơ thể"
+(`/profile/body` on web and mobile, `PROFILE_SECTIONS` id `body`) fixes that.
+
+- `GET` / `PUT /profile/body` (`profile.routes.ts`, `ProfileService.getBody`
+  and `updateBody`). The body takes the four inputs of the energy model with
+  the onboarding ranges (`profileBodySchema`), always in cm and kg.
+- Saving recomputes **only** `initial_plan.nutrition` (and the goal), with
+  `PlanService.nutrition`, the same formula as `generate`. The training and
+  the steps never change behind the user. The plan keeps its id and creation
+  date (`updateInitialPlan`, an `UPDATE` that never creates a plan).
+- A user without a plan (unfinished onboarding) only gets the answers saved;
+  the onboarding still builds the plan.
+- `PUT /profile/preferences` with a new `primaryGoal` now recomputes the
+  target too. Before, changing the goal left the calories of the old goal.
+- The `/meals` no-target state links to `/profile/body` on both clients.
+- Deviation: editing the weight here changes the start weight the dashboard
+  reads from the profile. The weight history of `/profile/personal` is
+  unchanged.

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { resolver } from "hono-openapi";
-import { profilePreferencesSchema } from "@aivo/validation";
+import { profileBodySchema, profilePreferencesSchema } from "@aivo/validation";
 import { z } from "zod";
 
 import type { AuthRepository, OnboardingRepository } from "../../db/types";
@@ -35,6 +35,24 @@ const profilePreferencesResponseSchema = z.object({
   targetWeightKg: z.number().nullable(),
   units: z.enum(["METRIC", "IMPERIAL"]),
   onboardingCompleted: z.boolean(),
+});
+
+/** The schema of the body of the profile. */
+const profileBodyResponseSchema = z.object({
+  age: z.number().nullable(),
+  physiologicalProfile: z.enum(["FEMALE", "MALE"]).nullable(),
+  heightCm: z.number().nullable(),
+  weightKg: z.number().nullable(),
+  units: z.enum(["METRIC", "IMPERIAL"]),
+  nutrition: z
+    .object({
+      dailyCalories: z.number(),
+      proteinGrams: z.number(),
+      fatGrams: z.number(),
+      carbohydrateGrams: z.number(),
+    })
+    .nullable(),
+  hasPlan: z.boolean(),
 });
 
 /**
@@ -166,6 +184,116 @@ export const PROFILE_ROUTES: RouteSpecification<
           parsed.data,
         );
         return c.json(preferences);
+      } catch (error) {
+        if (error instanceof ProfileError) {
+          return errorResponse(error.code, error.message, error.status);
+        }
+        return errorResponse(
+          "PROFILE_INTERNAL_ERROR",
+          "Something went wrong. Please try again.",
+          500,
+        );
+      }
+    },
+  },
+
+  /**
+   * The body of the profile of the caller.
+   */
+  {
+    method: "get",
+    path: "/body",
+    spec: {
+      operationId: "readProfileBody",
+      summary: "Read the body of the profile",
+      description:
+        "Returns the age, the physiological profile, the height and the weight of the caller, with the daily nutrition target they produce. The body of another user is never returned.",
+      tags: ["Profile"],
+      security: SESSION_SECURITY,
+      responses: {
+        200: jsonResponse("The body of the profile.", profileBodyResponseSchema),
+        401: errorResponses[401],
+        404: errorResponses[404],
+        500: errorResponses[500],
+      },
+    },
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
+
+      const auth = getAuthContext(c);
+
+      try {
+        return c.json(await deps.service.getBody(auth.userId));
+      } catch (error) {
+        if (error instanceof ProfileError) {
+          return errorResponse(error.code, error.message, error.status);
+        }
+        return errorResponse(
+          "PROFILE_INTERNAL_ERROR",
+          "Something went wrong. Please try again.",
+          500,
+        );
+      }
+    },
+  },
+
+  /**
+   * Store the body of the profile of the caller.
+   */
+  {
+    method: "put",
+    path: "/body",
+    spec: {
+      operationId: "updateProfileBody",
+      summary: "Store the body of the profile",
+      description:
+        "Stores the age, the physiological profile, the height (cm) and the weight (kg) of the caller and recomputes the daily nutrition target of the plan. The training part of the plan is never changed. The values follow the ranges of the onboarding.",
+      tags: ["Profile"],
+      security: SESSION_SECURITY,
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: resolver(profileBodySchema),
+          },
+        },
+      },
+      responses: {
+        200: jsonResponse(
+          "The stored body and its nutrition target.",
+          profileBodyResponseSchema,
+        ),
+        400: errorResponses[400],
+        401: errorResponses[401],
+        404: errorResponses[404],
+        500: errorResponses[500],
+      },
+    },
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
+
+      const parsed = profileBodySchema.safeParse(
+        await c.req.json().catch(() => null),
+      );
+
+      if (!parsed.success) {
+        return errorResponse(
+          "INVALID_REQUEST",
+          "Some of your answers are not valid.",
+          400,
+        );
+      }
+
+      const auth = getAuthContext(c);
+
+      try {
+        return c.json(await deps.service.updateBody(auth.userId, parsed.data));
       } catch (error) {
         if (error instanceof ProfileError) {
           return errorResponse(error.code, error.message, error.status);

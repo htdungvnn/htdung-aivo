@@ -413,6 +413,16 @@ export function createMemoryOnboardingRepository(): OnboardingRepository & {
     async findInitialPlan(userId) {
       return plans.get(userId) ?? null;
     },
+    async updateInitialPlan(input) {
+      const existing = plans.get(input.userId);
+      if (!existing) {
+        // An update never creates a plan.
+        return null;
+      }
+      const row: InitialPlanRow = { ...existing, data: input.data };
+      plans.set(input.userId, row);
+      return row;
+    },
     get planCreations() {
       return state.planCreations;
     },

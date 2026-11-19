@@ -35,7 +35,7 @@ describe("the recommendation panel without a nutrition target", () => {
     expect(empty).toHaveTextContent("Chưa có mục tiêu dinh dưỡng");
     expect(screen.getByRole("link")).toHaveAttribute(
       "href",
-      "/onboarding",
+      "/profile/body",
     );
     expect(getRecommendations).not.toHaveBeenCalled();
     expect(
