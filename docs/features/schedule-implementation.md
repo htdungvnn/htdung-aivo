@@ -493,3 +493,18 @@ The local database needs the migrations:
 ```bash
 pnpm --filter api db:migrate:local
 ```
+
+## Main meal slots (2026-11 review fix)
+
+Breakfast, lunch and dinner are main meals. `planDayMeals` and
+`nextMealOption` never pick a `drinkOnly` option and only pick a dish that
+brings at least half of the calories and a quarter of the protein of the slot
+target (`MEAL_SLOT_MINIMUM_SHARE`). When nothing qualifies the slot gets no
+dish and a swap may ask the model for one. The planner marks a curated dish as
+`drinkOnly` when every ingredient is in the `DRINK` category.
+
+## Fix: the schedule never loaded (2026-11-19)
+
+- A database that applied the first version of `0008` has no `schedule_item.explanation`, so every read failed with `no such column: explanation`. Migration `0017_aivo_schedule_explanation.sql` rebuilds the table and works with or without the column. The model explanation is not copied; the next generation writes it again.
+- `saveItems` bound 20 values to a 21-placeholder statement (`?21`), so no day was ever stored. The statement now uses 20 placeholders.
+- Both are covered by `src/db/repositories/schedule.repository.test.ts`, which runs the real migrations on SQLite.
