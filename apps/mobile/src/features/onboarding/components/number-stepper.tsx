@@ -12,6 +12,7 @@ import {
 
 import { AivoInput } from "@/components/aivo-input";
 import { AivoText } from "@/components/aivo-text";
+import { useLocale } from "@/features/settings/locale-provider";
 
 /**
  * A numeric answer with a stepper.
@@ -28,6 +29,7 @@ export function NumberStepper({
   step = 1,
   unit,
   testID,
+  typical,
 }: {
   label: string;
   value: number | null;
@@ -37,9 +39,18 @@ export function NumberStepper({
   step?: number;
   unit: string;
   testID?: string;
+  /**
+   * A typical value, shown as the placeholder of an unanswered field. The
+   * first press of a button starts from it instead of from the minimum.
+   */
+  typical?: number;
 }) {
   const styles = useStyles();
-  const current = value ?? min;
+  const colors = useOnboardingColors();
+  const { t } = useLocale();
+  const isAnswered = value !== null;
+  const start = typical ?? min;
+  const current = value ?? start;
   // The text the user is typing is kept separate from the value, so a
   // half-typed number never resets while the user types.
   const [text, setText] = useState<string | null>(null);
@@ -54,10 +65,10 @@ export function NumberStepper({
 
       <View style={styles.row}>
         <Pressable
-          accessibilityLabel={`Decrease ${label.toLowerCase()}`}
+          accessibilityLabel={t("a11y.decrease", { label: label.toLowerCase() })}
           accessibilityRole="button"
-          accessibilityState={{ disabled: current <= min }}
-          disabled={current <= min}
+          accessibilityState={{ disabled: isAnswered && current <= min }}
+          disabled={isAnswered && current <= min}
           onPress={() => apply(current - step)}
           style={({ pressed }) => [
             styles.stepButton,
@@ -81,19 +92,21 @@ export function NumberStepper({
               }
             }}
             onBlur={() => setText(null)}
+            placeholder={String(start)}
+            placeholderTextColor={colors.muted}
             selectTextOnFocus
             style={styles.input}
             testID={testID}
-            value={text ?? String(current)}
+            value={text ?? (isAnswered ? String(current) : "")}
           />
           <AivoText style={styles.unit}>{unit}</AivoText>
         </View>
 
         <Pressable
-          accessibilityLabel={`Increase ${label.toLowerCase()}`}
+          accessibilityLabel={t("a11y.increase", { label: label.toLowerCase() })}
           accessibilityRole="button"
-          accessibilityState={{ disabled: current >= max }}
-          disabled={current >= max}
+          accessibilityState={{ disabled: isAnswered && current >= max }}
+          disabled={isAnswered && current >= max}
           onPress={() => apply(current + step)}
           style={({ pressed }) => [
             styles.stepButton,

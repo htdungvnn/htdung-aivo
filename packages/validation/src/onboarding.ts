@@ -181,6 +181,8 @@ export const onboardingDraftRequestSchema = z.object({
 export const REQUIRED_PROFILE_FIELDS = [
   "primaryGoal",
   "units",
+  "age",
+  "physiologicalProfile",
   "heightCm",
   "weightKg",
   "activityLevel",
@@ -203,16 +205,13 @@ export function missingRequiredFields(
 }
 
 /**
- * The fields that are required before the onboarding can be completed.
+ * The fields the plan needs to include nutrition targets.
  *
- * The physiological profile is only required when the plan needs an energy
- * estimate; without it the plan is generated without nutrition targets.
+ * The energy estimate (Mifflin-St Jeor) needs the age and the physiological
+ * profile, so they are required like the other answers. The alias is kept for
+ * callers that name the nutrition requirement explicitly.
  */
-export const REQUIRED_PROFILE_FIELDS_WITH_NUTRITION = [
-  ...REQUIRED_PROFILE_FIELDS,
-  "age",
-  "physiologicalProfile",
-] as const;
+export const REQUIRED_PROFILE_FIELDS_WITH_NUTRITION = REQUIRED_PROFILE_FIELDS;
 
 export type OnboardingProfileInput = z.infer<typeof onboardingProfileSchema>;
 export type OnboardingDraftRequestInput = z.infer<

@@ -29,7 +29,9 @@ import {
   stepTitles,
   trainingTimeOptions,
   unitOptions,
-  nextStep,
+  continueTarget,
+  isStepComplete,
+  TYPICAL_ANSWERS,
   previousStep,
   reviewRows,
   toggleValue,
@@ -42,7 +44,7 @@ import type {
   OnboardingStep,
   PlanSummary,
 } from "@aivo/types";
-import { formatHeight, formatWeight } from "@aivo/units";
+import { formatHeight, formatWeight, measurementField } from "@aivo/units";
 
 import { AivoInput } from "@/components/aivo-input";
 import { AivoLogo } from "@/components/aivo-logo";
@@ -88,6 +90,7 @@ export function OnboardingScreen() {
     step,
     errorMessage,
     isBusy,
+    fixingFromReview,
     update,
     setStep,
     goBack,
@@ -106,12 +109,15 @@ export function OnboardingScreen() {
   const firstMissing = missing[0];
   const hasMissing = firstMissing !== undefined;
 
-  const advance = useCallback(
-    async (target: OnboardingStep) => {
-      await saveDraft(draft, target);
-    },
-    [draft, saveDraft],
-  );
+  // The required answers of the step, by the rule shared with the Web app.
+  const canContinue = isStepComplete(step, withShownDefaults(draft));
+
+  const advance = useCallback(async () => {
+    if (!canContinue) {
+      return;
+    }
+    await saveDraft(draft, continueTarget({ step, fixingFromReview }, draft));
+  }, [canContinue, draft, fixingFromReview, saveDraft, step]);
 
   const buildPlan = useCallback(async () => {
     const result = await complete();
@@ -295,21 +301,33 @@ export function OnboardingScreen() {
                 </AivoText>
               </Pressable>
             ) : (
-              <Pressable
-                accessibilityRole="button"
-                disabled={isBusy}
-                onPress={() => void advance(nextStep(step))}
-                style={({ pressed }) => [
-                  styles.primaryButton,
-                  isBusy && styles.disabled,
-                  pressed && styles.pressed,
-                ]}
-                testID="onboarding-continue"
-              >
-                <AivoText style={styles.primaryButtonLabel}>
-                  {isBusy ? t("common.saving") : t("common.continue")}
-                </AivoText>
-              </Pressable>
+              <>
+                {canContinue ? null : (
+                  <AivoText
+                    accessibilityLiveRegion="polite"
+                    style={styles.incompleteHint}
+                    testID="onboarding-step-incomplete"
+                  >
+                    {t("onboarding.stepIncomplete")}
+                  </AivoText>
+                )}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: isBusy || !canContinue }}
+                  disabled={isBusy || !canContinue}
+                  onPress={() => void advance()}
+                  style={({ pressed }) => [
+                    styles.primaryButton,
+                    (isBusy || !canContinue) && styles.disabled,
+                    pressed && styles.pressed,
+                  ]}
+                  testID="onboarding-continue"
+                >
+                  <AivoText style={styles.primaryButtonLabel}>
+                    {isBusy ? t("common.saving") : t("common.continue")}
+                  </AivoText>
+                </Pressable>
+              </>
             )}
           </>
         )}
@@ -367,6 +385,8 @@ function StepView({
 }) {
   const styles = useStyles();
   const { locale, t } = useLocale();
+  const heightField = measurementField("HEIGHT", draft.units ?? "METRIC");
+  const weightField = measurementField("WEIGHT", draft.units ?? "METRIC");
 
   switch (step) {
     case "PRIMARY_GOAL":
@@ -394,6 +414,7 @@ function StepView({
             min={13}
             onChange={(value) => update({ age: value })}
             testID="onboarding-age"
+            typical={TYPICAL_ANSWERS.age}
             unit={t("onboarding.years")}
             value={draft.age ?? null}
           />
@@ -423,21 +444,27 @@ function StepView({
         <View style={styles.stack}>
           <NumberStepper
             label={t("onboarding.height")}
-            max={250}
-            min={100}
-            onChange={(value) => update({ heightCm: value })}
+            max={heightField.max}
+            min={heightField.min}
+            onChange={(value) =>
+              update({ heightCm: heightField.fromDisplay(value) })
+            }
             testID="onboarding-height"
-            unit={draft.units === "IMPERIAL" ? "in" : "cm"}
-            value={draft.heightCm ?? null}
+            typical={heightField.typical}
+            unit={heightField.unit}
+            value={draft.heightCm ? heightField.toDisplay(draft.heightCm) : null}
           />
           <NumberStepper
             label={t("onboarding.currentWeight")}
-            max={300}
-            min={30}
-            onChange={(value) => update({ weightKg: value })}
+            max={weightField.max}
+            min={weightField.min}
+            onChange={(value) =>
+              update({ weightKg: weightField.fromDisplay(value) })
+            }
             testID="onboarding-weight"
-            unit={draft.units === "IMPERIAL" ? "lb" : "kg"}
-            value={draft.weightKg ?? null}
+            typical={weightField.typical}
+            unit={weightField.unit}
+            value={draft.weightKg ? weightField.toDisplay(draft.weightKg) : null}
           />
           <TargetWeight draft={draft} update={update} />
           {draft.heightCm ? (
@@ -630,6 +657,7 @@ function TargetWeight({
   const styles = useStyles();
   const { t } = useLocale();
   const [isOpen, setIsOpen] = useState(draft.targetWeightKg !== undefined);
+  const field = measurementField("WEIGHT", draft.units ?? "METRIC");
 
   if (!isOpen) {
     return (
@@ -668,12 +696,17 @@ function TargetWeight({
       </View>
       <NumberStepper
         label={t("onboarding.targetWeight")}
-        max={300}
-        min={30}
-        onChange={(value) => update({ targetWeightKg: value })}
+        max={field.max}
+        min={field.min}
+        onChange={(value) =>
+          update({ targetWeightKg: field.fromDisplay(value) })
+        }
         testID="onboarding-target-weight"
-        unit={draft.units === "IMPERIAL" ? "lb" : "kg"}
-        value={draft.targetWeightKg ?? null}
+        typical={field.typical}
+        unit={field.unit}
+        value={
+          draft.targetWeightKg ? field.toDisplay(draft.targetWeightKg) : null
+        }
       />
     </View>
   );
@@ -826,6 +859,10 @@ function PlanReady({
           </View>
         ) : null}
       </View>
+
+      <AivoText style={styles.trialLine} testID="onboarding-trial-started">
+        {t("onboarding.trialStarted")}
+      </AivoText>
 
       <Pressable
         accessibilityRole="button"
@@ -1009,6 +1046,19 @@ function useStyles() {
           color: colors.ink,
           fontSize: 18,
           lineHeight: 28,
+        },
+        incompleteHint: {
+          color: colors.muted,
+          fontSize: 14,
+          lineHeight: 20,
+          marginTop: OnboardingSpacing.lg,
+        },
+        trialLine: {
+          color: colors.brand,
+          fontSize: 15,
+          fontWeight: "600",
+          lineHeight: 22,
+          marginTop: OnboardingSpacing.lg,
         },
         preview: {
           color: colors.muted,

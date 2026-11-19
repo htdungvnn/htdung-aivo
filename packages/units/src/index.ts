@@ -123,3 +123,69 @@ function parseNumber(value: string): number | null {
   }
   return parsed;
 }
+
+/** A body measurement the onboarding and the settings ask for. */
+export type MeasurementKind = "HEIGHT" | "WEIGHT";
+
+/**
+ * How a measurement is entered in a unit system.
+ *
+ * The server stores centimeters and kilograms. A stepper shows and steps the
+ * value in the unit of the user, and converts it back before it is saved, so
+ * a user who enters 150 lb is never stored as 150 kg.
+ */
+export type MeasurementField = {
+  unit: "cm" | "in" | "kg" | "lb";
+  /** The smallest value a stepper accepts, in the displayed unit. */
+  min: number;
+  /** The largest value a stepper accepts, in the displayed unit. */
+  max: number;
+  /** A typical value, in the displayed unit, to start an empty stepper. */
+  typical: number;
+  /** A stored value (cm or kg) in the displayed unit, rounded to a whole. */
+  toDisplay: (stored: number) => number;
+  /** A displayed value back to the stored unit (cm or kg). */
+  fromDisplay: (displayed: number) => number;
+};
+
+/** The bounds and the typical value of a measurement, in the stored unit. */
+const MEASUREMENT_RANGES: Record<
+  MeasurementKind,
+  { min: number; max: number; typical: number }
+> = {
+  HEIGHT: { min: 100, max: 250, typical: 165 },
+  WEIGHT: { min: 30, max: 300, typical: 60 },
+};
+
+/**
+ * The field of a measurement in a unit system.
+ */
+export function measurementField(
+  kind: MeasurementKind,
+  system: UnitSystem,
+): MeasurementField {
+  const range = MEASUREMENT_RANGES[kind];
+
+  if (system === "METRIC") {
+    return {
+      unit: kind === "HEIGHT" ? "cm" : "kg",
+      ...range,
+      toDisplay: (stored) => stored,
+      fromDisplay: (displayed) => displayed,
+    };
+  }
+
+  const toImperial = kind === "HEIGHT" ? toInches : toPounds;
+  const toStored = kind === "HEIGHT" ? toCentimeters : toKilograms;
+  // A height is stored to the millimetre, a weight to ten grams.
+  const storedDecimals = kind === "HEIGHT" ? 1 : 2;
+
+  return {
+    unit: kind === "HEIGHT" ? "in" : "lb",
+    min: Math.ceil(toImperial(range.min)),
+    max: Math.floor(toImperial(range.max)),
+    typical: Math.round(toImperial(range.typical)),
+    toDisplay: (stored) => Math.round(toImperial(stored)),
+    fromDisplay: (displayed) => round(toStored(displayed), storedDecimals),
+  };
+}

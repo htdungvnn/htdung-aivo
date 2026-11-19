@@ -84,6 +84,7 @@ const answers = {
   primaryGoal: "LOSE_FAT",
   units: "METRIC",
   age: 28,
+  physiologicalProfile: "FEMALE",
   heightCm: 172,
   weightKg: 78,
   activityLevel: "LIGHTLY_ACTIVE",

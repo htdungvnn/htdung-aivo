@@ -38,6 +38,10 @@ export const onboarding = {
     "onboarding.buildMyPlan": "Tạo kế hoạch của tôi",
     "onboarding.buildingYourPlan": "Đang tạo kế hoạch...",
     "onboarding.planIsReady": "Kế hoạch của bạn đã sẵn sàng.",
+    "onboarding.trialStarted":
+      "Bạn được dùng thử AIVO Pro 7 ngày, không cần thẻ.",
+    "onboarding.stepIncomplete":
+      "Hãy trả lời đủ các câu hỏi bắt buộc để tiếp tục.",
     "onboarding.hereIsWhatAivoBuilt": "Đây là kế hoạch AIVO đã lập cho bạn.",
     "onboarding.thisWeek": "Tuần này",
     "onboarding.workouts": "buổi tập",
@@ -107,6 +111,10 @@ export const onboarding = {
     "onboarding.buildMyPlan": "Build my plan",
     "onboarding.buildingYourPlan": "Building your plan...",
     "onboarding.planIsReady": "Your plan is ready.",
+    "onboarding.trialStarted":
+      "You get a 7-day AIVO Pro trial, no card needed.",
+    "onboarding.stepIncomplete":
+      "Answer the required questions to continue.",
     "onboarding.hereIsWhatAivoBuilt": "Here's what AIVO built for you.",
     "onboarding.thisWeek": "This week",
     "onboarding.workouts": "workouts",

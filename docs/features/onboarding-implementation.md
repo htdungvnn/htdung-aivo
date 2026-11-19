@@ -47,3 +47,42 @@ clients):
 
 Tests: `completion.test.ts` (shared), `onboarding-flow.test.tsx` (Web, the
 case of the screenshot), `onboarding-completion.test.ts` (Mobile wiring).
+
+## 3. Required nutrition inputs, step validation and the plan screen (2026-11-19)
+
+**Age and sex are required.** The plan service (Mifflin-St Jeor) returns
+`nutrition = null` without `age`, `heightCm`, `weightKg` and
+`physiologicalProfile`, and the whole Meals area then reads "Chưa có mục tiêu
+dinh dưỡng". `age` and `physiologicalProfile` now belong to
+`REQUIRED_PROFILE_FIELDS` (`packages/validation/src/onboarding.ts`), so the
+server answers `ONBOARDING_INCOMPLETE` without them, and the review lists the
+step that asks them. `REQUIRED_PROFILE_FIELDS_WITH_NUTRITION` stays as an alias.
+Only FEMALE and MALE exist, because the model needs nothing else.
+
+**A step needs its required answers.** `isStepComplete` and
+`requiredFieldsOfStep` (`packages/onboarding-content/src/completion.ts`) are the
+shared rule. "Tiếp tục" is disabled, with the hint `onboarding.stepIncomplete`,
+until the step is complete, on Web and on Mobile. Deviation: the session
+duration is not required by the server, but the client requires it with the
+days on the frequency step.
+
+**Typical values.** An unanswered number field is empty and shows
+`TYPICAL_ANSWERS` (30 years, 165 cm, 60 kg) as a placeholder. The first press of
++/- starts from it. The steppers of the height, the current weight and the target weight are built
+with `measurementField(kind, system)` of `@aivo/units`, on Web and on Mobile. The
+field gives the unit, the bounds and the typical value in the unit of the user
+(for example 132 lb), and converts with `toDisplay` / `fromDisplay`. The stored
+draft stays in centimeters and kilograms (150 lb is saved as 68.04 kg), so a
+change of units re-renders the stored value without changing it. The shared
+`TYPICAL_ANSWERS` still drive the "is the step complete" rule.
+
+**Fixing from the review.** The reducer keeps `fixingFromReview`. While it is set,
+`continueTarget` leads to the next missing step, then back to REVIEW.
+
+**Plan screen.** It shows the 7-day trial line (`onboarding.trialStarted`), and
+the nutrition card when the plan has targets. On Web it now uses
+`OnboardingShell` (horizontal padding and the `<main>` landmark).
+
+Tests: `completion.test.ts`, `flow.test.ts`, `onboarding-flow.test.tsx`,
+`onboarding-completion.test.ts`, `onboarding.service.test.ts`,
+`packages/validation/src/onboarding.test.ts`.

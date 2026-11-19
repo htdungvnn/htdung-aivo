@@ -55,6 +55,8 @@ export type OnboardingContextValue = {
   errorMessage: string | null;
   /** Whether a request is in flight. */
   isBusy: boolean;
+  /** Whether the user left the review to answer a missing question. */
+  fixingFromReview: boolean;
   /** Change the answers of the current session. */
   update: (answers: Partial<OnboardingProfile>) => void;
   /** Set the step of the flow. */
@@ -95,7 +97,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     onboardingFlowReducer,
     INITIAL_ONBOARDING_FLOW_STATE,
   );
-  const { loadState, profile, draft, step, isBusy } = flow;
+  const { loadState, profile, draft, step, isBusy, fixingFromReview } = flow;
   const [state, setState] = useState<OnboardingStateResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -260,6 +262,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       step,
       errorMessage,
       isBusy,
+      fixingFromReview,
       update,
       setStep,
       goBack,
@@ -276,6 +279,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       step,
       errorMessage,
       isBusy,
+      fixingFromReview,
       update,
       setStep,
       goBack,

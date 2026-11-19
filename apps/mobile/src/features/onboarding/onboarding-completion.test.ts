@@ -52,4 +52,44 @@ describe("the completion of the onboarding on Mobile", () => {
     expect(typography).not.toContain("Why AIVO asks");
     expect(typography).toContain('t("onboarding.whyAivoAsks")');
   });
+
+  it("blocks the continue button until the shared rule says the step is complete", () => {
+    const screen = read(SCREEN);
+    expect(screen).toContain("isStepComplete(step, withShownDefaults(draft))");
+    expect(screen).toMatch(/disabled=\{isBusy \|\| !canContinue\}/);
+    expect(screen).toContain('testID="onboarding-step-incomplete"');
+  });
+
+  it("continues to the next missing answer when the user came from the review", () => {
+    const screen = read(SCREEN);
+    expect(screen).toContain("continueTarget({ step, fixingFromReview }, draft)");
+    expect(read(HOOK)).toContain("fixingFromReview");
+  });
+
+  it("starts the steppers from a typical value", () => {
+    const screen = read(SCREEN);
+    expect(screen).toContain("typical={heightField.typical}");
+    expect(screen).toContain("typical={weightField.typical}");
+    expect(screen).toContain("typical={field.typical}");
+    expect(
+      read("src/features/onboarding/components/number-stepper.tsx"),
+    ).toContain("placeholder={String(start)}");
+  });
+
+  it("steps height and weight in the unit of the user and stores metric", () => {
+    const screen = read(SCREEN);
+    expect(screen).toContain('measurementField("HEIGHT", draft.units ?? "METRIC")');
+    expect(screen).toContain('measurementField("WEIGHT", draft.units ?? "METRIC")');
+    expect(screen).toContain("heightField.fromDisplay(value)");
+    expect(screen).toContain("weightField.fromDisplay(value)");
+    expect(screen).toContain("field.fromDisplay(value)");
+    expect(screen).toContain("heightField.toDisplay(draft.heightCm)");
+    expect(screen).toContain("weightField.toDisplay(draft.weightKg)");
+    expect(screen).toContain("field.toDisplay(draft.targetWeightKg)");
+    expect(screen).not.toContain('draft.units === "IMPERIAL" ? "lb"');
+  });
+
+  it("tells the user the trial has started on the plan screen", () => {
+    expect(read(SCREEN)).toContain('t("onboarding.trialStarted")');
+  });
 });

@@ -131,6 +131,8 @@ describe("missingRequiredFields", () => {
       missingRequiredFields({
         primaryGoal: "LOSE_FAT",
         units: "METRIC",
+        age: 28,
+        physiologicalProfile: "FEMALE",
         heightCm: 172,
         weightKg: 78,
         activityLevel: "ACTIVE",
@@ -138,6 +140,13 @@ describe("missingRequiredFields", () => {
         workoutDaysPerWeek: 3,
       }),
     ).toEqual([]);
+  });
+
+  it("requires the age and the physiological profile of the nutrition model", () => {
+    const missing = missingRequiredFields({ primaryGoal: "LOSE_FAT" });
+
+    expect(missing).toContain("age");
+    expect(missing).toContain("physiologicalProfile");
   });
 
   it("reports the missing fields", () => {

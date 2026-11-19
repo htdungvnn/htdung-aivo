@@ -23,6 +23,7 @@ const answers = {
   primaryGoal: "LOSE_FAT" as const,
   units: "METRIC" as const,
   age: 28,
+  physiologicalProfile: "FEMALE" as const,
   heightCm: 172,
   weightKg: 78,
   activityLevel: "LIGHTLY_ACTIVE" as const,
@@ -170,6 +171,30 @@ describe("OnboardingService.complete", () => {
     await expect(service.complete("user-1")).rejects.toThrow(OnboardingError);
     const state = await service.getState("user-1");
     expect(state.status).toBe("IN_PROGRESS");
+  });
+
+  it.each(["age", "physiologicalProfile"] as const)(
+    "refuses to complete without the %s of the nutrition model",
+    async (field) => {
+      const { service } = createService();
+
+      await service.saveDraft("user-1", {
+        profile: { ...answers, [field]: undefined },
+      });
+
+      await expect(service.complete("user-1")).rejects.toMatchObject({
+        code: "ONBOARDING_INCOMPLETE",
+      });
+    },
+  );
+
+  it("completes the onboarding with nutrition targets", async () => {
+    const { service } = createService();
+
+    await service.saveDraft("user-1", { profile: answers });
+    const result = await service.complete("user-1");
+
+    expect(result.plan.nutrition).not.toBeNull();
   });
 
   it("completes the onboarding and returns the plan summary", async () => {

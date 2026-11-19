@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -173,6 +173,8 @@ describe("OnboardingFlow", () => {
         profile: {
           primaryGoal: "LOSE_FAT",
           units: "METRIC",
+          age: 30,
+          physiologicalProfile: "FEMALE",
           heightCm: 172,
           weightKg: 78,
           activityLevel: "LIGHTLY_ACTIVE",
@@ -202,6 +204,8 @@ describe("OnboardingFlow", () => {
         currentStep: "REVIEW",
         profile: {
           primaryGoal: "IMPROVE_FITNESS",
+          age: 30,
+          physiologicalProfile: "MALE",
           heightCm: 186,
           weightKg: 86,
           activityLevel: "LIGHTLY_ACTIVE",
@@ -230,7 +234,12 @@ describe("OnboardingFlow", () => {
   });
 
   it("saves the units shown as chosen when the user continues", async () => {
-    getOnboardingState.mockResolvedValue(state({ currentStep: "BASIC_PROFILE" }));
+    getOnboardingState.mockResolvedValue(
+      state({
+        currentStep: "BASIC_PROFILE",
+        profile: { age: 30, physiologicalProfile: "FEMALE" },
+      }),
+    );
     const user = userEvent.setup();
     render(<OnboardingFlow />);
 
@@ -251,6 +260,8 @@ describe("OnboardingFlow", () => {
         profile: {
           primaryGoal: "IMPROVE_FITNESS",
           units: "METRIC",
+          age: 30,
+          physiologicalProfile: "MALE",
           heightCm: 186,
           weightKg: 86,
           trainingExperience: "OCCASIONAL",
@@ -282,6 +293,8 @@ describe("OnboardingFlow", () => {
         profile: {
           primaryGoal: "LOSE_FAT",
           units: "METRIC",
+          age: 30,
+          physiologicalProfile: "FEMALE",
           heightCm: 172,
           weightKg: 78,
           activityLevel: "LIGHTLY_ACTIVE",
@@ -302,6 +315,185 @@ describe("OnboardingFlow", () => {
 
     expect(await screen.findByTestId("onboarding-error")).toHaveTextContent(
       "Chưa hoàn tất được kế hoạch của bạn.",
+    );
+  });
+
+  it("keeps the continue button disabled until the required answers are given", async () => {
+    getOnboardingState.mockResolvedValue(state({ currentStep: "BASIC_PROFILE" }));
+    const user = userEvent.setup();
+    render(<OnboardingFlow />);
+
+    const next = await screen.findByTestId("onboarding-continue");
+    expect(next).toBeDisabled();
+    expect(screen.getByTestId("onboarding-step-incomplete")).toBeInTheDocument();
+
+    await user.click(screen.getByTestId("onboarding-physiological-male"));
+    expect(next).toBeDisabled();
+
+    await user.click(
+      screen.getByRole("button", { name: /tăng/i }),
+    );
+    await waitFor(() => expect(next).toBeEnabled());
+  });
+
+  it("starts the height from a typical value instead of the minimum", async () => {
+    getOnboardingState.mockResolvedValue(state({ currentStep: "BODY_PROFILE" }));
+    const user = userEvent.setup();
+    render(<OnboardingFlow />);
+
+    const height = await screen.findByTestId("onboarding-height");
+    expect(height).toHaveValue(null);
+    expect(height).toHaveAttribute("placeholder", "165");
+    expect(screen.getByTestId("onboarding-continue")).toBeDisabled();
+
+    await user.click(screen.getAllByRole("button", { name: /tăng/i })[0]!);
+
+    expect(height).toHaveValue(166);
+  });
+
+  it("steps the weight in pounds and stores kilograms for an imperial user", async () => {
+    getOnboardingState.mockResolvedValue(
+      state({
+        currentStep: "BODY_PROFILE",
+        profile: { units: "IMPERIAL", heightCm: 170 },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<OnboardingFlow />);
+
+    const weight = await screen.findByTestId("onboarding-weight");
+    expect(weight).toHaveAttribute("placeholder", "132");
+
+    // The first press starts from the typical value and steps once.
+    await user.click(screen.getAllByRole("button", { name: /tăng/i })[1]!);
+    expect(weight).toHaveValue(133);
+    fireEvent.change(weight, { target: { value: "132" } });
+    expect(weight).toHaveValue(132);
+
+    await user.click(screen.getByTestId("onboarding-continue"));
+    await waitFor(() => expect(saveOnboardingDraft).toHaveBeenCalled());
+    const first = saveOnboardingDraft.mock.calls[0]![0] as { weightKg: number };
+    expect(first.weightKg).toBeCloseTo(59.87, 2);
+  });
+
+  it("stores 68.04 kg for 150 lb and keeps the stored value on a unit switch", async () => {
+    getOnboardingState.mockResolvedValue(
+      state({
+        currentStep: "BODY_PROFILE",
+        profile: { units: "IMPERIAL", heightCm: 170, weightKg: 60 },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<OnboardingFlow />);
+
+    const weight = await screen.findByTestId("onboarding-weight");
+    expect(weight).toHaveValue(132);
+    fireEvent.change(weight, { target: { value: "150" } });
+    expect(weight).toHaveValue(150);
+
+    await user.click(screen.getByTestId("onboarding-continue"));
+    await waitFor(() => expect(saveOnboardingDraft).toHaveBeenCalled());
+    const saved = saveOnboardingDraft.mock.calls[0]![0] as { weightKg: number };
+    expect(saved.weightKg).toBe(68.04);
+  });
+
+  it("keeps the metric weight as entered", async () => {
+    getOnboardingState.mockResolvedValue(
+      state({
+        currentStep: "BODY_PROFILE",
+        profile: { units: "METRIC", heightCm: 170 },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<OnboardingFlow />);
+
+    const weight = await screen.findByTestId("onboarding-weight");
+    expect(weight).toHaveAttribute("placeholder", "60");
+    await user.click(screen.getAllByRole("button", { name: /tăng/i })[1]!);
+    expect(weight).toHaveValue(61);
+    fireEvent.change(weight, { target: { value: "60" } });
+    expect(weight).toHaveValue(60);
+
+    await user.click(screen.getByTestId("onboarding-continue"));
+    await waitFor(() => expect(saveOnboardingDraft).toHaveBeenCalled());
+    const saved = saveOnboardingDraft.mock.calls[0]![0] as { weightKg: number };
+    expect(saved.weightKg).toBe(60);
+  });
+
+  it("returns to the next missing answer, then to the review", async () => {
+    getOnboardingState.mockResolvedValue(
+      state({
+        currentStep: "REVIEW",
+        profile: {
+          primaryGoal: "LOSE_FAT",
+          units: "METRIC",
+          heightCm: 172,
+          weightKg: 78,
+          trainingExperience: "REGULAR",
+          workoutDaysPerWeek: 4,
+          workoutDurationMinutes: 45,
+        },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<OnboardingFlow />);
+
+    await user.click(await screen.findByTestId("onboarding-answer-missing"));
+    // The first missing answers are the age and the sex.
+    await user.click(screen.getByTestId("onboarding-physiological-female"));
+    await user.click(screen.getByRole("button", { name: /tăng/i }));
+    await user.click(screen.getByTestId("onboarding-continue"));
+
+    // Not the body step: the next missing answer is the activity level.
+    expect(
+      await screen.findByRole("heading", {
+        name: "Một ngày bình thường của bạn trông như thế nào?",
+      }),
+    ).toBeInTheDocument();
+    expect(saveOnboardingDraft).toHaveBeenLastCalledWith(
+      expect.anything(),
+      "ACTIVITY_LEVEL",
+    );
+
+    await user.click(screen.getByTestId("onboarding-activityLevel-active"));
+    await user.click(screen.getByTestId("onboarding-continue"));
+
+    await waitFor(() =>
+      expect(saveOnboardingDraft).toHaveBeenLastCalledWith(
+        expect.anything(),
+        "REVIEW",
+      ),
+    );
+    expect(await screen.findByTestId("onboarding-build-plan")).toBeEnabled();
+  });
+
+  it("shows the targets, the trial and a main landmark on the plan screen", async () => {
+    getOnboardingState.mockResolvedValue(
+      state({
+        currentStep: "REVIEW",
+        profile: {
+          primaryGoal: "LOSE_FAT",
+          units: "METRIC",
+          age: 30,
+          physiologicalProfile: "FEMALE",
+          heightCm: 172,
+          weightKg: 78,
+          activityLevel: "LIGHTLY_ACTIVE",
+          trainingExperience: "REGULAR",
+          workoutDaysPerWeek: 4,
+        },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<OnboardingFlow />);
+
+    await user.click(await screen.findByTestId("onboarding-build-plan"));
+
+    expect(await screen.findByRole("main")).toBeInTheDocument();
+    expect(screen.getByText(/2.100 kcal/)).toBeInTheDocument();
+    expect(screen.getByText(/125 g protein/)).toBeInTheDocument();
+    expect(screen.getByTestId("onboarding-trial-started")).toHaveTextContent(
+      "Bạn được dùng thử AIVO Pro 7 ngày, không cần thẻ.",
     );
   });
 });

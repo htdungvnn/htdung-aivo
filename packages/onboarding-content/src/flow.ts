@@ -1,5 +1,6 @@
 import type { OnboardingProfile, OnboardingStep } from "@aivo/types";
 
+import { missingAnswers, withShownDefaults } from "./completion";
 import { nextStep, previousStep } from "./steps";
 
 /**
@@ -34,6 +35,13 @@ export type OnboardingFlowState = {
   step: OnboardingStep;
   /** Whether a request is in flight. */
   isBusy: boolean;
+  /**
+   * Whether the user left the review to answer a missing question.
+   *
+   * While it is set, "continue" leads to the next missing answer, and back
+   * to the review when none is missing.
+   */
+  fixingFromReview: boolean;
 };
 
 /**
@@ -45,6 +53,7 @@ export const INITIAL_ONBOARDING_FLOW_STATE: OnboardingFlowState = {
   draft: {},
   step: "WELCOME",
   isBusy: false,
+  fixingFromReview: false,
 };
 
 /**
@@ -90,6 +99,7 @@ export function onboardingFlowReducer(
         draft: action.profile,
         step: action.step,
         isBusy: false,
+        fixingFromReview: false,
       };
 
     case "failed":
@@ -102,7 +112,16 @@ export function onboardingFlowReducer(
       };
 
     case "step":
-      return { ...state, step: action.step };
+      return {
+        ...state,
+        step: action.step,
+        fixingFromReview:
+          action.step === "REVIEW"
+            ? false
+            : state.step === "REVIEW"
+              ? true
+              : state.fixingFromReview,
+      };
 
     case "busy":
       return { ...state, isBusy: true };
@@ -115,6 +134,8 @@ export function onboardingFlowReducer(
         draft: action.profile,
         step: action.step,
         isBusy: false,
+        fixingFromReview:
+          action.step === "REVIEW" ? false : state.fixingFromReview,
       };
 
     case "settled":
@@ -149,4 +170,26 @@ export function advanceTo(step: OnboardingStep): OnboardingStep {
  */
 export function backTo(step: OnboardingStep): OnboardingStep | null {
   return previousStep(step);
+}
+
+/**
+ * The step the "continue" button leads to.
+ *
+ * The user follows the sequence of the flow. A user who left the review to
+ * answer a missing question goes to the next missing answer instead, and
+ * back to the review once nothing is missing.
+ */
+export function continueTarget(
+  state: Pick<OnboardingFlowState, "step" | "fixingFromReview">,
+  answers: OnboardingProfile,
+): OnboardingStep {
+  if (!state.fixingFromReview) {
+    return advanceTo(state.step);
+  }
+
+  const next = missingAnswers(withShownDefaults(answers)).find(
+    (answer) => answer.step !== state.step,
+  );
+
+  return next ? next.step : "REVIEW";
 }

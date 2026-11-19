@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   advanceTo,
   backTo,
+  continueTarget,
   INITIAL_ONBOARDING_FLOW_STATE,
   mergeAnswers,
   onboardingFlowReducer,
@@ -17,6 +18,7 @@ describe("onboardingFlowReducer", () => {
       draft: {},
       step: "WELCOME",
       isBusy: false,
+      fixingFromReview: false,
     });
   });
 
@@ -153,5 +155,96 @@ describe("advanceTo and backTo", () => {
 
   it("has no back step on the welcome screen", () => {
     expect(backTo("WELCOME")).toBeNull();
+  });
+});
+
+describe("fixing the answers from the review", () => {
+  const complete = {
+    primaryGoal: "LOSE_FAT",
+    units: "METRIC",
+    age: 30,
+    physiologicalProfile: "MALE",
+    heightCm: 170,
+    weightKg: 70,
+    activityLevel: "ACTIVE",
+    trainingExperience: "BEGINNER",
+    workoutDaysPerWeek: 3,
+  } as const;
+
+  const reviewState = (): OnboardingFlowState =>
+    onboardingFlowReducer(
+      { ...INITIAL_ONBOARDING_FLOW_STATE, step: "REVIEW" },
+      { type: "step", step: "BASIC_PROFILE" },
+    );
+
+  it("remembers that the user left the review to fix an answer", () => {
+    expect(reviewState().fixingFromReview).toBe(true);
+  });
+
+  it("does not mark a normal move as a fix", () => {
+    const state = onboardingFlowReducer(
+      { ...INITIAL_ONBOARDING_FLOW_STATE, step: "BODY_PROFILE" },
+      { type: "step", step: "ACTIVITY_LEVEL" },
+    );
+
+    expect(state.fixingFromReview).toBe(false);
+  });
+
+  it("keeps the mark while the user moves between steps", () => {
+    const state = onboardingFlowReducer(reviewState(), {
+      type: "step",
+      step: "PRIMARY_GOAL",
+    });
+
+    expect(state.fixingFromReview).toBe(true);
+  });
+
+  it("clears the mark when the review is reached again", () => {
+    const state = onboardingFlowReducer(reviewState(), {
+      type: "saved",
+      profile: complete,
+      step: "REVIEW",
+    });
+
+    expect(state.fixingFromReview).toBe(false);
+  });
+
+  it("clears the mark when the state is loaded", () => {
+    const state = onboardingFlowReducer(reviewState(), {
+      type: "loaded",
+      profile: {},
+      step: "PRIMARY_GOAL",
+    });
+
+    expect(state.fixingFromReview).toBe(false);
+  });
+
+  it("continues with the next missing step, not the next step", () => {
+    const { heightCm: _h, weightKg: _w, ...answers } = complete;
+    const state = { ...reviewState(), step: "BASIC_PROFILE" as const };
+
+    expect(continueTarget(state, answers)).toBe("BODY_PROFILE");
+  });
+
+  it("skips the steps that are already answered", () => {
+    const { activityLevel: _a, ...answers } = complete;
+    const state = { ...reviewState(), step: "BASIC_PROFILE" as const };
+
+    expect(continueTarget(state, answers)).toBe("ACTIVITY_LEVEL");
+  });
+
+  it("goes back to the review when nothing is missing", () => {
+    const state = { ...reviewState(), step: "BASIC_PROFILE" as const };
+
+    expect(continueTarget(state, complete)).toBe("REVIEW");
+  });
+
+  it("follows the sequence when the user did not come from the review", () => {
+    const state = {
+      ...INITIAL_ONBOARDING_FLOW_STATE,
+      step: "PRIMARY_GOAL" as const,
+    };
+
+    expect(continueTarget(state, {})).toBe("BASIC_PROFILE");
   });
 });

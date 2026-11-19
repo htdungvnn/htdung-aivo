@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   formatHeight,
   formatWeight,
+  measurementField,
   parseHeightInput,
   parseWeightInput,
 } from "@aivo/units";
@@ -14,6 +15,7 @@ import { formatNumber } from "@aivo/i18n";
 import {
   activityOptions,
   backTo,
+  continueTarget,
   DAYS_OPTIONS,
   DURATION_OPTIONS,
   equipmentOptions,
@@ -22,10 +24,10 @@ import {
   foodContextOptions,
   goalOptions,
   INITIAL_ONBOARDING_FLOW_STATE,
+  isStepComplete,
   locationOptions,
   mergeAnswers,
   missingAnswers,
-  nextStep,
   nutritionOptions,
   onboardingFlowReducer,
   physiologicalOptions,
@@ -40,6 +42,7 @@ import {
   toggleValue,
   trainingTimeOptions,
   TOTAL_STEPS,
+  TYPICAL_ANSWERS,
   unitOptions,
   withShownDefaults,
   type ChoiceOption,
@@ -79,7 +82,7 @@ export function OnboardingFlow() {
     onboardingFlowReducer,
     INITIAL_ONBOARDING_FLOW_STATE,
   );
-  const { loadState, profile, draft, step, isBusy } = flow;
+  const { loadState, profile, draft, step, isBusy, fixingFromReview } = flow;
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isPlanReady, setIsPlanReady] = useState(false);
@@ -252,6 +255,7 @@ export function OnboardingFlow() {
           <StepView
             draft={draft}
             errorMessage={errorMessage}
+            fixingFromReview={fixingFromReview}
             isGenerating={isGenerating}
             isSaving={isBusy}
             onBack={goBack}
@@ -326,6 +330,7 @@ function StepView({
   step,
   draft,
   errorMessage,
+  fixingFromReview,
   isSaving,
   isGenerating,
   onBack,
@@ -337,6 +342,7 @@ function StepView({
   step: OnboardingStep;
   draft: OnboardingProfile;
   errorMessage: string | null;
+  fixingFromReview: boolean;
   isSaving: boolean;
   isGenerating: boolean;
   onBack: () => void;
@@ -349,6 +355,8 @@ function StepView({
   onUpdate: (answers: Partial<OnboardingProfile>) => void;
 }) {
   const { locale, t } = useLocale();
+  const heightField = measurementField("HEIGHT", draft.units ?? "METRIC");
+  const weightField = measurementField("WEIGHT", draft.units ?? "METRIC");
 
   const update = onUpdate;
 
@@ -356,8 +364,12 @@ function StepView({
   const lead = stepLeads(locale)[step];
 
   const submit = useCallback(() => {
-    void onSubmit(draft, nextStep(step));
-  }, [draft, onSubmit, step]);
+    void onSubmit(draft, continueTarget({ step, fixingFromReview }, draft));
+  }, [draft, fixingFromReview, onSubmit, step]);
+
+  // The required answers of the step, by the rule shared with Mobile. The
+  // units count as chosen because the screen shows them as selected.
+  const canContinue = isStepComplete(step, withShownDefaults(draft));
 
   return (
     <div>
@@ -408,6 +420,7 @@ function StepView({
               min={13}
               onChange={(value) => update({ age: value })}
               testId="onboarding-age"
+              typical={TYPICAL_ANSWERS.age}
               unit={t("onboarding.years")}
               value={draft.age ?? null}
             />
@@ -441,25 +454,31 @@ function StepView({
           <div className="flex flex-col gap-4">
             <NumberStepper
               label={t("onboarding.height")}
-              max={250}
-              min={100}
+              max={heightField.max}
+              min={heightField.min}
               onChange={(value) =>
-                update({
-                  heightCm: value,
-                })
+                update({ heightCm: heightField.fromDisplay(value) })
               }
               testId="onboarding-height"
-              unit={draft.units === "IMPERIAL" ? "in" : "cm"}
-              value={draft.heightCm ?? null}
+              typical={heightField.typical}
+              unit={heightField.unit}
+              value={
+                draft.heightCm ? heightField.toDisplay(draft.heightCm) : null
+              }
             />
             <NumberStepper
               label={t("onboarding.currentWeight")}
-              max={300}
-              min={30}
-              onChange={(value) => update({ weightKg: value })}
+              max={weightField.max}
+              min={weightField.min}
+              onChange={(value) =>
+                update({ weightKg: weightField.fromDisplay(value) })
+              }
               testId="onboarding-weight"
-              unit={draft.units === "IMPERIAL" ? "lb" : "kg"}
-              value={draft.weightKg ?? null}
+              typical={weightField.typical}
+              unit={weightField.unit}
+              value={
+                draft.weightKg ? weightField.toDisplay(draft.weightKg) : null
+              }
             />
             <TargetWeight draft={draft} update={update} />
             {draft.heightCm ? (
@@ -666,15 +685,29 @@ function StepView({
       ) : null}
 
       {step !== "REVIEW" ? (
-        <button
-          className="mt-8 w-full rounded-full bg-brand-surface px-7 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
-          data-testid="onboarding-continue"
-          disabled={isSaving}
-          onClick={submit}
-          type="button"
-        >
-          {isSaving ? t("common.saving") : t("common.continue")}
-        </button>
+        <>
+          {canContinue ? null : (
+            <p
+              className="mt-6 text-sm text-muted"
+              data-testid="onboarding-step-incomplete"
+              id="onboarding-step-incomplete"
+            >
+              {t("onboarding.stepIncomplete")}
+            </p>
+          )}
+          <button
+            aria-describedby={
+              canContinue ? undefined : "onboarding-step-incomplete"
+            }
+            className={`${canContinue ? "mt-8" : "mt-3"} w-full rounded-full bg-brand-surface px-7 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60`}
+            data-testid="onboarding-continue"
+            disabled={isSaving || !canContinue}
+            onClick={submit}
+            type="button"
+          >
+            {isSaving ? t("common.saving") : t("common.continue")}
+          </button>
+        </>
       ) : null}
     </div>
   );
@@ -694,6 +727,7 @@ function TargetWeight({
 }) {
   const { t } = useLocale();
   const [isOpen, setIsOpen] = useState(draft.targetWeightKg !== undefined);
+  const field = measurementField("WEIGHT", draft.units ?? "METRIC");
 
   if (!isOpen) {
     return (
@@ -729,12 +763,17 @@ function TargetWeight({
       <div className="mt-3">
         <NumberStepper
           label={t("onboarding.targetWeight")}
-          max={300}
-          min={30}
-          onChange={(value) => update({ targetWeightKg: value })}
+          max={field.max}
+          min={field.min}
+          onChange={(value) =>
+            update({ targetWeightKg: field.fromDisplay(value) })
+          }
           testId="onboarding-target-weight"
-          unit={draft.units === "IMPERIAL" ? "lb" : "kg"}
-          value={draft.targetWeightKg ?? null}
+          typical={field.typical}
+          unit={field.unit}
+          value={
+            draft.targetWeightKg ? field.toDisplay(draft.targetWeightKg) : null
+          }
         />
       </div>
     </div>
@@ -912,7 +951,7 @@ function PlanReady({
   const { locale, t } = useLocale();
 
   return (
-    <div>
+    <OnboardingShell>
       <p className="text-sm font-semibold text-brand/70">
         {t("onboarding.planIsReady")}
       </p>
@@ -965,6 +1004,13 @@ function PlanReady({
         </div>
       ) : null}
 
+      <p
+        className="mt-4 text-[0.9375rem] font-medium text-brand"
+        data-testid="onboarding-trial-started"
+      >
+        {t("onboarding.trialStarted")}
+      </p>
+
       <button
         className="mt-8 w-full rounded-full bg-brand-surface px-7 py-4 text-center text-base font-semibold text-white transition-colors hover:bg-brand-hover"
         data-testid="onboarding-continue-home"
@@ -973,7 +1019,7 @@ function PlanReady({
       >
         {t("onboarding.seeTodaysPlan")}
       </button>
-    </div>
+    </OnboardingShell>
   );
 }
 
