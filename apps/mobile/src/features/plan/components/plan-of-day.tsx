@@ -89,7 +89,8 @@ export function PlanOfDay() {
                 key={item.id}
                 style={[styles.row, { borderTopColor: colors.line }]}
                 testID={`plan-of-day-item-${item.id}`}
-              >                <View
+              >
+                <View
                   style={[
                     styles.icon,
                     {
