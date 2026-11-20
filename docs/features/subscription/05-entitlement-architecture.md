@@ -61,6 +61,10 @@ Free:
 
   "ADVANCED_ANALYTICS": {
     "enabled": false
+  },
+
+  "NUTRITION_REPORT": {
+    "enabled": false
   }
 }
 ```
@@ -85,6 +89,10 @@ Plus:
   },
 
   "ADVANCED_ANALYTICS": {
+    "enabled": true
+  },
+
+  "NUTRITION_REPORT": {
     "enabled": true
   }
 }

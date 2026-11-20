@@ -232,6 +232,7 @@ export function entitlementLimitCopy(
 export const PRICING_FEATURES: readonly SubscriptionFeature[] = [
   "AI_COACH",
   "NUTRITION_SCAN",
+  "NUTRITION_REPORT",
   "MEAL_RECOMMENDATION",
   "MEAL_PLAN",
   "ADVANCED_ANALYTICS",
