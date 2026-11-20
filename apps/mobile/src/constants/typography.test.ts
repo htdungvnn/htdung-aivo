@@ -6,7 +6,7 @@ import { Typography } from "@/constants/typography";
 /**
  * The type scale of the Mobile app.
  *
- * The specification defines the roles of section 3.3 of `docs/features/ui-ux.md`
+ * The specification defines the roles of section 3.3 of `docs/features/ui-ux/README.md`
  * and forbids a body below 14 px. The app used to name a raw size in every
  * screen, so the scale was the sixteen sizes of the codebase and not the
  * roles of the product.

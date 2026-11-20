@@ -52,7 +52,7 @@ paths = [
 
 # The following patterns match the *empty* assignments only, so a real
 # credential never matches. They cover the placeholder lines in
-# `apps/api/.dev.vars.example` and in `docs/infra/CICD.md`.
+# `apps/api/.dev.vars.example` and in `docs/infra/cicd/README.md`.
 regexes = [
   '''(?i)AUTH_SESSION_SECRET\s*=\s*["']{0,2}\s*$''',
   '''(?i)GOOGLE_CLIENT_SECRET\s*=\s*["']{0,2}\s*$''',

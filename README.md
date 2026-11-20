@@ -40,35 +40,35 @@ is in [docs/README.md](docs/README.md#features).
 
 | Feature | What it does | Specification |
 | --- | --- | --- |
-| Sign-in | Google, Facebook or a 6-digit code by email. No password. | [auth.md](docs/features/auth.md) |
-| Onboarding | Goal, body, activity, food and sleep in a few steps, then the first plan. | [onboarding.md](docs/features/onboarding.md) |
-| Home | The summary of the day: targets, missions, streak and the next action. | [dashboard.md](docs/features/dashboard.md) |
-| Plan and schedule | The day and the week of meals, workouts and rest, with the reason of each item. | [schedule.md](docs/features/schedule.md) |
-| Nutrition | Photo scan of a meal, a food diary, a library of Vietnamese food, meal suggestions and meal plans. | [nutrition.md](docs/features/nutrition.md) |
-| AI Coach | Live form correction with the camera, on the device, and a coach chat after the workout. | [coach-ai.md](docs/features/coach-ai.md) |
-| Progress | Body, nutrition, workout, movement and recovery trends with insights. | [analysis.md](docs/features/analysis.md) |
-| Missions and streak | Daily missions, XP, levels, the streak, its calendar and sharing it. | [daily-missions-streak.md](docs/features/daily-missions-streak.md) |
-| Weekly report | The summary of the week compared with the week before, in the app and by email. | [weekly-report.md](docs/features/weekly-report.md) |
-| Plans and trial | Free, Plus and Pro; a 7-day Pro trial after the onboarding; prepaid payment by bank transfer (SePay) on the web; invite a friend for extra days. | [subscription.md](docs/features/subscription.md) |
-| Settings | Body info, units, language (vi/en), dark and light theme, privacy and legal documents. | [dark-mode-localization.md](docs/features/dark-mode-localization.md) |
+| Sign-in | Google, Facebook or a 6-digit code by email. No password. | [spec](docs/features/auth/README.md) |
+| Onboarding | Goal, body, activity, food and sleep in a few steps, then the first plan. | [spec](docs/features/onboarding/README.md) |
+| Home | The summary of the day: targets, missions, streak and the next action. | [spec](docs/features/dashboard/README.md) |
+| Plan and schedule | The day and the week of meals, workouts and rest, with the reason of each item. | [spec](docs/features/schedule/README.md) |
+| Nutrition | Photo scan of a meal, a food diary, a library of Vietnamese food, meal suggestions and meal plans. | [spec](docs/features/nutrition/README.md) |
+| AI Coach | Live form correction with the camera, on the device, and a coach chat after the workout. | [spec](docs/features/coach-ai/README.md) |
+| Progress | Body, nutrition, workout, movement and recovery trends with insights. | [spec](docs/features/analysis/README.md) |
+| Missions and streak | Daily missions, XP, levels, the streak, its calendar and sharing it. | [spec](docs/features/daily-missions-streak/README.md) |
+| Weekly report | The summary of the week compared with the week before, in the app and by email. | [spec](docs/features/weekly-report/README.md) |
+| Plans and trial | Free, Plus and Pro; a 7-day Pro trial after the onboarding; prepaid payment by bank transfer (SePay) on the web; invite a friend for extra days. | [spec](docs/features/subscription/README.md) |
+| Settings | Body info, units, language (vi/en), dark and light theme, privacy and legal documents. | [spec](docs/features/dark-mode-localization/README.md) |
 
 ### Public web pages
 
 | Page | Path | Specification |
 | --- | --- | --- |
-| Landing page | `/` | [landing-page.md](docs/features/landing-page.md) |
-| Calories of Vietnamese food | `/calo`, `/calo/<dish>` | [food-calories.md](docs/features/food-calories.md) |
-| Legal documents | `/legal`, `/legal/<document>` | [legal.md](docs/features/legal.md) |
+| Landing page | `/` | [spec](docs/features/landing-page/README.md) |
+| Calories of Vietnamese food | `/calo`, `/calo/<dish>` | [spec](docs/features/food-calories/README.md) |
+| Legal documents | `/legal`, `/legal/<document>` | [spec](docs/features/legal/README.md) |
 
 ### Platform
 
 | Capability | What it does | Specification |
 | --- | --- | --- |
-| AI model routing | One router picks the cheapest model that fits a task, validates the answer, escalates when needed, records the cost and stops at a daily budget. | [ai-routing.md](docs/features/ai-routing.md) |
-| Navigation | Five destinations shared by both clients, deep links and quick actions. | [navigation.md](docs/features/navigation.md) |
-| API reference | OpenAPI 3.1 at `/openapi.json` and an interactive reference at `/docs`. | [api-reference.md](docs/features/api-reference.md) |
+| AI model routing | One router picks the cheapest model that fits a task, validates the answer, escalates when needed, records the cost and stops at a daily budget. | [spec](docs/features/ai-routing/README.md) |
+| Navigation | Five destinations shared by both clients, deep links and quick actions. | [spec](docs/features/navigation/README.md) |
+| API reference | OpenAPI 3.1 at `/openapi.json` and an interactive reference at `/docs`. | [spec](docs/features/api-reference/README.md) |
 
-Not built yet: push notifications ([draft](docs/features/push-notifications.md)).
+Not built yet: push notifications ([draft](docs/features/push-notifications/README.md)).
 
 ---
 
@@ -81,7 +81,8 @@ htdung-aivo/
 │   ├── web/        Next.js App Router on vinext, deployed to Cloudflare Workers
 │   └── mobile/     Expo Router app for iOS and Android
 ├── packages/       shared code (see Shared packages)
-├── docs/           specifications, guides, reviews and plans (see docs/README.md)
+├── docs/           every document: features, app guides, agent instructions,
+│                   infra guides, reviews and plans (see docs/README.md)
 ├── scripts/ci/     the documentation checks run by CI
 ├── .github/        the workflows of CI/CD
 ├── .agent/rules/   the engineering rules of the coding agents
@@ -115,8 +116,9 @@ repository`.
 | `/billing` | Plans, subscription, usage, trial, checkout, SePay webhook, referral |
 | `/internal/ai` | The operator switch of the AI, behind `AI_ADMIN_TOKEN` |
 
-Every endpoint is listed in [api-reference.md](docs/features/api-reference.md).
-The Worker also serves `/health`, `/openapi.json` and `/docs`.
+Every endpoint is listed in the [API reference](docs/features/api-reference/README.md).
+The Worker also serves `/health`, `/openapi.json` and `/docs`. The guide of
+the app is [docs/apps/api.md](docs/apps/api.md).
 
 ```bash
 pnpm --filter api dev                # local Worker on :8787
@@ -139,7 +141,8 @@ app/
 ```
 
 The session travels in an `HttpOnly` cookie. The features live in
-`src/features/<feature>/`.
+`src/features/<feature>/`. The guide of the app is
+[docs/apps/web.md](docs/apps/web.md).
 
 ```bash
 pnpm --filter web dev
@@ -158,7 +161,8 @@ src/app/
 
 The session token lives in `expo-secure-store`
 (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`). The app sells nothing: an upgrade happens
-on the web. The features live in `src/features/<feature>/`.
+on the web. The features live in `src/features/<feature>/`. The guide of the
+app is [docs/apps/mobile.md](docs/apps/mobile.md).
 
 ```bash
 pnpm --filter mobile start
@@ -229,9 +233,9 @@ pnpm dev
 
 The clients can talk to the deployed API, so a local Worker is optional for UI
 work. Every variable, the local Worker and the troubleshooting are in
-[docs/infra/environment.md](docs/infra/environment.md). The Google and
+[docs/infra/environment](docs/infra/environment/README.md). The Google and
 Facebook consoles are set up with
-[docs/infra/oauth-setup.md](docs/infra/oauth-setup.md).
+[docs/infra/oauth-setup](docs/infra/oauth-setup/README.md).
 
 Before a pull request:
 
@@ -302,7 +306,7 @@ pnpm --filter api db:migrate         # remote D1
 | `mobile.yml` | Manual | Builds the mobile app with EAS |
 
 The runbook, the secrets and the rollback are in
-[docs/infra/CICD.md](docs/infra/CICD.md).
+[docs/infra/cicd](docs/infra/cicd/README.md).
 
 ---
 

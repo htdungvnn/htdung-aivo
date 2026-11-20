@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Check that the endpoint table of `docs/features/api-reference.md` matches
+ * Check that the endpoint table of `docs/features/api-reference/README.md` matches
  * the routes the Worker actually serves.
  *
  * The table of the documentation is hand written, so it can drift from the
@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const apiRoot = join(root, "apps", "api", "src");
-const docPath = join(root, "docs", "features", "api-reference.md");
+const docPath = join(root, "docs", "features", "api-reference", "README.md");
 
 /** The mount prefix of every feature, from `apps/api/src/index.ts`. */
 const MOUNTS = {

@@ -222,7 +222,7 @@ jobs:
         with:
           node-version: 24
 
-      # The endpoint table of `docs/features/api-reference.md` is hand
+      # The endpoint table of `docs/features/api-reference/README.md` is hand
       # written, so it can drift from the routes the Worker serves. The
       # check compares the two and fails when a route is missing from the
       # table or listed but not served.
