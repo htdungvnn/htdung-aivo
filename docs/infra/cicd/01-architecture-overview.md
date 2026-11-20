@@ -148,7 +148,7 @@ change is never skipped by accident.
 **The docs job keeps the documentation true.** The documentation of the
 repository is written by hand, so it drifts from the code: a route is added
 and the endpoint table does not mention it, a file is renamed and the note
-still points at the old path. The job runs five checks that compare the
+still points at the old path. The job runs six checks that compare the
 documentation with the code:
 
 | Script                                  | What it compares                                       |
@@ -158,6 +158,7 @@ documentation with the code:
 | `scripts/ci/check-doc-paths.mjs`        | Every path the documentation names with the tree of the repository. |
 | `scripts/ci/check-doc-migrations.mjs`   | Every migration the documentation names with `apps/api/migrations`. |
 | `scripts/ci/check-navigation-routes.mjs`| The route table of the navigation note with `packages/navigation/src/routes.ts`. |
+| `scripts/ci/check-seed-data.mjs`        | The generated seed migration with the curated food library and the program templates of the packages. |
 
 The language check is deliberately narrow. AIVO is a Vietnam-first product,
 so the documentation quotes the copy of the interface, the names of the
@@ -167,7 +168,7 @@ no English at all, outside of a quoted literal and outside of a table.
 
 Each script runs on its own and needs nothing but Node.js, so a developer can
 run it locally before pushing. The `docs:check` script of the root runs all
-five in one command:
+six in one command:
 
 ```bash
 pnpm docs:check

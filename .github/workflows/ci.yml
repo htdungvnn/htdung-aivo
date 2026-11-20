@@ -235,6 +235,11 @@ jobs:
       - name: Check that the documentation is in English
         run: node scripts/ci/check-docs-language.mjs
 
+      # The documentation names the files of the repository. A file that was
+      # renamed leaves a dead pointer behind.
+      - name: Check the paths of the documentation
+        run: node scripts/ci/check-doc-paths.mjs
+
       # The documentation names the migrations of the schema. A migration
       # that was renamed leaves a dead pointer behind.
       - name: Check the migrations of the documentation
@@ -245,6 +250,13 @@ jobs:
       # added.
       - name: Check the route table of the navigation
         run: node scripts/ci/check-navigation-routes.mjs
+
+      # The curated food library carries the prices and the program library
+      # carries the templates of the weeks. The generated migration is
+      # committed, so a package that changed without regenerating it leaves
+      # the seed and the packages silently disagreeing.
+      - name: Check the seed of the common data
+        run: node scripts/ci/check-seed-data.mjs
 
   build:
     name: Build
