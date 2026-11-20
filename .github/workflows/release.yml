@@ -1,0 +1,153 @@
+name: Release
+
+# Creates one GitHub Release representing an AIVO product version.
+#
+# This workflow does NOT build or deploy anything.
+#
+# Web/API:
+#   Already deployed to Cloudflare.
+#
+# Mobile:
+#   Already built and stored on EAS.
+#
+# The release acts as the version history linking all AIVO platforms.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version, for example v0.1.0
+        required: true
+        type: string
+
+      android_url:
+        description: EAS Android build URL
+        required: false
+        type: string
+
+      ios_url:
+        description: EAS iOS build URL
+        required: false
+        type: string
+
+      notes:
+        description: Optional release notes
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release ${{ inputs.version }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version must follow SemVer format, for example v0.1.0"
+            exit 1
+          fi
+
+          if git rev-parse "$VERSION" >/dev/null 2>&1; then
+            echo "::error::Tag $VERSION already exists"
+            exit 1
+          fi
+
+      - name: Create release notes
+        env:
+          VERSION: ${{ inputs.version }}
+          ANDROID_URL: ${{ inputs.android_url }}
+          IOS_URL: ${{ inputs.ios_url }}
+          EXTRA_NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+
+          cat > release-notes.md <<EOF
+          # AIVO ${VERSION}
+
+          ## Web
+
+          Production:
+          https://aivo.website
+
+          ## API
+
+          Production:
+          https://api.aivo.website
+
+          ## Mobile
+
+          ### Android
+          EOF
+
+          if [ -n "$ANDROID_URL" ]; then
+            echo "EAS Build: $ANDROID_URL" >> release-notes.md
+          else
+            echo "EAS Build: Not included in this release" >> release-notes.md
+          fi
+
+          cat >> release-notes.md <<EOF
+
+          ### iOS
+          EOF
+
+          if [ -n "$IOS_URL" ]; then
+            echo "EAS Build: $IOS_URL" >> release-notes.md
+          else
+            echo "EAS Build: Not included in this release" >> release-notes.md
+          fi
+
+          cat >> release-notes.md <<EOF
+
+          ## Source
+
+          Commit:
+          ${GITHUB_SHA}
+          EOF
+
+          if [ -n "$EXTRA_NOTES" ]; then
+            cat >> release-notes.md <<EOF
+
+          ## Release Notes
+
+          ${EXTRA_NOTES}
+          EOF
+          fi
+
+      - name: Create tag
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+
+          git tag "$VERSION"
+          git push origin "$VERSION"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+
+          gh release create "$VERSION" \
+            --title "AIVO $VERSION" \
+            --notes-file release-notes.md \
+            --verify-tag

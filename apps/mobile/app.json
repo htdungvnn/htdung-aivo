@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "AIVO",
-    "slug": "mobile",
+    "slug": "aivo",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -16,9 +16,15 @@
       "bundleIdentifier": "htdung-aivo.mobile",
       "infoPlist": {
         "NSLocalNetworkUsageDescription": "Allow $(PRODUCT_NAME) to connect to the local development server (Metro) on your network.",
-        "CFBundleLocalizations": ["vi", "en"],
+        "CFBundleLocalizations": [
+          "vi",
+          "en",
+          "vi",
+          "en"
+        ],
         "CFBundleAllowMixedLocalizations": true,
-        "NSCameraUsageDescription": "AIVO dùng camera để theo dõi chuyển động của bạn trong khi tập. Hình ảnh được xử lý trên máy và không được gửi đi. Khi bạn bật ghi, video cũng chỉ được lưu trên máy và không được gửi đi."
+        "NSCameraUsageDescription": "AIVO dùng camera để theo dõi chuyển động của bạn trong khi tập. Hình ảnh được xử lý trên máy và không được gửi đi. Khi bạn bật ghi, video cũng chỉ được lưu trên máy và không được gửi đi.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -28,7 +34,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.htdung.vnn.aivo"
     },
     "web": {
       "output": "server",
@@ -52,13 +59,26 @@
       [
         "expo-font",
         {
-          "fonts": ["./assets/fonts/PlusJakartaSans.ttf"]
+          "fonts": [
+            "./assets/fonts/PlusJakartaSans.ttf"
+          ]
         }
       ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "da3f36a1-e21b-42e9-970f-3e1f7d992416"
+      }
+    },
+    "owner": "htdung.vnn"
   }
 }
