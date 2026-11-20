@@ -56,6 +56,23 @@
     "binding": "AI",
   },
   /**
+   * R2 bucket that holds the photos of the scanned meals.
+   *
+   * The photo is the input of the recalculation of the nutrition and it is
+   * shown in the reports and in the dish history. The bucket expires every
+   * object after 30 days through its lifecycle rule, so the photo never
+   * outlives the month it was taken in.
+   *
+   * The bucket has no public domain: the photo is served by the API, which
+   * checks the session and the ownership of the meal.
+   */
+  "r2_buckets": [
+    {
+      "binding": "FOOD_IMAGES",
+      "bucket_name": "aivo-food-images",
+    },
+  ],
+  /**
    * Cloudflare Email Service binding used to deliver OTP codes.
    */
   "send_email": [

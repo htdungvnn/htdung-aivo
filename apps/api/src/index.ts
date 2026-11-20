@@ -5,8 +5,10 @@ import { Scalar } from "@scalar/hono-api-reference";
 import { createD1AuthRepository } from "./db/repositories/auth.repository";
 import { createD1AiUsageRepository } from "./db/repositories/ai-usage.repository";
 import { createD1BodyRepository } from "./db/repositories/body.repository";
+import { createD1CatalogRepository } from "./db/repositories/catalog.repository";
 import { createD1CoachRepository } from "./db/repositories/coach.repository";
 import { createD1CoachChatRepository } from "./db/repositories/coach-chat.repository";
+import { createD1HealthRepository } from "./db/repositories/health.repository";
 import { createD1MissionRepository } from "./db/repositories/mission.repository";
 import { createD1NutritionRepository } from "./db/repositories/nutrition.repository";
 import { createD1OnboardingRepository } from "./db/repositories/onboarding.repository";
@@ -26,12 +28,15 @@ import { createNutritionRoutes } from "./features/nutrition/nutrition.routes";
 import { resolveNutritionConfig } from "./features/nutrition/nutrition.config";
 import { CloudflareNutritionVisionProvider } from "./features/nutrition/scan/cloudflare-vision.provider";
 import { CloudflareFoodNutritionEstimator } from "./features/nutrition/scan/food-estimate.provider";
+import { CloudflareMealNutritionReestimator } from "./features/nutrition/scan/meal-reestimation.provider";
+import { R2MealPhotoStore } from "./features/nutrition/scan/meal-photo.store";
 import { createOnboardingRoutes } from "./features/onboarding/onboarding.routes";
 import { createCoachRoutes } from "./features/coach/coach.routes";
 import { resolveCoachConfig } from "./features/coach/coach.config";
 import { CloudflareCoachChatAiProvider } from "./features/coach/chat.ai.provider";
 import { CoachChatContextBuilder } from "./features/coach/chat.context";
 import { createBodyRoutes } from "./features/body/body.routes";
+import { HealthSnapshotService } from "./features/health/health-snapshot.service";
 import { createAnalysisRoutes } from "./features/analysis/analysis.routes";
 import { resolveAnalysisConfig } from "./features/analysis/analysis.config";
 import { createDashboardRoutes } from "./features/dashboard/dashboard.routes";
@@ -39,6 +44,7 @@ import { resolveDashboardConfig } from "./features/dashboard/dashboard.config";
 import { createMissionsRoutes } from "./features/missions/missions.routes";
 import { resolveMissionsConfig } from "./features/missions/missions.config";
 import { createProfileRoutes } from "./features/profile/profile.routes";
+import { ProgramService } from "./features/program/program.service";
 import { createScheduleRoutes } from "./features/schedule/schedule.routes";
 import { resolveScheduleConfig } from "./features/schedule/schedule.config";
 import { CloudflareScheduleAiProvider } from "./features/schedule/schedule.ai.provider";
@@ -237,6 +243,31 @@ function buildFeatureGuard(env: CloudflareBindings): FeatureGuard {
 }
 
 /**
+ * Build the recomputer of the materialized health state.
+ *
+ * The service is built per request, because it needs the Worker bindings.
+ * Every event that changes the body or the diet calls it, so every screen of
+ * the product reads the same numbers.
+ */
+function buildHealthSnapshotService(env: CloudflareBindings) {
+  const scheduleConfig = resolveScheduleConfig(
+    env as unknown as Record<string, unknown>,
+  );
+
+  return new HealthSnapshotService({
+    repository: createD1HealthRepository(env.DB),
+    onboardingRepository: createD1OnboardingRepository(env.DB),
+    nutritionRepository: createD1NutritionRepository(env.DB),
+    coachRepository: createD1CoachRepository(env.DB),
+    bodyRepository: createD1BodyRepository(env.DB),
+    now: () => new Date(),
+    // The snapshot carries the local day of the user, so the report and the
+    // weekly plan read the same day the user lives in.
+    timeZone: () => scheduleConfig.defaultTimeZone,
+  });
+}
+
+/**
  * Build the nutrition routes for the current environment.
  *
  * The nutrition routes read the session of the caller, so they share the
@@ -253,12 +284,20 @@ function buildNutritionRoutes(env: CloudflareBindings) {
     authRepository: createD1AuthRepository(env.DB),
     repository: createD1NutritionRepository(env.DB),
     onboardingRepository: createD1OnboardingRepository(env.DB),
+    healthRepository: createD1HealthRepository(env.DB),
+    healthSnapshotService: buildHealthSnapshotService(env),
     provider: new CloudflareNutritionVisionProvider(
       buildAiRouter(env),
       nutritionConfig,
     ),
     estimator: env.AI
       ? new CloudflareFoodNutritionEstimator(buildAiRouter(env))
+      : null,
+    reestimator: env.AI
+      ? new CloudflareMealNutritionReestimator(buildAiRouter(env))
+      : null,
+    photoStore: env.FOOD_IMAGES
+      ? new R2MealPhotoStore(env.FOOD_IMAGES)
       : null,
     maxImageBytes: nutritionConfig.maxImageBytes,
     confidenceThreshold: nutritionConfig.visionConfidenceThreshold,
@@ -283,6 +322,8 @@ function buildCoachRoutes(env: CloudflareBindings) {
     config,
     authRepository: createD1AuthRepository(env.DB),
     repository: createD1CoachRepository(env.DB),
+    healthRepository: createD1HealthRepository(env.DB),
+    healthSnapshotService: buildHealthSnapshotService(env),
     chatAiProvider: env.AI
       ? new CloudflareCoachChatAiProvider(buildAiRouter(env))
       : null,
@@ -292,6 +333,7 @@ function buildCoachRoutes(env: CloudflareBindings) {
       coachRepository: createD1CoachRepository(env.DB),
       nutritionRepository: createD1NutritionRepository(env.DB),
       onboardingRepository: createD1OnboardingRepository(env.DB),
+      healthRepository: createD1HealthRepository(env.DB),
       now: () => new Date(),
     }),
     rateLimitContext: {
@@ -334,6 +376,7 @@ function buildProfileRoutes(env: CloudflareBindings) {
     config,
     authRepository: createD1AuthRepository(env.DB),
     repository: createD1BodyRepository(env.DB),
+    healthSnapshotService: buildHealthSnapshotService(env),
     now: () => new Date(),
   });
 }
@@ -430,6 +473,11 @@ function buildScheduleRoutes(env: CloudflareBindings) {
     coachRepository: createD1CoachRepository(env.DB),
     bodyRepository: createD1BodyRepository(env.DB),
     nutritionRepository: createD1NutritionRepository(env.DB),
+    healthRepository: createD1HealthRepository(env.DB),
+    program: new ProgramService({
+      onboardingRepository: createD1OnboardingRepository(env.DB),
+      catalogRepository: createD1CatalogRepository(env.DB),
+    }),
     mealAiProvider: env.AI
       ? new CloudflareScheduleMealAiProvider(buildAiRouter(env))
       : null,
@@ -463,7 +511,13 @@ function buildWeeklyReportRoutes(env: CloudflareBindings) {
     nutritionRepository: createD1NutritionRepository(env.DB),
     coachRepository: createD1CoachRepository(env.DB),
     bodyRepository: createD1BodyRepository(env.DB),
+    healthRepository: createD1HealthRepository(env.DB),
+    program: new ProgramService({
+      onboardingRepository: createD1OnboardingRepository(env.DB),
+      catalogRepository: createD1CatalogRepository(env.DB),
+    }),
     weeklyReportConfig,
+    guard: buildFeatureGuard(env),
     now: () => new Date(),
   });
 }

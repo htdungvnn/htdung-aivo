@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  effectivePrice,
   EMPTY_NUTRITION,
   FOODS,
   gramsToPortion,
@@ -204,5 +205,57 @@ describe("round", () => {
   it("rounds to a fixed number of decimals", () => {
     expect(round(12.340000000000001, 1)).toBe(12.3);
     expect(round(12.36)).toBe(12);
+  });
+});
+
+describe("effectivePrice", () => {
+  const food = FOODS.find((entry) => entry.id === "rice-white-cooked")!;
+
+  it("takes the price of the package when there is no observation", () => {
+    const price = effectivePrice(food, []);
+
+    expect(price).not.toBeNull();
+    expect(price!.priceVnd).toBe(food.priceVnd);
+    expect(price!.source).toBe("CURATED_ESTIMATE");
+  });
+
+  it("takes the latest observation of the food", () => {
+    const price = effectivePrice(food, [
+      {
+        foodId: food.id,
+        priceVnd: 5000,
+        observedAt: "2026-11-01",
+        source: "CURATED_ESTIMATE",
+      },
+      {
+        foodId: food.id,
+        priceVnd: 5500,
+        observedAt: "2026-11-15",
+        source: "MERCHANT_CURRENT",
+      },
+    ]);
+
+    expect(price).not.toBeNull();
+    expect(price!.priceVnd).toBe(5500);
+    expect(price!.source).toBe("MERCHANT_CURRENT");
+    expect(price!.observedAt).toBe("2026-11-15");
+  });
+
+  it("ignores the observations of the other foods", () => {
+    const price = effectivePrice(food, [
+      {
+        foodId: "another-food",
+        priceVnd: 99000,
+        observedAt: "2026-11-15",
+        source: "MERCHANT_CURRENT",
+      },
+    ]);
+
+    expect(price).not.toBeNull();
+    expect(price!.priceVnd).toBe(food.priceVnd);
+  });
+
+  it("returns nothing when neither the observations nor the food carry a price", () => {
+    expect(effectivePrice({ id: "unknown", priceVnd: undefined }, [])).toBeNull();
   });
 });

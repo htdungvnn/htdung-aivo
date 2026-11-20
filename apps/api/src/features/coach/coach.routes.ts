@@ -11,6 +11,7 @@ import type {
   BodyRepository,
   CoachChatRepository,
   CoachRepository,
+  HealthRepository,
   NutritionRepository,
   OnboardingRepository,
 } from "../../db/types";
@@ -33,7 +34,7 @@ import {
 import type { AuthConfig } from "../auth/auth.config";
 import type { AuthRepository } from "../../db/types";
 import type { FeatureGuard } from "../billing/billing.guard";
-import { BodyStateService } from "./body-state.service";
+import type { HealthSnapshotService } from "../health/health-snapshot.service";
 import type { CoachChatAiProvider } from "./chat.ai.provider";
 import { CoachChatContextBuilder } from "./chat.context";
 import { CoachChatService } from "./chat.service";
@@ -72,8 +73,21 @@ const CHAT_RATE_LIMIT = {
  */
 export type CoachRouteDependencies = {
   repository: CoachRepository;
-  authOptions: {
-    repository: AuthRepository;
+  /**
+   * The repository of the materialized health state.
+   *
+   * The body state and the readiness of the user are read from the latest
+   * snapshot, so the screen and the report never disagree.
+   */
+  healthRepository?: HealthRepository | null;
+  /**
+   * The recomputer of the materialized health state.
+   *
+   * It is optional so that the routes stay usable without the health
+   * feature.
+   */
+  healthSnapshotService?: HealthSnapshotService | null;
+  authOptions: {    repository: AuthRepository;
     sessionSecret: string;
     sessionTtlMinutes: number;
     cookieName: string;
@@ -180,6 +194,7 @@ export const COACH_ROUTES: RouteSpecification<
         repository: deps.repository,
         now: deps.now,
         generateId: deps.generateId,
+        healthSnapshot: deps.healthSnapshotService ?? null,
       });
 
       const { session, created } = await service.upload(
@@ -318,15 +333,14 @@ export const COACH_ROUTES: RouteSpecification<
 
       const auth = getAuthContext(c);
 
-      const service = new BodyStateService({
-        repository: deps.repository,
-        now: deps.now,
-        generateId: deps.generateId,
-      });
+      // The body state is the conclusion of the engine at the moment of the
+      // last event. A user who never had an event has no state, and the
+      // route says so instead of guessing one.
+      const snapshot = await deps.healthRepository?.findLatestSnapshot(
+        auth.userId,
+      );
 
-      const bodyState = await service.getLatest(auth.userId);
-
-      return c.json({ bodyState });
+      return c.json({ bodyState: snapshot?.bodyState ?? null });
     },
   },
 
@@ -362,6 +376,7 @@ export const COACH_ROUTES: RouteSpecification<
 
       const service = new RecommendationService({
         repository: deps.repository,
+        healthRepository: deps.healthRepository,
         now: deps.now,
         generateId: deps.generateId,
       });
@@ -571,6 +586,20 @@ export type CoachRoutesOptions = {
   config: AuthConfig;
   authRepository: AuthRepository;
   repository: CoachRepository;
+  /**
+   * The repository of the materialized health state.
+   *
+   * It is optional so that the routes stay usable without the health
+   * feature.
+   */
+  healthRepository?: HealthRepository | null;
+  /**
+   * The recomputer of the materialized health state.
+   *
+   * It is optional so that the routes stay usable without the health
+   * feature.
+   */
+  healthSnapshotService?: HealthSnapshotService | null;
   /** The provider of the answer of the chat. It is optional. */
   chatAiProvider?: CoachChatAiProvider | null;
   /** The repository of the conversations of the coach. */
@@ -612,6 +641,7 @@ export function createCoachRoutes(options: CoachRoutesOptions) {
 
   const dependencies: CoachRouteDependencies = {
     repository: options.repository,
+    healthRepository: options.healthRepository ?? null,
     authOptions: {
       repository: options.authRepository,
       sessionSecret: options.config.sessionSecret,

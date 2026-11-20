@@ -1,4 +1,5 @@
 import { EXERCISE_CATALOGUE } from "@aivo/coach-content";
+import type { MuscleFamily } from "@aivo/coach-content";
 import type { ExerciseId } from "@aivo/types";
 
 /**
@@ -17,14 +18,15 @@ import type { ExerciseId } from "@aivo/types";
  * Everything here is pure: the same input always produces the same plan.
  */
 
-/** A group of muscles a session trains. */
-export type MuscleFamily = "LOWER_BODY" | "UPPER_BODY" | "CORE";
+/**
+ * The recovery of the user, as the schedule reads it.
+ */
+export type SessionRecovery = "GOOD" | "MODERATE" | "LOW";
 
 /** What a session trains. */
 export type SessionFocus = "LOWER_BODY" | "UPPER_BODY" | "FULL_BODY";
 
-/** The recovery of the user, as the schedule reads it. */
-export type SessionRecovery = "GOOD" | "MODERATE" | "LOW";
+export type { MuscleFamily };
 
 /** An exercise of the catalog. */
 export type SessionExercise = {
@@ -70,6 +72,14 @@ const SESSION_EFFORT: Record<ExerciseId, SessionEffort> = {
   LATERAL_RAISE: { intensity: 1, met: 3.5, reps: 12, holdSeconds: null },
   CALF_RAISE: { intensity: 1, met: 2.8, reps: 15, holdSeconds: null },
   SUPERMAN: { intensity: 1, met: 2.8, reps: null, holdSeconds: 30 },
+  TRICEP_DIP: { intensity: 1, met: 3.5, reps: 10, holdSeconds: null },
+  INVERTED_ROW: { intensity: 1, met: 3.5, reps: 10, holdSeconds: null },
+  SINGLE_LEG_GLUTE_BRIDGE: { intensity: 1, met: 3.5, reps: 12, holdSeconds: null },
+  FARMER_CARRY: { intensity: 2, met: 4, reps: null, holdSeconds: 40 },
+  TORSO_TWIST: { intensity: 1, met: 2.8, reps: 12, holdSeconds: null },
+  JUMPING_JACK: { intensity: 2, met: 8, reps: 20, holdSeconds: null },
+  HIGH_KNEES: { intensity: 2, met: 8, reps: 20, holdSeconds: null },
+  PLANK_SHOULDER_TAP: { intensity: 1, met: 3, reps: 12, holdSeconds: null },
 };
 
 export const SESSION_EXERCISES: Record<ExerciseId, SessionExercise> =
@@ -94,7 +104,7 @@ export const ACTIVITY_MET = {
 export const WARM_UP_MINUTES = 5;
 
 /** A session shorter than this has no warm-up. */
-const WARM_UP_FROM_MINUTES = 20;
+export const WARM_UP_FROM_MINUTES = 20;
 
 /** The time a block of exercise takes, sets and rests included. */
 const BLOCK_MINUTES = 8;

@@ -6,6 +6,9 @@ import type {
   ConfidenceLevel,
   Currency,
   ExerciseId,
+  HealthSnapshotLoad,
+  HealthSnapshotNutritionTarget,
+  HealthSnapshotRecovery,
   InitialPlan,
   MealSource,
   MealType,
@@ -21,6 +24,8 @@ import type {
   OnboardingStatus,
   PortionUnit,
   PriceSource,
+  ProgramDay,
+  ProgramFocus,
   ScanStatus,
   ScheduleItemSource,
   ScheduleItemStatus,
@@ -39,6 +44,7 @@ import type {
   WeeklyNutritionSummary,
   WeeklyRecoverySummary,
   WeeklyReportContent,
+  WeeklyReportDepth,
   WeeklyReportDetailLevel,
   WeeklyReportEmailStatus,
   WeeklyReportStatus,
@@ -326,6 +332,14 @@ export type FoodScanRow = {
   model: string;
   confidence: ConfidenceLevel;
   estimatedNutrition: NutritionSummary;
+  /**
+   * The key of the photo of the scan in R2, or `null` when the photo was
+   * never stored.
+   *
+   * The photo is uploaded when the scan is analysed, so the meal the user
+   * confirms takes the key of the photo of its scan.
+   */
+  imageKey: string | null;
   createdAt: string;
 };
 
@@ -356,6 +370,21 @@ export type MealRow = {
   source: MealSource;
   scanId: string | null;
   nutrition: NutritionSummary;
+  /**
+   * The key of the photo of the meal in R2, or `null` when the meal has no
+   * photo.
+   *
+   * The key stays after the object was deleted, so the clients know the meal
+   * had a photo and show a placeholder instead of a broken image.
+   */
+  photoKey: string | null;
+  /** The media type of the photo, or `null` when the meal has no photo. */
+  mediaType: string | null;
+  /**
+   * The nutrition the AI recalculated from the photo, or `null` when the
+   * recalculation did not run or when its answer was dropped.
+   */
+  aiNutrition: NutritionSummary | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -424,6 +453,11 @@ export type CreateFoodScanInput = {
   model: string;
   confidence: ConfidenceLevel;
   estimatedNutrition: NutritionSummary;
+  /**
+   * The key of the photo of the scan in R2, or `null` when the photo was
+   * never stored.
+   */
+  imageKey?: string | null;
   candidates: Omit<FoodScanCandidateRow, "id" | "scanId">[];
   now: string;
 };
@@ -437,6 +471,17 @@ export type SaveMealInput = {
   source: MealSource;
   scanId: string | null;
   nutrition: NutritionSummary;
+  /**
+   * The key of the photo of the meal, or `null` for a meal without a photo.
+   */
+  photoKey?: string | null;
+  /** The media type of the photo, or `null` for a meal without a photo. */
+  mediaType?: string | null;
+  /**
+   * The nutrition the AI recalculated from the photo, or `null` when the
+   * recalculation did not run.
+   */
+  aiNutrition?: NutritionSummary | null;
   foods: Omit<MealFoodRow, "id" | "mealId">[];
   now: string;
 };
@@ -503,6 +548,13 @@ export interface NutritionRepository {
   saveMeal(input: SaveMealInput): Promise<MealRow>;
   findMealById(userId: string, mealId: string): Promise<MealRow | null>;
   listMealFoods(mealId: string): Promise<MealFoodRow[]>;
+  /**
+   * The first food of every meal of a list.
+   *
+   * A report shows the name of a meal next to its photo, and it reads the
+   * names of many meals in one query instead of one query per meal.
+   */
+  listFirstMealFoodNames(mealIds: string[]): Promise<Map<string, string>>;
   listMealsByUser(userId: string): Promise<MealRow[]>;
   /**
    * The meals of a user consumed inside a range of moments, most recent
@@ -977,6 +1029,8 @@ export type WeeklyReportRow = {
   /** The last day of the week, as `YYYY-MM-DD`. */
   periodEnd: string;
   timezone: string;
+  /** How deep the report is. */
+  depth: WeeklyReportDepth;
   status: WeeklyReportStatus;
   emailStatus: WeeklyReportEmailStatus;
   isFirstReport: boolean;
@@ -1020,6 +1074,8 @@ export type SaveWeeklyReportInput = {
   periodStart: string;
   periodEnd: string;
   timezone: string;
+  /** How deep the report is. */
+  depth: WeeklyReportDepth;
   status: WeeklyReportStatus;
   emailStatus: WeeklyReportEmailStatus;
   isFirstReport: boolean;
@@ -1583,4 +1639,115 @@ export interface AiControlRepository {
     reason: string | null;
     now: string;
   }): Promise<AiControlRow>;
+}
+
+/**
+ * A materialized health state of a user, as stored in D1.
+ *
+ * The row is the conclusion of the engine at a moment. The meals, the
+ * sessions and the measurements stay the truth of what the user did.
+ */
+export type HealthSnapshotRow = {
+  id: string;
+  userId: string;
+  /** The local day of the snapshot, as `YYYY-MM-DD`. */
+  date: string;
+  timezone: string;
+  nutritionTarget: HealthSnapshotNutritionTarget | null;
+  bodyState: BodyState | null;
+  recovery: HealthSnapshotRecovery | null;
+  load: HealthSnapshotLoad | null;
+  dailySteps: number | null;
+  missingInputs: string[];
+  computedAt: string;
+};
+
+/**
+ * The persistence contract of the materialized health state.
+ *
+ * The repository owns the history: every event writes one row, and the
+ * latest row is the state that is in force.
+ */
+export interface HealthRepository {
+  /** The latest snapshot of a user, if there is one. */
+  findLatestSnapshot(userId: string): Promise<HealthSnapshotRow | null>;
+  /** The snapshots of a user of a range of local days. */
+  listSnapshotsBetween(
+    userId: string,
+    from: string,
+    to: string,
+  ): Promise<HealthSnapshotRow[]>;
+  /** Store a snapshot. */
+  saveSnapshot(input: {
+    id: string;
+    userId: string;
+    date: string;
+    timezone: string;
+    nutritionTarget: HealthSnapshotNutritionTarget | null;
+    bodyState: BodyState | null;
+    recovery: HealthSnapshotRecovery | null;
+    load: HealthSnapshotLoad | null;
+    dailySteps: number | null;
+    missingInputs: string[];
+    computedAt: string;
+  }): Promise<HealthSnapshotRow>;
+}
+
+/**
+ * An observed price of a food, as stored in D1.
+ */
+export type PriceObservationRow = {
+  id: string;
+  foodId: string;
+  priceVnd: number;
+  /** The day the price was observed, as `YYYY-MM-DD`. */
+  observedAt: string;
+  source: PriceSource;
+  createdAt: string;
+};
+
+/**
+ * A program template, as stored in D1.
+ */
+export type ProgramTemplateRow = {
+  id: string;
+  focus: ProgramFocus;
+  daysPerWeek: number;
+  /** The days of the week, as the JSON of the days. */
+  days: ProgramDay[];
+  version: string;
+  createdAt: string;
+};
+
+/**
+ * The persistence contract of the common data of the product.
+ *
+ * The repository owns the observations of the prices and the templates of
+ * the programs. The curated library of the foods stays in the package, and
+ * the price of a food is the observation when there is one and the price of
+ * the package otherwise.
+ */
+export interface CatalogRepository {
+  /**
+   * The observations of the price of a food.
+   *
+   * The observations are the newest first, so the caller can take the first
+   * one it finds.
+   */
+  listPriceObservations(
+    foodId: string,
+  ): Promise<PriceObservationRow[]>;
+  /**
+   * The observations of the prices of several foods.
+   *
+   * The read is bounded by the size of the list, so a caller never loads the
+   * whole table.
+   */
+  listPriceObservationsFor(
+    foodIds: string[],
+  ): Promise<PriceObservationRow[]>;
+  /** The templates of the programs, the newest first. */
+  listProgramTemplates(): Promise<ProgramTemplateRow[]>;
+  /** The template of a program, if there is one. */
+  findProgramTemplate(id: string): Promise<ProgramTemplateRow | null>;
 }

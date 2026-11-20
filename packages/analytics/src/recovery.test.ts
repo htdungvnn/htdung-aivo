@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ACWR_PENALTY_MAX,
+  acwrPenaltyOf,
   buildRecoveryTimeline,
   calculateMuscleRecovery,
   calculateRecoveryAnalytics,
@@ -194,6 +196,52 @@ describe("the recovery analytics", () => {
     const recovery = calculateRecoveryAnalytics(inputs(), ["2026-11-14"]);
 
     expect(recovery.state).toBe("ready");
+  });
+});
+
+describe("the penalty of the workload ratio", () => {
+  it("is nothing below the caution threshold", () => {
+    expect(acwrPenaltyOf(null)).toBe(0);
+    expect(acwrPenaltyOf(1.0)).toBe(0);
+    expect(acwrPenaltyOf(1.3)).toBe(0);
+  });
+
+  it("grows above the caution threshold", () => {
+    expect(acwrPenaltyOf(1.5)).toBeGreaterThan(0);
+    expect(acwrPenaltyOf(1.7)).toBeGreaterThan(acwrPenaltyOf(1.5));
+  });
+
+  it("never goes above its maximum", () => {
+    expect(acwrPenaltyOf(5)).toBe(ACWR_PENALTY_MAX);
+  });
+
+  it("lowers the score of the recovery", () => {
+    const rested = calculateRecoveryScore(inputs({ soreness: 1, energy: 10 }));
+    const spiked = calculateRecoveryScore(
+      inputs({ soreness: 1, energy: 10, acwr: 1.6 }),
+    );
+
+    expect(spiked.score).toBeLessThan(rested.score);
+    expect(spiked.factors).toContain("workload_spike");
+  });
+
+  it("keeps the score of a normal workload", () => {
+    const rested = calculateRecoveryScore(inputs({ soreness: 1, energy: 10 }));
+    const normal = calculateRecoveryScore(
+      inputs({ soreness: 1, energy: 10, acwr: 1.1 }),
+    );
+
+    expect(normal.score).toBe(rested.score);
+    expect(normal.factors).not.toContain("workload_spike");
+  });
+
+  it("never leaves the range", () => {
+    const { score } = calculateRecoveryScore(
+      inputs({ soreness: 1, energy: 10, acwr: 9 }),
+    );
+
+    expect(score).toBeGreaterThanOrEqual(0);
+    expect(score).toBeLessThanOrEqual(100);
   });
 });
 

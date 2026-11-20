@@ -8,9 +8,11 @@ import type {
   WeeklyHighlight,
   WeeklyImprovementArea,
   WeeklyInsight,
+  WeeklyLoadSummary,
   WeeklyMetric,
   WeeklyMissionSummary,
   WeeklyNutritionSummary,
+  WeeklyProgression,
   WeeklyRecoverySummary,
   WeeklyReport,
   WeeklyReportContent,
@@ -19,6 +21,7 @@ import type {
   WeeklyScore,
   WeeklyWorkoutSummary,
 } from "@aivo/types";
+import { analysisMealPhotoSchema } from "@aivo/validation";
 
 /**
  * The schemas of the responses of the weekly report.
@@ -58,6 +61,26 @@ export const weeklyGoalSchema: z.ZodType<WeeklyGoalSummary> = z.object({
   previousWeekAverageWeightKg: z.number().nullable(),
 });
 
+/** The schema of one progression of the week. */
+export const weeklyProgressionSchema: z.ZodType<WeeklyProgression> = z.object({
+  exerciseId: z.string(),
+  sets: z.number(),
+  reps: z.number().nullable(),
+  holdSeconds: z.number().nullable(),
+  decision: z.enum(["PROGRESSED", "HELD", "REDUCED", "DELOADED"]),
+  achievedDifficulty: z.number(),
+});
+
+/** The schema of the load of the week. */
+export const weeklyLoadSchema: z.ZodType<WeeklyLoadSummary> = z.object({
+  acuteLoad: z.number(),
+  chronicLoad: z.number(),
+  acwr: z.number().nullable(),
+  acwrState: z.enum(["DETRAINING", "SWEET_SPOT", "CAUTION", "HIGH_RISK"]),
+  monotony: z.number().nullable(),
+  strain: z.number().nullable(),
+});
+
 /** The schema of the training of the week. */
 export const weeklyWorkoutSchema: z.ZodType<WeeklyWorkoutSummary> = z.object({
   completedSessions: z.number(),
@@ -70,6 +93,8 @@ export const weeklyWorkoutSchema: z.ZodType<WeeklyWorkoutSummary> = z.object({
     z.object({ muscleGroup: z.string(), load: z.number() }),
   ),
   missedSessions: z.number().nullable(),
+  progression: z.array(weeklyProgressionSchema),
+  load: weeklyLoadSchema.nullable(),
 });
 
 /** The schema of the nutrition of the week. */
@@ -85,6 +110,7 @@ export const weeklyNutritionSchema: z.ZodType<WeeklyNutritionSummary> =
     daysReachingProteinTarget: z.number().nullable(),
     calorieAdherence: z.number().nullable(),
     proteinAdherence: z.number().nullable(),
+    mealPhotos: z.array(analysisMealPhotoSchema),
   });
 
 /** The schema of the missions of the week. */
@@ -241,6 +267,7 @@ export const weeklyReportSchema: z.ZodType<WeeklyReport> = z.object({
   periodStart: z.string(),
   periodEnd: z.string(),
   timezone: z.string(),
+  depth: z.enum(["BASIC", "FULL"]),
   status: z.enum(["PENDING", "GENERATING", "GENERATED", "FAILED"]),
   emailStatus: z.enum([
     "NOT_SCHEDULED",

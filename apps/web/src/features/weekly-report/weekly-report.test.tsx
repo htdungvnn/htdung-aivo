@@ -16,12 +16,17 @@ vi.mock("./api", () => ({
   getLatestWeeklyReport: () => getLatestWeeklyReport(),
 }));
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+}));
+
 const report: WeeklyReport = {
   id: "report-1",
   userId: "user-1",
   periodStart: "2026-11-02",
   periodEnd: "2026-11-08",
   timezone: "Asia/Ho_Chi_Minh",
+  depth: "FULL",
   status: "GENERATED",
   emailStatus: "NOT_SCHEDULED",
   overview: [
@@ -66,6 +71,8 @@ const report: WeeklyReport = {
     trainingLoad: 240,
     topMuscleGroups: [],
     missedSessions: 1,
+    progression: [],
+    load: null,
   },
   nutrition: {
     averageCalories: null,
@@ -78,6 +85,7 @@ const report: WeeklyReport = {
     daysReachingProteinTarget: null,
     calorieAdherence: null,
     proteinAdherence: null,
+    mealPhotos: [],
   },
   activity: {
     tracked: false,
@@ -318,5 +326,32 @@ describe("the weekly report of a week", () => {
     await waitFor(() => {
       expect(screen.getByText("Không tải được báo cáo tuần")).toBeInTheDocument();
     });
+  });
+
+  it("offers the full report to the Free plan without hiding the week", async () => {
+    getWeeklyReport.mockResolvedValue({ ...report, depth: "BASIC" });
+
+    render(<WeeklyReportScreen reportId="report-1" />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("weekly-report-depth")).toBeInTheDocument();
+    });
+
+    // The report of the Free plan is never refused: the streak, the score
+    // and the summary stay.
+    expect(screen.getByTestId("weekly-report-score")).toBeInTheDocument();
+    expect(screen.getByText("Một tuần đều đặn")).toBeInTheDocument();
+  });
+
+  it("never offers the full report to a plan that carries it", async () => {
+    getWeeklyReport.mockResolvedValue(report);
+
+    render(<WeeklyReportScreen reportId="report-1" />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("weekly-report-score")).toBeInTheDocument();
+    });
+
+    expect(screen.queryByTestId("weekly-report-depth")).not.toBeInTheDocument();
   });
 });

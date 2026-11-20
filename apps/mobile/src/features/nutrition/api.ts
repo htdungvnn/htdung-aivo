@@ -110,8 +110,9 @@ export type MealFoodInput = {
 /**
  * Analyse a photo of a meal.
  *
- * The photo is sent as a multipart body. It is processed in memory by the
- * server and never stored.
+ * The photo is sent as a multipart body. On a paid plan the server keeps it
+ * for 30 days to recalculate the nutrition and to build the reports; on the
+ * Free plan it is analysed and dropped.
  */
 export async function scanFood(
   token: string,
@@ -224,6 +225,18 @@ export async function deleteMeal(token: string, mealId: string): Promise<void> {
   if (!response.ok && response.status !== 204) {
     throw await toNutritionApiError(response);
   }
+}
+
+/**
+ * The URL of the photo of a meal.
+ *
+ * The photo is never a public URL: the API checks the session and the
+ * ownership of the meal, and the photo is deleted after a month. A meal
+ * without a photo, or a photo that is already gone, answers with a 404 and
+ * the caller shows the placeholder.
+ */
+export function mealPhotoUrl(mealId: string): string {
+  return `${API_BASE_URL}/nutrition/meals/${encodeURIComponent(mealId)}/photo`;
 }
 
 /**

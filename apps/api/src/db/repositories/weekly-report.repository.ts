@@ -7,6 +7,7 @@ import type {
   WeeklyNutritionSummary,
   WeeklyRecoverySummary,
   WeeklyReportContent,
+  WeeklyReportDepth,
   WeeklyReportEmailStatus,
   WeeklyReportStatus,
   WeeklyScore,
@@ -57,6 +58,7 @@ function mapReport(row: Record<string, unknown>): WeeklyReportRow {
     periodStart: String(row["period_start"]),
     periodEnd: String(row["period_end"]),
     timezone: String(row["timezone"]),
+    depth: (row["depth"] as WeeklyReportDepth | undefined) ?? "FULL",
     status: String(row["status"]) as WeeklyReportStatus,
     emailStatus: String(row["email_status"]) as WeeklyReportEmailStatus,
     isFirstReport: Number(row["is_first_report"] ?? 0) === 1,
@@ -114,9 +116,9 @@ function mapPreferences(row: Record<string, unknown>): WeeklyReportPreferenceRow
   };
 }
 
-const REPORT_COLUMNS = `id, user_id, period_start, period_end, timezone, status,
-  email_status, is_first_report, overview, goal, workout, nutrition, activity,
-  recovery, missions, body, trends, content, score, generated_at,
+const REPORT_COLUMNS = `id, user_id, period_start, period_end, timezone, depth,
+  status, email_status, is_first_report, overview, goal, workout, nutrition,
+  activity, recovery, missions, body, trends, content, score, generated_at,
   ai_generated_at, emailed_at, created_at, updated_at`;
 
 /**
@@ -196,32 +198,33 @@ export function createD1WeeklyReportRepository(
       await db
         .prepare(
           `INSERT INTO weekly_report
-             (id, user_id, period_start, period_end, timezone, status,
+             (id, user_id, period_start, period_end, timezone, depth, status,
               email_status, is_first_report, overview, goal, workout, nutrition,
               activity, recovery, missions, body, trends, content, score,
               generated_at, ai_generated_at, emailed_at, created_at, updated_at)
            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14,
-                   ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?23)
+                   ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?24)
            ON CONFLICT (user_id, period_start, period_end) DO UPDATE SET
              timezone = ?5,
-             status = ?6,
-             email_status = ?7,
-             is_first_report = ?8,
-             overview = ?9,
-             goal = ?10,
-             workout = ?11,
-             nutrition = ?12,
-             activity = ?13,
-             recovery = ?14,
-             missions = ?15,
-             body = ?16,
-             trends = ?17,
-             content = ?18,
-             score = ?19,
-             generated_at = ?20,
-             ai_generated_at = ?21,
-             emailed_at = ?22,
-             updated_at = ?23`,
+             depth = ?6,
+             status = ?7,
+             email_status = ?8,
+             is_first_report = ?9,
+             overview = ?10,
+             goal = ?11,
+             workout = ?12,
+             nutrition = ?13,
+             activity = ?14,
+             recovery = ?15,
+             missions = ?16,
+             body = ?17,
+             trends = ?18,
+             content = ?19,
+             score = ?20,
+             generated_at = ?21,
+             ai_generated_at = ?22,
+             emailed_at = ?23,
+             updated_at = ?24`,
         )
         .bind(
           input.id,
@@ -229,6 +232,7 @@ export function createD1WeeklyReportRepository(
           input.periodStart,
           input.periodEnd,
           input.timezone,
+          input.depth,
           input.status,
           input.emailStatus,
           input.isFirstReport ? 1 : 0,

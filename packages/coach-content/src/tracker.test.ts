@@ -225,6 +225,58 @@ describe("the exercises of the first phase", () => {
         { fixture: "high_lateral_raise", rule: "lateral_raise_too_high" },
       ],
     },
+    {
+      exerciseId: "TRICEP_DIP",
+      valid: "valid_tricep_dip",
+      faults: [{ fixture: "leaning_tricep_dip", rule: "tricep_dip_leaning_forward" }],
+    },
+    {
+      exerciseId: "INVERTED_ROW",
+      valid: "valid_inverted_row",
+      faults: [
+        { fixture: "uneven_inverted_row", rule: "inverted_row_asymmetry" },
+      ],
+    },
+    {
+      exerciseId: "SINGLE_LEG_GLUTE_BRIDGE",
+      valid: "valid_single_leg_glute_bridge",
+      faults: [
+        {
+          fixture: "uneven_single_leg_glute_bridge",
+          rule: "single_leg_glute_bridge_uneven_hips",
+        },
+      ],
+    },
+    {
+      exerciseId: "FARMER_CARRY",
+      valid: "valid_farmer_carry",
+      faults: [{ fixture: "leaning_farmer_carry", rule: "farmer_carry_leaning" }],
+    },
+    {
+      exerciseId: "TORSO_TWIST",
+      valid: "valid_torso_twist",
+      faults: [],
+    },
+    {
+      exerciseId: "JUMPING_JACK",
+      valid: "valid_jumping_jack",
+      faults: [{ fixture: "uneven_jumping_jack", rule: "jumping_jack_asymmetry" }],
+    },
+    {
+      exerciseId: "HIGH_KNEES",
+      valid: "valid_high_knees",
+      faults: [{ fixture: "leaning_high_knees", rule: "high_knees_leaning_back" }],
+    },
+    {
+      exerciseId: "PLANK_SHOULDER_TAP",
+      valid: "valid_plank_shoulder_tap",
+      faults: [
+        {
+          fixture: "sagging_plank_shoulder_tap",
+          rule: "plank_shoulder_tap_hip_sagging",
+        },
+      ],
+    },
   ];
 
   for (const { exerciseId, valid, faults } of cases) {

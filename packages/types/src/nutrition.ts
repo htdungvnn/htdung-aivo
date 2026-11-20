@@ -61,6 +61,24 @@ export type PriceSource =
 /** The currency AIVO prices are expressed in. */
 export type Currency = "VND";
 
+/**
+ * An observed price of a food.
+ *
+ * The observation is what was *seen*, not what the package believes: a price
+ * review is a row and never a release. The row carries the day it was
+ * observed, so the user can tell how old a price is.
+ */
+export type PriceObservation = {
+  /** The identifier of the food or of the meal. */
+  foodId: string;
+  /** The observed price, in VND. */
+  priceVnd: number;
+  /** The day the price was observed, as `YYYY-MM-DD`. */
+  observedAt: string;
+  /** Where the observation comes from. */
+  source: PriceSource;
+};
+
 /** The nutrition targets of a day. */
 export type NutritionTarget = {
   calories: number;
@@ -116,6 +134,22 @@ export type Meal = {
   nutrition: NutritionSummary;
   source: MealSource;
   scanId: string | null;
+  /**
+   * True when the meal has a photo.
+   *
+   * The photo itself is never sent as a payload: the client asks the API
+   * for it. The flag tells the client whether to show the photo or the
+   * placeholder.
+   */
+  hasPhoto: boolean;
+  /**
+   * The nutrition the AI recalculated from the photo of the meal.
+   *
+   * It is null when the recalculation did not run, when it was refused, or
+   * when its answer was dropped as implausible. It never replaces
+   * `nutrition`, which stays the nutrition of the meal.
+   */
+  aiNutrition: NutritionSummary | null;
   createdAt: string;
 };
 
@@ -313,6 +347,7 @@ export type NutritionErrorCode =
   | "NUTRITION_IMAGE_UNSUPPORTED"
   | "NUTRITION_SCAN_NOT_FOUND"
   | "NUTRITION_MEAL_NOT_FOUND"
+  | "NUTRITION_PHOTO_NOT_FOUND"
   | "NUTRITION_PLAN_NOT_FOUND"
   | "NUTRITION_PLAN_INFEASIBLE"
   | "NUTRITION_NO_TARGET"

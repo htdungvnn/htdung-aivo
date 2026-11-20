@@ -8,6 +8,7 @@ import {
 } from "../../../test/fakes/memory";
 import { createTestConfig } from "../../../test/fakes/config";
 import { createAuthRoutes } from "../auth/auth.routes";
+import type { HealthSnapshotRecomputer } from "../health/health-snapshot.recomputer";
 
 import { createBodyRoutes } from "./body.routes";
 
@@ -20,6 +21,12 @@ function createApp() {
   const repository = createMemoryBodyRepository();
   const emailService = createRecordingEmailService();
   const config = createTestConfig();
+  const triggers: { userId: string; trigger: string }[] = [];
+  const healthSnapshotService: HealthSnapshotRecomputer = {
+    recomputeQuietly: async (userId, trigger) => {
+      triggers.push({ userId, trigger });
+    },
+  };
 
   const authApp = createAuthRoutes({
     config,
@@ -37,11 +44,12 @@ function createApp() {
     config,
     authRepository,
     repository,
+    healthSnapshotService,
     now: clock.now,
     generateId: () => "measurement-1",
   });
 
-  return { app, authApp, clock, repository, emailService, config };
+  return { app, authApp, clock, repository, emailService, config, triggers };
 }
 
 /**
@@ -187,6 +195,24 @@ describe("the body routes", () => {
 
     expect(body.measurements).toHaveLength(1);
     expect(body.measurements[0]!.weightKg).toBe(76.1);
+  });
+
+  it("recomputes the health state right after the measurement", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    await context.app.request("/measurements", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(measurement()),
+    });
+
+    expect(context.triggers).toEqual([
+      { userId: expect.any(String), trigger: "BODY_MEASURED" },
+    ]);
   });
 
   it("lists the measurements of the user", async () => {

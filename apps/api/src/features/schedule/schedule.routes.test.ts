@@ -899,6 +899,20 @@ describe("the sessions of the schedule", () => {
     expect("caloriesBurned" in (item.metadata ?? {})).toBe(true);
   });
 
+  it("builds the workout from the template of the program", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const { item } = await weekWorkout(context, token);
+    const session = item.metadata?.["session"] as {
+      exercises: { exerciseId: string }[];
+    };
+
+    // The template of the full body starts with the squat, and the engine
+    // never prescribes an exercise the user cannot perform.
+    expect(session.exercises[0]?.exerciseId).toBe("SQUAT");
+  });
+
   it("replaces a workout skipped for tiredness with a recovery session", async () => {
     const context = createApp();
     const token = await signIn(context);

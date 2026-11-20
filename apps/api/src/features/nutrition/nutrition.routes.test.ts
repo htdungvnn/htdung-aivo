@@ -14,6 +14,7 @@ import type {
   FoodVisionResult,
   NutritionVisionProvider,
 } from "./scan/food-vision.provider";
+import type { MealPhotoStore } from "./scan/meal-photo.store";
 
 const IMAGE_BYTES = new Uint8Array([
   0xff, 0xd8, 0xff, 0xe0, 0x41, 0x49, 0x56, 0x50,
@@ -42,7 +43,10 @@ function createStubProvider(
   };
 }
 
-function createApp(provider: NutritionVisionProvider = createStubProvider()) {
+function createApp(
+  provider: NutritionVisionProvider = createStubProvider(),
+  photoStore: MealPhotoStore | null = null,
+) {
   const clock = createClock(new Date("2026-11-12T09:00:00.000Z"));
   const authRepository = createMemoryAuthRepository();
   const repository = createMemoryNutritionRepository();
@@ -71,6 +75,7 @@ function createApp(provider: NutritionVisionProvider = createStubProvider()) {
     maxImageBytes: 1024,
     confidenceThreshold: 0.75,
     now: clock.now,
+    photoStore,
   });
 
   return {
@@ -82,6 +87,34 @@ function createApp(provider: NutritionVisionProvider = createStubProvider()) {
     emailService,
     config,
   };
+}
+
+/**
+ * The photo store of the tests.
+ */
+class InMemoryPhotoStore implements MealPhotoStore {
+  readonly objects = new Map<string, { bytes: Uint8Array; mediaType: string }>();
+
+  async put(input: {
+    userId: string;
+    mealId: string;
+    bytes: Uint8Array;
+    mediaType: string;
+  }): Promise<string> {
+    const key = `meals/${input.userId}/${input.mealId}.jpg`;
+    this.objects.set(key, { bytes: input.bytes, mediaType: input.mediaType });
+    return key;
+  }
+
+  async get(input: {
+    userId: string;
+    key: string;
+  }): Promise<{ bytes: Uint8Array; mediaType: string } | null> {
+    if (!input.key.startsWith(`meals/${input.userId}/`)) {
+      return null;
+    }
+    return this.objects.get(input.key) ?? null;
+  }
 }
 
 /**
@@ -672,5 +705,143 @@ describe("GET /nutrition/foods", () => {
     expect(response.status).toBe(200);
     const body = await json(response);
     expect((body.foods as unknown[]).length).toBeGreaterThan(0);
+  });
+});
+
+describe("GET /nutrition/meals/:id/photo", () => {
+  it("serves the photo of a meal of the signed in user", async () => {
+    const store = new InMemoryPhotoStore();
+    const context = createApp(createStubProvider(), store);
+    const { token, userId } = await signIn(context);
+
+    const scan = await context.repository.createScan({
+      id: "scan-1",
+      userId,
+      imageHash: "hash-1",
+      status: "NEEDS_CONFIRMATION",
+      mealType: "LUNCH",
+      model: "stub",
+      confidence: "HIGH",
+      estimatedNutrition: {
+        calories: 234,
+        protein: 4.3,
+        carbohydrates: 49.6,
+        fat: 0.6,
+        fiber: 0.8,
+      },
+      imageKey: `meals/${userId}/scan-1.jpg`,
+      candidates: [],
+      now: "2026-11-12T09:00:00.000Z",
+    });
+    await store.put({
+      userId,
+      mealId: scan.id,
+      bytes: IMAGE_BYTES,
+      mediaType: "image/jpeg",
+    });
+
+    const created = await context.app.request("/meals", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        type: "LUNCH",
+        scanId: scan.id,
+        foods: [
+          {
+            foodId: "rice-white-cooked",
+            name: "Cơm trắng",
+            amount: { value: 180, unit: "GRAM" },
+            grams: 180,
+          },
+        ],
+      }),
+    });
+    const meal = (await json(created)) as { id: string };
+
+    const response = await context.app.request(
+      `/meals/${meal.id}/photo`,
+      { headers: { authorization: `Bearer ${token}` } },
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("image/jpeg");
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(IMAGE_BYTES);
+  });
+
+  it("refuses the photo of a meal of another user", async () => {
+    const store = new InMemoryPhotoStore();
+    const context = createApp(createStubProvider(), store);
+    const { token, userId } = await signIn(context);
+
+    const scan = await context.repository.createScan({
+      id: "scan-1",
+      userId,
+      imageHash: "hash-1",
+      status: "NEEDS_CONFIRMATION",
+      mealType: "LUNCH",
+      model: "stub",
+      confidence: "HIGH",
+      estimatedNutrition: {
+        calories: 234,
+        protein: 4.3,
+        carbohydrates: 49.6,
+        fat: 0.6,
+        fiber: 0.8,
+      },
+      imageKey: `meals/${userId}/scan-1.jpg`,
+      candidates: [],
+      now: "2026-11-12T09:00:00.000Z",
+    });
+    await store.put({
+      userId,
+      mealId: scan.id,
+      bytes: IMAGE_BYTES,
+      mediaType: "image/jpeg",
+    });
+
+    const other = createApp(createStubProvider(), store);
+    const { token: otherToken } = await signIn(other);
+
+    const response = await other.app.request(`/meals/${scan.id}/photo`, {
+      headers: { authorization: `Bearer ${otherToken}` },
+    });
+
+    expect(response.status).toBe(404);
+  });
+
+  it("answers with 404 when the photo was already deleted", async () => {
+    const store = new InMemoryPhotoStore();
+    const context = createApp(createStubProvider(), store);
+    const { token, userId } = await signIn(context);
+
+    const scan = await context.repository.createScan({
+      id: "scan-1",
+      userId,
+      imageHash: "hash-1",
+      status: "NEEDS_CONFIRMATION",
+      mealType: "LUNCH",
+      model: "stub",
+      confidence: "HIGH",
+      estimatedNutrition: {
+        calories: 234,
+        protein: 4.3,
+        carbohydrates: 49.6,
+        fat: 0.6,
+        fiber: 0.8,
+      },
+      imageKey: `meals/${userId}/scan-1.jpg`,
+      candidates: [],
+      now: "2026-11-12T09:00:00.000Z",
+    });
+
+    const response = await context.app.request(
+      `/meals/${scan.id}/photo`,
+      { headers: { authorization: `Bearer ${token}` } },
+    );
+
+    expect(response.status).toBe(404);
   });
 });

@@ -33,6 +33,10 @@ export const weeklyReport = {
     "weeklyReport.emptyDetail":
       "Báo cáo của tuần vừa rồi sẽ xuất hiện ở đây ngay khi bạn có dữ liệu.",
     "weeklyReport.retry": "Thử lại",
+    "weeklyReport.depth.basic.title": "Báo cáo tuần đầy đủ",
+    "weeklyReport.depth.basic.body":
+      "Báo cáo tuần cơ bản đã có chuỗi ngày, số buổi tập và calo. Gói Plus và Pro mở thêm nhận xét chuyên sâu, mức tải tập luyện và mục tiêu cho tuần tới.",
+    "weeklyReport.depth.basic.cta": "Xem các gói",
     "weeklyReport.section.OVERVIEW": "TỔNG QUAN",
     "weeklyReport.section.GOAL": "MỤC TIÊU",
     "weeklyReport.section.TRAINING": "TẬP LUYỆN",
@@ -162,6 +166,10 @@ export const weeklyReport = {
     "weeklyReport.emptyDetail":
       "The report of the week that just ended will show up here as soon as you have data.",
     "weeklyReport.retry": "Try again",
+    "weeklyReport.depth.basic.title": "The full weekly report",
+    "weeklyReport.depth.basic.body":
+      "The basic report already carries your streak, your sessions and your calories. The Plus and Pro plans add the insights, the load of the week and the targets of next week.",
+    "weeklyReport.depth.basic.cta": "See the plans",
     "weeklyReport.section.OVERVIEW": "OVERVIEW",
     "weeklyReport.section.GOAL": "GOAL",
     "weeklyReport.section.TRAINING": "TRAINING",

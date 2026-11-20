@@ -5,6 +5,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
@@ -42,6 +43,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
   const { locale, t } = useLocale();
   const { mode } = useThemeMode();
   const colors = paletteFor(mode);
+  const router = useRouter();
   const { report, isLoading, hasError, reload } = useWeeklyReport(reportId);
 
   if (isLoading && !report) {
@@ -98,6 +100,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
     body,
     content,
     score,
+    depth,
     isFirstReport,
   } = report;
 
@@ -344,6 +347,40 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
         />
       </Section>
 
+      {/*
+        The Free plan keeps a weekly report, so nothing is refused here. The
+        panel is the prompt of the depth: it shows what the paid plan adds,
+        at the place where the user understands the value.
+      */}
+      {depth === "BASIC" ? (
+        <View
+          style={[
+            styles.section,
+            { backgroundColor: colors.surface, borderColor: colors.line },
+          ]}
+          testID="weekly-report-depth"
+        >
+          <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
+            {t("weeklyReport.depth.basic.title")}
+          </AivoText>
+
+          <AivoText style={[styles.body, { color: colors.muted }]}>
+            {t("weeklyReport.depth.basic.body")}
+          </AivoText>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.navigate("/profile/subscription")}
+            style={[styles.retry, { borderColor: colors.line }]}
+            testID="weekly-report-depth-action"
+          >
+            <AivoText style={[styles.retryText, { color: colors.ink }]}>
+              {t("weeklyReport.depth.basic.cta")}
+            </AivoText>
+          </Pressable>
+        </View>
+      ) : null}
+
       {content.highlight ? (
         <Section title={t("weeklyReport.section.ACHIEVEMENTS")}>
           <AivoText style={[styles.body, { color: colors.ink }]}>
@@ -351,7 +388,6 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
           </AivoText>
         </Section>
       ) : null}
-
       {content.improvementArea ? (
         <Section title={t("weeklyReport.section.INSIGHTS")}>
           <AivoText style={[styles.body, { color: colors.ink }]}>

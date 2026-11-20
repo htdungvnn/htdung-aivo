@@ -5,6 +5,7 @@ import type {
 import type {
   BodyRepository,
   CoachRepository,
+  HealthRepository,
   NutritionRepository,
   OnboardingRepository,
 } from "../../db/types";
@@ -26,6 +27,14 @@ export type CoachChatContextDependencies = {
   coachRepository: CoachRepository;
   nutritionRepository: NutritionRepository;
   onboardingRepository: OnboardingRepository;
+  /**
+   * The repository of the materialized health state.
+   *
+   * The readiness the coach talks about is the one of the latest snapshot.
+   * It is optional so that the builder stays usable without the health
+   * feature.
+   */
+  healthRepository?: HealthRepository | null;
   /** The moment the builder considers to be now. */
   now: () => Date;
 };
@@ -43,6 +52,7 @@ export class CoachChatContextBuilder {
   private readonly coachRepository: CoachRepository;
   private readonly nutritionRepository: NutritionRepository;
   private readonly onboardingRepository: OnboardingRepository;
+  private readonly healthRepository: HealthRepository | null;
   private readonly now: () => Date;
 
   constructor(dependencies: CoachChatContextDependencies) {
@@ -50,6 +60,7 @@ export class CoachChatContextBuilder {
     this.coachRepository = dependencies.coachRepository;
     this.nutritionRepository = dependencies.nutritionRepository;
     this.onboardingRepository = dependencies.onboardingRepository;
+    this.healthRepository = dependencies.healthRepository ?? null;
     this.now = dependencies.now;
   }
 
@@ -75,12 +86,12 @@ export class CoachChatContextBuilder {
     // Every read is bounded: one row, or the window the context talks about,
     // and a topic the question does not touch is not read at all. The goal
     // and the targets are one row each, and every answer needs the goal.
-    const [profile, plan, bodyState, latestWeight, meals, sessions] =
+    const [profile, plan, snapshot, latestWeight, meals, sessions] =
       await Promise.all([
         this.onboardingRepository.findProfile(userId),
         this.onboardingRepository.findInitialPlan(userId),
         topics.has("TRAINING")
-          ? this.coachRepository.findLatestBodyState(userId)
+          ? this.healthRepository?.findLatestSnapshot(userId)
           : null,
         topics.has("BODY")
           ? this.bodyRepository.findLatestMeasurement(userId)
@@ -104,6 +115,7 @@ export class CoachChatContextBuilder {
     const consumed = meals ? this.consumedToday(meals) : null;
     const target = topics.has("FOOD") ? (plan?.data.nutrition ?? null) : null;
     const body = topics.has("BODY");
+    const bodyState = snapshot?.bodyState ?? null;
 
     return {
       goal: profile?.data.primaryGoal ?? null,
@@ -111,8 +123,8 @@ export class CoachChatContextBuilder {
         ? (latestWeight?.weightKg ?? profile?.data.weightKg ?? null)
         : null,
       heightCm: body ? (profile?.data.heightCm ?? null) : null,
-      readiness: bodyState?.state.readiness ?? null,
-      readinessScore: bodyState?.state.readinessScore ?? null,
+      readiness: bodyState?.readiness ?? null,
+      readinessScore: bodyState?.readinessScore ?? null,
       sessionsLastWeek: sessions ? sessions.length : null,
       minutesLastWeek: sessions
         ? Math.round(

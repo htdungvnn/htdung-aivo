@@ -18,6 +18,8 @@
  */
 
 import type {
+  AnalysisMealPhoto,
+  ProgramSlot,
   WeeklyActivitySummary,
   WeeklyBodySummary,
   WeeklyComparison,
@@ -35,12 +37,28 @@ import type {
   WeeklyNutritionSummary,
   WeeklyRecoverySummary,
   WeeklyReportContent,
+  WeeklyReportDepth,
   WeeklyScore,
   WeeklyTrendState,
   WeeklyWorkoutSummary,
+  WeeklyLoadSummary,
+  WeeklyProgression,
 } from "@aivo/types";
 
 import { addDays, startOfWeek } from "./period";
+import { calculateLoadAnalytics, acwrState, type LoadDayInput } from "./load-analytics";
+import {
+  nextWeekPrescription,
+  type SlotOutcome,
+} from "./strength";
+
+/**
+ * The outcome of a slot of the program of the week.
+ *
+ * The outcome is what the user actually did. It is the input of the
+ * progression of the next week.
+ */
+export type WeeklySlotOutcome = SlotOutcome;
 
 /**
  * The inputs of the weekly report engine.
@@ -62,11 +80,47 @@ export type WeeklyReportEngineInput = {
   previousSessions: WeeklySessionInput[];
   /** The number of sessions that were planned for the week. */
   plannedSessions: number | null;
+  /**
+   * The outcomes of the slots of the program of the week.
+   *
+   * The list is empty when the product does not know the program of the
+   * user, and the progression is then empty too.
+   */
+  slotOutcomes?: WeeklySlotOutcome[];
+  /**
+   * The slots of the program of the user.
+   *
+   * The slots are the baseline the progression moves. Without them the
+   * progression is empty.
+   */
+  programSlots?: ProgramSlot[];
+  /**
+   * The index of the week of the program.
+   *
+   * The index is zero for the first week of the program, and it decides the
+   * deload weeks.
+   */
+  programWeekIndex?: number;
+  /**
+   * The load of every day of the training, most recent last.
+   *
+   * The list carries the 28 days the workload ratio needs. It is empty for a
+   * user who never trained.
+   */
+  loadDays?: LoadDayInput[];
 
   /** The nutrition of every day that carries data, for the week and the week before. */
   nutritionDays: WeeklyNutritionDay[];
   /** The nutrition of the week before. */
   previousNutritionDays: WeeklyNutritionDay[];
+  /**
+   * The meals of the week that have a photo.
+   *
+   * The photos are the input of the nutrition of the report, so they are
+   * shown next to the numbers. The list is empty for a plan that does not
+   * carry the feature, and for a week whose photos were already deleted.
+   */
+  mealPhotos: AnalysisMealPhoto[];
   /** The daily calorie target. */
   targetCalories: number | null;
   /** The daily protein target, in grams. */
@@ -118,6 +172,19 @@ export type WeeklyReportEngineInput = {
   sleepTargetMinutes: number | null;
   /** The inputs the recovery estimate could not use. */
   recoveryMissingInputs: string[];
+
+  /**
+   * How deep the report is.
+   *
+   * The depth is resolved from the entitlements of the user, never by the
+   * client. The `BASIC` report holds the summary of the week: the sessions,
+   * the calories, the streak and the score. The `FULL` report adds the
+   * numbers that only a paid plan carries.
+   *
+   * The default is `FULL`, so an engine that is called without a depth keeps
+   * the whole report.
+   */
+  depth?: WeeklyReportDepth;
 };
 
 /** One session of the week, as the engine reads it. */
@@ -338,6 +405,77 @@ export function buildWeeklyWorkout(
       input.plannedSessions === null
         ? null
         : Math.max(0, input.plannedSessions - completed),
+    progression: buildWeeklyProgression(input),
+    load: buildWeeklyLoad(input),
+  };
+}
+
+/**
+ * The progression of the exercises of the week.
+ *
+ * The progression is empty for a `BASIC` report: it is one of the numbers a
+ * paid plan adds, and a formula the user never sees cannot be sold.
+ */
+export function buildWeeklyProgression(
+  input: WeeklyReportEngineInput,
+): WeeklyProgression[] {
+  if (input.depth === "BASIC") {
+    return [];
+  }
+
+  const slots = input.programSlots ?? [];
+  const outcomes = input.slotOutcomes ?? [];
+
+  if (slots.length === 0 || outcomes.length === 0) {
+    return [];
+  }
+
+  return nextWeekPrescription({
+    slots,
+    lastWeek: outcomes,
+    weekIndex: input.programWeekIndex ?? 0,
+  }).map((progression) => ({
+    exerciseId: progression.exerciseId,
+    sets: progression.sets,
+    reps: progression.reps,
+    holdSeconds: progression.holdSeconds,
+    decision: progression.decision,
+    achievedDifficulty: progression.achievedDifficulty,
+  }));
+}
+
+/**
+ * The load of the week, seen through the workload ratio.
+ *
+ * The summary is `null` for a `BASIC` report and for a user without 28 days
+ * of history: the ratio built on a week is a guess.
+ */
+export function buildWeeklyLoad(
+  input: WeeklyReportEngineInput,
+): WeeklyLoadSummary | null {
+  if (input.depth === "BASIC") {
+    return null;
+  }
+
+  const days = input.loadDays ?? [];
+
+  if (days.length === 0) {
+    return null;
+  }
+
+  const load = calculateLoadAnalytics(days, input.periodEnd);
+
+  if (!load) {
+    return null;
+  }
+
+  return {
+    acuteLoad: load.acuteLoad,
+    chronicLoad: load.chronicLoad,
+    acwr: load.acwr,
+    acwrState: load.acwr === null ? "SWEET_SPOT" : acwrState(load.acwr),
+    monotony: load.monotony,
+    strain: load.strain,
   };
 }
 
@@ -357,6 +495,7 @@ export function buildWeeklyNutrition(
     targetProteinGrams: input.targetProteinGrams,
     loggedDays: input.nutritionDays.length,
     expectedDays: WEEK_DAYS,
+    mealPhotos: input.mealPhotos,
     daysWithinCalorieTarget: countDaysWithinCalorieTarget(
       input.nutritionDays,
       input.targetCalories,
@@ -1286,6 +1425,12 @@ export function buildSummary(
  *
  * The function assembles every part of the report from the same input, so the
  * overview, the trends, the insights and the score can never disagree.
+ *
+ * The depth of the report decides how much the content holds. The `BASIC`
+ * depth keeps the summary of the week — the headline, the summary, the
+ * overview, the streak and the score — and the `FULL` depth adds the
+ * insights, the achievement, the improvement area and the targets of next
+ * week, which are the numbers a paid plan adds.
  */
 export function buildWeeklyReport(input: WeeklyReportEngineInput): {
   overview: WeeklyMetric[];
@@ -1319,18 +1464,23 @@ export function buildWeeklyReport(input: WeeklyReportEngineInput): {
 
   const trends = buildWeeklyTrends(overview);
 
-  const insights = buildWeeklyInsights(input, workout, nutrition, missions, goal);
+  const full = isFullDepth(input);
 
-  const highlight = buildWeeklyHighlight(input, workout, missions);
+  const insights = full
+    ? buildWeeklyInsights(input, workout, nutrition, missions, goal)
+    : [];
 
-  const improvementArea = buildWeeklyImprovement(
-    input,
-    workout,
-    nutrition,
-    missions,
-  );
+  const highlight = full
+    ? buildWeeklyHighlight(input, workout, missions)
+    : null;
 
-  const nextWeekFocus = buildWeeklyFocus(input, workout, nutrition);
+  const improvementArea = full
+    ? buildWeeklyImprovement(input, workout, nutrition, missions)
+    : null;
+
+  const nextWeekFocus = full
+    ? buildWeeklyFocus(input, workout, nutrition)
+    : [];
 
   const score = buildWeeklyScore(workout, nutrition, missions, activity, recovery);
 
@@ -1359,4 +1509,15 @@ export function buildWeeklyReport(input: WeeklyReportEngineInput): {
     content,
     score,
   };
+}
+
+/**
+ * True when the report holds everything.
+ *
+ * The depth is optional, so an engine that is called without one keeps the
+ * whole report. The depth of a report is never chosen by the client: the
+ * server resolves it from the entitlements of the user.
+ */
+export function isFullDepth(input: WeeklyReportEngineInput): boolean {
+  return input.depth !== "BASIC";
 }

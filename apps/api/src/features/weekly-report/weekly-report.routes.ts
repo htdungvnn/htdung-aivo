@@ -7,6 +7,7 @@ import type {
   AuthRepository,
   BodyRepository,
   CoachRepository,
+  HealthRepository,
   MissionRepository,
   NutritionRepository,
   OnboardingRepository,
@@ -25,6 +26,8 @@ import {
 } from "../../openapi/route-spec";
 
 import type { AuthConfig } from "../auth/auth.config";
+import type { FeatureGuard } from "../billing/billing.guard";
+import type { ProgramService } from "../program/program.service";
 import type { WeeklyReportConfig } from "./weekly-report.config";
 import { resolveWeeklyReportConfig } from "./weekly-report.config";
 import { WeeklyReportError } from "./weekly-report.errors";
@@ -370,6 +373,27 @@ export type WeeklyReportRoutesOptions = {
   nutritionRepository: NutritionRepository;
   coachRepository: CoachRepository;
   bodyRepository: BodyRepository;
+  /**
+   * The repository of the materialized health state.
+   *
+   * The report reads the snapshots of the period for the recovery and the
+   * target that was in force.
+   */
+  healthRepository?: HealthRepository | null;
+  /**
+   * The program of the user.
+   *
+   * The progression of the report compares the program with what the user
+   * did, so the report needs the program of the user.
+   */
+  program?: ProgramService | null;
+  /**
+   * The guard of the paid features.
+   *
+   * The guard resolves the depth of the report from the entitlements of the
+   * user. It is optional so that the routes stay usable without billing.
+   */
+  guard?: FeatureGuard | null;
   now: () => Date;
   weeklyReportConfig?: WeeklyReportConfig;
 };
@@ -390,7 +414,10 @@ export function createWeeklyReportRoutes(options: WeeklyReportRoutesOptions) {
       nutritionRepository: options.nutritionRepository,
       coachRepository: options.coachRepository,
       bodyRepository: options.bodyRepository,
+      healthRepository: options.healthRepository ?? null,
+      program: options.program ?? null,
       config: options.weeklyReportConfig ?? resolveWeeklyReportConfig({}),
+      guard: options.guard ?? null,
       now: options.now,
     }),
     authOptions: {

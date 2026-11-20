@@ -6,6 +6,7 @@ import {
   createMemoryBodyRepository,
   createMemoryCoachChatRepository,
   createMemoryCoachRepository,
+  createMemoryHealthRepository,
   createMemoryNutritionRepository,
   createMemoryOnboardingRepository,
   createRecordingEmailService,
@@ -24,6 +25,7 @@ function createApp() {
   const authRepository = createMemoryAuthRepository();
   const repository = createMemoryCoachRepository();
   const chatRepository = createMemoryCoachChatRepository();
+  const healthRepository = createMemoryHealthRepository();
   const emailService = createRecordingEmailService();
   const config = createTestConfig();
 
@@ -44,11 +46,13 @@ function createApp() {
     authRepository,
     repository,
     chatRepository,
+    healthRepository,
     contextBuilder: new CoachChatContextBuilder({
       bodyRepository: createMemoryBodyRepository(),
       coachRepository: repository,
       nutritionRepository: createMemoryNutritionRepository(),
       onboardingRepository: createMemoryOnboardingRepository(),
+      healthRepository,
       now: clock.now,
     }),
     rateLimitContext: {
@@ -62,9 +66,11 @@ function createApp() {
   return {
     app,
     authApp,
+    authRepository,
     clock,
     repository,
     chatRepository,
+    healthRepository,
     emailService,
     config,
   };
@@ -262,6 +268,55 @@ describe("the coach routes", () => {
     const body = (await response.json()) as { bodyState: unknown };
 
     expect(body.bodyState).toBeNull();
+  });
+
+  it("answers with the body state of the latest snapshot", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const user = await context.authRepository.findUserByEmail(
+      "hello@example.com",
+    );
+
+    await context.healthRepository.saveSnapshot({
+      id: "snapshot-1",
+      userId: user!.id,
+      date: "2026-01-01",
+      timezone: "Asia/Ho_Chi_Minh",
+      nutritionTarget: null,
+      bodyState: {
+        calculatedAt: "2026-01-01T00:30:00.000Z",
+        readinessScore: 82,
+        fatigueScore: 18,
+        recoveryScore: 82,
+        movementQualityScore: 90,
+        readiness: "MOSTLY_READY",
+        message: null,
+        factors: [],
+        muscleGroups: [],
+        nutrition: { remainingCalories: 300, remainingProteinGrams: 40 },
+        confidence: 0.6,
+        missingInputs: ["sleepHours"],
+      },
+      recovery: "GOOD",
+      load: null,
+      dailySteps: 8000,
+      missingInputs: [],
+      computedAt: "2026-01-01T00:30:00.000Z",
+    });
+
+    const response = await context.app.request("/body-state", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as {
+      bodyState: { readiness: string; readinessScore: number } | null;
+    };
+
+    expect(body.bodyState?.readiness).toBe("MOSTLY_READY");
+    expect(body.bodyState?.readinessScore).toBe(82);
   });
 
   it("answers with an empty list of recommendations", async () => {

@@ -28,9 +28,11 @@ import type {
   SchedulePreferences,
   SchedulePriority,
   ScheduleReason,
+  ProgramDay,
 } from "@aivo/types";
 
 import { addDays } from "./period";
+import { sessionFromProgramDay } from "./program";
 import {
   ACTIVITY_MET,
   caloriesBurned,
@@ -119,6 +121,14 @@ export type ScheduleDayInput = {
    * user reported soreness.
    */
   avoidFamilies?: MuscleFamily[];
+  /**
+   * The day of the program the workout of the day comes from.
+   *
+   * When the product knows the program of the user, the session is the day
+   * of the template, adapted to the equipment and to the recovery. Without
+   * it the engine falls back to the rotating focus of the training days.
+   */
+  programDay?: ProgramDay | null;
 };
 
 /**
@@ -740,12 +750,26 @@ function buildWorkoutItem(
     const trainingIndex = [...input.trainingDays]
       .sort((left, right) => left - right)
       .indexOf(input.weekday);
-    const session = selectSessionExercises({
-      focus: sessionFocusOf(Math.max(0, trainingIndex)),
-      recovery: input.recovery,
-      durationMinutes: duration,
-      avoidFamilies: input.avoidFamilies ?? [],
-    });
+
+    // The day of the program wins when the product knows it: the template
+    // is the plan the user agreed on, and the rotating focus is only the
+    // fallback for a user without a program.
+    const programSession = input.programDay
+      ? sessionFromProgramDay({
+          day: input.programDay,
+          durationMinutes: duration,
+          recovery: input.recovery,
+        })
+      : null;
+
+    const session =
+      programSession ??
+      selectSessionExercises({
+        focus: sessionFocusOf(Math.max(0, trainingIndex)),
+        recovery: input.recovery,
+        durationMinutes: duration,
+        avoidFamilies: input.avoidFamilies ?? [],
+      });
 
     return {
       id: scheduleItemId(input.userId, input.date, "WORKOUT"),
