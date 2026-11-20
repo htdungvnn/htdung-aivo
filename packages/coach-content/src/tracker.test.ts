@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createTracker } from "./tracker";
 import { replayFixture } from "./fixtures";
 import type { TrackingResult } from "./tracker";
+import type { ExerciseId } from "@aivo/types";
 
 /**
  * Run a fixture through the tracker and collect the results.
@@ -149,6 +150,170 @@ describe("the squat tracker", () => {
 
     expect(tracker.reps()).toHaveLength(0);
     expect(tracker.formIssueCounts()).toEqual([]);
+  });
+});
+
+/**
+ * Replay a fixture through the tracker of any exercise.
+ */
+function runExercise(
+  name: Parameters<typeof replayFixture>[0],
+  exerciseId: ExerciseId,
+): TrackingResult[] {
+  const tracker = createTracker(exerciseId);
+  const results: TrackingResult[] = [];
+
+  replayFixture(name, (landmarks, timestampMs) => {
+    results.push(tracker.process(landmarks, timestampMs));
+  });
+
+  return results;
+}
+
+describe("the exercises of the first phase", () => {
+  const cases: {
+    exerciseId: ExerciseId;
+    valid: Parameters<typeof replayFixture>[0];
+    faults: { fixture: Parameters<typeof replayFixture>[0]; rule: string }[];
+  }[] = [
+    {
+      exerciseId: "GLUTE_BRIDGE",
+      valid: "valid_glute_bridge",
+      faults: [{ fixture: "uneven_glute_bridge", rule: "glute_bridge_uneven_hips" }],
+    },
+    {
+      exerciseId: "HIP_HINGE",
+      valid: "valid_hip_hinge",
+      faults: [{ fixture: "squatting_hip_hinge", rule: "hip_hinge_squatting" }],
+    },
+    {
+      exerciseId: "CALF_RAISE",
+      valid: "valid_calf_raise",
+      faults: [
+        { fixture: "uneven_calf_raise", rule: "calf_raise_uneven" },
+        { fixture: "bent_knees_calf_raise", rule: "calf_raise_bent_knees" },
+      ],
+    },
+    {
+      exerciseId: "WALL_SIT",
+      valid: "valid_wall_sit",
+      faults: [
+        { fixture: "high_wall_sit", rule: "wall_sit_too_high" },
+        { fixture: "leaning_wall_sit", rule: "wall_sit_leaning_forward" },
+      ],
+    },
+    {
+      exerciseId: "SIT_UP",
+      valid: "valid_sit_up",
+      faults: [{ fixture: "straight_legs_sit_up", rule: "sit_up_straight_legs" }],
+    },
+    {
+      exerciseId: "SUPERMAN",
+      valid: "valid_superman",
+      faults: [{ fixture: "high_superman", rule: "superman_too_high" }],
+    },
+    {
+      exerciseId: "KNEE_PUSH_UP",
+      valid: "valid_knee_push_up",
+      faults: [{ fixture: "bent_hips_knee_push_up", rule: "knee_push_up_hip_bend" }],
+    },
+    {
+      exerciseId: "LATERAL_RAISE",
+      valid: "valid_lateral_raise",
+      faults: [
+        { fixture: "uneven_lateral_raise", rule: "lateral_raise_asymmetry" },
+        { fixture: "high_lateral_raise", rule: "lateral_raise_too_high" },
+      ],
+    },
+  ];
+
+  for (const { exerciseId, valid, faults } of cases) {
+    describe(exerciseId, () => {
+      it("counts one valid repetition or hold for a correct movement", () => {
+        const results = runExercise(valid, exerciseId);
+
+        expect(results.at(-1)?.reps).toBe(1);
+        expect(results.at(-1)?.validReps).toBe(1);
+      });
+
+      it("does not correct a correct movement", () => {
+        expect(firedRules(runExercise(valid, exerciseId))).toEqual([]);
+      });
+
+      for (const { fixture, rule } of faults) {
+        it(`detects ${rule}`, () => {
+          expect(firedRules(runExercise(fixture, exerciseId))).toContain(rule);
+        });
+      }
+    });
+  }
+
+  it("holds a wall sit and a superman instead of counting repetitions", () => {
+    const wallSit = runExercise("valid_wall_sit", "WALL_SIT");
+    const superman = runExercise("valid_superman", "SUPERMAN");
+
+    expect(wallSit.some((result) => result.phase === "HOLDING")).toBe(true);
+    expect(superman.some((result) => result.phase === "HOLDING")).toBe(true);
+  });
+
+  it("does not count the user lying down as a repetition of a floor exercise", () => {
+    for (const exerciseId of ["GLUTE_BRIDGE", "SIT_UP", "KNEE_PUSH_UP"] as const) {
+      expect(runExercise("lying_down", exerciseId).at(-1)?.reps, exerciseId).toBe(0);
+    }
+  });
+
+  it("does not count the user standing up as a hold of a floor exercise", () => {
+    expect(runExercise("lying_down", "SUPERMAN").at(-1)?.reps).toBe(0);
+  });
+
+  it("does not count a squat as a glute bridge, nor a sit-up as a glute bridge", () => {
+    expect(runExercise("valid_squat", "GLUTE_BRIDGE").at(-1)?.reps).toBe(0);
+    expect(runExercise("valid_sit_up", "GLUTE_BRIDGE").at(-1)?.reps).toBe(0);
+    expect(runExercise("valid_calf_raise", "HIP_HINGE").at(-1)?.reps).toBe(0);
+  });
+});
+
+describe("the plank", () => {
+  it("holds a straight plank filmed from the side and counts it on release", () => {
+    const results = runExercise("valid_plank", "PLANK");
+
+    expect(results.some((result) => result.phase === "HOLDING")).toBe(true);
+    expect(results.at(-1)?.reps).toBe(1);
+    expect(results.at(-1)?.validReps).toBe(1);
+    expect(firedRules(results)).toEqual([]);
+  });
+
+  it("detects the hips sagging", () => {
+    expect(firedRules(runExercise("sagging_plank", "PLANK"))).toContain(
+      "plank_hip_sagging",
+    );
+  });
+
+  it("never holds a plank while the user stands", () => {
+    const results = runExercise("standing_still", "PLANK");
+
+    expect(results.some((result) => result.phase === "HOLDING")).toBe(false);
+    expect(results.at(-1)?.reps).toBe(0);
+  });
+});
+
+describe("the push-up", () => {
+  it("counts a push-up filmed from the side without a correction", () => {
+    const results = runExercise("valid_push_up", "PUSH_UP");
+
+    expect(results.at(-1)?.reps).toBe(1);
+    expect(results.at(-1)?.validReps).toBe(1);
+    expect(firedRules(results)).toEqual([]);
+  });
+
+  it("detects the hips sagging", () => {
+    expect(firedRules(runExercise("sagging_push_up", "PUSH_UP"))).toContain(
+      "push_up_sagging_hip",
+    );
+  });
+
+  it("does not count the elbows bending while the user stands", () => {
+    expect(runExercise("standing_elbow_bends", "PUSH_UP").at(-1)?.reps).toBe(0);
   });
 });
 

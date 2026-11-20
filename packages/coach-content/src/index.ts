@@ -56,6 +56,20 @@ export {
 } from "./exercises";
 
 export {
+  EXERCISE_CATALOGUE,
+  EXERCISE_DIFFICULTIES,
+  EXERCISE_EQUIPMENT,
+  exerciseMetadataOf,
+  exercisesOfFamily,
+  isBodyweightOnly,
+  type ExerciseDifficulty,
+  type ExerciseEquipment,
+  type ExerciseMetadata,
+  type MuscleFamily,
+  type MuscleGroup,
+} from "./catalogue";
+
+export {
   cameraFacingOfExercise,
   cameraFacingOfView,
   cameraFacingWarning,

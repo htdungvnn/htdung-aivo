@@ -68,7 +68,7 @@ export const EXERCISE_CANDIDATES: ExerciseCandidate[] = [
   },
   {
     exerciseId: "SHOULDER_PRESS",
-    name: "Nút cỏ vai",
+    name: "Đẩy vai",
     nameEn: "Shoulder press",
     muscleFamilies: ["UPPER_BODY"],
     intensity: 1,

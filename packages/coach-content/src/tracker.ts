@@ -142,8 +142,34 @@ function primaryMeasurement(
     case "SHOULDER":
       return Math.max(features.leftShoulderAngle, features.rightShoulderAngle);
     case "ALIGNMENT":
-      return Math.abs(features.torsoLean);
+      return Math.abs(features.bodyLineDeviation);
+    case "HIP":
+      // The lower hip, so the side that lags drives the state.
+      return Math.min(features.leftHipAngle, features.rightHipAngle);
+    case "TRUNK":
+      return features.trunkElevation;
+    case "HEEL":
+      return (features.leftHeelRaise + features.rightHeelRaise) / 2;
   }
+}
+
+/**
+ * Whether the body is in the posture of the exercise.
+ *
+ * A profile without a posture accepts every posture.
+ */
+function isInPosture(profile: ExerciseProfile, features: PoseFeatures): boolean {
+  const range = profile.legElevationRange;
+
+  if (!range) {
+    return true;
+  }
+
+  if (range.min !== undefined && features.legElevation < range.min) {
+    return false;
+  }
+
+  return range.max === undefined || features.legElevation <= range.max;
 }
 
 /**
@@ -217,6 +243,9 @@ export function createTracker(
   // The moment the progress last moved, used to know when the body settles.
   let lastProgressChangeAtMs = 0;
   let lastProgress = 0;
+  // Whether the tracker saw the start position inside the posture of the
+  // exercise. A profile without a posture is always armed.
+  let armed = profile.legElevationRange === undefined;
 
   // The tempo of the current movement.
   let bottomReachedAtMs: number | null = null;
@@ -480,8 +509,41 @@ export function createTracker(
 
       let feedback: FeedbackEvent | null = null;
 
+      const deviation = Math.abs(measurement - (profile.holdReferenceAngle ?? 0));
+
+      // Outside of the posture of the exercise nothing is counted, and back
+      // inside it the tracker waits for the start position: the user lying
+      // down for a glute bridge must not complete a repetition.
+      if (profile.legElevationRange !== undefined) {
+        if (!isInPosture(profile, features)) {
+          // Leaving the posture ends a hold: the plank is over when the
+          // knees drop. A repetition in progress is simply forgotten.
+          if (profile.hold && movementStartedAtMs !== null) {
+            completeRep(timestampMs);
+          }
+
+          abandonMovement();
+          violations = new Map();
+          phase = "NOT_READY";
+          armed = false;
+
+          return result("GOOD", null);
+        }
+
+        if (!armed) {
+          const atStart = profile.hold
+            ? deviation > profile.holdGoodMax
+            : progress <= profile.readyThreshold;
+
+          if (!atStart) {
+            return result("GOOD", null);
+          }
+
+          armed = true;
+        }
+      }
+
       if (profile.hold) {
-        const deviation = Math.abs(measurement);
 
         if (deviation <= profile.holdGoodMax) {
           if (movementStartedAtMs === null) {
@@ -629,6 +691,7 @@ export function createTracker(
       lastFastRepCount = 0;
       lastProgress = 0;
       lastProgressChangeAtMs = 0;
+      armed = profile.legElevationRange === undefined;
     },
   };
 }

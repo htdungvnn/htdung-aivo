@@ -212,22 +212,23 @@ lower body exercise. That is the intended effect.
 ## 8. Steps
 
 - [x] Revise the plan.
-- [ ] Phase 1, engine: catalogue, features, profiles, tracker, fixtures, copy.
-- [ ] Phase 1, contract: types, validation, API, analytics, i18n, mobile.
-- [ ] Phase 1, documentation: `docs/features/coach-ai/` (§45) and `docs/features/coach-ai/implementation.md`.
+- [x] Phase 1, engine: catalogue, features, profiles, tracker, fixtures, copy.
+- [x] Phase 1, contract: types, validation, API, analytics, i18n, mobile.
+- [x] Phase 1, documentation: `docs/features/coach-ai/implementation.md`.
+- [x] The recalibration of `PLANK` and `PUSH_UP` (§9).
 - [ ] Picker UI: filter by family, difficulty and equipment shown on the card
       (needs the `frontend-design` and `expo-ui` pass).
 - [ ] Phase 2, after the decisions of §3.3.
 
 ---
 
-## 9. Known issues found during the review
+## 9. Issues found during the review (fixed)
 
-- `PLANK` measures `|torsoLean|`, the tilt of the trunk from the vertical,
-  with a good hold at ≤ 20°. A plank filmed from the side is close to
-  horizontal, which is about 90° from the vertical. `plank_hip_sagging` and
-  `push_up_sagging_hip` read the same value. This needs to be confirmed on a
-  device and fixed separately, because the fix changes the calibration of
-  two shipped exercises.
-- `EXERCISE_CANDIDATES` names the shoulder press `"Nút cỏ vai"`; the
-  dictionary says `"Đẩy vai"`.
+- `PLANK` and `PUSH_UP` read `torsoLean`, the tilt of the trunk from the
+  vertical, which a side view of a plank never satisfies. Both now read the
+  body line shoulder → hip → ankle and carry the posture gate
+  (`plank-v2`, `push-up-v2`). See `docs/features/coach-ai/implementation.md`.
+- `EXERCISE_CANDIDATES` named the shoulder press `"Nút cỏ vai"`; it now
+  says `"Đẩy vai"`, as the dictionary does.
+- The lint of the mobile app reported the generated
+  `.expo/types/router.d.ts`; `.expo` is now ignored.

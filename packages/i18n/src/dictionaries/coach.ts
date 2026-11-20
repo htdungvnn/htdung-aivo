@@ -44,6 +44,49 @@ export const coach = {
     "coach.exercise.BICEP_CURL.name": "Curl tay",
     "coach.exercise.SHOULDER_PRESS.name": "Đẩy vai",
     "coach.exercise.PLANK.name": "Plank",
+    "coach.exercise.GLUTE_BRIDGE.name": "Glute bridge",
+    "coach.exercise.HIP_HINGE.name": "Hip hinge",
+    "coach.exercise.CALF_RAISE.name": "Nhón gót",
+    "coach.exercise.WALL_SIT.name": "Wall sit",
+    "coach.exercise.SIT_UP.name": "Gập bụng",
+    "coach.exercise.SUPERMAN.name": "Superman",
+    "coach.exercise.KNEE_PUSH_UP.name": "Push-up gối",
+    "coach.exercise.LATERAL_RAISE.name": "Nâng tay ngang",
+    "coach.exercise.SQUAT.description":
+      "Bài nền tảng cho đùi trước và mông. Hạ hông như ngồi xuống ghế rồi đứng lên.",
+    "coach.exercise.LUNGE.description":
+      "Bước một chân về trước và hạ người. Tập đùi, mông và khả năng giữ thăng bằng.",
+    "coach.exercise.GLUTE_BRIDGE.description":
+      "Nằm ngửa, co gối và nâng hông lên. Tập mông và đùi sau, nhẹ nhàng cho lưng.",
+    "coach.exercise.HIP_HINGE.description":
+      "Đẩy hông ra sau, ngả thân về trước, lưng thẳng. Tập đùi sau và học cách cúi người an toàn.",
+    "coach.exercise.WALL_SIT.description":
+      "Tựa lưng vào tường, hạ người như ngồi ghế và giữ nguyên. Tập đùi trước mà không cần dụng cụ.",
+    "coach.exercise.CALF_RAISE.description":
+      "Nhón gót lên rồi hạ xuống chậm. Tập bắp chân, có thể vịn tường để giữ thăng bằng.",
+    "coach.exercise.PUSH_UP.description":
+      "Chống đẩy với thân thẳng từ đầu tới gót. Tập ngực, tay sau và vai.",
+    "coach.exercise.KNEE_PUSH_UP.description":
+      "Chống đẩy với gối chạm sàn. Bước đệm trước khi tập push-up đầy đủ.",
+    "coach.exercise.SHOULDER_PRESS.description":
+      "Đẩy hai tay từ ngang vai lên trên đầu. Có thể dùng tạ đơn hoặc hai chai nước.",
+    "coach.exercise.LATERAL_RAISE.description":
+      "Nâng hai tay sang ngang tới ngang vai. Có thể dùng tạ nhẹ hoặc hai chai nước.",
+    "coach.exercise.BICEP_CURL.description":
+      "Cuốn tay lên với khuỷu tay sát hông. Có thể dùng tạ đơn hoặc hai chai nước.",
+    "coach.exercise.PLANK.description":
+      "Chống tay, giữ thân thẳng như một tấm ván. Tập cơ bụng và vai.",
+    "coach.exercise.SIT_UP.description":
+      "Nằm ngửa, co gối và nâng thân lên. Tập cơ bụng.",
+    "coach.exercise.SUPERMAN.description":
+      "Nằm sấp, nâng nhẹ ngực và chân khỏi sàn rồi giữ. Tập lưng dưới và lưng trên.",
+    "coach.difficulty.BEGINNER": "Cơ bản",
+    "coach.difficulty.INTERMEDIATE": "Trung bình",
+    "coach.difficulty.ADVANCED": "Nâng cao",
+    "coach.equipment.MAT": "Thảm tập",
+    "coach.equipment.WALL": "Bức tường",
+    "coach.equipment.DUMBBELLS": "Tạ đơn",
+    "coach.equipment.none": "Không cần dụng cụ",
     "coach.exercise.hint.side": "Đặt camera sang bên hông",
     "coach.exercise.hint.front": "Đặt camera chính diện",
     "coach.exercise.pickerTitle": "Chọn bài tập",
@@ -87,6 +130,32 @@ export const coach = {
       "Chống tay dưới vai, thân thẳng từ đầu tới gót chân.",
     "coach.guide.PLANK.bottom":
       "Giữ hông ngang với vai và gót chân, thân thẳng như một thanh.",
+    "coach.guide.GLUTE_BRIDGE.start":
+      "Nằm ngửa, co gối, bàn chân đặt sát sàn rộng bằng hông.",
+    "coach.guide.GLUTE_BRIDGE.bottom":
+      "Siết mông và nâng hông lên tới khi thân thẳng từ vai tới gối.",
+    "coach.guide.HIP_HINGE.start": "Đứng thẳng, chân rộng bằng hông, gối hơi chùng.",
+    "coach.guide.HIP_HINGE.bottom":
+      "Đẩy hông ra sau, ngả thân về trước với lưng thẳng, tới khi thấy căng đùi sau.",
+    "coach.guide.CALF_RAISE.start": "Đứng thẳng, hai bàn chân rộng bằng hông.",
+    "coach.guide.CALF_RAISE.bottom":
+      "Nhón gót lên cao nhất có thể, giữ một nhịp rồi hạ xuống chậm.",
+    "coach.guide.WALL_SIT.start": "Tựa lưng vào tường, hai chân bước ra trước khoảng nửa mét.",
+    "coach.guide.WALL_SIT.bottom":
+      "Trượt người xuống tới khi đùi gần song song với sàn và giữ nguyên tư thế.",
+    "coach.guide.SIT_UP.start": "Nằm ngửa, co gối, bàn chân đặt sát sàn.",
+    "coach.guide.SIT_UP.bottom":
+      "Siết bụng và nâng thân lên, giữ gối co, rồi hạ xuống chậm.",
+    "coach.guide.SUPERMAN.start": "Nằm sấp, hai tay duỗi dọc thân hoặc ra trước.",
+    "coach.guide.SUPERMAN.bottom":
+      "Nâng nhẹ ngực và chân khỏi sàn, nhìn xuống sàn và giữ nguyên tư thế.",
+    "coach.guide.KNEE_PUSH_UP.start":
+      "Chống tay dưới vai, gối chạm sàn, thân thẳng từ vai tới gối.",
+    "coach.guide.KNEE_PUSH_UP.bottom":
+      "Hạ ngực xuống gần sàn rồi đẩy lên, giữ hông thẳng hàng với vai.",
+    "coach.guide.LATERAL_RAISE.start": "Đứng thẳng, hai tay buông dọc thân, cầm tạ nhẹ.",
+    "coach.guide.LATERAL_RAISE.bottom":
+      "Nâng hai tay sang ngang tới ngang vai, khuỷu tay hơi chùng.",
     "coach.guide.squat_excessive_lean": "Ngả người về phía trước quá nhiều.",
     "coach.guide.squat_heel_lift": "Gót chân bị nhấc lên khỏi sàn.",
     "coach.guide.squat_knee_alignment": "Đầu gối lệch vào trong.",
@@ -96,6 +165,17 @@ export const coach = {
     "coach.guide.lunge_knee_alignment": "Đầu gối lệch vào trong.",
     "coach.guide.shoulder_press_asymmetry": "Hai tay không đều nhau.",
     "coach.guide.plank_hip_sagging": "Hông bị chùng xuống.",
+    "coach.guide.glute_bridge_uneven_hips": "Một bên hông thấp hơn bên kia.",
+    "coach.guide.hip_hinge_squatting": "Gập gối như squat thay vì đẩy hông ra sau.",
+    "coach.guide.calf_raise_uneven": "Hai gót nhón không đều.",
+    "coach.guide.calf_raise_bent_knees": "Chùng gối để nhón cao hơn.",
+    "coach.guide.wall_sit_too_high": "Người trượt lên cao, đùi không còn song song sàn.",
+    "coach.guide.wall_sit_leaning_forward": "Lưng rời khỏi tường.",
+    "coach.guide.sit_up_straight_legs": "Duỗi thẳng chân khi nâng người.",
+    "coach.guide.superman_too_high": "Nâng ngực quá cao, dễ đau lưng dưới.",
+    "coach.guide.knee_push_up_hip_bend": "Gập người ở hông thay vì giữ thân thẳng.",
+    "coach.guide.lateral_raise_too_high": "Nâng tay cao quá vai.",
+    "coach.guide.lateral_raise_asymmetry": "Hai tay nâng không đều nhau.",
     "coach.guide.open": "Xem hướng dẫn",
     "coach.session.saved":
       "Đã ghi nhận buổi tập. AIVO đang cập nhật trạng thái của bạn.",
@@ -241,6 +321,49 @@ export const coach = {
     "coach.exercise.BICEP_CURL.name": "Bicep curl",
     "coach.exercise.SHOULDER_PRESS.name": "Shoulder press",
     "coach.exercise.PLANK.name": "Plank",
+    "coach.exercise.GLUTE_BRIDGE.name": "Glute bridge",
+    "coach.exercise.HIP_HINGE.name": "Hip hinge",
+    "coach.exercise.CALF_RAISE.name": "Calf raise",
+    "coach.exercise.WALL_SIT.name": "Wall sit",
+    "coach.exercise.SIT_UP.name": "Sit-up",
+    "coach.exercise.SUPERMAN.name": "Superman",
+    "coach.exercise.KNEE_PUSH_UP.name": "Knee push-up",
+    "coach.exercise.LATERAL_RAISE.name": "Lateral raise",
+    "coach.exercise.SQUAT.description":
+      "The base movement for the thighs and the glutes. Sit back as if onto a chair, then stand up.",
+    "coach.exercise.LUNGE.description":
+      "Step one foot forward and lower your body. Trains the thighs, the glutes and your balance.",
+    "coach.exercise.GLUTE_BRIDGE.description":
+      "Lie on your back, knees bent, and lift your hips. Trains the glutes and the hamstrings, gently on the back.",
+    "coach.exercise.HIP_HINGE.description":
+      "Push your hips back and tilt forward with a flat back. Trains the hamstrings and teaches a safe way to bend.",
+    "coach.exercise.WALL_SIT.description":
+      "Lean your back on a wall, lower as if onto a chair and hold. Trains the thighs without any equipment.",
+    "coach.exercise.CALF_RAISE.description":
+      "Rise onto your toes and lower slowly. Trains the calves; hold a wall for balance if you need to.",
+    "coach.exercise.PUSH_UP.description":
+      "A push-up with the body straight from head to heels. Trains the chest, the triceps and the shoulders.",
+    "coach.exercise.KNEE_PUSH_UP.description":
+      "A push-up with your knees on the floor. The step before the full push-up.",
+    "coach.exercise.SHOULDER_PRESS.description":
+      "Press both hands from your shoulders to over your head. Use dumbbells or two bottles of water.",
+    "coach.exercise.LATERAL_RAISE.description":
+      "Raise both arms to the side up to shoulder height. Use light dumbbells or two bottles of water.",
+    "coach.exercise.BICEP_CURL.description":
+      "Curl your hands up with your elbows close to your sides. Use dumbbells or two bottles of water.",
+    "coach.exercise.PLANK.description":
+      "Hold your body straight like a plank on your hands. Trains the core and the shoulders.",
+    "coach.exercise.SIT_UP.description":
+      "Lie on your back, knees bent, and lift your trunk. Trains the abdominals.",
+    "coach.exercise.SUPERMAN.description":
+      "Lie face down, lift your chest and legs a little and hold. Trains the lower and the upper back.",
+    "coach.difficulty.BEGINNER": "Beginner",
+    "coach.difficulty.INTERMEDIATE": "Intermediate",
+    "coach.difficulty.ADVANCED": "Advanced",
+    "coach.equipment.MAT": "Exercise mat",
+    "coach.equipment.WALL": "A wall",
+    "coach.equipment.DUMBBELLS": "Dumbbells",
+    "coach.equipment.none": "No equipment",
     "coach.exercise.hint.side": "Place the camera at your side",
     "coach.exercise.hint.front": "Place the camera in front of you",
     "coach.exercise.pickerTitle": "Choose an exercise",
@@ -287,6 +410,36 @@ export const coach = {
       "Set your hands under your shoulders, body straight from head to heels.",
     "coach.guide.PLANK.bottom":
       "Keep your hips level with your shoulders and heels, your body straight like a plank.",
+    "coach.guide.GLUTE_BRIDGE.start":
+      "Lie on your back, knees bent, feet flat on the floor and as wide as your hips.",
+    "coach.guide.GLUTE_BRIDGE.bottom":
+      "Squeeze your glutes and lift your hips until your body is straight from shoulders to knees.",
+    "coach.guide.HIP_HINGE.start":
+      "Stand tall, feet as wide as your hips, knees slightly soft.",
+    "coach.guide.HIP_HINGE.bottom":
+      "Push your hips back and tilt forward with a flat back until you feel your hamstrings stretch.",
+    "coach.guide.CALF_RAISE.start": "Stand tall, feet as wide as your hips.",
+    "coach.guide.CALF_RAISE.bottom":
+      "Rise onto your toes as high as you can, pause, then lower slowly.",
+    "coach.guide.WALL_SIT.start":
+      "Lean your back on a wall, feet about half a metre in front of you.",
+    "coach.guide.WALL_SIT.bottom":
+      "Slide down until your thighs are nearly parallel to the floor, and hold.",
+    "coach.guide.SIT_UP.start": "Lie on your back, knees bent, feet flat on the floor.",
+    "coach.guide.SIT_UP.bottom":
+      "Brace your abdominals and lift your trunk with your knees bent, then lower slowly.",
+    "coach.guide.SUPERMAN.start":
+      "Lie face down, arms along your body or stretched forward.",
+    "coach.guide.SUPERMAN.bottom":
+      "Lift your chest and legs a little off the floor, look at the floor, and hold.",
+    "coach.guide.KNEE_PUSH_UP.start":
+      "Hands under your shoulders, knees on the floor, body straight from shoulders to knees.",
+    "coach.guide.KNEE_PUSH_UP.bottom":
+      "Lower your chest close to the floor and push back up, hips in line with your shoulders.",
+    "coach.guide.LATERAL_RAISE.start":
+      "Stand tall, arms along your body, holding light weights.",
+    "coach.guide.LATERAL_RAISE.bottom":
+      "Raise both arms to the side up to shoulder height, elbows slightly soft.",
     "coach.guide.squat_excessive_lean": "Leaning forward too much.",
     "coach.guide.squat_heel_lift": "Your heels lift off the floor.",
     "coach.guide.squat_knee_alignment": "Your knees cave inwards.",
@@ -296,6 +449,17 @@ export const coach = {
     "coach.guide.lunge_knee_alignment": "Your knees cave inwards.",
     "coach.guide.shoulder_press_asymmetry": "Both arms are not equal.",
     "coach.guide.plank_hip_sagging": "Your hips sag.",
+    "coach.guide.glute_bridge_uneven_hips": "One hip is lower than the other.",
+    "coach.guide.hip_hinge_squatting": "Bending the knees like a squat instead of pushing the hips back.",
+    "coach.guide.calf_raise_uneven": "The heels rise unevenly.",
+    "coach.guide.calf_raise_bent_knees": "Bending the knees to rise higher.",
+    "coach.guide.wall_sit_too_high": "Sliding up the wall, thighs no longer parallel to the floor.",
+    "coach.guide.wall_sit_leaning_forward": "Your back leaves the wall.",
+    "coach.guide.sit_up_straight_legs": "Straightening the legs while lifting.",
+    "coach.guide.superman_too_high": "Lifting the chest too high, which strains the lower back.",
+    "coach.guide.knee_push_up_hip_bend": "Bending at the hips instead of keeping the body straight.",
+    "coach.guide.lateral_raise_too_high": "Raising the arms above the shoulders.",
+    "coach.guide.lateral_raise_asymmetry": "Both arms do not rise equally.",
     "coach.guide.open": "See the guide",
     "coach.session.saved":
       "The session was recorded. Your state is being updated.",

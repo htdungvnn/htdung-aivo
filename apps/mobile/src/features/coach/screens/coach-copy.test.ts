@@ -1,6 +1,57 @@
 import { describe, expect, it } from "vitest";
 
+import {
+  EXERCISE_CATALOGUE,
+  EXERCISE_DIFFICULTIES,
+  EXERCISE_EQUIPMENT,
+  EXERCISE_GUIDES,
+} from "@aivo/coach-content";
 import { en, vi } from "@aivo/i18n";
+
+import { bottomCueKey, mistakeCueKey, startCueKey } from "../guide-view-model";
+
+describe("the copy of the exercise catalogue", () => {
+  const dictionaries = { vi, en } as Record<string, Record<string, string>>;
+
+  it("names and describes every exercise in both languages", () => {
+    for (const metadata of Object.values(EXERCISE_CATALOGUE)) {
+      for (const [locale, dictionary] of Object.entries(dictionaries)) {
+        expect(dictionary[metadata.nameKey], `${locale} ${metadata.nameKey}`).toBeTruthy();
+        expect(dictionary[metadata.descriptionKey], `${locale} ${metadata.descriptionKey}`).toBeTruthy();
+      }
+    }
+  });
+
+  it("guides every exercise and every mistake in both languages", () => {
+    for (const guide of Object.values(EXERCISE_GUIDES)) {
+      const keys = [
+        startCueKey(guide),
+        bottomCueKey(guide),
+        ...guide.mistakeCueIds.map(mistakeCueKey),
+      ];
+
+      for (const [locale, dictionary] of Object.entries(dictionaries)) {
+        for (const key of keys) {
+          expect(dictionary[key], `${locale} ${key}`).toBeTruthy();
+        }
+      }
+    }
+  });
+
+  it("labels every difficulty and every piece of equipment in both languages", () => {
+    for (const [locale, dictionary] of Object.entries(dictionaries)) {
+      for (const difficulty of EXERCISE_DIFFICULTIES) {
+        expect(dictionary[`coach.difficulty.${difficulty}`], locale).toBeTruthy();
+      }
+
+      for (const item of EXERCISE_EQUIPMENT) {
+        expect(dictionary[`coach.equipment.${item}`], locale).toBeTruthy();
+      }
+
+      expect(dictionary["coach.equipment.none"], locale).toBeTruthy();
+    }
+  });
+});
 
 /**
  * The copy of the coach must exist in both languages.

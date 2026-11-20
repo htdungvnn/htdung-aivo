@@ -5,7 +5,8 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*'],
+    // `.expo` holds the types Expo Router generates; it is git-ignored.
+    ignores: ['dist/*', '.expo/*'],
   },
   {
     // Node scripts run in CommonJS and use the Node globals.

@@ -130,6 +130,66 @@ export const FEEDBACK_MESSAGES: Record<string, CoachMessages> = {
     en: "Lift your hips.",
     vi: "Nâng hông lên.",
   },
+
+  // The glute bridge rules.
+  glute_bridge_uneven_hips: {
+    en: "Lift both hips evenly.",
+    vi: "Nâng hai bên hông đều nhau.",
+  },
+
+  // The hip hinge rules.
+  hip_hinge_squatting: {
+    en: "Push your hips back, keep your knees soft.",
+    vi: "Đẩy hông ra sau, chỉ chùng gối nhẹ.",
+  },
+
+  // The calf raise rules.
+  calf_raise_uneven: {
+    en: "Rise evenly on both feet.",
+    vi: "Nhón đều cả hai chân.",
+  },
+  calf_raise_bent_knees: {
+    en: "Keep your legs straight.",
+    vi: "Giữ chân thẳng.",
+  },
+
+  // The wall sit rules.
+  wall_sit_too_high: {
+    en: "Slide a little lower.",
+    vi: "Hạ người thấp thêm một chút.",
+  },
+  wall_sit_leaning_forward: {
+    en: "Press your back against the wall.",
+    vi: "Áp lưng sát vào tường.",
+  },
+
+  // The sit-up rules.
+  sit_up_straight_legs: {
+    en: "Keep your knees bent.",
+    vi: "Giữ gối co lại.",
+  },
+
+  // The superman rules.
+  superman_too_high: {
+    en: "Lift a little less, protect your lower back.",
+    vi: "Nâng thấp hơn một chút để bảo vệ lưng dưới.",
+  },
+
+  // The knee push-up rules.
+  knee_push_up_hip_bend: {
+    en: "Keep your body straight from shoulders to knees.",
+    vi: "Giữ thân thẳng từ vai tới gối.",
+  },
+
+  // The lateral raise rules.
+  lateral_raise_too_high: {
+    en: "Stop at shoulder height.",
+    vi: "Dừng ở ngang vai.",
+  },
+  lateral_raise_asymmetry: {
+    en: "Raise both arms equally.",
+    vi: "Nâng hai tay đều nhau.",
+  },
 };
 
 /**

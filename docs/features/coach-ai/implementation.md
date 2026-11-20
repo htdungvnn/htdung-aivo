@@ -117,11 +117,21 @@ lying down for a glute bridge would complete a repetition.
 lists the first six exercises only, so the number of recommendations a
 session writes is unchanged.
 
-**Known issue.** `PLANK` measures `|torsoLean|`, the tilt from the vertical,
-with a good hold at ≤ 20°. A straight plank filmed from the side is about 90°
-from the vertical, so the fixture of a side plank never reaches `HOLDING`.
-`push_up_sagging_hip` reads the same value. The fix changes the calibration
-of shipped exercises and is tracked separately.
+**Recalibration of `PLANK` and `PUSH_UP` (`plank-v2`, `push-up-v2`).** The
+first versions read `torsoLean`, the tilt of the trunk from the vertical. A
+straight plank filmed from the side is about 90° from the vertical, so:
+
+- `plank-v1` never held a real plank, and held one while the user stood
+  still (an upright trunk has no tilt);
+- `push-up-v1` could not tell a straight body from a sagging one, and
+  counted the elbows bending while the user stood.
+
+Both now read `bodyLineDeviation`: `180 − angle(shoulder, hip, ankle)`,
+positive when the hips sag below the line shoulder → ankle. A plank holds
+while `|bodyLineDeviation| ≤ 20°`, and both `plank_hip_sagging` and
+`push_up_sagging_hip` fire above 12° of sag. Both carry the posture gate of
+a floor exercise, and leaving the posture ends a hold. Sessions stored with
+the `-v1` profiles were measured with the old calibration.
 
 The camera a movement is tracked from is part of the profile of the exercise.
 The mobile app warns the user when the camera faces the wrong way, through

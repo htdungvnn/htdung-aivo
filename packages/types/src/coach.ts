@@ -14,7 +14,15 @@ export type ExerciseId =
   | "BICEP_CURL"
   | "LUNGE"
   | "SHOULDER_PRESS"
-  | "PLANK";
+  | "PLANK"
+  | "GLUTE_BRIDGE"
+  | "HIP_HINGE"
+  | "CALF_RAISE"
+  | "WALL_SIT"
+  | "SIT_UP"
+  | "SUPERMAN"
+  | "KNEE_PUSH_UP"
+  | "LATERAL_RAISE";
 
 /** The camera angle an exercise is tracked from. */
 export type CameraView = "FRONT" | "LEFT_SIDE" | "RIGHT_SIDE" | "FRONT_DIAGONAL";
