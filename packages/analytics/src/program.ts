@@ -157,6 +157,11 @@ const SHORT_SESSION_MINUTES = 30;
 
 /**
  * Whether the user can perform an exercise with the equipment they own.
+ *
+ * A full gym is a superset: it holds every equipment the catalogue asks
+ * for, so a member of a gym can perform the dumbbell exercises too. A user
+ * who owns nothing can still train: the engine replaces the exercise by the
+ * next one of the same pattern that needs nothing.
  */
 export function canPerform(
   exerciseId: ExerciseId,
@@ -172,6 +177,11 @@ export function canPerform(
 
     if (item === "FULL_GYM") {
       return availableEquipment.includes("FULL_GYM");
+    }
+
+    if (availableEquipment.includes("FULL_GYM")) {
+      // A full gym covers the dumbbells, the bands and the cardio machines.
+      return true;
     }
 
     return availableEquipment.includes(item);

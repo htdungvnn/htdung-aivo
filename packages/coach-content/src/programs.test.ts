@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import type { ExerciseId } from "@aivo/types";
+
 import { EXERCISE_CATALOGUE } from "./catalogue";
 import { PROGRAM_TEMPLATES, PROGRAM_TEMPLATE_VERSION } from "./programs";
-
 describe("the program templates", () => {
   it("carries five templates", () => {
     expect(PROGRAM_TEMPLATES).toHaveLength(5);
@@ -102,5 +103,51 @@ describe("the program templates", () => {
         }
       }
     }
+  });
+
+  it("prescribes every exercise of the catalogue", () => {
+    const prescribed = new Set(
+      PROGRAM_TEMPLATES.flatMap((template) =>
+        template.days.flatMap((day) => day.slots.map((slot) => slot.exerciseId)),
+      ),
+    );
+
+    for (const exerciseId of Object.keys(EXERCISE_CATALOGUE) as ExerciseId[]) {
+      expect(prescribed.has(exerciseId), exerciseId).toBe(true);
+    }
+  });
+
+  it("prescribes the eight exercises of the second phase", () => {
+    const prescribed = new Set(
+      PROGRAM_TEMPLATES.flatMap((template) =>
+        template.days.flatMap((day) => day.slots.map((slot) => slot.exerciseId)),
+      ),
+    );
+
+    for (const exerciseId of [
+      "TRICEP_DIP",
+      "INVERTED_ROW",
+      "SINGLE_LEG_GLUTE_BRIDGE",
+      "FARMER_CARRY",
+      "TORSO_TWIST",
+      "JUMPING_JACK",
+      "HIGH_KNEES",
+      "PLANK_SHOULDER_TAP",
+    ] as ExerciseId[]) {
+      expect(prescribed.has(exerciseId), exerciseId).toBe(true);
+    }
+  });
+
+  it("prescribes the cardio in the conditioning template", () => {
+    const conditioning = PROGRAM_TEMPLATES.find(
+      (template) => template.focus === "CONDITIONING",
+    )!;
+
+    const prescribed = conditioning.days.flatMap((day) =>
+      day.slots.map((slot) => slot.exerciseId),
+    );
+
+    expect(prescribed).toContain("JUMPING_JACK");
+    expect(prescribed).toContain("HIGH_KNEES");
   });
 });

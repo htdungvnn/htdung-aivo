@@ -83,6 +83,13 @@ function day(label: string, slots: ProgramSlot[]): ProgramDay {
  * **The rule of a day.** A day never trains the same main muscle twice, and
  * never carries the same exercise twice. A day that trains the chest three
  * times is a day the body cannot recover from.
+ *
+ * **Every exercise of the catalogue is prescribed somewhere.** The eight
+ * exercises of the second phase fill the patterns the library did not have
+ * — `CARRY`, `ROTATION` and `CARDIO` — and the strength patterns they
+ * complete reach the split templates. An exercise that no template names is
+ * an exercise the camera can measure and the plan never asks for, so the
+ * test of the library proves that every one of them is prescribed.
  */
 export const PROGRAM_TEMPLATES: ProgramTemplate[] = [
   {
@@ -94,17 +101,20 @@ export const PROGRAM_TEMPLATES: ProgramTemplate[] = [
       day("Full body A", [
         slot("SQUAT", 3, 12, null, BEGINNER_DIFFICULTY),
         slot("PUSH_UP", 3, 10, null, BEGINNER_DIFFICULTY),
+        slot("TRICEP_DIP", 3, 10, null, BEGINNER_DIFFICULTY),
         slot("HIP_HINGE", 3, 12, null, BEGINNER_DIFFICULTY),
         slot("PLANK", 3, null, 30, BEGINNER_DIFFICULTY),
       ]),
       day("Full body B", [
         slot("LUNGE", 3, 10, null, BEGINNER_DIFFICULTY),
         slot("BICEP_CURL", 3, 12, null, BEGINNER_DIFFICULTY),
+        slot("FARMER_CARRY", 3, null, 40, BEGINNER_DIFFICULTY),
         slot("GLUTE_BRIDGE", 3, 15, null, BEGINNER_DIFFICULTY),
         slot("SUPERMAN", 3, 12, null, BEGINNER_DIFFICULTY),
       ]),
       day("Full body C", [
         slot("WALL_SIT", 3, null, 40, BEGINNER_DIFFICULTY),
+        slot("SINGLE_LEG_GLUTE_BRIDGE", 3, 12, null, BEGINNER_DIFFICULTY),
         slot("KNEE_PUSH_UP", 3, 10, null, BEGINNER_DIFFICULTY),
         slot("CALF_RAISE", 3, 15, null, BEGINNER_DIFFICULTY),
         slot("SIT_UP", 3, 12, null, BEGINNER_DIFFICULTY),
@@ -119,6 +129,7 @@ export const PROGRAM_TEMPLATES: ProgramTemplate[] = [
     days: [
       day("Upper A", [
         slot("PUSH_UP", 4, 10, null, INTERMEDIATE_DIFFICULTY),
+        slot("TRICEP_DIP", 3, 10, null, INTERMEDIATE_DIFFICULTY),
         slot("BICEP_CURL", 3, 12, null, INTERMEDIATE_DIFFICULTY),
         slot("SHOULDER_PRESS", 3, 12, null, INTERMEDIATE_DIFFICULTY),
         slot("PLANK", 3, null, 45, INTERMEDIATE_DIFFICULTY),
@@ -126,12 +137,13 @@ export const PROGRAM_TEMPLATES: ProgramTemplate[] = [
       day("Lower A", [
         slot("SQUAT", 4, 12, null, INTERMEDIATE_DIFFICULTY),
         slot("HIP_HINGE", 3, 12, null, INTERMEDIATE_DIFFICULTY),
-        slot("GLUTE_BRIDGE", 3, 15, null, INTERMEDIATE_DIFFICULTY),
+        slot("SINGLE_LEG_GLUTE_BRIDGE", 3, 12, null, INTERMEDIATE_DIFFICULTY),
         slot("SUPERMAN", 3, 12, null, INTERMEDIATE_DIFFICULTY),
       ]),
       day("Upper B", [
         slot("KNEE_PUSH_UP", 4, 12, null, INTERMEDIATE_DIFFICULTY),
         slot("LATERAL_RAISE", 3, 14, null, INTERMEDIATE_DIFFICULTY),
+        slot("INVERTED_ROW", 3, 10, null, INTERMEDIATE_DIFFICULTY),
         slot("BICEP_CURL", 3, 14, null, INTERMEDIATE_DIFFICULTY),
         slot("SIT_UP", 3, 15, null, INTERMEDIATE_DIFFICULTY),
       ]),
@@ -139,6 +151,7 @@ export const PROGRAM_TEMPLATES: ProgramTemplate[] = [
         slot("LUNGE", 4, 12, null, INTERMEDIATE_DIFFICULTY),
         slot("CALF_RAISE", 3, 15, null, INTERMEDIATE_DIFFICULTY),
         slot("GLUTE_BRIDGE", 3, 15, null, INTERMEDIATE_DIFFICULTY),
+        slot("FARMER_CARRY", 3, null, 40, INTERMEDIATE_DIFFICULTY),
         slot("PLANK", 3, null, 45, INTERMEDIATE_DIFFICULTY),
       ]),
     ],
@@ -152,16 +165,20 @@ export const PROGRAM_TEMPLATES: ProgramTemplate[] = [
       day("Push A", [
         slot("PUSH_UP", 4, 12, null, ADVANCED_DIFFICULTY),
         slot("SHOULDER_PRESS", 4, 10, null, ADVANCED_DIFFICULTY),
+        slot("TRICEP_DIP", 3, 10, null, ADVANCED_DIFFICULTY),
         slot("BICEP_CURL", 3, 15, null, ADVANCED_DIFFICULTY),
         slot("PLANK", 3, null, 60, ADVANCED_DIFFICULTY),
       ]),
       day("Pull A", [
         slot("BICEP_CURL", 4, 12, null, ADVANCED_DIFFICULTY),
+        slot("INVERTED_ROW", 4, 10, null, ADVANCED_DIFFICULTY),
+        slot("FARMER_CARRY", 3, null, 40, ADVANCED_DIFFICULTY),
         slot("SUPERMAN", 4, 15, null, ADVANCED_DIFFICULTY),
         slot("PLANK", 3, null, 60, ADVANCED_DIFFICULTY),
       ]),
       day("Legs A", [
         slot("SQUAT", 4, 12, null, ADVANCED_DIFFICULTY),
+        slot("SINGLE_LEG_GLUTE_BRIDGE", 3, 12, null, ADVANCED_DIFFICULTY),
         slot("HIP_HINGE", 4, 12, null, ADVANCED_DIFFICULTY),
         slot("CALF_RAISE", 3, 15, null, ADVANCED_DIFFICULTY),
         slot("PLANK", 3, null, 60, ADVANCED_DIFFICULTY),
@@ -169,10 +186,12 @@ export const PROGRAM_TEMPLATES: ProgramTemplate[] = [
       day("Push B", [
         slot("KNEE_PUSH_UP", 4, 15, null, ADVANCED_DIFFICULTY),
         slot("LATERAL_RAISE", 3, 15, null, ADVANCED_DIFFICULTY),
+        slot("TRICEP_DIP", 3, 10, null, ADVANCED_DIFFICULTY),
         slot("SIT_UP", 3, 18, null, ADVANCED_DIFFICULTY),
       ]),
       day("Pull B", [
         slot("BICEP_CURL", 4, 15, null, ADVANCED_DIFFICULTY),
+        slot("INVERTED_ROW", 4, 10, null, ADVANCED_DIFFICULTY),
         slot("SUPERMAN", 4, 15, null, ADVANCED_DIFFICULTY),
         slot("SIT_UP", 3, 20, null, ADVANCED_DIFFICULTY),
       ]),
@@ -193,16 +212,19 @@ export const PROGRAM_TEMPLATES: ProgramTemplate[] = [
       day("Conditioning A", [
         slot("SQUAT", 3, 20, null, INTERMEDIATE_DIFFICULTY),
         slot("PUSH_UP", 3, 15, null, INTERMEDIATE_DIFFICULTY),
+        slot("JUMPING_JACK", 3, 20, null, INTERMEDIATE_DIFFICULTY),
         slot("PLANK", 3, null, 45, INTERMEDIATE_DIFFICULTY),
       ]),
       day("Conditioning B", [
         slot("LUNGE", 3, 16, null, INTERMEDIATE_DIFFICULTY),
         slot("BICEP_CURL", 3, 20, null, INTERMEDIATE_DIFFICULTY),
+        slot("HIGH_KNEES", 3, 20, null, INTERMEDIATE_DIFFICULTY),
         slot("SIT_UP", 3, 15, null, INTERMEDIATE_DIFFICULTY),
       ]),
       day("Conditioning C", [
         slot("CALF_RAISE", 3, 20, null, INTERMEDIATE_DIFFICULTY),
         slot("KNEE_PUSH_UP", 3, 15, null, INTERMEDIATE_DIFFICULTY),
+        slot("TORSO_TWIST", 3, 12, null, INTERMEDIATE_DIFFICULTY),
         slot("SUPERMAN", 3, 15, null, INTERMEDIATE_DIFFICULTY),
       ]),
     ],
@@ -216,11 +238,12 @@ export const PROGRAM_TEMPLATES: ProgramTemplate[] = [
       day("Mobility A", [
         slot("HIP_HINGE", 3, 12, null, BEGINNER_DIFFICULTY),
         slot("GLUTE_BRIDGE", 3, 15, null, BEGINNER_DIFFICULTY),
-        slot("PLANK", 2, null, 30, BEGINNER_DIFFICULTY),
+        slot("PLANK_SHOULDER_TAP", 3, 12, null, BEGINNER_DIFFICULTY),
       ]),
       day("Mobility B", [
         slot("WALL_SIT", 2, null, 40, BEGINNER_DIFFICULTY),
         slot("LATERAL_RAISE", 3, 14, null, BEGINNER_DIFFICULTY),
+        slot("TORSO_TWIST", 3, 12, null, BEGINNER_DIFFICULTY),
         slot("SUPERMAN", 3, 12, null, BEGINNER_DIFFICULTY),
       ]),
     ],
