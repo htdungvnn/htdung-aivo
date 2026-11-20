@@ -19,6 +19,7 @@ import { paletteFor } from "@aivo/theme";
 import { AivoText } from "@/components/aivo-text";
 import { ErrorState } from "@/components/error-state";
 import { ScreenHeader } from "@/components/screen-header";
+import { ReferralPanel } from "@/features/billing/components/referral-panel";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
@@ -353,6 +354,8 @@ export function SubscriptionScreen() {
           )}
         </View>
       ) : null}
+
+      <ReferralPanel />
     </ScrollView>
   );
 }

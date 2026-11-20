@@ -39,6 +39,7 @@ import {
   startCheckout,
 } from "./api";
 import { BetaNoticeDialog } from "./beta-notice-dialog";
+import { ReferralPanel } from "./referral-panel";
 
 /**
  * The subscription screen of AIVO.
@@ -604,6 +605,8 @@ export function SubscriptionScreen() {
             )}
           </section>
         ) : null}
+
+        <ReferralPanel />
 
         <section
           className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"

@@ -55,6 +55,7 @@ import {
   getOnboardingState,
   saveOnboardingDraft,
 } from "./api";
+import { redeemStoredReferral } from "@/src/features/billing/redeem-stored-referral";
 import { ChoiceCard } from "./components/choice-card";
 import { NumberStepper } from "./components/number-stepper";
 import { OnboardingProgress } from "./components/onboarding-progress";
@@ -183,6 +184,10 @@ export function OnboardingFlow() {
         dispatch({ type: "saved", profile: saved.profile, step: "REVIEW" });
       }
       const result = await completeOnboarding();
+      // The trial starts with the onboarding, so the invite code the user
+      // arrived with can be redeemed now. A refused code never blocks the
+      // plan: it is forgotten either way.
+      await redeemStoredReferral();
       setPlan({
         workoutsPerWeek: result.plan.workoutsPerWeek,
         averageSessionMinutes: result.plan.averageSessionMinutes,

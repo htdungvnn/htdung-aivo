@@ -433,6 +433,8 @@ The query of the dashboard takes:
 | `POST` | `/billing/resume`      | Resume the subscription                    |
 | `POST` | `/billing/restore`     | Restore the purchases of the user          |
 | `POST` | `/billing/webhooks/sepay` | Receive the payment notification of SePay |
+| `GET`  | `/billing/referral`    | The invite code and the referral program   |
+| `POST` | `/billing/referral/redeem` | Redeem the invite code of a friend     |
 
 Every endpoint except the sign-in endpoints and `/health` requires a session.
 The web client sends the session as an HttpOnly cookie, the mobile client

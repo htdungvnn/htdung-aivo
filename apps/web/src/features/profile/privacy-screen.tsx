@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { PRIVACY_DATA_CATEGORIES } from "@aivo/settings-content";
 
+import { LEGAL_LINKS } from "@/src/features/legal/legal-links";
 import { useLocale } from "@/src/features/settings/locale-provider";
 
 import { Panel } from "@aivo/ui";
@@ -64,6 +65,18 @@ export function PrivacyScreen() {
         <p className="mt-4 text-sm text-muted">
           {t("settings.privacy.legalDescription")}
         </p>
+        <ul className="mt-2 flex flex-col">
+          {LEGAL_LINKS.map((link) => (
+            <li key={link.href}>
+              <Link
+                className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline"
+                href={link.href}
+              >
+                {t(link.labelKey)}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </Panel>
     </ProfileScreenShell>
   );

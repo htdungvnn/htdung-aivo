@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { Logo } from "./logo";
 import { Container } from "./section";
+import { LEGAL_LINKS } from "@/src/features/legal/legal-links";
 import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
@@ -51,7 +52,7 @@ export function Footer({
 
           <nav
             aria-label={t("a11y.footerNavigation")}
-            className="grid grid-cols-2 gap-10 sm:gap-16"
+            className="grid grid-cols-2 gap-10 sm:grid-cols-3 sm:gap-16"
           >
             <div>
               <p className="text-[0.6875rem] font-semibold tracking-[0.18em] text-muted uppercase">
@@ -92,6 +93,24 @@ export function Footer({
                     {t("nav.signIn")}
                   </Link>
                 </li>
+              </ul>
+            </div>
+
+            <div>
+              <p className="text-[0.6875rem] font-semibold tracking-[0.18em] text-muted uppercase">
+                {t("legal.footerHeading")}
+              </p>
+              <ul className="mt-4 space-y-3">
+                {LEGAL_LINKS.map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      className="text-[0.9375rem] text-ink transition-colors hover:text-brand"
+                      href={link.href}
+                    >
+                      {t(link.labelKey)}
+                    </Link>
+                  </li>
+                ))}
               </ul>
             </div>
           </nav>

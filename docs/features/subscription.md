@@ -3174,3 +3174,53 @@ Given Cloudflare Workers' low $5 base platform cost, generous included request c
 The central business rule should therefore be:
 
 > **Free builds the habit. Plus sells planning and intelligence. Pro sells continuous AI adaptation.**
+
+---
+
+# Referral Program (2026-11-20)
+
+Approved by the owner on 2026-11-20: the invited friend gets 3 days, the inviter gets 1 day.
+
+## Rules
+
+```text
+Invited friend      +3 days of AIVO Pro, added to their trial
+Inviter             +1 day of access for each friend who redeems
+Inviter limit       30 rewarded friends
+Redeem window       the first 14 days after the trial started
+One code per user   a user redeems at most one code, ever
+```
+
+## Eligibility
+
+- A friend can redeem a code only when AIVO granted them a trial. The trial is bound to the account, the OAuth identities and the emails, so a second account of the same person has no trial and can never redeem its own code.
+- A user never redeems their own code.
+- Two users never reward each other in both directions.
+- After 30 rewarded friends, a new friend still gets their 3 days and the inviter gets nothing.
+
+## Days of access
+
+- A user in a trial gets the days added to the end of the trial.
+- A user whose trial ended, or who never had one, gets AIVO Pro from now for the days. The start of the trial is kept, so the trial is never granted again.
+- A paying user keeps their plan and their paid period gets longer.
+
+## Flow
+
+```text
+Invite link  https://web.aivo.website/?ref=CODE
+      ↓
+Home page keeps the code in the browser
+      ↓
+Sign in → onboarding → trial starts
+      ↓
+The web app redeems the kept code once
+```
+
+The code can also be typed on the subscription screen of both clients.
+
+## Endpoints
+
+```text
+GET  /billing/referral
+POST /billing/referral/redeem
+```

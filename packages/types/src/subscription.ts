@@ -210,4 +210,37 @@ export type SubscriptionErrorCode =
   | "BILLING_PROVIDER_UNAVAILABLE"
   | "BILLING_TRIAL_ALREADY_USED"
   | "BILLING_NOTHING_TO_CANCEL"
+  | "BILLING_REFERRAL_CODE_INVALID"
+  | "BILLING_REFERRAL_SELF"
+  | "BILLING_REFERRAL_ALREADY_REDEEMED"
+  | "BILLING_REFERRAL_NOT_ELIGIBLE"
   | "BILLING_INTERNAL_ERROR";
+
+/**
+ * The response of `GET /billing/referral` and `POST /billing/referral/redeem`.
+ *
+ * Every number is decided by the server: the client shows the rules it
+ * reads, never rules of its own.
+ */
+export type ReferralSummary = {
+  /** The invite code of the user. */
+  code: string;
+  /** The days of the trial a friend gets when they redeem the code. */
+  inviteeDays: number;
+  /** The days of access the user gets for each friend who redeems it. */
+  inviterDays: number;
+  /** The largest number of rewarded friends. */
+  maxRewards: number;
+  /** The friends who redeemed the code of the user. */
+  invited: number;
+  /** The friends who earned the user a reward. */
+  rewarded: number;
+  /** The days of access the user earned. */
+  rewardedDays: number;
+  /** True when the user already redeemed the code of a friend. */
+  redeemed: boolean;
+  /** True when the user may still redeem the code of a friend. */
+  canRedeem: boolean;
+  /** The last moment the user may redeem a code, when they have a trial. */
+  redeemUntil: string | null;
+};

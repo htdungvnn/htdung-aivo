@@ -11,6 +11,7 @@ import { createD1MissionRepository } from "./db/repositories/mission.repository"
 import { createD1NutritionRepository } from "./db/repositories/nutrition.repository";
 import { createD1OnboardingRepository } from "./db/repositories/onboarding.repository";
 import { createD1RateLimitRepository } from "./db/repositories/rate-limit.repository";
+import { createD1ReferralRepository } from "./db/repositories/referral.repository";
 import { createD1ScheduleRepository } from "./db/repositories/schedule.repository";
 import { createD1SubscriptionRepository } from "./db/repositories/subscription.repository";
 import { createD1WeeklyReportRepository } from "./db/repositories/weekly-report.repository";
@@ -482,6 +483,7 @@ function buildBillingRoutes(env: CloudflareBindings) {
     config,
     authRepository: createD1AuthRepository(env.DB),
     repository: createD1SubscriptionRepository(env.DB),
+    referralRepository: createD1ReferralRepository(env.DB),
     billingConfig: resolveBillingConfig(
       env as unknown as Record<string, unknown>,
     ),

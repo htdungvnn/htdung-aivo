@@ -12,6 +12,9 @@ import { PersonalizationSection } from "./components/personalization-section";
 import { PricingSection } from "./components/pricing-section";
 import { ProgressSection } from "./components/progress-section";
 import { VietnamFirstSection } from "./components/vietnam-first-section";
+import { useEffect } from "react";
+
+import { captureReferralCode } from "@/src/features/billing/referral-storage";
 import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
@@ -23,6 +26,11 @@ import { useLocale } from "@/src/features/settings/locale-provider";
  */
 export function LandingPage() {
   const { t } = useLocale();
+
+  // A friend who opens an invite link keeps the code until the onboarding.
+  useEffect(() => {
+    captureReferralCode(window.location.search);
+  }, []);
 
   return (
     <LandingAuthProvider>

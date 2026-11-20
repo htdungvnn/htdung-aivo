@@ -84,7 +84,7 @@ feature is implemented, both files are updated together.
 | `ai-routing.md`             | Implemented (Phase 1)     |
 | `subscription.md`           | Implemented (Phase 1)     |
 | `ui-ux.md`                  | Implemented (0 open gaps) |
-| `legal.md`                  | Required before production launch |
+| `legal.md`                  | Basic documents published |
 | `push-notifications.md`     | Draft, waiting for decisions |
 | `api-ui-map.md`             | Reference map of the API and the clients |
 | `food-calories.md`          | Implemented (Phase 1)     |

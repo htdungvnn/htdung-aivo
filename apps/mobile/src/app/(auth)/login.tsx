@@ -19,6 +19,7 @@ import { Spacing } from "@/constants/theme";
 import { AuthButton } from "@/features/auth/components/auth-button";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { validateEmail } from "@/features/auth/otp";
+import { LoginLegalNotice } from "@/features/legal/legal-links";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useTheme } from "@/hooks/use-theme";
 
@@ -93,9 +94,6 @@ export default function LoginScreen() {
         error: {
           fontSize: 14,
           color: colors.danger,
-        },
-        legal: {
-          textAlign: "center",
         },
       }),
     [colors],
@@ -216,13 +214,7 @@ export default function LoginScreen() {
           </AivoText>
         ) : null}
 
-        <ThemedText
-          type="small"
-          themeColor="textSecondary"
-          style={styles.legal}
-        >
-          {t("auth.legal")}
-        </ThemedText>
+        <LoginLegalNotice />
       </ScrollView>
     </KeyboardAvoidingView>
   );

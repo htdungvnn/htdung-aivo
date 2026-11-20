@@ -38,6 +38,8 @@ export { buildNavigationEvent } from "./events";
 
 export {
   AIVO_WEB_URL,
+  REFERRAL_PARAM,
+  inviteLink,
   shareLink,
   type ShareSource,
 } from "./public-links";

@@ -43,6 +43,11 @@ export const errors = {
     "errors.BILLING_TRIAL_ALREADY_USED": "Bạn đã dùng gói dùng thử.",
     "errors.BILLING_NOTHING_TO_CANCEL":
       "Bạn không có gói đăng ký nào để huỷ.",
+    "errors.BILLING_REFERRAL_CODE_INVALID": "Mã mời không đúng.",
+    "errors.BILLING_REFERRAL_SELF": "Bạn không thể dùng mã mời của chính mình.",
+    "errors.BILLING_REFERRAL_ALREADY_REDEEMED": "Bạn đã dùng một mã mời rồi.",
+    "errors.BILLING_REFERRAL_NOT_ELIGIBLE":
+      "Tài khoản này không thể dùng mã mời. Mã mời chỉ dùng được trong 14 ngày đầu của bản dùng thử.",
     "errors.BILLING_INTERNAL_ERROR": "Đã xảy ra lỗi. Vui lòng thử lại.",
     "errors.DASHBOARD_NO_DATA": "Chưa có dữ liệu cho bảng điều khiển.",
     "errors.DASHBOARD_INTERNAL_ERROR": "Đã xảy ra lỗi. Vui lòng thử lại.",
@@ -123,6 +128,12 @@ export const errors = {
     "errors.BILLING_TRIAL_ALREADY_USED": "You have already used your trial.",
     "errors.BILLING_NOTHING_TO_CANCEL":
       "You have no subscription to cancel.",
+    "errors.BILLING_REFERRAL_CODE_INVALID": "This invite code is not valid.",
+    "errors.BILLING_REFERRAL_SELF": "You cannot use your own invite code.",
+    "errors.BILLING_REFERRAL_ALREADY_REDEEMED":
+      "You have already used an invite code.",
+    "errors.BILLING_REFERRAL_NOT_ELIGIBLE":
+      "This account cannot use an invite code. A code can only be used in the first 14 days of the trial.",
     "errors.BILLING_INTERNAL_ERROR": "Something went wrong. Please try again.",
     "errors.DASHBOARD_NO_DATA": "There is no data for your dashboard yet.",
     "errors.DASHBOARD_INTERNAL_ERROR": "Something went wrong. Please try again.",

@@ -18,6 +18,7 @@ import {
   GoogleMark,
 } from "@/src/features/auth/components/provider-icons";
 import { Logo } from "@/src/features/landing/components/logo";
+import { LoginLegalNotice } from "@/src/features/legal/login-legal-notice";
 import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
@@ -145,9 +146,7 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <p className="mt-6 text-center text-xs text-muted">
-            {t("auth.legal")}
-          </p>
+          <LoginLegalNotice />
         </div>
       </section>
     </main>

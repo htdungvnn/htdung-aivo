@@ -9,7 +9,23 @@
 export const AIVO_WEB_URL = "https://web.aivo.website";
 
 /** The surfaces a user can share AIVO from. */
-export type ShareSource = "streak";
+export type ShareSource = "streak" | "referral";
+
+/** The query parameter that carries an invite code. */
+export const REFERRAL_PARAM = "ref";
+
+/**
+ * The invite link of a user.
+ *
+ * The link carries the invite code, which the web app keeps until the friend
+ * finishes the onboarding, and nothing else about the user.
+ */
+export function inviteLink(code: string): string {
+  const url = new URL(shareLink("referral"));
+  url.searchParams.set(REFERRAL_PARAM, code);
+
+  return url.toString();
+}
 
 /**
  * The link a user shares.

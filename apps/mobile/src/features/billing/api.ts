@@ -1,6 +1,7 @@
 import type {
   EntitlementsResponse,
   PlanListResponse,
+  ReferralSummary,
   SubscriptionResponse,
   TrialState,
   UsageResponse,
@@ -133,6 +134,44 @@ export async function getTrial(token: string): Promise<TrialState> {
   const body = (await response.json()) as { trial: TrialState };
 
   return body.trial;
+}
+
+/**
+ * Read the invite code and the referral program of the signed in user.
+ */
+export async function getReferral(token: string): Promise<ReferralSummary> {
+  const response = await fetch(`${API_BASE_URL}/billing/referral`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    throw await toBillingApiError(response);
+  }
+
+  return (await response.json()) as ReferralSummary;
+}
+
+/**
+ * Redeem the invite code of a friend.
+ */
+export async function redeemReferral(
+  token: string,
+  code: string,
+): Promise<ReferralSummary> {
+  const response = await fetch(`${API_BASE_URL}/billing/referral/redeem`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ code }),
+  });
+
+  if (!response.ok) {
+    throw await toBillingApiError(response);
+  }
+
+  return (await response.json()) as ReferralSummary;
 }
 
 /**

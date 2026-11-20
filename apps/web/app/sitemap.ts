@@ -7,6 +7,11 @@ import {
   FOOD_PAGES_PATH,
   foodPagePath,
 } from "@/src/features/food-pages/locale";
+import {
+  LEGAL_DOCUMENTS,
+  LEGAL_PATH,
+  legalPath,
+} from "@/src/features/legal/documents";
 
 /**
  * The public pages a search engine may index.
@@ -24,6 +29,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: url(foodPagePath(page.slug)),
       changeFrequency: "monthly" as const,
       priority: 0.6,
+    })),
+    { url: url(LEGAL_PATH), changeFrequency: "yearly", priority: 0.3 },
+    ...LEGAL_DOCUMENTS.map((document) => ({
+      url: url(legalPath(document.slug)),
+      changeFrequency: "yearly" as const,
+      priority: 0.3,
     })),
     { url: url("/login"), changeFrequency: "yearly", priority: 0.3 },
   ];

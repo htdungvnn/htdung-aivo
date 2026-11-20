@@ -1,6 +1,6 @@
 # AIVO Legal, Privacy & Payment Compliance
 
-> Status: Required before production launch
+> Status: Basic documents published (2026-11-20); consent records and lawyer review pending
 > Market: Vietnam
 > Product: AIVO - AI Wellness & Fitness Platform
 > Applies to: Web, iOS, Android, API, AI services

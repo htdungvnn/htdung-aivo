@@ -6,6 +6,8 @@ import {
   checkoutResponseSchema,
   entitlementsResponseSchema,
   plansResponseSchema,
+  referralRedeemSchema,
+  referralSummarySchema,
   subscriptionCancelSchema,
   subscriptionCheckoutSchema,
   subscriptionResumeSchema,
@@ -14,6 +16,7 @@ import {
   usageResponseSchema,
 } from "@aivo/validation";
 
+import type { ReferralRepository } from "../../db/repositories/referral.repository";
 import type { AuthRepository, SubscriptionRepository } from "../../db/types";
 import { getAuthContext, requireAuth } from "../../middleware/auth.middleware";
 import type { AuthVariables } from "../../middleware/auth.middleware";
@@ -28,7 +31,7 @@ import {
 import type { AuthConfig } from "../auth/auth.config";
 import type { BillingConfig } from "./billing.config";
 import { resolveBillingConfig } from "./billing.config";
-import { SubscriptionError } from "./billing.errors";
+import { SubscriptionError, subscriptionErrors } from "./billing.errors";
 import type { PaymentProviderAdapter } from "./billing.provider";
 import { UnavailablePaymentProvider } from "./billing.provider";
 import { handleSePayIpn, SePayPaymentProvider } from "./billing.sepay.provider";
@@ -36,6 +39,7 @@ import {
   BillingService,
   type BillingServiceDependencies,
 } from "./billing.service";
+import { ReferralService } from "./referral.service";
 import type { SePayConfig } from "./sepay";
 
 /** The acknowledgement of a notification of the gateway. */
@@ -52,6 +56,8 @@ export type BillingRouteDependencies = {
   provider: PaymentProviderAdapter;
   repository: SubscriptionRepository;
   sepay: SePayConfig | null;
+  /** The referral program, `null` when it has no storage. */
+  referrals: ReferralService | null;
   authOptions: {
     repository: AuthRepository;
     sessionSecret: string;
@@ -560,6 +566,95 @@ export const BILLING_ROUTES: RouteSpecification<
   },
 
   /**
+   * The referral program of the user.
+   */
+  {
+    method: "get",
+    path: "/referral",
+    spec: {
+      operationId: "readReferral",
+      summary: "Read the referral program",
+      description:
+        "Returns the invite code of the signed in user, the rules of the referral program and how many friends redeemed the code. The code is created the first time it is read.",
+      tags: ["Billing"],
+      security: SESSION_SECURITY,
+      responses: {
+        200: jsonResponse("The referral program of the user.", referralSummarySchema),
+        401: errorResponses[401],
+        500: errorResponses[500],
+      },
+    },
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
+
+      const auth = getAuthContext(c);
+
+      if (!deps.referrals) {
+        throw subscriptionErrors.internal();
+      }
+
+      return c.json(await deps.referrals.summary(auth.userId));
+    },
+  },
+
+  /**
+   * Redeem the invite code of a friend.
+   */
+  {
+    method: "post",
+    path: "/referral/redeem",
+    spec: {
+      operationId: "redeemReferral",
+      summary: "Redeem an invite code",
+      description:
+        "Redeems the invite code of a friend. The user gets more days of the trial and the friend gets a day of access. A code can only be redeemed once per user, never by its owner, and only in the first days after the trial of AIVO Pro started.",
+      tags: ["Billing"],
+      security: SESSION_SECURITY,
+      requestBody: {
+        content: {
+          "application/json": { schema: resolver(referralRedeemSchema) },
+        },
+      },
+      responses: {
+        200: jsonResponse("The referral program of the user.", referralSummarySchema),
+        400: errorResponses[400],
+        401: errorResponses[401],
+        404: errorResponses[404],
+        409: errorResponses[409],
+        500: errorResponses[500],
+      },
+    },
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
+
+      const auth = getAuthContext(c);
+      const parsed = referralRedeemSchema.safeParse(
+        await c.req.json().catch(() => null),
+      );
+
+      if (!parsed.success) {
+        return errorResponse(
+          "INVALID_REQUEST",
+          "An invite code has eight letters and digits.",
+          400,
+        );
+      }
+
+      if (!deps.referrals) {
+        throw subscriptionErrors.internal();
+      }
+
+      return c.json(await deps.referrals.redeem(auth.userId, parsed.data.code));
+    },
+  },
+
+  /**
    * The payment notification of SePay.
    */
   {
@@ -617,6 +712,8 @@ export type BillingRoutesOptions = {
   /** The identity the trial is bound to. */
   trialIdentity?: BillingServiceDependencies["trialIdentity"];
   claimSecret?: string;
+  /** The storage of the referral program. */
+  referralRepository?: ReferralRepository;
 };
 
 /**
@@ -651,6 +748,12 @@ export function createBillingRoutes(options: BillingRoutesOptions) {
     }),
     repository: options.repository,
     sepay,
+    referrals: options.referralRepository
+      ? new ReferralService({
+          repository: options.referralRepository,
+          now: options.now,
+        })
+      : null,
     provider:
       options.provider ??
       (sepay

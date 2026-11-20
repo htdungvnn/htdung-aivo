@@ -9,6 +9,7 @@ import { dashboard } from "./dashboard";
 import { errors } from "./errors";
 import { foodPages } from "./food-pages";
 import { landing } from "./landing";
+import { legal } from "./legal";
 import { mobile } from "./mobile";
 import { missions } from "./missions";
 import { nav } from "./nav";
@@ -16,6 +17,7 @@ import { navigation } from "./navigation";
 import { nutrition } from "./nutrition";
 import { onboarding } from "./onboarding";
 import { plan } from "./plan";
+import { referral } from "./referral";
 import { report } from "./report";
 import { schedule } from "./schedule";
 import { settings } from "./settings";
@@ -52,6 +54,8 @@ export const vi = {
   ...plan.vi,
   ...report.vi,
   ...foodPages.vi,
+  ...legal.vi,
+  ...referral.vi,
 };
 
 /** Every translation key of AIVO. */
@@ -88,6 +92,8 @@ export const en: Record<TranslationKey, string> = {
   ...plan.en,
   ...report.en,
   ...foodPages.en,
+  ...legal.en,
+  ...referral.en,
 };
 
 /**

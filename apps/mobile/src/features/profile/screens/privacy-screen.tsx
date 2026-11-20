@@ -8,6 +8,7 @@ import { AivoText } from "@/components/aivo-text";
 import { Panel } from "@/components/panel";
 import { FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
+import { LegalLinkList } from "@/features/legal/legal-links";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useTheme } from "@/hooks/use-theme";
 
@@ -79,6 +80,8 @@ export function PrivacyScreen() {
         <AivoText style={[styles.hint, { color: colors.textSecondary }]}>
           {t("settings.privacy.legalDescription")}
         </AivoText>
+
+        <LegalLinkList />
       </Panel>
     </ProfileScreenShell>
   );

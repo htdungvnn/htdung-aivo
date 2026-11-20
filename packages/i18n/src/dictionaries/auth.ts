@@ -28,7 +28,6 @@ export const auth = {
     "auth.verificationCodeLabel": "Mã xác thực",
     "auth.invalidEmail": "Vui lòng nhập một địa chỉ email hợp lệ.",
     "auth.invalidCode": "Mã xác thực không hợp lệ.",
-    "auth.legal": "Khi tiếp tục, bạn đồng ý với Điều khoản dịch vụ và Chính sách bảo mật của AIVO.",
     "auth.backToApp": "Quay lại ứng dụng",
     "auth.signOut": "Đăng xuất",
     "auth.signingOut": "Đang đăng xuất...",
@@ -75,8 +74,6 @@ export const auth = {
     "auth.verificationCodeLabel": "Verification code",
     "auth.invalidEmail": "Please enter a valid email address.",
     "auth.invalidCode": "The verification code is not valid.",
-    "auth.legal":
-      "By continuing, you agree to the Terms of Service and Privacy Policy.",
     "auth.backToApp": "Back to the app",
     "auth.signOut": "Sign out",
     "auth.signingOut": "Signing out...",

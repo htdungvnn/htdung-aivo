@@ -30,6 +30,9 @@ vi.mock("./api", () => ({
   resumeSubscription: () => resumeSubscription(),
   openPortal: () => openPortal(),
   restorePurchases: () => restorePurchases(),
+  // The referral panel has tests of its own; here it stays quiet.
+  getReferral: () => new Promise(() => {}),
+  redeemReferral: vi.fn(),
 }));
 
 const plans = [

@@ -4,6 +4,7 @@ import type {
   Entitlement,
   FeatureUsage,
   PlanPricing,
+  ReferralSummary,
   Subscription,
   SubscriptionBillingInterval,
   SubscriptionPlan,
@@ -185,6 +186,36 @@ export const subscriptionResumeSchema = z.object({
   billingInterval: subscriptionBillingIntervalSchema.optional(),
 });
 
+/**
+ * An invite code: eight letters and digits. The code is read in capitals, so
+ * a code typed in lower case still matches.
+ */
+export const referralCodeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9]{8}$/, "An invite code has eight letters and digits.");
+
+/** The body of `POST /billing/referral/redeem`. */
+export const referralRedeemSchema = z.object({
+  code: referralCodeSchema,
+});
+
+/** The response of `GET /billing/referral`. */
+export const referralSummarySchema: z.ZodType<ReferralSummary> = z.object({
+  code: z.string(),
+  inviteeDays: z.number().int().nonnegative(),
+  inviterDays: z.number().int().nonnegative(),
+  maxRewards: z.number().int().nonnegative(),
+  invited: z.number().int().nonnegative(),
+  rewarded: z.number().int().nonnegative(),
+  rewardedDays: z.number().int().nonnegative(),
+  redeemed: z.boolean(),
+  canRedeem: z.boolean(),
+  redeemUntil: z.string().nullable(),
+});
+
+export type ReferralRedeemInput = z.infer<typeof referralRedeemSchema>;
 export type SubscriptionCheckoutInput = z.infer<typeof subscriptionCheckoutSchema>;
 export type SubscriptionCancelInput = z.infer<typeof subscriptionCancelSchema>;
 export type SubscriptionResumeInput = z.infer<typeof subscriptionResumeSchema>;

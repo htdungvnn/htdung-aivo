@@ -93,6 +93,38 @@ export const subscriptionErrors = {
       409,
     );
   },
+  referralCodeInvalid(): SubscriptionError {
+    return new SubscriptionError(
+      "BILLING_REFERRAL_CODE_INVALID",
+      "This invite code does not exist.",
+      404,
+    );
+  },
+  referralSelf(): SubscriptionError {
+    return new SubscriptionError(
+      "BILLING_REFERRAL_SELF",
+      "You cannot redeem your own invite code.",
+      409,
+    );
+  },
+  referralAlreadyRedeemed(): SubscriptionError {
+    return new SubscriptionError(
+      "BILLING_REFERRAL_ALREADY_REDEEMED",
+      "You already redeemed an invite code.",
+      409,
+    );
+  },
+  /**
+   * The user cannot redeem a code: their trial was not granted by AIVO, or
+   * the window after its start is over.
+   */
+  referralNotEligible(): SubscriptionError {
+    return new SubscriptionError(
+      "BILLING_REFERRAL_NOT_ELIGIBLE",
+      "This account cannot redeem an invite code.",
+      409,
+    );
+  },
   internal(): SubscriptionError {
     return new SubscriptionError(
       "BILLING_INTERNAL_ERROR",

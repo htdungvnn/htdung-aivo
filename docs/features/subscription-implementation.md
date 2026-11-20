@@ -647,3 +647,29 @@ provider never changes the endpoints and never touches the clients.
 - **Mobile sells nothing.** The mobile subscription screen has no "Chọn gói này", "Quản lý thanh toán" or "Khôi phục giao dịch" button. It compares the plans, shows the trial, the entitlements and the usage, and a note (`subscription.mobile.webNote`) sends the user to the AIVO web to upgrade. Cancel and resume appear only when `subscription.provider !== 'sepay'`; a prepaid SePay plan shows `subscription.payment.prepaid` with the end date. The client functions `startCheckout` (which sent the invalid channel `MOBILE`), `openPortal` and `restorePurchases` were removed. The beta alert on Mobile and its test (`beta-notice.test.ts`) were replaced by `no-mobile-purchase.test.ts`.
 - The mission `RECORD_WEIGHT` leads to `/profile/personal` (the weight entry) on both clients.
 - A trial chip ("Đang dùng thử AIVO Pro · còn N ngày", key `subscription.trial.chip`) sits on the Home screen of both clients and links to `/profile/subscription`. It is emphasized when two days or fewer are left, and a failed read renders nothing.
+
+## Referral program (2026-11-20)
+
+The rules are in the "Referral Program" section of `subscription.md`.
+
+| Part | Path |
+| --- | --- |
+| Tables `referral_code` and `referral` | `apps/api/migrations/0018_aivo_referral.sql` |
+| Repository | `apps/api/src/db/repositories/referral.repository.ts` |
+| Service and rules | `apps/api/src/features/billing/referral.service.ts` |
+| Routes | `GET /billing/referral`, `POST /billing/referral/redeem` in `apps/api/src/features/billing/billing.routes.ts` |
+| Tests on real SQLite | `apps/api/src/features/billing/referral.service.test.ts` |
+| Contract and schema | `ReferralSummary` in `packages/types/src/subscription.ts`, `referralRedeemSchema` in `packages/validation/src/subscription.ts` |
+| Invite link | `inviteLink` in `packages/navigation/src/public-links.ts` |
+| Copy | `packages/i18n/src/dictionaries/referral.ts` |
+| Web | `apps/web/src/features/billing/referral-panel.tsx`, `referral-storage.ts`, `redeem-stored-referral.ts` |
+| Mobile | `apps/mobile/src/features/billing/components/referral-panel.tsx`, `hooks/use-referral.ts` |
+
+Notes:
+
+- The redemption runs in one D1 batch. The row of `referral` is inserted first, and every update of `subscription` is conditioned on that row, so a repeated or concurrent redemption never grants the days twice. The limit of 30 rewards is read inside the same insert.
+- Eligibility reads the first `TRIAL_STARTED` event of the user, not `trial_started_at`, because a referral may set `trial_started_at` on a user who never had a trial.
+- A user without a trial who receives inviter days gets a `TRIALING` row on AIVO Pro. Its `trial_started_at` is set, which closes the trial for that account: an inviter is an existing user, so this matches "one trial per user".
+- The web client keeps the code of `?ref=` in `localStorage` and redeems it right after `POST /onboarding/complete`. A refused code never blocks the onboarding and is forgotten after one attempt.
+- The mobile app cannot read the code of a link opened before the install, so a friend on mobile types the code on the subscription screen.
+- Deviation: `TrialState.trialDays` still reports the catalogue length (7). After a referral, `endsAt` and `daysRemaining` are the source of truth.

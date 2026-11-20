@@ -3,6 +3,7 @@ import type {
   CheckoutSessionResponse,
   EntitlementsResponse,
   PlanListResponse,
+  ReferralSummary,
   SubscriptionBillingInterval,
   SubscriptionPlan,
   SubscriptionResponse,
@@ -103,6 +104,39 @@ export async function getTrial(): Promise<TrialState> {
   const body = (await response.json()) as { trial: TrialState };
 
   return body.trial;
+}
+
+/**
+ * Read the invite code and the referral program of the signed in user.
+ */
+export async function getReferral(): Promise<ReferralSummary> {
+  const response = await fetch(`${API_BASE_URL}/billing/referral`, {
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    throw await toBillingError(response);
+  }
+
+  return (await response.json()) as ReferralSummary;
+}
+
+/**
+ * Redeem the invite code of a friend.
+ */
+export async function redeemReferral(code: string): Promise<ReferralSummary> {
+  const response = await fetch(`${API_BASE_URL}/billing/referral/redeem`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ code }),
+  });
+
+  if (!response.ok) {
+    throw await toBillingError(response);
+  }
+
+  return (await response.json()) as ReferralSummary;
 }
 
 /**

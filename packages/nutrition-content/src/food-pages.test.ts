@@ -48,6 +48,31 @@ describe("FOOD_PAGES", () => {
   });
 });
 
+describe("FOODS energy", () => {
+  // Entries whose published energy does not match their macronutrients.
+  const EXEMPT_IDS = new Set<string>([]);
+
+  it("matches the macronutrients of every food", () => {
+    const failures = FOODS.filter((entry) => {
+      if (EXEMPT_IDS.has(entry.id)) {
+        return false;
+      }
+      const { calories, protein, carbohydrates, fat } = entry.per100g;
+      const derived = 4 * protein + 4 * carbohydrates + 9 * fat;
+
+      return Math.abs(derived - calories) > 0.15 * calories + 5;
+    }).map((entry) => entry.id);
+
+    expect(failures).toEqual([]);
+  });
+
+  it("gives the added dishes their own pages", () => {
+    for (const slug of ["bun-cha", "goi-cuon", "hu-tieu", "banh-xeo"]) {
+      expect(findFoodPage(slug)).not.toBeNull();
+    }
+  });
+});
+
 describe("findFoodPage", () => {
   it("returns nothing for an unknown address", () => {
     expect(findFoodPage("not-a-dish")).toBeNull();
