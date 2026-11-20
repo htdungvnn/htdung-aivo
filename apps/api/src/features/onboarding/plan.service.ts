@@ -6,19 +6,7 @@ import type {
   PlanSummary,
   WorkoutPreference,
 } from "@aivo/types";
-
-/**
- * The activity multiplier of the Mifflin-St Jeor energy model.
- *
- * The multipliers are the standard ones of the model; they express how much
- * of the daily baseline energy a person spends on movement.
- */
-const ACTIVITY_FACTORS: Record<ActivityLevel, number> = {
-  SEDENTARY: 1.2,
-  LIGHTLY_ACTIVE: 1.375,
-  ACTIVE: 1.55,
-  VERY_ACTIVE: 1.725,
-};
+import { nutritionTarget } from "@aivo/analytics";
 
 /** The daily step goal for each activity level. */
 const DAILY_STEPS: Record<ActivityLevel, number> = {
@@ -26,24 +14,6 @@ const DAILY_STEPS: Record<ActivityLevel, number> = {
   LIGHTLY_ACTIVE: 7500,
   ACTIVE: 9000,
   VERY_ACTIVE: 11000,
-};
-
-/** The energy adjustment applied for the primary goal. */
-const GOAL_CALORIE_ADJUSTMENT: Record<Goal, number> = {
-  LOSE_FAT: -0.15,
-  BUILD_MUSCLE: 0.1,
-  IMPROVE_FITNESS: 0,
-  MAINTAIN_HEALTH: 0,
-  BUILD_HEALTHIER_HABITS: 0,
-};
-
-/** The protein target in grams per kilogram of body weight. */
-const GOAL_PROTEIN_PER_KG: Record<Goal, number> = {
-  LOSE_FAT: 1.6,
-  BUILD_MUSCLE: 2,
-  IMPROVE_FITNESS: 1.6,
-  MAINTAIN_HEALTH: 1.2,
-  BUILD_HEALTHIER_HABITS: 1.4,
 };
 
 /** The default training focus for each primary goal. */
@@ -80,6 +50,14 @@ const WEEKLY_SPLITS: Record<number, string[]> = {
     "Active recovery",
   ],
 };
+
+/**
+ * The lowest number of calories a target may carry.
+ *
+ * The floor is the conservative one of the safety policy: it applies to
+ * everybody, and the policy of the sex raises it further when it lands.
+ */
+const CALORIE_FLOOR = 1200;
 
 /** The default session length when the user did not provide one. */
 const DEFAULT_SESSION_MINUTES = 30;
@@ -162,6 +140,9 @@ export class PlanService {
   /**
    * Calculate the nutrition targets.
    *
+   * The formula belongs to the energy engine of `@aivo/analytics`, so the
+   * onboarding and the recalibration can never disagree about the number.
+   *
    * @returns The targets, or `null` when the profile does not contain the
    * inputs the energy model needs.
    */
@@ -178,27 +159,27 @@ export class PlanService {
       return null;
     }
 
-    const base = 10 * weightKg + 6.25 * heightCm - 5 * age;
-    const basal = physiologicalProfile === "MALE" ? base + 5 : base - 161;
-
-    const maintenance = basal * ACTIVITY_FACTORS[activityLevel];
-    const calories = Math.max(
-      1200,
-      round(maintenance * (1 + GOAL_CALORIE_ADJUSTMENT[goal])),
+    const target = nutritionTarget(
+      {
+        weightKg,
+        heightCm,
+        age,
+        physiologicalProfile,
+        activityLevel,
+      },
+      goal,
+      CALORIE_FLOOR,
     );
 
-    const proteinGrams = round(weightKg * GOAL_PROTEIN_PER_KG[goal]);
-    const fatGrams = round((calories * 0.25) / 9);
-    const carbohydrateGrams = Math.max(
-      0,
-      round((calories - proteinGrams * 4 - fatGrams * 9) / 4),
-    );
+    if (!target) {
+      return null;
+    }
 
     return {
-      dailyCalories: calories,
-      proteinGrams,
-      fatGrams,
-      carbohydrateGrams,
+      dailyCalories: target.calories,
+      proteinGrams: target.proteinGrams,
+      fatGrams: target.fatGrams,
+      carbohydrateGrams: target.carbohydrateGrams,
     };
   }
 }

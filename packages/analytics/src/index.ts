@@ -125,6 +125,29 @@ export {
 } from "./load-analytics";
 
 export {
+  ACTIVITY_FACTORS,
+  basalMetabolicRate,
+  ENERGY_PER_KILOGRAM_KG,
+  expectedWeightChangePerWeek,
+  FAT_SHARE_OF_CALORIES,
+  GOAL_CALORIE_ADJUSTMENTS,
+  GOAL_PROTEIN_PER_KG,
+  nutritionTarget,
+  RECALIBRATION_ADAPTATION_TOLERANCE_KG,
+  RECALIBRATION_MINIMUM_CHANGE_KG,
+  RECALIBRATION_MINIMUM_DAYS,
+  RECALIBRATION_STEP,
+  recalibrateTarget,
+  totalDailyEnergyExpenditure,
+  weightChangePerWeek,
+  type EnergyProfile,
+  type EnergyNutritionTarget,
+  type RecalibrationInput,
+  type RecalibrationResult,
+  type WeightSample,
+} from "./energy";
+
+export {
   buildHealthSnapshot,
   snapshotLoadOf,
   snapshotRecoveryOf,

@@ -1,9 +1,11 @@
 import type {
   BodyState,
+  Goal,
   HealthSnapshot,
   HealthSnapshotNutritionTarget,
   HealthSnapshotTrigger,
   MuscleGroupLoad,
+  OnboardingProfile,
 } from "@aivo/types";
 import {
   accumulateMuscleLoad,
@@ -13,10 +15,18 @@ import {
   estimateRecovery,
   measureConsistency,
 } from "@aivo/coach-content";
-import { buildHealthSnapshot, type LoadDayInput } from "@aivo/analytics";
+import {
+  buildHealthSnapshot,
+  recalibrateTarget,
+  totalDailyEnergyExpenditure,
+  weightChangePerWeek,
+  type EnergyProfile,
+  type LoadDayInput,
+} from "@aivo/analytics";
 
 import type {
   BodyRepository,
+  BodyWeightMeasurementRow,
   CoachRepository,
   HealthRepository,
   MealRow,
@@ -136,8 +146,9 @@ export class HealthSnapshotService {
     const date = this.localDate(now, timeZone);
     const windowStart = this.addDays(date, -SNAPSHOT_WINDOW_DAYS);
 
-    const [plan, sessions, measurements, meals] = await Promise.all([
+    const [plan, profile, sessions, measurements, meals] = await Promise.all([
       this.onboardingRepository.findInitialPlan(userId),
+      this.onboardingRepository.findProfile(userId),
       this.coachRepository.listSessions(userId, windowStart, null),
       this.bodyRepository.listMeasurements(userId, windowStart, null, null),
       this.nutritionRepository.listMealsBetween(
@@ -147,7 +158,7 @@ export class HealthSnapshotService {
       ),
     ]);
 
-    const nutritionTarget = plan?.data.nutrition
+    const baseline = plan?.data.nutrition
       ? {
           calories: plan.data.nutrition.dailyCalories,
           proteinGrams: plan.data.nutrition.proteinGrams,
@@ -155,6 +166,13 @@ export class HealthSnapshotService {
           carbohydrateGrams: plan.data.nutrition.carbohydrateGrams,
         }
       : null;
+
+    const nutritionTarget = this.recalibrate(
+      baseline,
+      profile?.data ?? null,
+      measurements,
+      plan?.data.goal ?? "MAINTAIN_HEALTH",
+    );
 
     const consumed = this.consumedOn(meals, date, timeZone);
 
@@ -201,6 +219,99 @@ export class HealthSnapshotService {
     });
 
     return snapshot;
+  }
+
+  /**
+   * The nutrition target that is in force, recalibrated from the weight trend.
+   *
+   * The baseline is the target the onboarding wrote. The recalibration moves
+   * it by five percent when the body has really moved away from the plan, so
+   * the target follows the user instead of staying at the number the
+   * onboarding wrote.
+   *
+   * The plan is never rewritten by the recalibration: the plan is the
+   * baseline, and the snapshot carries the current target.
+   */
+  private recalibrate(
+    baseline: HealthSnapshotNutritionTarget | null,
+    profile: OnboardingProfile | null,
+    measurements: BodyWeightMeasurementRow[],
+    goal: Goal,
+  ): HealthSnapshotNutritionTarget | null {
+    if (!baseline) {
+      return null;
+    }
+
+    const energyProfile = this.energyProfile(profile, measurements);
+
+    const maintenance = totalDailyEnergyExpenditure(energyProfile);
+
+    if (maintenance === null) {
+      return baseline;
+    }
+
+    const change = weightChangePerWeek(
+      measurements.map((measurement) => ({
+        date: this.localDateOf(measurement.measuredAt, this.timeZone()),
+        weightKg: measurement.weightKg,
+      })),
+    );
+
+    const recalibrated = recalibrateTarget({
+      targetCalories: baseline.calories,
+      tdeeCalories: maintenance,
+      weightChangePerWeekKg: change,
+      weightKg: energyProfile.weightKg ?? 0,
+      goal,
+      calorieFloor: this.calorieFloor(profile),
+    });
+
+    if (!recalibrated) {
+      return baseline;
+    }
+
+    return {
+      calories: recalibrated.calories,
+      proteinGrams: recalibrated.proteinGrams,
+      fatGrams: recalibrated.fatGrams,
+      carbohydrateGrams: recalibrated.carbohydrateGrams,
+    };
+  }
+
+  /**
+   * The physiological inputs of the energy model of a user.
+   *
+   * The weight comes from the **last measurement** of the user when there is
+   * one: the measurement is what the body did, while the profile carries the
+   * weight the user typed.
+   */
+  private energyProfile(
+    profile: OnboardingProfile | null,
+    measurements: BodyWeightMeasurementRow[],
+  ): EnergyProfile {
+    const latest = measurements[measurements.length - 1];
+
+    return {
+      weightKg: latest?.weightKg ?? profile?.weightKg ?? null,
+      heightCm: profile?.heightCm ?? null,
+      age: profile?.age ?? null,
+      physiologicalProfile:
+        profile?.physiologicalProfile === "FEMALE" ||
+        profile?.physiologicalProfile === "MALE"
+          ? profile.physiologicalProfile
+          : null,
+      activityLevel: profile?.activityLevel ?? null,
+    };
+  }
+
+  /**
+   * The lowest number of calories the target may carry.
+   *
+   * The floor is the conservative one of the safety policy: it applies to
+   * everybody, and the policy of the sex raises it when it lands.
+   */
+  private calorieFloor(profile: OnboardingProfile | null): number {
+    return profile?.physiologicalProfile === "MALE" ? 1500 : 1200;
   }
 
   /**
