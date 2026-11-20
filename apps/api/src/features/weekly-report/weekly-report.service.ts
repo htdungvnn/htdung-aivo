@@ -1,20 +1,29 @@
 import {
+  addDays,
   buildWeeklyReport,
   enumerateDays,
   previousWeekRange,
   resolveWeekRange,
+  startOfWeek,
   toLocalDateKey,
+  type LoadDayInput,
   type WeeklyBodyMeasurement,
   type WeeklyMissionDay,
   type WeeklyNutritionDay,
   type WeeklyReportEngineInput,
   type WeeklySessionInput,
+  type WeeklySlotOutcome,
 } from "@aivo/analytics";
 import type {
+  AnalysisMealPhoto,
+  ExerciseId,
   Goal,
+  HealthSnapshotNutritionTarget,
   OnboardingProfile,
+  ProgramSlot,
   WeeklyReport,
   WeeklyReportContent,
+  WeeklyReportDepth,
   WeeklyReportPreferences,
 } from "@aivo/types";
 import {
@@ -28,6 +37,8 @@ import type {
   BodyRepository,
   BodyWeightMeasurementRow,
   CoachRepository,
+  HealthRepository,
+  HealthSnapshotRow,
   MealRow,
   MissionRepository,
   NutritionRepository,
@@ -41,6 +52,8 @@ import type {
 
 import type { WeeklyReportConfig } from "./weekly-report.config";
 import { WeeklyReportError } from "./weekly-report.errors";
+import type { FeatureGuard } from "../billing/billing.guard";
+import type { ProgramService } from "../program/program.service";
 
 /**
  * The moments that cover a range of local days, in any timezone.
@@ -76,7 +89,36 @@ export type WeeklyReportServiceDependencies = {
   nutritionRepository: NutritionRepository;
   coachRepository: CoachRepository;
   bodyRepository: BodyRepository;
+  /**
+   * The repository of the materialized health state.
+   *
+   * The report reads the snapshots of the period: the recovery of the week
+   * and the target that was in force come from the conclusions of the
+   * engine, not from a second computation of the same question.
+   *
+   * It is optional so that the service stays usable without the health
+   * feature.
+   */
+  healthRepository?: HealthRepository | null;
+  /**
+   * The program of the user.
+   *
+   * The progression of the report compares what the program prescribed with
+   * what the user did, so the report needs the program of the user.
+   *
+   * It is optional so that the service stays usable without the program
+   * feature: without it the report has no progression.
+   */
+  program?: ProgramService | null;
   config: WeeklyReportConfig;
+  /**
+   * The guard of the paid features.
+   *
+   * The guard resolves the depth of the report from the entitlements of the
+   * user. It is optional so that the service stays usable without billing:
+   * a service without a guard reads the full report.
+   */
+  guard?: FeatureGuard | null;
   /** The moment the service considers to be now. */
   now: () => Date;
 };
@@ -121,7 +163,10 @@ export class WeeklyReportService {
   private readonly nutritionRepository: NutritionRepository;
   private readonly coachRepository: CoachRepository;
   private readonly bodyRepository: BodyRepository;
+  private readonly healthRepository: HealthRepository | null;
+  private readonly program: ProgramService | null;
   private readonly config: WeeklyReportConfig;
+  private readonly guard: FeatureGuard | null;
   private readonly now: () => Date;
 
   constructor(dependencies: WeeklyReportServiceDependencies) {
@@ -131,7 +176,10 @@ export class WeeklyReportService {
     this.nutritionRepository = dependencies.nutritionRepository;
     this.coachRepository = dependencies.coachRepository;
     this.bodyRepository = dependencies.bodyRepository;
+    this.healthRepository = dependencies.healthRepository ?? null;
+    this.program = dependencies.program ?? null;
     this.config = dependencies.config;
+    this.guard = dependencies.guard ?? null;
     this.now = dependencies.now;
   }
 
@@ -350,12 +398,15 @@ export class WeeklyReportService {
       previous.to,
     );
 
+    const depth = await this.resolveDepth(userId);
+
     const input = await this.buildEngineInput(
       userId,
       period,
       previous,
       timeZone,
       baseline !== null,
+      depth,
     );
 
     const report = buildWeeklyReport(input);
@@ -371,6 +422,7 @@ export class WeeklyReportService {
       periodStart: period.from,
       periodEnd: period.to,
       timezone: timeZone,
+      depth,
       status: "GENERATED",
       emailStatus: "NOT_SCHEDULED",
       isFirstReport: baseline === null,
@@ -392,6 +444,26 @@ export class WeeklyReportService {
     });
 
     return this.toReport(stored);
+  }
+
+  /**
+   * The depth of the report of a user.
+   *
+   * The Free plan keeps a weekly report, so the request is never refused.
+   * The depth decides how much the report holds: the Free user reads the
+   * basic report, and the paid user reads the full one.
+   *
+   * The depth is resolved from the entitlements of the user on the server.
+   * A client never decides it.
+   */
+  private async resolveDepth(userId: string): Promise<WeeklyReportDepth> {
+    if (!this.guard) {
+      return "FULL";
+    }
+
+    const full = await this.guard.isEnabled(userId, "AI_WEEKLY_REPORT");
+
+    return full ? "FULL" : "BASIC";
   }
 
   /**
@@ -426,6 +498,7 @@ export class WeeklyReportService {
     previous: { from: string; to: string },
     timeZone: string,
     hasBaseline: boolean,
+    depth: WeeklyReportDepth,
   ): Promise<WeeklyReportEngineInput> {
     // Every read is bounded to the two weeks of the report, or to one row,
     // and the reads are independent, so they run together. The meals and the
@@ -441,6 +514,7 @@ export class WeeklyReportService {
       windowMeasurements,
       latestMeasurement,
       oldestMeasurement,
+      snapshots,
     ] = await Promise.all([
       this.onboardingRepository.findProfile(userId),
       this.onboardingRepository.findInitialPlan(userId),
@@ -451,6 +525,21 @@ export class WeeklyReportService {
       this.bodyRepository.listMeasurements(userId, window.from, window.to, null),
       this.bodyRepository.findLatestMeasurement(userId),
       this.bodyRepository.findOldestMeasurement(userId),
+      this.      healthRepository?.listSnapshotsBetween(
+        userId,
+        previous.from,
+        period.to,
+      ) ?? Promise.resolve([]),
+    ]);
+
+    const daysPerWeek = plan?.data.training.daysPerWeek ?? 3;
+    const durationMinutes = plan?.data.training.sessionMinutes ?? 45;
+
+    const [slots, outcomes, loadDays, programWeekIndex] = await Promise.all([
+      this.readProgramSlots(userId, daysPerWeek, durationMinutes),
+      this.readSlotOutcomes(userId, period),
+      this.readLoadDays(userId, period.to, timeZone),
+      this.readProgramWeekIndex(userId, period),
     ]);
 
     const missionDays: WeeklyMissionDay[] = missionRows.map((row) => ({
@@ -512,8 +601,23 @@ export class WeeklyReportService {
       previousNutritionDays: nutritionDays.filter(
         (day) => day.date >= previous.from && day.date <= previous.to,
       ),
-      targetCalories: plan?.data.nutrition?.dailyCalories ?? null,
-      targetProteinGrams: plan?.data.nutrition?.proteinGrams ?? null,
+      mealPhotos: await this.readMealPhotos(
+        userId,
+        period.from,
+        period.to,
+        timeZone,
+      ),
+      // The target that was in force is the one of the last snapshot of the
+      // period. The plan is the baseline, and it is the fallback of a user
+      // who never had an event.
+      targetCalories:
+        this.lastTargetOfPeriod(snapshots, period)?.calories ??
+        plan?.data.nutrition?.dailyCalories ??
+        null,
+      targetProteinGrams:
+        this.lastTargetOfPeriod(snapshots, period)?.proteinGrams ??
+        plan?.data.nutrition?.proteinGrams ??
+        null,
       missionDays: missionDays.filter(
         (day) => day.date >= period.from && day.date <= period.to,
       ),
@@ -537,7 +641,10 @@ export class WeeklyReportService {
       dailyStepTarget: plan?.data.movement.dailySteps ?? null,
       activeMinutes: null,
       activeCalories: null,
-      recoveryState: "insufficient_data",
+      // The recovery of the week is the recovery of the last snapshot of the
+      // period. A user who never had an event has no state, and the report
+      // says so instead of guessing one.
+      recoveryState: this.recoveryOfPeriod(snapshots, period),
       averageSleepMinutes: null,
       // AIVO has no source of sleep yet, so the target comes from the
       // questionnaire and the measurement stays missing.
@@ -545,7 +652,63 @@ export class WeeklyReportService {
         profile?.data.sleepRange ?? null,
       ),
       recoveryMissingInputs: ["sleep", "soreness", "energy"],
+      programSlots: slots,
+      slotOutcomes: outcomes,
+      programWeekIndex,
+      loadDays,
+      depth,
     };
+  }
+
+  /**
+   * The target that was in force at the end of a period.
+   *
+   * The snapshot is the conclusion of the engine at a moment, so the last
+   * snapshot of the period carries the target the user actually followed.
+   */
+  private lastTargetOfPeriod(
+    snapshots: HealthSnapshotRow[],
+    period: { from: string; to: string },
+  ): HealthSnapshotNutritionTarget | null {
+    const ofPeriod = snapshots.filter(
+      (snapshot) =>
+        snapshot.date >= period.from &&
+        snapshot.date <= period.to &&
+        snapshot.nutritionTarget !== null,
+    );
+
+    const last = ofPeriod[ofPeriod.length - 1] ?? null;
+
+    return last?.nutritionTarget ?? null;
+  }
+
+  /**
+   * The recovery of a period.
+   *
+   * The recovery is the one of the last snapshot of the period. A period
+   * without a snapshot has no recovery, and the report says so.
+   */
+  private recoveryOfPeriod(
+    snapshots: HealthSnapshotRow[],
+    period: { from: string; to: string },
+  ): WeeklyReportEngineInput["recoveryState"] {
+    const ofPeriod = snapshots.filter(
+      (snapshot) =>
+        snapshot.date >= period.from && snapshot.date <= period.to,
+    );
+
+    const last = ofPeriod[ofPeriod.length - 1] ?? null;
+
+    switch (last?.recovery) {
+      case "GOOD":
+        return "mostly_ready";
+      case "MODERATE":
+        return "moderate_recovery_needed";
+      case "LOW":
+        return "recovery_recommended";
+      default:
+        return "insufficient_data";
+    }
   }
 
   /**
@@ -643,6 +806,55 @@ export class WeeklyReportService {
   }
 
   /**
+   * The meals of the week that have a photo.
+   *
+   * A meal without a photo, and a meal of a plan that does not carry the
+   * feature, are not in the list: only a scanned meal has one.
+   */
+  private async readMealPhotos(
+    userId: string,
+    from: string,
+    to: string,
+    timeZone: string,
+  ): Promise<AnalysisMealPhoto[]> {
+    const window = momentWindow(from, to);
+    const meals = await this.nutritionRepository.listMealsBetween(
+      userId,
+      window.from,
+      window.to,
+    );
+
+    const candidates = meals.filter((meal) => {
+      if (!meal.photoKey) {
+        return false;
+      }
+
+      const date = this.localDate(meal.consumedAt, timeZone);
+
+      return date !== null && date >= from && date <= to;
+    });
+
+    if (candidates.length === 0) {
+      return [];
+    }
+
+    const names = await this.nutritionRepository.listFirstMealFoodNames(
+      candidates.map((meal) => meal.id),
+    );
+
+    return candidates
+      .map((meal) => ({
+        mealId: meal.id,
+        date: this.localDate(meal.consumedAt, timeZone) ?? "",
+        type: meal.type,
+        name: names.get(meal.id) ?? "",
+        calories: meal.nutrition.calories,
+        aiCalories: meal.aiNutrition?.calories ?? null,
+      }))
+      .sort((left, right) => right.date.localeCompare(left.date));
+  }
+
+  /**
    * The nutrition of every day that carries meals.
    */
   private async readNutritionDays(
@@ -681,6 +893,165 @@ export class WeeklyReportService {
         proteinGrams: totals.proteinGrams,
       }))
       .sort((left, right) => left.date.localeCompare(right.date));
+  }
+
+  /**
+   * The load of every day of the window.
+   *
+   * The window is the 28 days the workload ratio needs, so the ratio of the
+   * report is never built on a week.
+   */
+  private async readLoadDays(
+    userId: string,
+    to: string,
+    timeZone: string,
+  ): Promise<LoadDayInput[]> {
+    const from = addDays(to, -28);
+
+    const rows = await this.coachRepository.listSessions(userId, from, null);
+
+    const byDay = new Map<string, number>();
+
+    for (const row of rows) {
+      const date = this.localDate(row.completedAt, timeZone);
+
+      if (!date || date > to) {
+        continue;
+      }
+
+      const minutes = row.durationSeconds / 60;
+      const load =
+        row.perceivedExertion !== null
+          ? minutes * row.perceivedExertion
+          : minutes * 5;
+
+      byDay.set(date, (byDay.get(date) ?? 0) + load);
+    }
+
+    return [...byDay.entries()]
+      .map(([date, load]) => ({ date, load }))
+      .sort((left, right) => left.date.localeCompare(right.date));
+  }
+
+  /**
+   * The outcomes of the slots of the program of the week.
+   *
+   * The outcome is what the user did against the slot the program prescribed.
+   * Without a program there is no outcome, and the progression is empty.
+   */
+  private async readSlotOutcomes(
+    userId: string,
+    period: { from: string; to: string },
+  ): Promise<WeeklySlotOutcome[]> {
+    const rows = await this.coachRepository.listSessions(
+      userId,
+      momentWindow(period.from, period.to).from,
+      momentWindow(period.from, period.to).to,
+    );
+
+    if (rows.length === 0) {
+      return [];
+    }
+
+    const exercises = await this.coachRepository.listExercisesForSessions(
+      rows.map((row) => row.id),
+    );
+
+    const byExercise = new Map<ExerciseId, { sets: number; validReps: number }>();
+
+    for (const exercise of exercises) {
+      const current = byExercise.get(exercise.exerciseId) ?? {
+        sets: 0,
+        validReps: 0,
+      };
+
+      byExercise.set(exercise.exerciseId, {
+        sets: current.sets + exercise.sets,
+        validReps: current.validReps + exercise.validReps,
+      });
+    }
+
+    const outcomes: WeeklySlotOutcome[] = [...byExercise.entries()].map(
+      ([exerciseId, totals]) => ({
+        exerciseId,
+        sets: totals.sets,
+        validReps: totals.validReps,
+      }),
+    );
+
+    return outcomes;
+  }
+
+  /**
+   * The slots of the program of the user.
+   *
+   * The slots are the baseline the progression moves. They are the slots of
+   * every day of the template, without duplicates, so the progression speaks
+   * about an exercise once.
+   */
+  private async readProgramSlots(
+    userId: string,
+    daysPerWeek: number,
+    durationMinutes: number,
+  ): Promise<ProgramSlot[]> {
+    if (!this.program) {
+      return [];
+    }
+
+    const days = await this.program.days({
+      userId,
+      daysPerWeek,
+      durationMinutes,
+      recovery: "MODERATE",
+    });
+
+    const byExercise = new Map<string, ProgramSlot>();
+
+    for (const day of days) {
+      for (const slot of day.slots) {
+        if (!byExercise.has(slot.exerciseId)) {
+          byExercise.set(slot.exerciseId, slot);
+        }
+      }
+    }
+
+    return [...byExercise.values()];
+  }
+
+  /**
+   * The index of the week of the program of the user.
+   *
+   * The index is zero for the first week of the program, and it decides the
+   * deload weeks. Without a session there is no index, and the week is
+   * treated as the first one.
+   */
+  private async readProgramWeekIndex(
+    userId: string,
+    period: { from: string; to: string },
+  ): Promise<number> {
+    const rows = await this.coachRepository.listSessions(userId, null, null);
+
+    if (rows.length === 0) {
+      return 0;
+    }
+
+    const first = rows
+      .map((row) => row.completedAt)
+      .sort((left, right) => left.localeCompare(right))[0];
+
+    if (!first) {
+      return 0;
+    }
+
+    const start = startOfWeek(first.slice(0, 10));
+    const current = startOfWeek(period.from);
+
+    const weeks = Math.floor(
+      (Date.parse(`${current}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) /
+        (7 * 24 * 60 * 60 * 1000),
+    );
+
+    return Math.max(0, weeks);
   }
 
   /**
@@ -776,6 +1147,7 @@ export class WeeklyReportService {
       periodStart: row.periodStart,
       periodEnd: row.periodEnd,
       timezone: row.timezone,
+      depth: row.depth,
       status: row.status,
       emailStatus: row.emailStatus,
       overview: row.overview,

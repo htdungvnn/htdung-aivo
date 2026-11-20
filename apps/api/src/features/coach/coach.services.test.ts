@@ -1,12 +1,19 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import type { BodyState } from "@aivo/types";
 import { workoutSessionUploadSchema } from "@aivo/validation";
 
-import { createMemoryCoachRepository } from "../../../test/fakes/memory";
+import {
+  createMemoryBodyRepository,
+  createMemoryCoachRepository,
+  createMemoryHealthRepository,
+  createMemoryNutritionRepository,
+  createMemoryOnboardingRepository,
+} from "../../../test/fakes/memory";
 
 import { SessionService } from "./session.service";
-import { BodyStateService } from "./body-state.service";
 import { RecommendationService } from "./recommendation.service";
 import { CoachError } from "./coach.errors";
+import { HealthSnapshotService } from "../health/health-snapshot.service";
 import type { FeatureGuard } from "../billing/billing.guard";
 import { subscriptionErrors } from "../billing/billing.errors";
 
@@ -41,28 +48,96 @@ function payload() {
  */
 function createServices() {
   const repository = createMemoryCoachRepository();
+  const healthRepository = createMemoryHealthRepository();
+  const onboardingRepository = createMemoryOnboardingRepository();
+  const nutritionRepository = createMemoryNutritionRepository();
+  const bodyRepository = createMemoryBodyRepository();
   let counter = 0;
 
   const now = new Date("2026-11-13T03:00:00.000Z");
 
+  const triggers: { userId: string; trigger: string }[] = [];
+
   return {
     repository,
+    healthRepository,
+    onboardingRepository,
+    triggers,
     sessionService: new SessionService({
       repository,
       now: () => now,
       generateId: () => `id-${(counter += 1)}`,
+      healthSnapshot: {
+        recomputeQuietly: async (userId, trigger) => {
+          triggers.push({ userId, trigger });
+        },
+      },
     }),
-    bodyStateService: new BodyStateService({
-      repository,
+    snapshotService: new HealthSnapshotService({
+      repository: healthRepository,
+      onboardingRepository,
+      nutritionRepository,
+      coachRepository: repository,
+      bodyRepository,
       now: () => now,
-      generateId: () => `id-${(counter += 1)}`,
+      timeZone: () => "Asia/Ho_Chi_Minh",
     }),
     recommendationService: new RecommendationService({
       repository,
+      healthRepository,
       now: () => now,
       generateId: () => `id-${(counter += 1)}`,
     }),
   };
+}
+
+/**
+ * Give a user a plan with a nutrition target.
+ */
+async function withPlan(
+  services: ReturnType<typeof createServices>,
+  userId = "user-1",
+) {
+  await services.onboardingRepository.createInitialPlan({
+    id: `plan-${userId}`,
+    userId,
+    data: {
+      goal: "LOSE_FAT",
+      nutrition: {
+        dailyCalories: 1800,
+        proteinGrams: 130,
+        fatGrams: 55,
+        carbohydrateGrams: 185,
+      },
+      training: {
+        daysPerWeek: 3,
+        sessionMinutes: 45,
+        focus: [],
+        weeklySplit: [],
+      },
+      movement: { dailySteps: 8000 },
+      generatedAt: "2026-11-13T03:00:00.000Z",
+    },
+    now: "2026-11-13T03:00:00.000Z",
+  });
+}
+
+/**
+ * The state of the body of a user, computed by the snapshot.
+ */
+async function bodyStateOf(
+  services: ReturnType<typeof createServices>,
+  userId = "user-1",
+): Promise<BodyState | null> {
+  await withPlan(services, userId);
+  await services.sessionService.upload(userId, payload());
+
+  const snapshot = await services.snapshotService.recompute(
+    userId,
+    "WORKOUT_COMPLETED",
+  );
+
+  return snapshot?.bodyState ?? null;
 }
 
 describe("the workout session upload", () => {
@@ -141,6 +216,14 @@ describe("the workout session upload", () => {
     expect(session.summary.completionRate).toBeCloseTo(31 / 34, 2);
   });
 
+  it("recomputes the health state right after the session", async () => {
+    await services.sessionService.upload("user-1", payload());
+
+    expect(services.triggers).toEqual([
+      { userId: "user-1", trigger: "WORKOUT_COMPLETED" },
+    ]);
+  });
+
   it("rejects a session that ends before it starts", () => {
     const invalid = payload();
     invalid.completedAt = "2026-11-13T01:00:00.000Z";
@@ -174,99 +257,58 @@ describe("the body state", () => {
   });
 
   it("calculates the state after a session", async () => {
-    await services.sessionService.upload("user-1", payload());
+    const state = await bodyStateOf(services);
 
-    const state = await services.bodyStateService.calculate(
-      "user-1",
-      "session-1",
-      {
-        sleepHours: 8,
-        soreness: 1,
-        energy: 9,
-        caloriesRemaining: 300,
-        proteinRemainingGrams: 0,
-        hoursSinceLastSession: 96,
-      },
-    );
-
-    expect(state.readiness).toBe("READY");
-    expect(state.readinessScore).toBeGreaterThanOrEqual(80);
-    expect(state.confidence).toBeGreaterThan(0);
+    expect(state).not.toBeNull();
+    // The snapshot knows the load of the session and the nutrition of the
+    // day, but not the subjective inputs of the user. The state is therefore
+    // good, never excellent.
+    expect(state!.readiness).toBe("MOSTLY_READY");
+    expect(state!.readinessScore).toBeGreaterThanOrEqual(70);
+    expect(state!.confidence).toBeGreaterThan(0);
   });
 
   it("lists the inputs it could not use", async () => {
-    await services.sessionService.upload("user-1", payload());
+    const state = await bodyStateOf(services);
 
-    const state = await services.bodyStateService.calculate(
-      "user-1",
-      "session-1",
-      {
-        sleepHours: null,
-        soreness: null,
-        energy: null,
-        caloriesRemaining: null,
-        proteinRemainingGrams: null,
-        hoursSinceLastSession: null,
-      },
-    );
-
-    expect(state.missingInputs).toContain("sleepHours");
-    expect(state.missingInputs).toContain("soreness");
-    expect(state.confidence).toBeLessThan(1);
+    expect(state!.missingInputs).toContain("sleepHours");
+    expect(state!.missingInputs).toContain("soreness");
+    expect(state!.confidence).toBeLessThan(1);
   });
 
   it("distributes the load over the muscle groups", async () => {
-    await services.sessionService.upload("user-1", payload());
+    const state = await bodyStateOf(services);
 
-    const state = await services.bodyStateService.calculate(
-      "user-1",
-      "session-1",
-      {
-        sleepHours: 8,
-        soreness: 1,
-        energy: 9,
-        caloriesRemaining: 300,
-        proteinRemainingGrams: 0,
-        hoursSinceLastSession: 96,
-      },
-    );
-
-    expect(state.muscleGroups.length).toBeGreaterThan(0);
-    expect(state.muscleGroups[0]!.muscleGroup).toBeDefined();
+    expect(state!.muscleGroups.length).toBeGreaterThan(0);
+    expect(state!.muscleGroups[0]!.muscleGroup).toBeDefined();
   });
 
   it("returns the latest state of the user", async () => {
-    await services.sessionService.upload("user-1", payload());
+    await bodyStateOf(services);
 
-    await services.bodyStateService.calculate("user-1", "session-1", {
-      sleepHours: 8,
-      soreness: 1,
-      energy: 9,
-      caloriesRemaining: 300,
-      proteinRemainingGrams: 0,
-      hoursSinceLastSession: 96,
-    });
-
-    const latest = await services.bodyStateService.getLatest("user-1");
+    const latest = await services.snapshotService.getLatest("user-1");
 
     expect(latest).not.toBeNull();
+    expect(latest!.bodyState).not.toBeNull();
   });
 
   it("does not return the state of another user", async () => {
-    await services.sessionService.upload("user-1", payload());
+    await bodyStateOf(services);
 
-    await services.bodyStateService.calculate("user-1", "session-1", {
-      sleepHours: 8,
-      soreness: 1,
-      energy: 9,
-      caloriesRemaining: 300,
-      proteinRemainingGrams: 0,
-      hoursSinceLastSession: 96,
-    });
-
-    const latest = await services.bodyStateService.getLatest("user-2");
+    const latest = await services.snapshotService.getLatest("user-2");
 
     expect(latest).toBeNull();
+  });
+
+  it("has no state before the first session", async () => {
+    await withPlan(services);
+
+    const snapshot = await services.snapshotService.recompute(
+      "user-1",
+      "MEAL_LOGGED",
+    );
+
+    expect(snapshot!.bodyState).toBeNull();
   });
 });
 
@@ -278,55 +320,40 @@ describe("the recommendations", () => {
   });
 
   it("recommends without a model", async () => {
-    const repository = createMemoryCoachRepository();
-    let counter = 0;
-    const now = new Date("2026-11-13T03:00:00.000Z");
-    const generateId = () => `id-${(counter += 1)}`;
+    const state = await bodyStateOf(services);
 
-    const sessionService = new SessionService({ repository, now: () => now, generateId });
-    const bodyStateService = new BodyStateService({ repository, now: () => now, generateId });
-    const recommendationService = new RecommendationService({
-      repository,
-      now: () => now,
-      generateId,
-    });
-
-    await sessionService.upload("user-1", payload());
-    const state = await bodyStateService.calculate("user-1", "session-1", {
-      sleepHours: 8,
-      soreness: 1,
-      energy: 9,
-      caloriesRemaining: 300,
-      proteinRemainingGrams: 60,
-      hoursSinceLastSession: 96,
-    });
-
-    const result = await recommendationService.recommend("user-1", "session-1", state);
+    const result = await services.recommendationService.recommend(
+      "user-1",
+      "session-1",
+      state!,
+    );
 
     expect(result.recommendations.length).toBeGreaterThan(0);
     expect(result.aiUnavailable).toBe(false);
   });
 
-  it("recommends a light exercise after a heavy lower body session", async () => {
-    await services.sessionService.upload("user-1", payload());
+  it("recommends the latest state of the user without a model", async () => {
+    await bodyStateOf(services);
 
-    const state = await services.bodyStateService.calculate(
-      "user-1",
-      "session-1",
-      {
-        sleepHours: 4,
-        soreness: 8,
-        energy: 4,
-        caloriesRemaining: -400,
-        proteinRemainingGrams: 60,
-        hoursSinceLastSession: 12,
-      },
-    );
+    const result = await services.recommendationService.getLatest("user-1");
+
+    expect(result.recommendations.length).toBeGreaterThan(0);
+    expect(result.aiUnavailable).toBe(false);
+  });
+
+  it("has no recommendation for a user without a state", async () => {
+    const result = await services.recommendationService.getLatest("user-1");
+
+    expect(result.recommendations).toEqual([]);
+  });
+
+  it("recommends a light exercise after a heavy lower body session", async () => {
+    const state = await bodyStateOf(services);
 
     const { recommendations } = await services.recommendationService.recommend(
       "user-1",
       "session-1",
-      state,
+      state!,
     );
 
     const exerciseRecommendations = recommendations.filter(
@@ -342,25 +369,12 @@ describe("the recommendations", () => {
   });
 
   it("recommends the protein when the target was missed", async () => {
-    await services.sessionService.upload("user-1", payload());
-
-    const state = await services.bodyStateService.calculate(
-      "user-1",
-      "session-1",
-      {
-        sleepHours: 8,
-        soreness: 1,
-        energy: 9,
-        caloriesRemaining: 300,
-        proteinRemainingGrams: 60,
-        hoursSinceLastSession: 96,
-      },
-    );
+    const state = await bodyStateOf(services);
 
     const { recommendations } = await services.recommendationService.recommend(
       "user-1",
       "session-1",
-      state,
+      state!,
     );
 
     expect(
@@ -369,25 +383,12 @@ describe("the recommendations", () => {
   });
 
   it("gives every recommendation a reason", async () => {
-    await services.sessionService.upload("user-1", payload());
-
-    const state = await services.bodyStateService.calculate(
-      "user-1",
-      "session-1",
-      {
-        sleepHours: 8,
-        soreness: 1,
-        energy: 9,
-        caloriesRemaining: 300,
-        proteinRemainingGrams: 0,
-        hoursSinceLastSession: 96,
-      },
-    );
+    const state = await bodyStateOf(services);
 
     const { recommendations } = await services.recommendationService.recommend(
       "user-1",
       "session-1",
-      state,
+      state!,
     );
 
     for (const recommendation of recommendations) {
@@ -397,23 +398,10 @@ describe("the recommendations", () => {
   });
 
   it("does not recommend a session of another user", async () => {
-    await services.sessionService.upload("user-1", payload());
-
-    const state = await services.bodyStateService.calculate(
-      "user-1",
-      "session-1",
-      {
-        sleepHours: 8,
-        soreness: 1,
-        energy: 9,
-        caloriesRemaining: 300,
-        proteinRemainingGrams: 0,
-        hoursSinceLastSession: 96,
-      },
-    );
+    const state = await bodyStateOf(services);
 
     await expect(
-      services.recommendationService.recommend("user-2", "session-1", state),
+      services.recommendationService.recommend("user-2", "session-1", state!),
     ).rejects.toMatchObject({ code: "COACH_SESSION_NOT_FOUND" });
   });
 });

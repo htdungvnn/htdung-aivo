@@ -6,6 +6,7 @@ interface __BaseEnv_CloudflareBindings {
 	EMAIL: SendEmail;
 	AI: Ai;
 	ASSETS: Fetcher;
+	FOOD_IMAGES: R2Bucket;
 	AUTH_SESSION_TTL_MINUTES: "10080";
 	AUTH_OTP_TTL_MINUTES: "5";
 	AUTH_OTP_MAX_ATTEMPTS: "5";

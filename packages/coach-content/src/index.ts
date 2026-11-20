@@ -62,6 +62,7 @@ export {
   exerciseMetadataOf,
   exercisesOfFamily,
   isBodyweightOnly,
+  MOVEMENT_PATTERNS,
   type ExerciseDifficulty,
   type ExerciseEquipment,
   type ExerciseMetadata,
@@ -151,3 +152,8 @@ export {
   replayFixture,
   type PoseFixtureName,
 } from "./fixtures";
+
+export {
+  PROGRAM_TEMPLATES,
+  PROGRAM_TEMPLATE_VERSION,
+} from "./programs";

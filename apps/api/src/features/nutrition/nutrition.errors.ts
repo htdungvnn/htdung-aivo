@@ -32,6 +32,8 @@ export const nutritionErrors = {
     new NutritionError("NUTRITION_SCAN_NOT_FOUND", message, 404),
   mealNotFound: (message = "That meal no longer exists.") =>
     new NutritionError("NUTRITION_MEAL_NOT_FOUND", message, 404),
+  photoNotFound: (message = "That photo no longer exists.") =>
+    new NutritionError("NUTRITION_PHOTO_NOT_FOUND", message, 404),
   planNotFound: (message = "That meal plan no longer exists.") =>
     new NutritionError("NUTRITION_PLAN_NOT_FOUND", message, 404),
   planInfeasible: (message = "Some preferences conflict with each other.") =>

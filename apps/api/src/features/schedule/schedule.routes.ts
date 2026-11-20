@@ -793,6 +793,20 @@ export type ScheduleRoutesOptions = {
   bodyRepository: BodyRepository;
   /** The meals and the shared dishes. Without it no dish is suggested. */
   nutritionRepository?: ScheduleServiceDependencies["nutritionRepository"];
+  /**
+   * The materialized health state.
+   *
+   * The recovery state of the user is read from the latest snapshot, so the
+   * plan of the week and the state the user sees never disagree.
+   */
+  healthRepository?: ScheduleServiceDependencies["healthRepository"];
+  /**
+   * The program of the user.
+   *
+   * The templates of the programs live in D1, so the product can edit a
+   * template without a release. Without it the package templates are used.
+   */
+  program?: ScheduleServiceDependencies["program"];
   /** The model that writes a new dish when the data ran out. */
   mealAiProvider?: ScheduleServiceDependencies["mealAiProvider"];
   now: () => Date;
@@ -823,6 +837,8 @@ export function createScheduleRoutes(options: ScheduleRoutesOptions) {
       coachRepository: options.coachRepository,
       bodyRepository: options.bodyRepository,
       nutritionRepository: options.nutritionRepository ?? null,
+      healthRepository: options.healthRepository ?? null,
+      program: options.program ?? null,
       mealAiProvider: options.mealAiProvider ?? null,
       aiProvider: options.aiProvider ?? null,
       config: options.scheduleConfig ?? resolveScheduleConfig({}),

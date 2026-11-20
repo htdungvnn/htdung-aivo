@@ -21,6 +21,7 @@ import {
 import type { AuthConfig } from "../auth/auth.config";
 import type { AuthRepository } from "../../db/types";
 import { BodyService } from "./body.service";
+import type { HealthSnapshotRecomputer } from "../health/health-snapshot.recomputer";
 
 /** The environment of the body routes. */
 type BodyEnv = { Variables: AuthVariables };
@@ -179,6 +180,13 @@ export type BodyRoutesOptions = {
   config: AuthConfig;
   authRepository: AuthRepository;
   repository: BodyRepository;
+  /**
+   * The recomputer of the materialized health state.
+   *
+   * It is optional so that the routes stay usable without the health
+   * feature.
+   */
+  healthSnapshotService?: HealthSnapshotRecomputer | null;
   now: () => Date;
   generateId?: () => string;
 };
@@ -196,6 +204,7 @@ export function createBodyRoutes(options: BodyRoutesOptions) {
       repository: options.repository,
       now: options.now,
       generateId: options.generateId ?? (() => crypto.randomUUID()),
+      healthSnapshot: options.healthSnapshotService ?? null,
     }),
     authOptions: {
       repository: options.authRepository,

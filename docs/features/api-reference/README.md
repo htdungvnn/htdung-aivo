@@ -332,6 +332,7 @@ change, so it cannot drift.
 | `POST` | `/nutrition/meals`                                 | Log a meal                     |
 | `PUT`  | `/nutrition/meals/:id`                             | Update a meal                  |
 | `DELETE` | `/nutrition/meals/:id`                          | Delete a meal                  |
+| `GET`  | `/nutrition/meals/:id/photo`                      | Read the photo of a meal       |
 | `GET`  | `/nutrition/today`                                 | The diary of the day           |
 | `GET`  | `/nutrition/history`                               | The history of the diary       |
 | `GET`  | `/nutrition/foods`                                 | The food library               |

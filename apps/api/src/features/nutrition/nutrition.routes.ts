@@ -36,8 +36,10 @@ import {
 } from "../../openapi/route-spec";
 
 import type { AuthConfig } from "../auth/auth.config";
-import type { AuthRepository } from "../../db/types";
+import type { AuthRepository, HealthRepository } from "../../db/types";
+import { SubscriptionError } from "../billing/billing.errors";
 import type { FeatureGuard } from "../billing/billing.guard";
+import type { HealthSnapshotService } from "../health/health-snapshot.service";
 import { MealPlanService } from "./planning/meal-plan.service";
 import { MealService } from "./diary/meal.service";
 import { NutritionError, nutritionErrors } from "./nutrition.errors";
@@ -46,6 +48,8 @@ import { RecommendationService } from "./recommendation/recommendation.service";
 import { FoodScanService } from "./scan/food-scan.service";
 import type { NutritionVisionProvider } from "./scan/food-vision.provider";
 import type { FoodNutritionEstimator } from "./scan/food-estimate.provider";
+import type { MealPhotoStore } from "./scan/meal-photo.store";
+import type { MealNutritionReestimator } from "./scan/meal-reestimation.provider";
 import { hashImage } from "./scan/image-hash";
 
 export type NutritionRoutesOptions = {
@@ -53,9 +57,31 @@ export type NutritionRoutesOptions = {
   authRepository: AuthRepository;
   repository: NutritionRepository;
   onboardingRepository: OnboardingRepository;
+  /**
+   * The repository of the materialized health state.
+   *
+   * The target that is in force is the one of the latest snapshot. It is
+   * optional so that the routes stay usable without the health feature.
+   */
+  healthRepository?: HealthRepository | null;
+  /**
+   * The recomputer of the materialized health state.
+   *
+   * It is optional so that the routes stay usable without the health
+   * feature.
+   */
+  healthSnapshotService?: HealthSnapshotService | null;
   provider: NutritionVisionProvider;
   /** The estimator of the foods the library does not know. Optional. */
   estimator?: FoodNutritionEstimator | null;
+  /**
+   * The recalculator of the nutrition of a meal from its photo. Optional.
+   */
+  reestimator?: MealNutritionReestimator | null;
+  /**
+   * The store of the photos of the meals. Optional.
+   */
+  photoStore?: MealPhotoStore | null;
   /** The largest accepted image, in bytes. */
   maxImageBytes: number;
   /** The confidence below which the analysis needs a review. */
@@ -74,6 +100,30 @@ export type NutritionRoutesOptions = {
 type NutritionEnv = { Variables: AuthVariables };
 
 /**
+ * Map a failure of the nutrition feature onto a public response.
+ *
+ * The quota of a plan is a refusal and not a failure: the guard answers
+ * `BILLING_QUOTA_EXCEEDED` (402) or `BILLING_FEATURE_LOCKED` (403), and the
+ * client builds its upgrade prompt from the code. Every other failure is
+ * reported as an internal error, and its message never reaches the client.
+ */
+function nutritionErrorResponse(error: unknown): Response {
+  if (error instanceof NutritionError) {
+    return errorResponse(error.code, error.message, error.status);
+  }
+
+  if (error instanceof SubscriptionError) {
+    return errorResponse(error.code, error.message, error.status);
+  }
+
+  return errorResponse(
+    "NUTRITION_INTERNAL_ERROR",
+    "Something went wrong. Please try again.",
+    500,
+  );
+}
+
+/**
  * The dependencies of the nutrition routes.
  *
  * The services are built per request, because they need the Worker bindings.
@@ -83,6 +133,13 @@ export type NutritionRouteDependencies = {
   scanService: FoodScanService;
   recommendationService: RecommendationService;
   planService: MealPlanService;
+  /**
+   * The store of the photos of the meals.
+   *
+   * It is optional: without it the photo route answers that no photo
+   * exists.
+   */
+  photoStore: MealPhotoStore | null;
   authOptions: {
     repository: AuthRepository;
     sessionSecret: string;
@@ -140,6 +197,8 @@ export const NUTRITION_ROUTES: RouteSpecification<
         200: jsonResponse("The identified foods.", foodScanSchema),
         400: errorResponses[400],
         401: errorResponses[401],
+        402: errorResponses[402],
+        403: errorResponses[403],
         413: errorResponses[413],
         415: errorResponses[415],
         500: errorResponses[500],
@@ -183,14 +242,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         });
         return c.json(scan);
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -229,14 +281,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         );
         return c.json(scan);
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -298,14 +343,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
             });
         return c.json(meal, 201);
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -373,14 +411,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         );
         return c.json(meal);
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -417,14 +448,63 @@ export const NUTRITION_ROUTES: RouteSpecification<
         await deps.mealService.delete(auth.userId, pathParameter(c, "id"));
         return c.json({ deleted: true });
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
+        return nutritionErrorResponse(error);
+      }
+    },
+  },
+
+  /**
+   * The photo of a logged meal.
+   */
+  {
+    method: "get",
+    path: "/meals/:id/photo",
+    spec: {
+      operationId: "readMealPhoto",
+      summary: "Read the photo of a logged meal",
+      description:
+        "Returns the photo of a meal of the signed in user. The photo is deleted after a month, so a meal of an older period answers with 404.",
+      tags: ["Nutrition"],
+      security: SESSION_SECURITY,
+      parameters: pathParameters(["id"]),
+      responses: {
+        200: {
+          description: "The photo of the meal.",
+          content: {
+            "image/jpeg": { schema: { type: "string", format: "binary" } },
+            "image/png": { schema: { type: "string", format: "binary" } },
+          },
+        },
+        401: errorResponses[401],
+        404: errorResponses[404],
+      },
+    },
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
+
+      const auth = getAuthContext(c);
+
+      try {
+        const photo = await deps.mealService.readPhoto(
+          auth.userId,
+          pathParameter(c, "id"),
         );
+
+        if (!photo) {
+          throw nutritionErrors.photoNotFound();
+        }
+
+        return c.body(photo.bytes as unknown as ArrayBuffer, 200, {
+          "Content-Type": photo.mediaType,
+          // The photo is health data of one user: it is never cached by a
+          // shared proxy.
+          "Cache-Control": "private, max-age=3600",
+        });
+      } catch (error) {
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -463,14 +543,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         const today = await deps.mealService.getToday(auth.userId, date);
         return c.json(today);
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -510,14 +583,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         const meals = await deps.mealService.listHistory(auth.userId, from, to);
         return c.json({ meals });
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -641,14 +707,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         );
         return c.json(response);
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -703,14 +762,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         const plan = await deps.planService.create(auth.userId, parsed.data);
         return c.json(plan, 201);
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -746,14 +798,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         const plans = await deps.planService.list(auth.userId);
         return c.json({ plans });
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -793,14 +838,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         );
         return c.json(plan);
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -863,14 +901,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         );
         return c.json(plan);
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -928,14 +959,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         );
         return c.json(plan);
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -973,23 +997,21 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
   const app = new Hono<NutritionEnv>();
 
   app.onError((error) => {
-    if (error instanceof NutritionError) {
-      return errorResponse(error.code, error.message, error.status);
-    }
-    return errorResponse(
-      "NUTRITION_INTERNAL_ERROR",
-      "Something went wrong. Please try again.",
-      500,
-    );
+    return nutritionErrorResponse(error);
   });
 
   const targetService = new NutritionTargetService(
     options.onboardingRepository,
+    options.healthRepository ?? null,
   );
   const mealService = new MealService({
     repository: options.repository,
     targetService,
     now: options.now,
+    photoStore: options.photoStore ?? null,
+    reestimator: options.reestimator ?? null,
+    guard: options.guard ?? null,
+    healthSnapshot: options.healthSnapshotService ?? null,
   });
 
   const dependencies: NutritionRouteDependencies = {
@@ -1002,6 +1024,7 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
       now: options.now,
       hashImage,
       guard: options.guard ?? null,
+      photoStore: options.photoStore ?? null,
     }),
     recommendationService: new RecommendationService({
       repository: options.repository,
@@ -1025,6 +1048,7 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
       cookieName: options.config.sessionCookieName,
       now: options.now,
     },
+    photoStore: options.photoStore ?? null,
     maxImageBytes: options.maxImageBytes,
     now: options.now,
   };

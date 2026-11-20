@@ -21,6 +21,7 @@ import {
   type SessionPlan,
 } from "@aivo/analytics";
 import type {
+  ProgramDay,
   ScheduleConflict,
   ScheduleDay,
   ScheduleDayResponse,
@@ -50,6 +51,7 @@ import {
 import type {
   BodyRepository,
   CoachRepository,
+  HealthRepository,
   MissionRepository,
   NutritionRepository,
   OnboardingRepository,
@@ -60,6 +62,7 @@ import type {
 
 import type { FeatureGuard } from "../billing/billing.guard";
 import { SubscriptionError } from "../billing/billing.errors";
+import type { ProgramService } from "../program/program.service";
 import type { ScheduleAiProvider } from "./schedule.ai.provider";
 import type { ScheduleMealAiProvider } from "./schedule-meal.ai.provider";
 import {
@@ -188,6 +191,22 @@ export type ScheduleServiceDependencies = {
    * the schedule suggests no dish and computes no energy.
    */
   nutritionRepository?: NutritionRepository | null;
+  /**
+   * The repository of the materialized health state.
+   *
+   * The recovery state of the user is read from the latest snapshot, so the
+   * plan of the week and the state the user sees agree. It is optional so
+   * that the service stays usable without the health feature.
+   */
+  healthRepository?: HealthRepository | null;
+  /**
+   * The program of the user.
+   *
+   * The service resolves the template of the user and adapts it to their
+   * equipment, their duration and their recovery. It is optional so that the
+   * schedule stays usable without the program feature.
+   */
+  program?: ProgramService | null;
   /** The model that writes a new dish when the data ran out. Optional. */
   mealAiProvider?: ScheduleMealAiProvider | null;
   /** The model that rewrites the wording, when it is available. */
@@ -248,6 +267,8 @@ export class ScheduleService {
   private readonly missionRepository: MissionRepository;
   private readonly coachRepository: CoachRepository;
   private readonly bodyRepository: BodyRepository;
+  private readonly healthRepository: HealthRepository | null;
+  private readonly program: ProgramService | null;
   private readonly aiProvider: ScheduleAiProvider | null;
   private readonly config: ScheduleConfig;
   private readonly now: () => Date;
@@ -260,6 +281,8 @@ export class ScheduleService {
     this.missionRepository = dependencies.missionRepository;
     this.coachRepository = dependencies.coachRepository;
     this.bodyRepository = dependencies.bodyRepository;
+    this.healthRepository = dependencies.healthRepository ?? null;
+    this.program = dependencies.program ?? null;
     this.aiProvider = dependencies.aiProvider;
     this.config = dependencies.config;
     this.now = dependencies.now;
@@ -1238,6 +1261,14 @@ export class ScheduleService {
       workoutsPerWeek: this.workoutsPerWeek(preferences),
     });
 
+    const programDay = await this.programDayOf(
+      userId,
+      distribution.trainingDays,
+      weekdayOf(date),
+      preferences,
+      recovery,
+    );
+
     const input: ScheduleDayInput = {
       userId,
       date,
@@ -1248,9 +1279,58 @@ export class ScheduleService {
       existingItems: existing,
       weightKg: body.weightKg,
       avoidFamilies: body.avoidFamilies,
+      programDay,
     };
 
     return buildDayPlan(input);
+  }
+
+  /**
+   * The day of the program the workout of the day comes from.
+   *
+   * The engine selects the template that fits the goal, the experience and
+   * the equipment of the user, and then adapts it to the duration and to
+   * the recovery. The day of the template is picked by the position of the
+   * day in the week of the user, so the same day of the week always trains
+   * the same way.
+   *
+   * @returns The day of the program, or `null` when the day is not a
+   * training day or when no template fits the user.
+   */
+  private async programDayOf(
+    userId: string,
+    trainingDays: number[],
+    weekday: number,
+    preferences: SchedulePreferences,
+    recovery: ScheduleRecoveryState,
+  ): Promise<ProgramDay | null> {
+    if (!trainingDays.includes(weekday)) {
+      return null;
+    }
+
+    if (!this.program) {
+      return null;
+    }
+
+    const days = await this.program.days({
+      userId,
+      daysPerWeek: preferences.workoutsPerWeek,
+      durationMinutes: preferences.workoutDurationMinutes,
+      recovery,
+    });
+
+    if (days.length === 0) {
+      return null;
+    }
+
+    // The day of the template follows the week of the user: the first
+    // training day is the first day of the template, and the next training
+    // day is the next day of the template.
+    const trainingIndex = [...trainingDays]
+      .sort((left, right) => left - right)
+      .indexOf(weekday);
+
+    return days[trainingIndex % days.length] ?? null;
   }
 
   /**
@@ -1266,14 +1346,24 @@ export class ScheduleService {
   /**
    * The recovery state of the user.
    *
-   * The state comes from the data the product already owns: the load of the
-   * last sessions of the coach feature. A missing measurement never becomes
-   * a bad state: it becomes a neutral one.
+   * The state comes from the **materialized health state**: the snapshot of
+   * the last event is the conclusion of the engine, so the plan of the week
+   * and the state the user sees never disagree.
+   *
+   * A user without a snapshot has no recovery state. The schedule reads
+   * `"MODERATE"`, the same neutral value it uses today when there is no
+   * session.
    */
   private async recoveryState(
     userId: string,
     timeZone: string,
   ): Promise<ScheduleRecoveryState> {
+    const snapshot = await this.healthRepository?.findLatestSnapshot(userId);
+
+    if (snapshot?.recovery) {
+      return snapshot.recovery;
+    }
+
     // Only the sessions of the local day count. A day never spans more than
     // 14 hours of offset from UTC, so the read starts 2 days back and the
     // local filter below stays exact. It used to read every session ever.

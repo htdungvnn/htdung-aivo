@@ -10,6 +10,7 @@ import type {
   WorkoutExerciseRow,
   WorkoutSessionRow,
 } from "../../db/types";
+import type { HealthSnapshotRecomputer } from "../health/health-snapshot.recomputer";
 import { coachErrors } from "./coach.errors";
 
 /**
@@ -21,6 +22,13 @@ export type SessionServiceDependencies = {
   now: () => Date;
   /** The generator of the identifiers of the server. */
   generateId: () => string;
+  /**
+   * The recomputer of the materialized health state.
+   *
+   * It is optional so that the service stays usable without the health
+   * feature.
+   */
+  healthSnapshot?: HealthSnapshotRecomputer | null;
 };
 
 /**
@@ -37,11 +45,13 @@ export class SessionService {
   private readonly repository: CoachRepository;
   private readonly now: () => Date;
   private readonly generateId: () => string;
+  private readonly healthSnapshot: HealthSnapshotRecomputer | null;
 
   constructor(dependencies: SessionServiceDependencies) {
     this.repository = dependencies.repository;
     this.now = dependencies.now;
     this.generateId = dependencies.generateId;
+    this.healthSnapshot = dependencies.healthSnapshot ?? null;
   }
 
   /**
@@ -89,6 +99,10 @@ export class SessionService {
       })),
       now,
     });
+
+    // The state of the user is recomputed right after the event: the target,
+    // the balance and the recovery read the same numbers everywhere.
+    await this.healthSnapshot?.recomputeQuietly(userId, "WORKOUT_COMPLETED");
 
     return { session: await this.toSession(row), created: true };
   }

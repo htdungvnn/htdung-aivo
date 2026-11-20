@@ -16,6 +16,7 @@
 export type SubscriptionCopyKey =
   | "subscription.feature.aiCoach"
   | "subscription.feature.nutritionScan"
+  | "subscription.feature.nutritionReport"
   | "subscription.feature.mealRecommendation"
   | "subscription.feature.mealPlan"
   | "subscription.feature.mealReplacement"
@@ -87,13 +88,15 @@ export const subscription = {
     "subscription.paywall.cta": "Xem các gói",
     "subscription.feature.aiCoach": "Trợ lý AI",
     "subscription.feature.nutritionScan": "Quét món ăn bằng AI",
+    "subscription.feature.nutritionReport":
+      "Ảnh món ăn và báo cáo dinh dưỡng bằng AI",
     "subscription.feature.mealRecommendation": "Gợi ý bữa ăn",
     "subscription.feature.mealPlan": "Kế hoạch bữa ăn",
     "subscription.feature.mealReplacement": "Đổi món trong kế hoạch",
     "subscription.feature.aiSchedule": "Tạo lịch tập bằng AI",
     "subscription.feature.adaptiveSchedule": "Lịch tự điều chỉnh",
     "subscription.feature.advancedAnalytics": "Phân tích nâng cao",
-    "subscription.feature.aiWeeklyReport": "Báo cáo tuần bằng AI",
+    "subscription.feature.aiWeeklyReport": "Báo cáo tuần đầy đủ",
     "subscription.feature.healthAi": "Trợ lý sức khoẻ AI",
     "subscription.feature.aiExplanation": "Giải thích bằng AI",
     "subscription.feature.historyDays": "Lịch sử phân tích",
@@ -196,13 +199,14 @@ export const subscription = {
     "subscription.paywall.cta": "See the plans",
     "subscription.feature.aiCoach": "AI Coach",
     "subscription.feature.nutritionScan": "AI food scan",
+    "subscription.feature.nutritionReport": "Food photos and AI nutrition reports",
     "subscription.feature.mealRecommendation": "Meal recommendations",
     "subscription.feature.mealPlan": "Meal planning",
     "subscription.feature.mealReplacement": "Meal replacement",
     "subscription.feature.aiSchedule": "AI schedule generation",
     "subscription.feature.adaptiveSchedule": "Adaptive schedule",
     "subscription.feature.advancedAnalytics": "Advanced analytics",
-    "subscription.feature.aiWeeklyReport": "AI weekly report",
+    "subscription.feature.aiWeeklyReport": "Full weekly report",
     "subscription.feature.healthAi": "AI health assistant",
     "subscription.feature.aiExplanation": "AI explanations",
     "subscription.feature.historyDays": "Analysis history",
@@ -260,6 +264,7 @@ export function subscriptionFeatureKey(
   const known: Record<string, SubscriptionCopyKey> = {
     AI_COACH: "subscription.feature.aiCoach",
     NUTRITION_SCAN: "subscription.feature.nutritionScan",
+    NUTRITION_REPORT: "subscription.feature.nutritionReport",
     MEAL_RECOMMENDATION: "subscription.feature.mealRecommendation",
     MEAL_PLAN: "subscription.feature.mealPlan",
     MEAL_REPLACEMENT: "subscription.feature.mealReplacement",

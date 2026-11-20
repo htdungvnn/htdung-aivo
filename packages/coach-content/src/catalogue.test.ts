@@ -7,6 +7,7 @@ import {
   exerciseMetadataOf,
   exercisesOfFamily,
   isBodyweightOnly,
+  MOVEMENT_PATTERNS,
 } from "./catalogue";
 import {
   EXERCISE_PROFILES,
@@ -42,6 +43,46 @@ describe("the exercise catalogue", () => {
         `${exerciseId.toLowerCase().replaceAll("_", "-")}-v1`,
       );
     }
+  });
+
+  it("tracks the eight exercises of the second phase", () => {
+    for (const exerciseId of [
+      "TRICEP_DIP",
+      "INVERTED_ROW",
+      "SINGLE_LEG_GLUTE_BRIDGE",
+      "FARMER_CARRY",
+      "TORSO_TWIST",
+      "JUMPING_JACK",
+      "HIGH_KNEES",
+      "PLANK_SHOULDER_TAP",
+    ] as const) {
+      expect(SUPPORTED_EXERCISE_IDS).toContain(exerciseId);
+      expect(EXERCISE_PROFILES[exerciseId].version).toBe(
+        `${exerciseId.toLowerCase().replaceAll("_", "-")}-v1`,
+      );
+    }
+  });
+
+  it("fills every movement pattern of the catalogue", () => {
+    const patterns = new Set(
+      Object.values(EXERCISE_CATALOGUE).map((metadata) => metadata.pattern),
+    );
+
+    for (const pattern of MOVEMENT_PATTERNS) {
+      expect(patterns, pattern).toContain(pattern);
+    }
+  });
+
+  it("marks the fast exercises with the fast cadence", () => {
+    expect(EXERCISE_PROFILES.JUMPING_JACK.cadence).toBe("FAST");
+    expect(EXERCISE_PROFILES.HIGH_KNEES.cadence).toBe("FAST");
+    expect(EXERCISE_PROFILES.SQUAT.cadence).toBe("SLOW");
+    expect(EXERCISE_PROFILES.PLANK.cadence).toBe("SLOW");
+  });
+
+  it("keeps the cardio exercises in the cardio family", () => {
+    expect(EXERCISE_CATALOGUE.JUMPING_JACK.families).toEqual(["CARDIO"]);
+    expect(EXERCISE_CATALOGUE.HIGH_KNEES.families).toEqual(["CARDIO"]);
   });
 
   it("gives every exercise a known difficulty and known equipment", () => {
@@ -122,5 +163,11 @@ describe("the exercise catalogue", () => {
     expect(lower).toContain("CALF_RAISE");
     expect(lower).not.toContain("LATERAL_RAISE");
     expect(lower.indexOf("SQUAT")).toBeLessThan(lower.indexOf("CALF_RAISE"));
+  });
+
+  it("gives every exercise a movement pattern", () => {
+    for (const metadata of Object.values(EXERCISE_CATALOGUE)) {
+      expect(MOVEMENT_PATTERNS, metadata.exerciseId).toContain(metadata.pattern);
+    }
   });
 });

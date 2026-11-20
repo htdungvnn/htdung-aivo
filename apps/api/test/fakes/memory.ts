@@ -37,6 +37,11 @@ import type {
   FoodPreferenceRow,
   FoodScanCandidateRow,
   FoodScanRow,
+  HealthRepository,
+  HealthSnapshotRow,
+  CatalogRepository,
+  PriceObservationRow,
+  ProgramTemplateRow,
   IdentityRow,
   InitialPlanRow,
   MealFoodRow,
@@ -471,6 +476,7 @@ export function createMemoryNutritionRepository(): NutritionRepository {
         model: input.model,
         confidence: input.confidence,
         estimatedNutrition: input.estimatedNutrition,
+        imageKey: input.imageKey ?? null,
         createdAt: input.now,
       };
       scans.set(key, row);
@@ -516,6 +522,9 @@ export function createMemoryNutritionRepository(): NutritionRepository {
         source: input.source,
         scanId: input.scanId,
         nutrition: input.nutrition,
+        photoKey: input.photoKey ?? null,
+        mediaType: input.mediaType ?? null,
+        aiNutrition: input.aiNutrition ?? null,
         createdAt: existing?.createdAt ?? input.now,
         updatedAt: input.now,
       };
@@ -539,6 +548,18 @@ export function createMemoryNutritionRepository(): NutritionRepository {
     },
     async listMealFoods(mealId) {
       return mealFoods.get(mealId) ?? [];
+    },
+    async listFirstMealFoodNames(mealIds) {
+      const names = new Map<string, string>();
+
+      for (const mealId of mealIds) {
+        const first = (mealFoods.get(mealId) ?? [])[0];
+        if (first) {
+          names.set(mealId, first.name);
+        }
+      }
+
+      return names;
     },
     async listMealsByUser(userId) {
       return [...meals.values()]
@@ -1162,6 +1183,7 @@ export function createMemoryWeeklyReportRepository(): WeeklyReportRepository {
         periodStart: input.periodStart,
         periodEnd: input.periodEnd,
         timezone: input.timezone,
+        depth: input.depth,
         status: input.status,
         emailStatus: input.emailStatus,
         isFirstReport: input.isFirstReport,
@@ -1686,6 +1708,94 @@ export function createMemorySubscriptionRepository(): SubscriptionRepository {
       if (row && row.status === "PENDING") {
         orders.set(row.id, { ...row, status: "FAILED", updatedAt: now });
       }
+    },
+  };
+}
+
+/**
+ * An in-memory repository of the materialized health state.
+ *
+ * The fake keeps every snapshot, because the snapshot is a history: the
+ * latest row is the state that is in force, and the rows of a range are the
+ * history of the period.
+ */
+export function createMemoryHealthRepository(): HealthRepository {
+  const snapshots = new Map<string, HealthSnapshotRow>();
+
+  return {
+    async findLatestSnapshot(userId: string) {
+      const rows = [...snapshots.values()].filter(
+        (row) => row.userId === userId,
+      );
+
+      if (rows.length === 0) {
+        return null;
+      }
+
+      return rows.sort((left, right) =>
+        right.computedAt.localeCompare(left.computedAt),
+      )[0]!;
+    },
+    async listSnapshotsBetween(userId: string, from: string, to: string) {
+      return [...snapshots.values()]
+        .filter((row) => row.userId === userId)
+        .filter((row) => row.date >= from && row.date <= to)
+        .sort((left, right) => left.computedAt.localeCompare(right.computedAt));
+    },
+    async saveSnapshot(input) {
+      const row: HealthSnapshotRow = {
+        id: input.id,
+        userId: input.userId,
+        date: input.date,
+        timezone: input.timezone,
+        nutritionTarget: input.nutritionTarget,
+        bodyState: input.bodyState,
+        recovery: input.recovery,
+        load: input.load,
+        dailySteps: input.dailySteps,
+        missingInputs: input.missingInputs,
+        computedAt: input.computedAt,
+      };
+
+      snapshots.set(row.id, row);
+
+      return row;
+    },
+  };
+}
+
+/**
+ * An in-memory catalog of the common data.
+ *
+ * The fake seeds the observations of the prices and the templates of the
+ * programs, so the tests of the features that read them never need a
+ * database.
+ */
+export function createMemoryCatalogRepository(
+  seed: {
+    prices?: PriceObservationRow[];
+    templates?: ProgramTemplateRow[];
+  } = {},
+): CatalogRepository {
+  const prices = [...(seed.prices ?? [])];
+  const templates = [...(seed.templates ?? [])];
+
+  return {
+    async listPriceObservations(foodId: string) {
+      return prices
+        .filter((row) => row.foodId === foodId)
+        .sort((left, right) => right.observedAt.localeCompare(left.observedAt));
+    },
+    async listPriceObservationsFor(foodIds: string[]) {
+      return prices
+        .filter((row) => foodIds.includes(row.foodId))
+        .sort((left, right) => right.observedAt.localeCompare(left.observedAt));
+    },
+    async listProgramTemplates() {
+      return templates;
+    },
+    async findProgramTemplate(id: string) {
+      return templates.find((row) => row.id === id) ?? null;
     },
   };
 }

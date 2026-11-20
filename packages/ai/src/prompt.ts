@@ -53,6 +53,8 @@ export const AI_PROMPT_BUDGETS: Record<string, AiPromptBudget> = {
   // Up to 8 unknown foods of a photo in one request, about 35 tokens each.
   "NUTRITION.FOOD_TEXT_RECOGNITION": { maxInputTokens: 250, maxOutputTokens: 320 },
   "NUTRITION.FOOD_IMAGE_RECOGNITION": { maxInputTokens: 150, maxOutputTokens: 400 },
+  // Up to 12 foods of a photo, each one with its nutrition and its portion.
+  "NUTRITION.FOOD_IMAGE_REESTIMATION": { maxInputTokens: 150, maxOutputTokens: 600 },
   "NUTRITION.MEAL_RECOMMENDATION": { maxInputTokens: 300, maxOutputTokens: 250 },
   "NUTRITION.WEEKLY_MEAL_PLAN": { maxInputTokens: 600, maxOutputTokens: 800 },
   "WORKOUT.PLAN": { maxInputTokens: 300, maxOutputTokens: 300 },

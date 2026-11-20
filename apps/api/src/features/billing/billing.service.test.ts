@@ -211,6 +211,59 @@ describe("the subscription service", () => {
     );
   });
 
+  it("locks the food photos on the Free plan", async () => {
+    const { service } = createService();
+
+    await expect(
+      service.reserve("user-1", "NUTRITION_REPORT"),
+    ).rejects.toMatchObject({ code: "BILLING_FEATURE_LOCKED" });
+  });
+
+  it("counts the food photos of the Pro plan from the UTC day", async () => {
+    const { service } = createService();
+
+    await service.startTrial("user-1");
+
+    const { usages } = await service.getUsage("user-1");
+    const photos = usages.find((usage) => usage.feature === "NUTRITION_REPORT");
+
+    // The Pro plan stores five photos a day.
+    expect(photos?.limit).toBe(5);
+    expect(photos?.used).toBe(0);
+    expect(photos?.remaining).toBe(5);
+    expect(photos?.window).toBe("DAILY");
+    expect(photos?.resetsAt).toBe("2026-11-16T00:00:00.000Z");
+  });
+
+  it("refuses a food photo past the daily limit of the plan", async () => {
+    const { service, clock } = createService();
+
+    await service.startTrial("user-1");
+
+    const period = service.quotaPeriod("DAILY");
+
+    for (let index = 0; index < 5; index += 1) {
+      const { reservation } = await service.reserve(
+        "user-1",
+        "NUTRITION_REPORT",
+      );
+      expect(reservation.granted).toBe(true);
+      await service.commit("user-1", "NUTRITION_REPORT", period);
+    }
+
+    await expect(
+      service.reserve("user-1", "NUTRITION_REPORT"),
+    ).rejects.toMatchObject({ code: "BILLING_QUOTA_EXCEEDED" });
+
+    // The next day starts a new window.
+    clock.advance(24 * 60 * 60 * 1000);
+    const { reservation } = await service.reserve(
+      "user-1",
+      "NUTRITION_REPORT",
+    );
+    expect(reservation.granted).toBe(true);
+  });
+
   it("refuses the quota when the limit is reached", async () => {
     const { service, clock } = createService();
 

@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import type { WeeklyReport } from "@aivo/types";
+import { useRouter } from "next/navigation";
+import type { AnalysisMealPhoto, WeeklyReport } from "@aivo/types";
 import {
   formatNumber,
   formatWeight,
@@ -17,7 +18,10 @@ import {
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
-import { ErrorState } from "@aivo/ui";
+import { MealPhoto } from "@/src/features/nutrition/components/meal-photo";
+import { shortDateLabel } from "@/src/features/analysis/charts/chart-data";
+
+import { ErrorState, Paywall } from "@aivo/ui";
 
 import { getWeeklyReport } from "./api";
 import { periodTitle, toMetricDisplay } from "./view-model";
@@ -35,6 +39,7 @@ type LoadState = "loading" | "ready" | "error";
 export function WeeklyReportScreen({ reportId }: { reportId: string }) {
   const { locale, t } = useLocale();
   const failureMessage = useFailureMessage();
+  const router = useRouter();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [report, setReport] = useState<WeeklyReport | null>(null);
@@ -113,6 +118,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
     body,
     content,
     score,
+    depth,
     isFirstReport,
   } = report;
 
@@ -468,6 +474,23 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
           </dl>
         </section>
 
+        <MealPhotoGallery photos={nutrition.mealPhotos ?? []} />
+
+        {/*
+          The Free plan keeps a weekly report, so nothing is refused here.
+          The panel is the prompt of the depth: it shows the user what the
+          paid plan adds, at the place where the user understands the value.
+        */}
+        {depth === "BASIC" ? (
+          <Paywall
+            actionLabel={t("weeklyReport.depth.basic.cta")}
+            description={t("weeklyReport.depth.basic.body")}
+            onAction={() => router.push("/profile/subscription")}
+            testId="weekly-report-depth"
+            title={t("weeklyReport.depth.basic.title")}
+          />
+        ) : null}
+
         {content.highlight ? (
           <section
             className="rounded-[var(--radius-panel)] border border-line bg-mist p-8"
@@ -564,6 +587,65 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
         ) : null}
       </div>
     </div>
+  );
+}
+
+/**
+ * The photos of the meals of the week.
+ *
+ * The photo of a meal is the input of its nutrition, so it is shown next to
+ * the numbers of the report. A week whose photos were already deleted shows
+ * nothing.
+ */
+function MealPhotoGallery({ photos }: { photos: AnalysisMealPhoto[] }) {
+  const { locale, t } = useLocale();
+
+  if (photos.length === 0) {
+    return null;
+  }
+
+  return (
+    <section
+      className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"
+      data-testid="weekly-report-meal-photos"
+    >
+      <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+        {t("report.photos.title")}
+      </h2>
+
+      <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
+        {photos.map((photo) => (
+          <li className="flex flex-col gap-2" key={photo.mealId}>
+            <MealPhoto
+              hasPhoto
+              mealId={photo.mealId}
+              size={96}
+              testID={`weekly-report-photo-${photo.mealId}`}
+            />
+
+            <p className="truncate text-sm font-semibold text-ink">
+              {photo.name || t("nutrition.loggedMeal")}
+            </p>
+
+            <p className="text-xs text-muted">
+              {shortDateLabel(locale, photo.date)} ·{" "}
+              {formatNumber(locale, photo.calories)} kcal
+            </p>
+
+            {photo.aiCalories !== null ? (
+              <p
+                className="text-xs text-muted"
+                data-testid={`weekly-report-photo-ai-${photo.mealId}`}
+              >
+                {t("report.photos.aiEstimate", {
+                  calories: formatNumber(locale, photo.aiCalories),
+                })}
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

@@ -98,6 +98,14 @@ const TEMPO_RULE_ID = "coach_too_fast";
 const DEPTH_RULE_ID = "coach_insufficient_depth";
 
 /**
+ * The smoothing of a fast exercise.
+ *
+ * The heavy smoothing of a slow exercise would swallow the movement of a
+ * fast one, so a fast exercise is smoothed lightly.
+ */
+const FAST_SMOOTHING_ALPHA = 0.65;
+
+/**
  * The tracker of one exercise.
  */
 export type ExerciseTracker = {
@@ -141,6 +149,8 @@ function primaryMeasurement(
       return Math.min(features.leftElbowAngle, features.rightElbowAngle);
     case "SHOULDER":
       return Math.max(features.leftShoulderAngle, features.rightShoulderAngle);
+    case "TWIST":
+      return features.trunkTwistAngle;
     case "ALIGNMENT":
       return Math.abs(features.bodyLineDeviation);
     case "HIP":
@@ -223,7 +233,13 @@ export function createTracker(
   profile: ExerciseProfile = EXERCISE_PROFILES[exerciseId],
 ): ExerciseTracker {
   const landmarkSmoothers = new Map<number, LandmarkSmoother>();
-  const measurementSmoother: Smoother = createSmoother(profile.smoothingAlpha);
+
+  // A fast movement needs a responsive tracker: the heavy smoothing of a
+  // slow exercise would swallow the movement itself. The tempo feedback is
+  // off for the same reason: the tempo *is* the exercise.
+  const fast = profile.cadence === "FAST";
+  const smoothingAlpha = fast ? FAST_SMOOTHING_ALPHA : profile.smoothingAlpha;
+  const measurementSmoother: Smoother = createSmoother(smoothingAlpha);
 
   let phase: ExercisePhase = "NOT_READY";
   let reps: RepMetric[] = [];
@@ -261,7 +277,7 @@ export function createTracker(
       let smoother = landmarkSmoothers.get(index);
 
       if (!smoother) {
-        smoother = createLandmarkSmoother(profile.smoothingAlpha);
+        smoother = createLandmarkSmoother(smoothingAlpha);
         landmarkSmoothers.set(index, smoother);
       }
 
@@ -285,6 +301,12 @@ export function createTracker(
    * does not need to be announced on every frame.
    */
   const tempoEvent = (timestampMs: number): FeedbackEvent | null => {
+    // A fast exercise has no tempo feedback: the tempo *is* the exercise,
+    // and every repetition of a jumping jack would be "too fast".
+    if (fast) {
+      return null;
+    }
+
     const measured = eccentricMs ?? lastEccentricMs;
 
     if (measured === null) {
@@ -425,6 +447,7 @@ export function createTracker(
     };
 
     if (
+      !fast &&
       eccentricMs !== null &&
       eccentricMs < profile.tempoFeedback.minimumEccentricMs
     ) {

@@ -88,6 +88,9 @@ function meal(userId: string, consumedAt: string, calories: number): MealRow {
     consumedAt,
     source: "MANUAL",
     scanId: null,
+    photoKey: null,
+    mediaType: null,
+    aiNutrition: null,
     nutrition: {
       calories,
       protein: 30,

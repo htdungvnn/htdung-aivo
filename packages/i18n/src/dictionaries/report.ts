@@ -37,9 +37,10 @@ export const report = {
     "report.daily.training": "Tải tập",
     "report.daily.weight": "Cân nặng (kg)",
     "report.daily.empty": "Chưa có dữ liệu nào trong khoảng này. Hãy ghi bữa ăn, buổi tập hoặc cân nặng để bắt đầu.",
+    "report.photos.title": "Ảnh các bữa ăn đã ghi",
+    "report.photos.aiEstimate": "AI ước tính: {calories} kcal",
   },
-  en: {
-    "report.title": "Report",
+  en: {    "report.title": "Report",
     "report.subtitle": "Your training, nutrition and weight over the last {period}.",
     "report.periodSwitch": "The period of the report",
     "report.loading": "Loading the report...",
@@ -69,5 +70,7 @@ export const report = {
     "report.daily.training": "Training load",
     "report.daily.weight": "Weight (kg)",
     "report.daily.empty": "No data in this period yet. Log a meal, a workout or your weight to start.",
+    "report.photos.title": "Photos of the logged meals",
+    "report.photos.aiEstimate": "AI estimate: {calories} kcal",
   },
 } as const;

@@ -9,7 +9,7 @@
     "check-types": "turbo run check-types",
     "test": "turbo run test",
     "audit": "pnpm audit --audit-level=high",
-    "docs:check": "node scripts/ci/check-api-reference.mjs && node scripts/ci/check-docs-language.mjs && node scripts/ci/check-doc-paths.mjs && node scripts/ci/check-doc-migrations.mjs && node scripts/ci/check-navigation-routes.mjs"
+    "docs:check": "node scripts/ci/check-api-reference.mjs && node scripts/ci/check-docs-language.mjs && node scripts/ci/check-doc-paths.mjs && node scripts/ci/check-doc-migrations.mjs && node scripts/ci/check-navigation-routes.mjs && node scripts/ci/check-seed-data.mjs"
   },
   "devDependencies": {
     "prettier": "3.10.1",

@@ -28,6 +28,7 @@ import {
 } from "@aivo/coach-content";
 import type {
   AnalysisInsight,
+  AnalysisMealPhoto,
   AnalysisOverview,
   AnalysisPeriod,
   BodyAnalysis,
@@ -561,12 +562,67 @@ export class AnalysisService {
 
     const nutritionPlan = plan?.data.nutrition ?? null;
 
-    return calculateNutritionAnalytics({
+    const analytics = calculateNutritionAnalytics({
       days,
       targetCalories: nutritionPlan?.dailyCalories ?? null,
       targetProteinGrams: nutritionPlan?.proteinGrams ?? null,
       expectedDays: countDays(range.from, range.to),
     });
+
+    return {
+      ...analytics,
+      mealPhotos: await this.mealPhotos(meals, range, timeZone),
+    };
+  }
+
+  /**
+   * The meals of the period that have a photo.
+   *
+   * A meal without a photo, and a meal of a plan that does not carry the
+   * feature, are not in the list: only a scanned meal has one.
+   */
+  private async mealPhotos(
+    meals: MealRow[],
+    range: { from: string; to: string },
+    timeZone: string,
+  ): Promise<AnalysisMealPhoto[]> {
+    const candidates = meals.filter((meal) => {
+      if (!meal.photoKey) {
+        return false;
+      }
+
+      const moment = new Date(meal.consumedAt);
+
+      if (Number.isNaN(moment.getTime())) {
+        return false;
+      }
+
+      const date = toLocalDateKey(moment, timeZone);
+      return date >= range.from && date <= range.to;
+    });
+
+    if (candidates.length === 0) {
+      return [];
+    }
+
+    const names = await this.nutritionRepository.listFirstMealFoodNames(
+      candidates.map((meal) => meal.id),
+    );
+
+    return candidates
+      .map((meal) => {
+        const moment = new Date(meal.consumedAt);
+
+        return {
+          mealId: meal.id,
+          date: toLocalDateKey(moment, timeZone),
+          type: meal.type,
+          name: names.get(meal.id) ?? "",
+          calories: meal.nutrition.calories,
+          aiCalories: meal.aiNutrition?.calories ?? null,
+        };
+      })
+      .sort((left, right) => right.date.localeCompare(left.date));
   }
 
   /**

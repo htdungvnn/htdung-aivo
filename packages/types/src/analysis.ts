@@ -246,6 +246,38 @@ export type NutritionAnalysis = {
   /** The macros of every day of the period. */
   macroSeries: ChartSeries[];
   confidence: MetricConfidence;
+  /**
+   * The meals of the period that have a photo.
+   *
+   * The photos are the input of the nutrition of the report, so they are
+   * shown next to the numbers. The list is empty for a plan that does not
+   * carry the feature, and for a period whose photos were already deleted.
+   */
+  mealPhotos: AnalysisMealPhoto[];
+};
+
+/**
+ * A meal of the period that has a photo.
+ *
+ * The bytes of the photo are never part of the analysis: the client asks the
+ * nutrition route for the photo of the meal.
+ */
+export type AnalysisMealPhoto = {
+  /** The id of the meal. */
+  mealId: string;
+  /** The local date of the meal, as `YYYY-MM-DD`. */
+  date: string;
+  /** The slot of the day the meal was eaten in. */
+  type: "BREAKFAST" | "LUNCH" | "DINNER" | "SNACK";
+  /** The name of the meal, or of its first food. */
+  name: string;
+  /** The calories of the meal. */
+  calories: number;
+  /**
+   * The nutrition the AI recalculated from the photo, or `null` when the
+   * recalculation did not run.
+   */
+  aiCalories: number | null;
 };
 
 /** The workout analytics of a user. */
