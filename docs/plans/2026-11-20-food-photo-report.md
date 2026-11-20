@@ -75,6 +75,22 @@ report carries a number the user can trust.
 
 ## 6. The design
 
+### 6.0 The infrastructure, already in place
+
+The bucket and its lifecycle rule were created through the Cloudflare API:
+
+| Resource | Value |
+| -------- | ----- |
+| Bucket | `aivo-food-images` |
+| Location | `APAC` |
+| Storage class | `Standard` |
+| Public domain | **disabled** — `r2.dev` is off, so the photo has no public URL |
+| Lifecycle rule | `expire-food-photos`, enabled, every object deleted after `2592000` seconds (30 days) |
+
+The Worker binds the bucket as `FOOD_IMAGES` in `apps/api/wrangler.jsonc`. The
+preview environment deliberately inherits no bucket, exactly like it inherits
+no database and no email binding.
+
 ### 6.1 The flow
 
 ```
@@ -207,7 +223,7 @@ Nothing that changes the product. The remaining calls are mechanical:
 | Risk | Severity | Mitigation |
 | ---- | -------- | ---------- |
 | The recalculation is a **second vision inference per meal**, roughly doubling the AI cost of a scan. | Medium | It is a Plus/Pro feature. The cost is watched against the 75 % margin target of §37. |
-| The bucket must exist in the Cloudflare account before the Worker can bind it. | Medium | The binding and the exact `wrangler r2 bucket create` command are prepared. The creation needs the account credentials of the owner. |
+| The bucket must exist in the Cloudflare account before the Worker can bind it. | ~~Medium~~ | **Done.** The bucket `aivo-food-images` exists and its lifecycle rule deletes every object after 30 days. |
 | A photo may contain a face, a receipt or a screen. | High | The photo is never public. The route checks the session and the ownership. The row is deleted with the user. |
 | The photo is deleted after 30 days while the report page may still show the period. | Low | The client shows the placeholder when the object is gone. The nutrition of the meal is never affected. |
 | The AI writes a number. | Medium | The plausibility check drops an implausible answer. The result is marked as an estimate and never overwrites the curated value without being marked. |
