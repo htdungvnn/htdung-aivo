@@ -114,12 +114,19 @@ depth of the **email** (`FULL`, `SUMMARY`, `MINIMAL`) — the preference of
 different thing, and it is named `WeeklyReportDepth` so the two never
 collide.
 
-**The fallback that matters.** The Free plan keeps a weekly report. The Free
-user receives the **basic** report (the streak, the number of sessions, the
-calories) and the paid user receives the **full** one (the progression, the
-load, the variety). The route resolves the level of the report from the
-entitlements and never refuses the request outright — the refusal belongs to
-the features that are entirely paid.
+**The fallback that matters — the decision of the owner.** The Free plan
+**keeps** a weekly report. The Free user receives the **basic** report (the
+streak, the number of sessions, the calories) and the paid user receives the
+**full** one (the progression, the load, the variety). The route resolves the
+level of the report from the entitlements and never refuses the request
+outright — the refusal belongs to the features that are entirely paid.
+
+**Why the wall is on the depth and not on the report.** A user who never
+opens the weekly report cannot know that it is worth paying for. A user who
+opens it every week and sees the streak, the sessions and the calories
+understands the value of the progression, the load and the variety — and
+those are exactly the numbers the paid plan adds. The wall is placed where
+the user understands what is behind it.
 
 **The risk.** The report route is read by the weekly report job as well as by
 the client. The job must read the same level of the report, so the summary
@@ -142,7 +149,9 @@ product will want to edit without shipping code.
 
 ### 4.2 The tables
 
-Migration `0019_aivo_common_data.sql`, in `apps/api/migrations`.
+Migration `0020_aivo_common_data.sql`, in `apps/api/migrations`. The number
+follows `0019_aivo_meal_photo.sql`, which the work on the food photos of
+2026-11-20 took.
 
 ```sql
 -- The observed price of a food of the curated library.
@@ -288,16 +297,28 @@ export function nutritionTarget(
   carbohydrateGrams: number;
 } | null;
 
-/** The recalibration of a target, from the weight trend. */
+/**
+ * The recalibration of a target, from the weight trend.
+ *
+ * Only the calories move. The macros are recomputed from the new calories,
+ * so they keep their ratio and their anchor to the weight.
+ */
 export function recalibrateTarget(input: {
   targetCalories: number;
   tdeeCalories: number;
   weightChangePerWeekKg: number | null;
+  weightKg: number;
+  goal: Goal;
+  /** The lowest number of calories the policy allows, `null` when unknown. */
+  calorieFloor: number | null;
 }): {
   calories: number;
+  proteinGrams: number;
+  fatGrams: number;
+  carbohydrateGrams: number;
   adjustment: number;
   reason: "NONE" | "RAISED" | "LOWERED";
-};
+} | null;
 ```
 
 ### 5.2 The formula
@@ -311,7 +332,42 @@ target = TDEE × (1 + goalAdjustment)
 The constants move from `apps/api/src/features/onboarding/plan.service.ts` to
 the engine. The onboarding reads the engine, so the two can never disagree.
 
-### 5.3 The recalibration
+### 5.3 What the recalibration recalibrates
+
+This is the question the owner asked, and it is not a detail: the engine
+touches **two** numbers, and they behave differently.
+
+**The number that moves: the calories.** Only `dailyCalories` is adjusted,
+by ±5 %. The calories are the number the user feels, and the number the
+adherence is measured against.
+
+**The numbers that follow, they do not move: the macros.** The protein, the
+fat and the carbohydrate are **recomputed from the new calories**, never
+scaled independently. The reason is that a target of 2 000 kcal and a target
+of 2 100 kcal are the same food, only with a little more of it. The macros
+stay in their ratio, so the food advice of the app does not turn upside down
+because the user lost a little weight.
+
+**The rule of the split.** The engine returns the four numbers together, and
+the split is a pure function of the calories:
+
+```text
+proteinGrams        = weightKg × proteinPerKg(goal)
+fatGrams            = calories × 0.25 / 9
+carbohydrateGrams   = (calories − proteinGrams × 4 − fatGrams × 9) / 4
+```
+
+The first line is the same rule the onboarding uses today
+(`GOAL_PROTEIN_PER_KG`), the second and the third are the same rule
+(`plan.service.ts`). The engine does not invent a second split; it moves the
+formula to one place and the callers cannot disagree.
+
+**Why the macros follow and the protein is anchored to the weight.** The
+protein is a quantity of the body, not a share of the diet: it stays the
+same when the calories move, and it moves when the weight moves. The fat and
+the carbohydrate are shares of the calories, so they move with them.
+
+### 5.4 The formula of the recalibration
 
 ```text
 expectedChangePerWeek = (TDEE − target) × 7 / 7700     -- kg/week
@@ -338,17 +394,80 @@ never move a target because the user weighed 400 g less after dinner.
 approximation of a population, like every other constant of the engine, and
 the clients present the recalibration as an estimate.
 
-### 5.4 The steps
+**The floor.** The recalibrated calories never go below the calorie floor of
+the safety policy. The floor today is `1200` for a woman, `1500` for a man,
+and `1200` when the sex is unknown — see the plan of 2026-11-15
+(`docs/plans/2026-11-15-onboarding-safety-phase-1.md`) and the safety
+package it introduces. The floor is applied **after** the adjustment, exactly
+as the onboarding applies it, so a recalibration can never push a user under
+it.
 
-| Step | File                                                     | Change                                                                     |
-| ---- | -------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 1    | `packages/analytics/src/energy.ts`                       | The new module, with the tests                                             |
-| 2    | `packages/analytics/src/index.ts`                        | The exports                                                                |
-| 3    | `apps/api/src/features/onboarding/plan.service.ts`       | The constants and the formula are replaced by a call to the engine         |
-| 4    | `apps/api/src/features/nutrition/target.service.ts`      | The target reads the engine, the weight trend and the recalibration        |
-| 5    | `apps/api/src/features/nutrition/target.service.test.ts` | The recalibration: the guard, the two directions, the unchanged case       |
-| 6    | `apps/api/src/features/profile/profile.service.ts`       | The body edit keeps recomputing the target, through the engine             |
-| 7    | `packages/types/src/profile.ts`                          | `ProfileNutritionTarget` carries the date the target was last recalculated |
+**A dependency to be aware of.** The safety package is not on `main` yet: it
+lands with the work of the safety phase. The engine takes the floor as an
+**input** — a number the caller passes — so the analytics package does not
+depend on the safety package, and the recalibration works before and after
+the safety work lands. The caller that knows the floor passes it; a caller
+that does not know it passes `null`, and the engine applies no floor.
+
+**The direction of the adjustment.** A target that is too high makes the user
+lose slower than they want; a target that is too low makes them lose faster
+than the plan asks, which is the dangerous direction. The engine raises the
+target when the adaptation is negative (the user loses faster than the
+target asks) and lowers it when the adaptation is positive. The dangerous
+direction is therefore the one that raises the target, which is also the one
+the floor protects.
+
+### 5.5 The trigger
+
+**The decision of the owner: on every read.** The target is recalibrated
+when it is read, not by a daily job.
+
+**Why this is the right call for the repository as it is today.** The Worker
+has **no scheduler**: `apps/api/wrangler.jsonc` declares no `triggers.crons`,
+`apps/api/src/index.ts` exports no `scheduled` handler, and no workflow of
+`.github/workflows` runs on a schedule. A daily job would mean new
+infrastructure — a cron trigger, a batch that walks every user with a plan,
+and a way to observe a batch that failed. On every read needs none of it.
+
+**The cost.** The read of the target costs one extra query over the weight
+measurements of the user. The query is bounded: the last 8 days of
+measurements, at most a handful of rows, and it is indexed on
+`(user_id, measured_at)` (`0005_aivo_analysis.sql`). The target is read by
+the diary, the meal plan and the recommendation — a few times per session,
+not in a loop.
+
+**The rule that keeps it honest.** The recalibration is **pure and
+idempotent**: the same measurements and the same target always produce the
+same result. It never writes anything, so reading the target twice in the
+same day produces the same number, and a read never mutates the state of the
+user.
+
+**What is stored.** The recalibrated target is written back into
+`initial_plan.nutrition`, the same place the onboarding wrote it, so every
+reader of the plan — the diary, the dashboard, the missions, the weekly
+report — sees the same number without knowing that the recalibration
+exists. The write happens once per day per user: the service stores the date
+of the last recalibration in the plan, and a second read on the same day
+returns the stored value without recalculating.
+
+**The rule of the boundary.** The nutrition specification §46 says the
+adjustments happen at sensible boundaries. The boundary here is **the day**:
+the target moves once a day, at most, and only when the body has really
+moved. It never moves in the middle of a session.
+
+### 5.6 The steps
+
+| Step | File                                                     | Change                                                               |
+| ---- | -------------------------------------------------------- | -------------------------------------------------------------------- |
+| 1    | `packages/analytics/src/energy.ts`                       | The new module, with the tests                                       |
+| 2    | `packages/analytics/src/index.ts`                        | The exports                                                          |
+| 3    | `apps/api/src/features/onboarding/plan.service.ts`       | The constants and the formula are replaced by a call to the engine   |
+| 4    | `apps/api/src/features/nutrition/target.service.ts`      | The target reads the engine, the weight trend and the recalibration  |
+| 5    | `apps/api/src/features/nutrition/target.service.test.ts` | The recalibration: the guard, the two directions, the unchanged case |
+| 6    | `apps/api/src/features/profile/profile.service.ts`       | The body edit keeps recomputing the target, through the engine       |
+| 7    | `packages/types/src/onboarding.ts`                       | `PlanNutrition` carries the date of the last recalibration           |
+| 8    | `packages/validation/src/responses.ts`                   | `planNutritionSchema` carries the new field                          |
+| 9    | `apps/api/src/db/repositories/onboarding.repository.ts`  | The repository writes the recalibrated plan                          |
 
 **The measurement source.** The recalibration reads the weight from
 `body_weight_measurement`, the table of
@@ -357,12 +476,26 @@ profile carries the weight the user typed; the measurements carry the weight
 the user recorded. The engine needs the second one, because the trend is the
 whole point.
 
-**The question the owner has to answer.** Should the recalibration happen on
-every read of the target, or on a daily job? On every read is simpler and
-costs one extra query over the weight measurements. A daily job is cheaper
-and matches the "adjustments happen at sensible boundaries" rule of the
-nutrition specification §46. **The plan assumes a daily job**, and the
-target service reads the stored recalibration.
+**The wiring.** The target service takes a second dependency, the
+`BodyRepository`, because it needs the measurements of the user. It is
+constructed in `apps/api/src/features/nutrition/nutrition.routes.ts`, next to
+the other services of the feature.
+
+**The date of the last recalibration.** The plan carries it, so the service
+knows whether the target was already recalibrated today. The field is
+optional: a plan written before this change has no field, and it is
+recalculated on its first read.
+
+**The safety of the recalibration.** The recalibrated target is written back
+through `updateInitialPlan`, the same repository call the profile service
+uses. The write is scoped to the user, so a user can never rewrite the plan
+of another, and the training part of the plan is never touched: only
+`nutrition` and its date change.
+
+**What is not recalibrated.** The weight the user _typed_ in the profile is
+never changed by the recalibration. The profile is what the user declared;
+the measurements are what the body did. Only the target follows the
+measurements.
 
 ---
 
@@ -524,6 +657,23 @@ export type ProgramTemplate = {
 
 The type lives in `packages/types/src/coach.ts`, so the API and both clients
 read the same shape. The template rows in D1 are parsed into it.
+
+**The decision of the owner: the templates are read-only in this round.**
+They are seeded by the migration and read by the API; the product does not
+offer an editor yet. The table is still designed for it: the row carries a
+`version`, so an editor can be added later without a migration, and a future
+editor writes a new version rather than editing in place.
+
+**Why the editor is not in this round.** An editor is a whole surface: a
+form, a validation, a preview, a way to undo, and a way to publish a version.
+It is worth building when the product knows which templates the users want to
+change, and that is a question of usage, not of design. The seed is what
+makes the question answerable: the usage of the five templates is measurable
+from the first day.
+
+**The version check.** The API refuses a template whose version is older than
+the version of the code, so a template can never drift silently. The seed
+carries the version of the day it was written.
 
 ### 6.5 The selection
 
@@ -734,17 +884,17 @@ asks for the prompt at the point of understanding.
 
 ## 9. The tests
 
-| Suite                                                              | What it proves                                                                                                                              |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/analytics/src/energy.test.ts`                            | The BMR of a known profile; the recalibration refuses to move on a short window and on a small change; it raises and lowers by 5 %          |
-| `packages/analytics/src/strength.test.ts`                          | The effective difficulty of a set; the progression adds, keeps and removes; the deload is every fourth week                                 |
-| `packages/analytics/src/load-analytics.test.ts`                    | The ACWR needs 28 days; the monotony of a constant week is high; the strain of a week with one hard day is high                             |
-| `packages/analytics/src/program.test.ts`                           | The template selection for each goal and each number of days; a slot without its equipment is replaced; a day never stacks the same pattern |
-| `packages/coach-content/src/catalogue.test.ts`                     | Every exercise has a pattern; two exercises of the same pattern never train the same muscles; every family has a mapping                    |
-| `packages/coach-content/src/exercises.test.ts`                     | Every new exercise counts one rep for its fixture and fires its rule for a faulty fixture                                                   |
-| `packages/coach-content/src/features.test.ts`                      | The `liftedArmAngle`                                                                                                                        |
-| `apps/api/src/features/weekly-report/weekly-report.routes.test.ts` | The Free user receives the basic report; the Plus user receives the full one                                                                |
-| `apps/mobile/src/features/billing/paywall-coverage.test.ts`        | Every metered screen reads the paywall code; the weekly report screens read the depth                                                       |
+| Suite                                                              | What it proves                                                                                                                                                                      |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/analytics/src/energy.test.ts`                            | The BMR of a known profile; the recalibration refuses to move on a short window and on a small change; it raises and lowers by 5 %; the macros follow the calories; the floor holds |
+| `packages/analytics/src/strength.test.ts`                          | The effective difficulty of a set; the progression adds, keeps and removes; the deload is every fourth week                                                                         |
+| `packages/analytics/src/load-analytics.test.ts`                    | The ACWR needs 28 days; the monotony of a constant week is high; the strain of a week with one hard day is high                                                                     |
+| `packages/analytics/src/program.test.ts`                           | The template selection for each goal and each number of days; a slot without its equipment is replaced; a day never stacks the same pattern                                         |
+| `packages/coach-content/src/catalogue.test.ts`                     | Every exercise has a pattern; two exercises of the same pattern never train the same muscles; every family has a mapping                                                            |
+| `packages/coach-content/src/exercises.test.ts`                     | Every new exercise counts one rep for its fixture and fires its rule for a faulty fixture                                                                                           |
+| `packages/coach-content/src/features.test.ts`                      | The `liftedArmAngle`                                                                                                                                                                |
+| `apps/api/src/features/weekly-report/weekly-report.routes.test.ts` | The Free user receives the basic report; the Plus user receives the full one                                                                                                        |
+| `apps/mobile/src/features/billing/paywall-coverage.test.ts`        | Every metered screen reads the paywall code; the weekly report screens read the depth                                                                                               |
 
 ---
 
@@ -782,16 +932,29 @@ program editable without a release.
 
 ---
 
-## 12. The open questions
+## 12. The decisions of the owner
 
-Three decisions the owner has to make before the work starts. Each one
-changes the shape of a piece.
+The three questions of the owner, answered on 2026-11-20. The plan follows
+them.
 
-| Question                                           | The default of this plan | Why it matters                                                                                                                |
-| -------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| When does the target recalibrate?                  | A daily job              | On every read is simpler and costs one query; a job matches the "sensible boundaries" rule of the nutrition specification §46 |
-| Does the Free plan keep a weekly report?           | Yes, a basic one         | The alternative is a harder wall, and a wall nobody hits is worth nothing                                                     |
-| Are the program templates editable in the product? | No, in this round        | The templates are seeded and read. An editor is a separate piece                                                              |
+| Question                                           | The decision                         | Where it lands                             |
+| -------------------------------------------------- | ------------------------------------ | ------------------------------------------ |
+| Which values does the recalibration touch?         | The calories move, the macros follow | §5.3                                       |
+| When does the target recalibrate?                  | On every read, once a day at most    | §5.5                                       |
+| Does the Free plan keep a weekly report?           | Yes, a basic one                     | §3.2, the Free user gets the `BASIC` depth |
+| Are the program templates editable in the product? | No, in this round                    | §6.4, the templates are seeded and read    |
+
+**What is still open.** Nothing blocks the work. The two remaining questions
+are about the _next_ round, not this one: an editor of the program templates
+is a separate piece, and a daily job of the recalibration is worth building
+only when the read cost becomes visible.
+
+**The read cost is the reason to watch.** The recalibration costs one query
+over the last 8 days of the weight measurements of the user, on the read of
+the target. When the product grows, and when the target is read by more
+surfaces, this cost is measured. The move to a daily job is then a change of
+the trigger, not a change of the formula: the engine stays the same, and the
+stored value stays the same.
 
 ---
 

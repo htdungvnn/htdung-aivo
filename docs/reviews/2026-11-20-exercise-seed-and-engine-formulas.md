@@ -469,6 +469,22 @@ weight change of at least 0.3 kg. Below that the weight is water, and the
 target is kept. The engine must never move a target because the user
 weighed 400 g less after dinner.
 
+**What moves and what follows.** The recalibration touches the **calories**
+only. The macros are recomputed from the new calories, so they keep their
+ratio and their anchor to the weight: the protein stays a quantity of the
+body, and the fat and the carbohydrate stay shares of the diet. The plan of
+2026-11-20 settles this in §5.3.
+
+**The floor.** The recalibrated calories never go below the calorie floor of
+the safety policy. The floor is applied after the adjustment, exactly as the
+onboarding applies it.
+
+**The trigger.** The recalibration happens when the target is read, and the
+recalibrated value is written back into the plan, so every reader sees the
+same number. The Worker has no scheduler today — `wrangler.jsonc` declares
+no cron and `index.ts` exports no `scheduled` handler — so a daily job would
+mean new infrastructure for a benefit that is not yet visible.
+
 ### 7.2 The strength engine
 
 ```text
