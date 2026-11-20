@@ -85,6 +85,14 @@ export const EXERCISE_GUIDES: Record<ExerciseId, ExerciseGuide> = {
   SUPERMAN: guideOfProfile("SUPERMAN"),
   KNEE_PUSH_UP: guideOfProfile("KNEE_PUSH_UP"),
   LATERAL_RAISE: guideOfProfile("LATERAL_RAISE"),
+  TRICEP_DIP: guideOfProfile("TRICEP_DIP"),
+  INVERTED_ROW: guideOfProfile("INVERTED_ROW"),
+  SINGLE_LEG_GLUTE_BRIDGE: guideOfProfile("SINGLE_LEG_GLUTE_BRIDGE"),
+  FARMER_CARRY: guideOfProfile("FARMER_CARRY"),
+  TORSO_TWIST: guideOfProfile("TORSO_TWIST"),
+  JUMPING_JACK: guideOfProfile("JUMPING_JACK"),
+  HIGH_KNEES: guideOfProfile("HIGH_KNEES"),
+  PLANK_SHOULDER_TAP: guideOfProfile("PLANK_SHOULDER_TAP"),
 };
 
 /**

@@ -94,6 +94,23 @@ const ALLOWED_MISSING = [
   // The build output of the web app. The path is written with an ellipsis
   // because the name of the folder carries the hash of the build.
   "apps/web/.cloudflare/output",
+
+  // The modules of the deterministic engine that the plan of 2026-11-20 will
+  // create. The plan is a proposal: the modules do not exist until the work
+  // starts, and the plan names them so that the executor knows where the
+  // code goes.
+  "packages/analytics/src/energy.ts",
+  "packages/analytics/src/strength.ts",
+  "packages/analytics/src/load-analytics.ts",
+  "packages/analytics/src/program.ts",
+
+  // The materialized health state of the plan of 2026-11-20. The snapshot is
+  // the substrate of the formulas that come after it, so the review names
+  // the files before they exist.
+  "packages/analytics/src/snapshot.ts",
+  "packages/types/src/health.ts",
+  "apps/api/src/features/health/health-snapshot.service.ts",
+  "apps/api/src/db/repositories/health.repository.ts",
 ];
 
 /**

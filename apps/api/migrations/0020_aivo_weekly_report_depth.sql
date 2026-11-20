@@ -1,0 +1,16 @@
+-- The depth of a weekly report.
+--
+-- The Free plan keeps a weekly report: it receives the basic one, with the
+-- streak, the sessions and the calories. The paid plans receive the full
+-- one, which adds the insights, the achievement, the improvement area and
+-- the targets of the next week.
+--
+-- The depth is resolved from the entitlements of the user, so the server
+-- decides it and the client never does. The column records the depth the
+-- report was built with, so the history of the reports keeps the depth the
+-- user actually received.
+--
+-- The reports that were written before this migration have no depth: they
+-- were built by a version that always produced the full report, so the
+-- default is "FULL" and no report loses anything.
+ALTER TABLE "weekly_report" ADD COLUMN "depth" text not null default 'FULL';

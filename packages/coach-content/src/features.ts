@@ -61,6 +61,15 @@ export type PoseFeatures = {
   /** The tilt of the torso against the vertical, in degrees. */
   torsoLean: number;
   /**
+   * The angle the trunk is turned about the vertical axis, in degrees.
+   *
+   * A twisted trunk turns the shoulders away from the camera, so the width
+   * of the shoulders shrinks while the width of the hips does not. The
+   * angle is the arc cosine of the ratio of the two widths, so it needs no
+   * new landmark.
+   */
+  trunkTwistAngle: number;
+  /**
    * The difference between the two knee angles, in degrees.
    *
    * A positive value means the left knee is bent deeper than the right one.
@@ -280,6 +289,13 @@ export function extractFeatures(
       rightElbowAngle: calculateAngle(rightShoulder, rightElbow, rightWrist),
       leftShoulderAngle: calculateAngle(leftHip, leftShoulder, leftElbow),
       rightShoulderAngle: calculateAngle(rightHip, rightShoulder, rightElbow),
+      trunkTwistAngle: trunkTwistAngleOf(
+        Math.hypot(
+          rightShoulder.x - leftShoulder.x,
+          rightShoulder.y - leftShoulder.y,
+        ),
+        hipWidth,
+      ),
       torsoLean: tiltFromVertical(
         { x: (leftHip.x + rightHip.x) / 2, y: (leftHip.y + rightHip.y) / 2 },
         {
@@ -315,6 +331,27 @@ export function extractFeatures(
       confidence,
     },
   };
+}
+
+/**
+ * The angle the trunk is turned about the vertical axis, in degrees.
+ *
+ * The shoulders and the hips are the two widths of the body. A twisted
+ * trunk shrinks the width of the shoulders and leaves the width of the
+ * hips alone, so the ratio of the two reads the twist. A body seen from
+ * the side has no width at all, and it is never twisted.
+ */
+function trunkTwistAngleOf(
+  shoulderWidth: number,
+  hipWidth: number,
+): number {
+  if (shoulderWidth <= 0 || hipWidth <= 0) {
+    return 0;
+  }
+
+  const ratio = Math.max(0, Math.min(1, shoulderWidth / hipWidth));
+
+  return (Math.acos(ratio) * 180) / Math.PI;
 }
 
 /**

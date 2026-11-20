@@ -114,6 +114,7 @@ export type ExerciseProfile = {
     | "KNEE"
     | "ELBOW"
     | "SHOULDER"
+    | "TWIST"
     | "ALIGNMENT"
     | "HIP"
     | "TRUNK"
@@ -138,6 +139,15 @@ export type ExerciseProfile = {
   bottomThreshold: number;
   /** Whether the exercise is a hold instead of a repetition. */
   hold: boolean;
+  /**
+   * Whether the movement is slow or fast.
+   *
+   * A slow exercise is the default: the tempo feedback applies and the
+   * smoothing is heavy. A fast exercise turns the tempo feedback off,
+   * because the tempo _is_ the exercise, and lightens the smoothing, because
+   * a fast movement needs a responsive tracker.
+   */
+  cadence: "SLOW" | "FAST";
   /** The largest deviation of a hold that still counts as a hold. */
   holdGoodMax: number;
   /**
@@ -208,6 +218,7 @@ const SQUAT: ExerciseProfile = {
   readyThreshold: 0.1,
   bottomThreshold: 0.95,
   hold: false,
+  cadence: "SLOW",
   holdGoodMax: 0,
   repCompletion: {
     minimumRepDurationMs: 1_000,
@@ -301,6 +312,7 @@ const PUSH_UP: ExerciseProfile = {
   readyThreshold: 0.1,
   bottomThreshold: 0.95,
   hold: false,
+  cadence: "SLOW",
   holdGoodMax: 0,
   legElevationRange: { max: 40 },
   repCompletion: {
@@ -354,6 +366,7 @@ const BICEP_CURL: ExerciseProfile = {
   readyThreshold: 0.1,
   bottomThreshold: 0.95,
   hold: false,
+  cadence: "SLOW",
   holdGoodMax: 0,
   repCompletion: {
     minimumRepDurationMs: 700,
@@ -406,6 +419,7 @@ const LUNGE: ExerciseProfile = {
   readyThreshold: 0.1,
   bottomThreshold: 0.95,
   hold: false,
+  cadence: "SLOW",
   holdGoodMax: 0,
   repCompletion: {
     minimumRepDurationMs: 900,
@@ -458,6 +472,7 @@ const SHOULDER_PRESS: ExerciseProfile = {
   readyThreshold: 0.15,
   bottomThreshold: 0.95,
   hold: false,
+  cadence: "SLOW",
   holdGoodMax: 0,
   repCompletion: {
     minimumRepDurationMs: 700,
@@ -520,6 +535,7 @@ const PLANK: ExerciseProfile = {
   readyThreshold: 0,
   bottomThreshold: 0,
   hold: true,
+  cadence: "SLOW",
   holdGoodMax: 20,
   legElevationRange: { max: 40 },
   repCompletion: {
@@ -630,6 +646,7 @@ const GLUTE_BRIDGE: ExerciseProfile = {
   readyThreshold: 0.15,
   bottomThreshold: 0.9,
   hold: false,
+  cadence: "SLOW",
   holdGoodMax: 0,
   legElevationRange: ON_THE_FLOOR,
   repCompletion: { minimumRepDurationMs: 1_000, maximumRepDurationMs: 12_000 },
@@ -668,6 +685,7 @@ const HIP_HINGE: ExerciseProfile = {
   readyThreshold: 0.1,
   bottomThreshold: 0.95,
   hold: false,
+  cadence: "SLOW",
   holdGoodMax: 0,
   legElevationRange: STANDING,
   repCompletion: { minimumRepDurationMs: 1_200, maximumRepDurationMs: 12_000 },
@@ -705,6 +723,7 @@ const CALF_RAISE: ExerciseProfile = {
   readyThreshold: 0.15,
   bottomThreshold: 0.9,
   hold: false,
+  cadence: "SLOW",
   holdGoodMax: 0,
   legElevationRange: STANDING,
   repCompletion: { minimumRepDurationMs: 700, maximumRepDurationMs: 10_000 },
@@ -751,6 +770,7 @@ const WALL_SIT: ExerciseProfile = {
   readyThreshold: 0,
   bottomThreshold: 0,
   hold: true,
+  cadence: "SLOW",
   holdGoodMax: 20,
   holdReferenceAngle: 95,
   legElevationRange: STANDING,
@@ -806,6 +826,7 @@ const SIT_UP: ExerciseProfile = {
   readyThreshold: 0.1,
   bottomThreshold: 0.95,
   hold: false,
+  cadence: "SLOW",
   holdGoodMax: 0,
   legElevationRange: ON_THE_FLOOR,
   repCompletion: { minimumRepDurationMs: 1_000, maximumRepDurationMs: 10_000 },
@@ -844,6 +865,7 @@ const SUPERMAN: ExerciseProfile = {
   readyThreshold: 0,
   bottomThreshold: 0,
   hold: true,
+  cadence: "SLOW",
   holdGoodMax: 10,
   holdReferenceAngle: 18,
   legElevationRange: ON_THE_FLOOR,
@@ -888,6 +910,7 @@ const KNEE_PUSH_UP: ExerciseProfile = {
   readyThreshold: 0.1,
   bottomThreshold: 0.95,
   hold: false,
+  cadence: "SLOW",
   holdGoodMax: 0,
   legElevationRange: ON_THE_FLOOR,
   repCompletion: { minimumRepDurationMs: 800, maximumRepDurationMs: 12_000 },
@@ -926,6 +949,7 @@ const LATERAL_RAISE: ExerciseProfile = {
   readyThreshold: 0.15,
   bottomThreshold: 0.95,
   hold: false,
+  cadence: "SLOW",
   holdGoodMax: 0,
   // No posture gate: the ankles are not required from the front, and no
   // other posture produces the same shoulder angles.
@@ -956,6 +980,326 @@ const LATERAL_RAISE: ExerciseProfile = {
   ...TRACKING_DEFAULTS,
 };
 
+/**
+ * The tricep dip profile.
+ *
+ * The hands rest on the edge of a chair and the body lowers between the
+ * arms. The measurement is the elbow angle: the arms are straight at the
+ * top and folded at the bottom.
+ */
+const TRICEP_DIP: ExerciseProfile = {
+  exerciseId: "TRICEP_DIP",
+  version: "tricep-dip-v1",
+  preferredCameraView: "LEFT_SIDE",
+  supportedCameraViews: ["LEFT_SIDE", "RIGHT_SIDE", "FRONT_DIAGONAL"],
+  requiredLandmarks: UPPER_BODY_LANDMARKS,
+  primaryMeasurement: "ELBOW",
+  startAngle: 175,
+  bottomAngle: 95,
+  readyThreshold: 0.1,
+  bottomThreshold: 0.95,
+  hold: false,
+  cadence: "SLOW",
+  holdGoodMax: 0,
+  repCompletion: { minimumRepDurationMs: 800, maximumRepDurationMs: 12_000 },
+  formRules: [
+    settledRule({
+      id: "tricep_dip_leaning_forward",
+      exerciseId: "TRICEP_DIP",
+      phases: ["BOTTOM", "ASCENDING"],
+      severity: "WARNING",
+      measure: (features) => Math.abs(features.torsoLean),
+      expectedRange: { max: 15 },
+      direction: "ABOVE",
+    }),
+  ],
+  depthFeedback: STANDARD_DEPTH_FEEDBACK,
+  tempoFeedback: standardTempo(400),
+  ...TRACKING_DEFAULTS,
+};
+
+/**
+ * The inverted row profile.
+ *
+ * The body hangs under a table and the chest is pulled towards the edge.
+ * The measurement is the elbow angle: the arms are straight at the bottom
+ * and folded at the top of the pull.
+ */
+const INVERTED_ROW: ExerciseProfile = {
+  exerciseId: "INVERTED_ROW",
+  version: "inverted-row-v1",
+  preferredCameraView: "FRONT",
+  supportedCameraViews: ["FRONT", "FRONT_DIAGONAL"],
+  requiredLandmarks: UPPER_BODY_LANDMARKS,
+  primaryMeasurement: "ELBOW",
+  startAngle: 180,
+  bottomAngle: 90,
+  readyThreshold: 0.1,
+  bottomThreshold: 0.95,
+  hold: false,
+  cadence: "SLOW",
+  holdGoodMax: 0,
+  repCompletion: { minimumRepDurationMs: 800, maximumRepDurationMs: 12_000 },
+  formRules: [
+    settledRule({
+      id: "inverted_row_asymmetry",
+      exerciseId: "INVERTED_ROW",
+      phases: ["BOTTOM", "ASCENDING"],
+      severity: "WARNING",
+      measure: (features) =>
+        Math.abs(features.leftElbowAngle - features.rightElbowAngle),
+      expectedRange: { max: 20 },
+      direction: "ABOVE",
+    }),
+  ],
+  depthFeedback: STANDARD_DEPTH_FEEDBACK,
+  tempoFeedback: standardTempo(400),
+  ...TRACKING_DEFAULTS,
+};
+
+/**
+ * The single-leg glute bridge profile.
+ *
+ * Lying on the back with one leg extended: the hips rise until the body is
+ * straight from the shoulders to the raised knee. The measurement is the hip
+ * angle of the raised side.
+ */
+const SINGLE_LEG_GLUTE_BRIDGE: ExerciseProfile = {
+  exerciseId: "SINGLE_LEG_GLUTE_BRIDGE",
+  version: "single-leg-glute-bridge-v1",
+  preferredCameraView: "LEFT_SIDE",
+  supportedCameraViews: ["LEFT_SIDE", "RIGHT_SIDE"],
+  requiredLandmarks: LOWER_BODY_LANDMARKS,
+  primaryMeasurement: "HIP",
+  startAngle: 130,
+  bottomAngle: 160,
+  readyThreshold: 0.15,
+  bottomThreshold: 0.9,
+  hold: false,
+  cadence: "SLOW",
+  holdGoodMax: 0,
+  legElevationRange: ON_THE_FLOOR,
+  repCompletion: { minimumRepDurationMs: 1_000, maximumRepDurationMs: 12_000 },
+  formRules: [
+    settledRule({
+      id: "single_leg_glute_bridge_uneven_hips",
+      exerciseId: "SINGLE_LEG_GLUTE_BRIDGE",
+      phases: ["DESCENDING", "BOTTOM", "ASCENDING"],
+      severity: "WARNING",
+      // The trunk drops towards the floor when the hips are not level, so
+      // the height of the trunk above the floor reads the unevenness.
+      measure: (features) => features.trunkElevation,
+      expectedRange: { min: -20 },
+      direction: "BELOW",
+    }),
+  ],
+  depthFeedback: STANDARD_DEPTH_FEEDBACK,
+  tempoFeedback: standardTempo(400),
+  ...TRACKING_DEFAULTS,
+};
+
+/**
+ * The farmer carry profile.
+ *
+ * The user walks carrying a weight in each hand. The measurement is the
+ * elevation of the trunk: the carry is a hold, and a trunk that leans is
+ * not a carry.
+ */
+const FARMER_CARRY: ExerciseProfile = {
+  exerciseId: "FARMER_CARRY",
+  version: "farmer-carry-v1",
+  preferredCameraView: "LEFT_SIDE",
+  supportedCameraViews: ["LEFT_SIDE", "RIGHT_SIDE"],
+  requiredLandmarks: LOWER_BODY_LANDMARKS,
+  primaryMeasurement: "TRUNK",
+  startAngle: 0,
+  bottomAngle: 0,
+  readyThreshold: 0,
+  bottomThreshold: 0,
+  hold: true,
+  cadence: "SLOW",
+  holdGoodMax: 12,
+  holdReferenceAngle: 90,
+  legElevationRange: STANDING,
+  repCompletion: {
+    minimumRepDurationMs: 1_000,
+    maximumRepDurationMs: 600_000,
+    minimumHoldDurationMs: 5_000,
+  },
+  formRules: [
+    settledRule({
+      id: "farmer_carry_leaning",
+      exerciseId: "FARMER_CARRY",
+      phases: ["HOLDING"],
+      severity: "WARNING",
+      holdDurationMs: 800,
+      cooldownMs: 10_000,
+      measure: (features) => Math.abs(features.torsoLean),
+      expectedRange: { max: 6 },
+      direction: "ABOVE",
+    }),
+  ],
+  depthFeedback: { ...STANDARD_DEPTH_FEEDBACK, severity: "INFO", cooldownMs: 8_000 },
+  tempoFeedback: { ...standardTempo(300), severity: "INFO", consecutiveReps: 3 },
+  ...TRACKING_DEFAULTS,
+};
+
+/**
+ * The torso twist profile.
+ *
+ * Standing, the trunk turns from one side to the other. The measurement is
+ * the elevation of the trunk, and the profile watches the angle of the
+ * shoulders instead: the shoulders turn with the trunk.
+ */
+const TORSO_TWIST: ExerciseProfile = {
+  exerciseId: "TORSO_TWIST",
+  version: "torso-twist-v1",
+  preferredCameraView: "FRONT",
+  supportedCameraViews: ["FRONT", "FRONT_DIAGONAL"],
+  requiredLandmarks: [...UPPER_BODY_LANDMARKS, 23, 24],
+  primaryMeasurement: "TWIST",
+  startAngle: 5,
+  bottomAngle: 40,
+  readyThreshold: 0.15,
+  bottomThreshold: 0.95,
+  hold: false,
+  cadence: "SLOW",
+  holdGoodMax: 0,
+  repCompletion: { minimumRepDurationMs: 700, maximumRepDurationMs: 10_000 },
+  formRules: [
+    settledRule({
+      id: "torso_twist_asymmetry",
+      exerciseId: "TORSO_TWIST",
+      phases: ["BOTTOM", "ASCENDING"],
+      severity: "WARNING",
+      measure: (features) => features.trunkTwistAngle,
+      expectedRange: { max: 50 },
+      direction: "ABOVE",
+    }),
+  ],
+  depthFeedback: STANDARD_DEPTH_FEEDBACK,
+  tempoFeedback: standardTempo(300),
+  ...TRACKING_DEFAULTS,
+};
+
+/**
+ * The jumping jack profile.
+ *
+ * A fast exercise: the arms open above the head and the legs open at the
+ * same time. The tempo feedback is off, because the tempo *is* the
+ * exercise, and the smoothing is light, because a fast movement needs a
+ * responsive tracker.
+ */
+const JUMPING_JACK: ExerciseProfile = {
+  exerciseId: "JUMPING_JACK",
+  version: "jumping-jack-v1",
+  preferredCameraView: "FRONT",
+  supportedCameraViews: ["FRONT", "FRONT_DIAGONAL"],
+  requiredLandmarks: UPPER_BODY_LANDMARKS,
+  primaryMeasurement: "SHOULDER",
+  startAngle: 10,
+  bottomAngle: 95,
+  readyThreshold: 0.15,
+  bottomThreshold: 0.95,
+  hold: false,
+  cadence: "FAST",
+  holdGoodMax: 0,
+  repCompletion: { minimumRepDurationMs: 250, maximumRepDurationMs: 3_000 },
+  formRules: [
+    settledRule({
+      id: "jumping_jack_asymmetry",
+      exerciseId: "JUMPING_JACK",
+      phases: ["BOTTOM"],
+      severity: "WARNING",
+      measure: (features) =>
+        Math.abs(features.leftShoulderAngle - features.rightShoulderAngle),
+      expectedRange: { max: 15 },
+      direction: "ABOVE",
+    }),
+  ],
+  depthFeedback: STANDARD_DEPTH_FEEDBACK,
+  tempoFeedback: standardTempo(300),
+  ...TRACKING_DEFAULTS,
+};
+
+/**
+ * The high knees profile.
+ *
+ * A fast exercise: the knees lift to the waist in turn. The measurement is
+ * the knee angle, and the profile watches the knee that is lower.
+ */
+const HIGH_KNEES: ExerciseProfile = {
+  exerciseId: "HIGH_KNEES",
+  version: "high-knees-v1",
+  preferredCameraView: "LEFT_SIDE",
+  supportedCameraViews: ["LEFT_SIDE", "RIGHT_SIDE"],
+  requiredLandmarks: LOWER_BODY_LANDMARKS,
+  primaryMeasurement: "KNEE",
+  startAngle: 178,
+  bottomAngle: 145,
+  readyThreshold: 0.15,
+  bottomThreshold: 0.95,
+  hold: false,
+  cadence: "FAST",
+  holdGoodMax: 0,
+  legElevationRange: STANDING,
+  repCompletion: { minimumRepDurationMs: 250, maximumRepDurationMs: 3_000 },
+  formRules: [
+    settledRule({
+      id: "high_knees_leaning_back",
+      exerciseId: "HIGH_KNEES",
+      phases: ["BOTTOM", "ASCENDING"],
+      severity: "WARNING",
+      measure: (features) => Math.abs(features.torsoLean),
+      expectedRange: { max: 12 },
+      direction: "ABOVE",
+    }),
+  ],
+  depthFeedback: STANDARD_DEPTH_FEEDBACK,
+  tempoFeedback: standardTempo(300),
+  ...TRACKING_DEFAULTS,
+};
+
+/**
+ * The plank shoulder tap profile.
+ *
+ * A plank on the hands, and one shoulder is tapped with the other hand.
+ * The measurement is the angle of the folded arm: the arm that leaves the
+ * torso is the one with the smaller shoulder angle.
+ */
+const PLANK_SHOULDER_TAP: ExerciseProfile = {
+  exerciseId: "PLANK_SHOULDER_TAP",
+  version: "plank-shoulder-tap-v1",
+  preferredCameraView: "LEFT_SIDE",
+  supportedCameraViews: ["LEFT_SIDE", "RIGHT_SIDE"],
+  requiredLandmarks: [...UPPER_BODY_LANDMARKS, 27, 28],
+  primaryMeasurement: "ELBOW",
+  startAngle: 175,
+  bottomAngle: 60,
+  readyThreshold: 0.15,
+  bottomThreshold: 0.95,
+  hold: false,
+  cadence: "SLOW",
+  holdGoodMax: 0,
+  legElevationRange: { max: 40 },
+  repCompletion: { minimumRepDurationMs: 500, maximumRepDurationMs: 8_000 },
+  formRules: [
+    settledRule({
+      id: "plank_shoulder_tap_hip_sagging",
+      exerciseId: "PLANK_SHOULDER_TAP",
+      phases: ["BOTTOM", "ASCENDING"],
+      severity: "WARNING",
+      holdDurationMs: 500,
+      measure: (features) => Math.abs(features.bodyLineDeviation),
+      expectedRange: { max: 10 },
+      direction: "ABOVE",
+    }),
+  ],
+  depthFeedback: STANDARD_DEPTH_FEEDBACK,
+  tempoFeedback: standardTempo(300),
+  ...TRACKING_DEFAULTS,
+};
+
 /** Every profile, keyed by the exercise. */
 export const EXERCISE_PROFILES: Record<ExerciseId, ExerciseProfile> = {
   SQUAT,
@@ -972,6 +1316,14 @@ export const EXERCISE_PROFILES: Record<ExerciseId, ExerciseProfile> = {
   SUPERMAN,
   KNEE_PUSH_UP,
   LATERAL_RAISE,
+  TRICEP_DIP,
+  INVERTED_ROW,
+  SINGLE_LEG_GLUTE_BRIDGE,
+  FARMER_CARRY,
+  TORSO_TWIST,
+  JUMPING_JACK,
+  HIGH_KNEES,
+  PLANK_SHOULDER_TAP,
 };
 
 /**

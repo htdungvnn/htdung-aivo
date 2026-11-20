@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-import type { AnalysisOverview, AnalysisPeriod, ChartSeries } from "@aivo/types";
+import type {
+  AnalysisMealPhoto,
+  AnalysisOverview,
+  AnalysisPeriod,
+  ChartSeries,
+} from "@aivo/types";
 import { periodKey } from "@aivo/analysis-content";
 import { formatNumber, formatWeight } from "@aivo/i18n";
 import { ErrorState } from "@aivo/ui";
@@ -21,6 +26,8 @@ import {
 } from "@/src/features/analysis/charts/chart-data";
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
+
+import { MealPhoto } from "@/src/features/nutrition/components/meal-photo";
 
 /**
  * The report of the last 7 or the last 30 days.
@@ -263,8 +270,66 @@ function ReportContent({ overview }: { overview: AnalysisOverview }) {
         </ChartPanel>
       </div>
 
+      <MealPhotoGallery photos={nutrition.mealPhotos ?? []} />
+
       <DailyTable overview={overview} />
     </>
+  );
+}
+
+/**
+ * The photos of the meals of the period.
+ *
+ * The photo of a meal is the input of its nutrition, so it is shown next to
+ * the numbers of the report. A period whose photos were already deleted
+ * shows nothing.
+ */
+function MealPhotoGallery({ photos }: { photos: AnalysisMealPhoto[] }) {
+  const { locale, t } = useLocale();
+
+  if (photos.length === 0) {
+    return null;
+  }
+
+  return (
+    <section
+      className="rounded-[var(--radius-panel)] border border-line bg-surface p-6 sm:p-8"
+      data-testid="report-meal-photos"
+    >
+      <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+        {t("report.photos.title")}
+      </h2>
+
+      <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
+        {photos.map((photo) => (
+          <li className="flex flex-col gap-2" key={photo.mealId}>
+            <MealPhoto
+              hasPhoto
+              mealId={photo.mealId}
+              size={96}
+              testID={`report-photo-${photo.mealId}`}
+            />
+
+            <p className="truncate text-sm font-semibold text-ink">
+              {photo.name || t("nutrition.loggedMeal")}
+            </p>
+
+            <p className="text-xs text-muted">
+              {shortDateLabel(locale, photo.date)} ·{" "}
+              {formatNumber(locale, photo.calories)} kcal
+            </p>
+
+            {photo.aiCalories !== null ? (
+              <p className="text-xs text-muted" data-testid={`report-photo-ai-${photo.mealId}`}>
+                {t("report.photos.aiEstimate", {
+                  calories: formatNumber(locale, photo.aiCalories),
+                })}
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

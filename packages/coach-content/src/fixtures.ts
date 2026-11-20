@@ -421,6 +421,21 @@ type SegmentBody = {
    * `+halfWidth`.
    */
   halfWidth: number;
+  /**
+   * The rotation of the shoulders about the vertical axis, in degrees.
+   *
+   * A twisted trunk turns the shoulders away from the camera, so the width
+   * of the shoulders shrinks while the width of the hips does not. The
+   * ratio of the two is what a front camera can read.
+   */
+  trunkTwist: number;
+  /**
+   * The rotation of the hips about the vertical axis, in degrees.
+   *
+   * A twist that carries the hips along with the shoulders is a twist of
+   * the whole body, not of the trunk.
+   */
+  hipTwist: number;
   visibility: number;
 };
 
@@ -438,6 +453,8 @@ const STANDING_SEGMENTS: SegmentBody = {
   leftHeelRaise: 0,
   rightHeelRaise: 0,
   halfWidth: 0,
+  trunkTwist: 0,
+  hipTwist: 0,
   visibility: 0.95,
 };
 
@@ -471,9 +488,21 @@ function buildSegmentLandmarks(body: SegmentBody): PoseLandmark[] {
   const center = { x: 0.5, y: 0.55 };
   const trunk = along({ x: 0, y: 0 }, body.trunk, TORSO_LENGTH);
 
+  /**
+   * The lateral offset of a side, after the twist.
+   *
+   * A twisted body turns away from the camera, so the width of the body
+   * shrinks by the cosine of the twist. The shoulders and the hips are
+   * twisted independently, so a twist of the trunk alone shrinks the
+   * shoulders and leaves the hips alone.
+   */
+  const offsetOf = (side: -1 | 1, twist: number): number =>
+    side * body.halfWidth * Math.cos(radians(twist));
+
   const sides = [
     {
-      offset: -body.halfWidth,
+      offset: offsetOf(-1, body.hipTwist),
+      shoulderOffset: offsetOf(-1, body.trunkTwist),
       thigh: body.leftThigh,
       shin: body.leftShin,
       upperArm: body.leftUpperArm,
@@ -491,7 +520,8 @@ function buildSegmentLandmarks(body: SegmentBody): PoseLandmark[] {
       },
     },
     {
-      offset: body.halfWidth,
+      offset: offsetOf(1, body.hipTwist),
+      shoulderOffset: offsetOf(1, body.trunkTwist),
       thigh: body.rightThigh,
       shin: body.rightShin,
       upperArm: body.rightUpperArm,
@@ -512,7 +542,10 @@ function buildSegmentLandmarks(body: SegmentBody): PoseLandmark[] {
 
   for (const side of sides) {
     const hip = { x: center.x + side.offset, y: center.y };
-    const shoulder = { x: hip.x + trunk.x, y: hip.y + trunk.y };
+    const shoulder = {
+      x: hip.x + trunk.x + (side.shoulderOffset - side.offset),
+      y: hip.y + trunk.y,
+    };
     const knee = along(hip, side.thigh, THIGH_LENGTH);
     const ankle = along(knee, side.shin, SHIN_LENGTH);
     const elbow = along(shoulder, side.upperArm, UPPER_ARM_LENGTH);
@@ -861,6 +894,345 @@ const SAGGING_PUSH_UP = buildSegmentMovement(SAGGING_PLANK_POSITION, [
   { to: SAGGING_PLANK_POSITION, durationMs: 900 },
 ]);
 
+/**
+ * The tricep dip.
+ *
+ * The hands rest on a chair and the body lowers between the arms. The elbow
+ * is the measurement, so the arms are the only thing that moves: the upper
+ * arm stays vertical and the forearm folds back under it.
+ */
+const DIP_TOP: Partial<SegmentBody> = {
+  leftUpperArm: 270,
+  rightUpperArm: 270,
+  leftForearm: 270,
+  rightForearm: 270,
+};
+
+const DIP_BOTTOM: Partial<SegmentBody> = {
+  leftUpperArm: 270,
+  rightUpperArm: 270,
+  leftForearm: 180,
+  rightForearm: 180,
+};
+
+const VALID_TRICEP_DIP = buildSegmentMovement(DIP_TOP, [
+  { to: DIP_BOTTOM, durationMs: 900 },
+  { to: DIP_BOTTOM, durationMs: 400 },
+  { to: DIP_TOP, durationMs: 900 },
+]);
+
+/** A dip whose body leans forwards instead of staying upright. */
+const LEANING_TRICEP_DIP = buildSegmentMovement(DIP_TOP, [
+  { to: { ...DIP_BOTTOM, trunk: 60 }, durationMs: 900 },
+  { to: { ...DIP_BOTTOM, trunk: 60 }, durationMs: 1_500 },
+  { to: { ...DIP_TOP, trunk: 60 }, durationMs: 900 },
+]);
+
+/**
+ * The inverted row.
+ *
+ * The body hangs under a table and the chest is pulled up to the edge. The
+ * elbow is the measurement, so the upper arm stays vertical and the forearm
+ * folds back towards the body.
+ */
+/**
+ * The body hanging under a table, the arms straight up.
+ *
+ * The body lies horizontally with the head to the left and the hands grip
+ * the table above it, so the upper arm points up.
+ */
+const ROW_HANGING: Partial<SegmentBody> = {
+  trunk: 180,
+  leftThigh: 0,
+  rightThigh: 0,
+  leftShin: 0,
+  rightShin: 0,
+  leftUpperArm: 90,
+  rightUpperArm: 90,
+  leftForearm: 90,
+  rightForearm: 90,
+};
+
+/** The chest pulled up to the edge of the table: the forearm folds back. */
+const ROW_PULLED: Partial<SegmentBody> = {
+  trunk: 180,
+  leftThigh: 0,
+  rightThigh: 0,
+  leftShin: 0,
+  rightShin: 0,
+  leftUpperArm: 90,
+  rightUpperArm: 90,
+  leftForearm: 180,
+  rightForearm: 180,
+};
+
+const VALID_INVERTED_ROW = buildSegmentMovement(ROW_HANGING, [
+  { to: ROW_PULLED, durationMs: 900 },
+  { to: ROW_PULLED, durationMs: 400 },
+  { to: ROW_HANGING, durationMs: 900 },
+]);
+
+/** A row where one arm pulls harder than the other. */
+const UNEVEN_INVERTED_ROW = buildSegmentMovement(ROW_HANGING, [
+  { to: { ...ROW_PULLED, rightForearm: 150 }, durationMs: 900 },
+  { to: { ...ROW_PULLED, rightForearm: 150 }, durationMs: 1_500 },
+  { to: ROW_HANGING, durationMs: 900 },
+]);
+
+/**
+ * The single-leg glute bridge.
+ *
+ * Lying on the back, one leg extended on the floor: the hips rise until the
+ * body is straight from the shoulders to the raised knee. The extended leg
+ * is the one that stays flat, so its hip angle opens little.
+ */
+const SINGLE_LEG_START: Partial<SegmentBody> = {
+  trunk: 180,
+  leftThigh: 50,
+  rightThigh: 0,
+  leftShin: 290,
+  rightShin: 350,
+  leftUpperArm: 0,
+  rightUpperArm: 0,
+  leftForearm: 0,
+  rightForearm: 0,
+};
+
+const SINGLE_LEG_TOP: Partial<SegmentBody> = {
+  trunk: 195,
+  leftThigh: 20,
+  rightThigh: 0,
+  leftShin: 290,
+  rightShin: 350,
+};
+
+const VALID_SINGLE_LEG_GLUTE_BRIDGE = buildSegmentMovement(SINGLE_LEG_START, [
+  { to: SINGLE_LEG_TOP, durationMs: 900 },
+  { to: SINGLE_LEG_TOP, durationMs: 600 },
+  { to: SINGLE_LEG_START, durationMs: 900 },
+]);
+
+/** A single-leg bridge whose hips are not level. */
+const UNEVEN_SINGLE_LEG_GLUTE_BRIDGE = buildSegmentMovement(SINGLE_LEG_START, [
+  { to: { ...SINGLE_LEG_TOP, trunk: 210 }, durationMs: 900 },
+  { to: { ...SINGLE_LEG_TOP, trunk: 210 }, durationMs: 2_500 },
+  { to: SINGLE_LEG_START, durationMs: 900 },
+]);
+
+/**
+ * The farmer carry.
+ *
+ * The user walks carrying a weight in each hand. The trunk stays upright, so
+ * the measurement of the hold never leaves its reference.
+ */
+/**
+ * The user bending down to pick the weights up.
+ *
+ * The carry is a hold, so the tracker is armed only when the body is
+ * _outside_ of the hold. The user bends down, stands up, walks, and bends
+ * down again: the hold is the walk between the two bends.
+ */
+const CARRY_BENT_DOWN: Partial<SegmentBody> = {
+  trunk: 55,
+  leftUpperArm: 300,
+  rightUpperArm: 300,
+  leftForearm: 300,
+  rightForearm: 300,
+};
+
+/** The user standing up, holding the weights at their sides. */
+const CARRY_STANDING: Partial<SegmentBody> = {
+  trunk: 90,
+  leftUpperArm: 270,
+  rightUpperArm: 270,
+  leftForearm: 270,
+  rightForearm: 270,
+};
+
+/**
+ * The user standing up, but leaning forwards while they walk.
+ *
+ * The lean is inside the tolerance of the hold: a body that leans so much
+ * that the hold never starts is a body the coach never sees.
+ */
+const CARRY_LEANING: Partial<SegmentBody> = {
+  trunk: 82,
+  leftUpperArm: 270,
+  rightUpperArm: 270,
+  leftForearm: 270,
+  rightForearm: 270,
+};
+
+const VALID_FARMER_CARRY = buildSegmentMovement(CARRY_BENT_DOWN, [
+  { to: CARRY_STANDING, durationMs: 800 },
+  { to: CARRY_STANDING, durationMs: 6_000 },
+  { to: CARRY_BENT_DOWN, durationMs: 800 },
+]);
+
+/** A farmer carry whose body leans forwards while walking. */
+const LEANING_FARMER_CARRY = buildSegmentMovement(CARRY_BENT_DOWN, [
+  { to: CARRY_LEANING, durationMs: 800 },
+  { to: CARRY_LEANING, durationMs: 6_000 },
+  { to: CARRY_BENT_DOWN, durationMs: 800 },
+]);
+
+/**
+ * The torso twist.
+ *
+ * Standing with the hands in front of the chest, the trunk turns from one
+ * side to the other. The shoulders turn with the trunk, so the width of the
+ * shoulders shrinks while the hips stay in place.
+ */
+const TWIST_CENTRE: Partial<SegmentBody> = {
+  halfWidth: 0.06,
+  trunkTwist: 0,
+  leftUpperArm: 90,
+  rightUpperArm: 90,
+  leftForearm: 0,
+  rightForearm: 0,
+};
+
+const TWIST_TURNED: Partial<SegmentBody> = {
+  halfWidth: 0.06,
+  trunkTwist: 45,
+  leftUpperArm: 90,
+  rightUpperArm: 90,
+  leftForearm: 0,
+  rightForearm: 0,
+};
+
+const VALID_TORSO_TWIST = buildSegmentMovement(TWIST_CENTRE, [
+  { to: TWIST_TURNED, durationMs: 700 },
+  { to: TWIST_TURNED, durationMs: 400 },
+  { to: TWIST_CENTRE, durationMs: 700 },
+]);
+
+/**
+ * The jumping jack.
+ *
+ * A fast movement: the arms open above the head and the legs open at the
+ * same time. The cadence is fast, so the tempo feedback is off.
+ */
+const JACK_CLOSED: Partial<SegmentBody> = {
+  halfWidth: 0.06,
+  leftUpperArm: 270,
+  rightUpperArm: 270,
+  leftForearm: 270,
+  rightForearm: 270,
+  leftThigh: 275,
+  rightThigh: 265,
+  leftShin: 265,
+  rightShin: 275,
+};
+
+const JACK_OPEN: Partial<SegmentBody> = {
+  halfWidth: 0.06,
+  leftUpperArm: 165,
+  rightUpperArm: 375,
+  leftForearm: 165,
+  rightForearm: 375,
+  leftThigh: 300,
+  rightThigh: 240,
+  leftShin: 285,
+  rightShin: 255,
+};
+
+const VALID_JUMPING_JACK = buildSegmentMovement(JACK_CLOSED, [
+  { to: JACK_OPEN, durationMs: 260 },
+  { to: JACK_OPEN, durationMs: 120 },
+  { to: JACK_CLOSED, durationMs: 260 },
+]);
+
+/** A jumping jack whose arms do not open equally. */
+const UNEVEN_JUMPING_JACK = buildSegmentMovement(JACK_CLOSED, [
+  { to: { ...JACK_OPEN, rightUpperArm: 355, rightForearm: 355 }, durationMs: 260 },
+  { to: { ...JACK_OPEN, rightUpperArm: 355, rightForearm: 355 }, durationMs: 900 },
+  { to: JACK_CLOSED, durationMs: 260 },
+]);
+
+/**
+ * The high knees.
+ *
+ * The knees lift to the waist in turn, so the knee angle of the lifted leg
+ * closes while the other one stays straight.
+ */
+const HIGH_KNEES_START: Partial<SegmentBody> = {
+  leftThigh: 270,
+  rightThigh: 270,
+  leftShin: 270,
+  rightShin: 270,
+  leftUpperArm: 260,
+  rightUpperArm: 280,
+  leftForearm: 260,
+  rightForearm: 280,
+};
+
+const HIGH_KNEES_TOP: Partial<SegmentBody> = {
+  leftThigh: 290,
+  rightThigh: 250,
+  leftShin: 250,
+  rightShin: 290,
+  leftUpperArm: 260,
+  rightUpperArm: 280,
+  leftForearm: 260,
+  rightForearm: 280,
+};
+
+const VALID_HIGH_KNEES = buildSegmentMovement(HIGH_KNEES_START, [
+  { to: HIGH_KNEES_TOP, durationMs: 260 },
+  { to: HIGH_KNEES_TOP, durationMs: 120 },
+  { to: HIGH_KNEES_START, durationMs: 260 },
+]);
+
+/** High knees whose body leans backwards. */
+const LEANING_HIGH_KNEES = buildSegmentMovement(
+  { ...HIGH_KNEES_START, trunk: 115 },
+  [
+    { to: { ...HIGH_KNEES_TOP, trunk: 115 }, durationMs: 260 },
+    { to: { ...HIGH_KNEES_TOP, trunk: 115 }, durationMs: 900 },
+    { to: { ...HIGH_KNEES_START, trunk: 115 }, durationMs: 260 },
+  ],
+);
+
+/**
+ * The plank shoulder tap.
+ *
+ * A plank on the hands: one arm folds and crosses the body to tap the
+ * opposite shoulder, then it returns. The folded arm is the one with the
+ * smaller shoulder angle.
+ */
+const TAP_PLANK: Partial<SegmentBody> = {
+  trunk: 170,
+  leftThigh: 350,
+  rightThigh: 350,
+  leftShin: 350,
+  rightShin: 350,
+  leftUpperArm: 270,
+  rightUpperArm: 270,
+  leftForearm: 270,
+  rightForearm: 270,
+};
+
+/** The left arm folded across the body, tapping the right shoulder. */
+const TAP_LEFT_UP: Partial<SegmentBody> = {
+  ...TAP_PLANK,
+  leftUpperArm: 200,
+  leftForearm: 340,
+};
+
+const VALID_PLANK_SHOULDER_TAP = buildSegmentMovement(TAP_PLANK, [
+  { to: TAP_LEFT_UP, durationMs: 600 },
+  { to: TAP_LEFT_UP, durationMs: 300 },
+  { to: TAP_PLANK, durationMs: 600 },
+]);
+
+/** A shoulder tap whose hips sag while the arm is up. */
+const SAGGING_PLANK_SHOULDER_TAP = buildSegmentMovement(TAP_PLANK, [
+  { to: { ...TAP_LEFT_UP, trunk: 172, leftThigh: 368, rightThigh: 368, leftShin: 368, rightShin: 368 }, durationMs: 600 },
+  { to: { ...TAP_LEFT_UP, trunk: 172, leftThigh: 368, rightThigh: 368, leftShin: 368, rightShin: 368 }, durationMs: 1_500 },
+  { to: TAP_PLANK, durationMs: 600 },
+]);
+
 /** Every fixture of the package, keyed by its name. */
 export const POSE_FIXTURES = {
   lying_down: LYING_DOWN,
@@ -899,6 +1271,21 @@ export const POSE_FIXTURES = {
   movement_before_the_first_rep: MOVEMENT_BEFORE_THE_FIRST_REP,
   pause_at_the_bottom: PAUSE_AT_THE_BOTTOM,
   repeated_noisy_threshold: REPEATED_NOISY_THRESHOLD,
+  valid_tricep_dip: VALID_TRICEP_DIP,
+  leaning_tricep_dip: LEANING_TRICEP_DIP,
+  valid_inverted_row: VALID_INVERTED_ROW,
+  uneven_inverted_row: UNEVEN_INVERTED_ROW,
+  valid_single_leg_glute_bridge: VALID_SINGLE_LEG_GLUTE_BRIDGE,
+  uneven_single_leg_glute_bridge: UNEVEN_SINGLE_LEG_GLUTE_BRIDGE,
+  valid_farmer_carry: VALID_FARMER_CARRY,
+  leaning_farmer_carry: LEANING_FARMER_CARRY,
+  valid_torso_twist: VALID_TORSO_TWIST,
+  valid_jumping_jack: VALID_JUMPING_JACK,
+  uneven_jumping_jack: UNEVEN_JUMPING_JACK,
+  valid_high_knees: VALID_HIGH_KNEES,
+  leaning_high_knees: LEANING_HIGH_KNEES,
+  valid_plank_shoulder_tap: VALID_PLANK_SHOULDER_TAP,
+  sagging_plank_shoulder_tap: SAGGING_PLANK_SHOULDER_TAP,
 } as const;
 
 /** The name of every fixture. */

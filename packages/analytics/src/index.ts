@@ -97,6 +97,9 @@ export {
 } from "./movement";
 
 export {
+  acwrPenaltyOf,
+  ACWR_CAUTION_THRESHOLD,
+  ACWR_PENALTY_MAX,
   buildRecoveryTimeline,
   calculateMuscleRecovery,
   calculateRecoveryAnalytics,
@@ -111,6 +114,90 @@ export {
   type RecoveryAnalyticsResult,
   type RecoverySessionInput,
 } from "./recovery";
+
+export {
+  acwrState,
+  ACWR_STATES,
+  ACUTE_WINDOW_DAYS,
+  calculateLoadAnalytics,
+  calculateMonotony,
+  CHRONIC_WINDOW_DAYS,
+  type AcwrState,
+  type LoadAnalytics,
+  type LoadDayInput,
+} from "./load-analytics";
+
+export {
+  ACTIVITY_FACTORS,
+  basalMetabolicRate,
+  ENERGY_PER_KILOGRAM_KG,
+  expectedWeightChangePerWeek,
+  FAT_SHARE_OF_CALORIES,
+  GOAL_CALORIE_ADJUSTMENTS,
+  GOAL_PROTEIN_PER_KG,
+  nutritionTarget,
+  RECALIBRATION_ADAPTATION_TOLERANCE_KG,
+  RECALIBRATION_MINIMUM_CHANGE_KG,
+  RECALIBRATION_MINIMUM_DAYS,
+  RECALIBRATION_STEP,
+  recalibrateTarget,
+  totalDailyEnergyExpenditure,
+  weightChangePerWeek,
+  type EnergyProfile,
+  type EnergyNutritionTarget,
+  type RecalibrationInput,
+  type RecalibrationResult,
+  type WeightSample,
+} from "./energy";
+
+export {
+  buildHealthSnapshot,
+  snapshotLoadOf,
+  snapshotRecoveryOf,
+  SNAPSHOT_RECOVERY_THRESHOLDS,
+  type HealthSnapshotInput,
+} from "./snapshot";
+
+export {
+  buildProgram,
+  canPerform,
+  EQUIPMENT_OF_EXERCISE,
+  EXPERIENCE_FOCUS,
+  GOAL_FOCUS,
+  scoreTemplate,
+  selectTemplate,
+  sessionFromProgramDay,
+  substituteExercise,
+  type ExerciseRequirement,
+  type TemplateSelectionInput,
+} from "./program";
+
+export {
+  buildWeeklyLoad,
+  buildWeeklyProgression,
+  type WeeklySlotOutcome,
+} from "./weekly-report";
+
+export {
+  defaultDifficultyFor,
+  DELOAD_PERIOD_WEEKS,
+  DELOAD_VOLUME_SHARE,
+  effectiveReps,
+  estimatedOneRepMax,
+  estimatedOneRepMaxBrzycki,
+  isDeloadWeek,
+  nextReps,
+  nextWeekPrescription,
+  rateOfPerceivedExertion,
+  repsInReserve,
+  setDifficulty,
+  tempoFactor,
+  trainingMax,
+  workingWeight,
+  type SetDifficultyInput,
+  type SlotOutcome,
+  type SlotProgression,
+} from "./strength";
 
 export {
   buildInsight,
@@ -271,6 +358,7 @@ export {
   buildWeeklyWorkout,
   countDaysReachingProteinTarget,
   countDaysWithinCalorieTarget,
+  isFullDepth,
   previousWeekRange,
   resolveWeekRange,
   WEEK_DAYS,

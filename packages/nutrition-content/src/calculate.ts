@@ -1,4 +1,10 @@
-import type { NutritionSummary, PortionAmount, PortionUnit } from "@aivo/types";
+import type {
+  NutritionSummary,
+  PortionAmount,
+  PortionUnit,
+  PriceObservation,
+  PriceSource,
+} from "@aivo/types";
 
 import { DEFAULT_LOCALE, type Locale } from "@aivo/i18n";
 
@@ -159,6 +165,55 @@ export function mealNutrition(
  */
 export function mealCost(meal: CuratedMeal): number {
   return meal.priceVnd;
+}
+
+/**
+ * The price that is in force for a food.
+ *
+ * The rule is simple: the latest observation wins, and the price of the
+ * package is the fallback. The seed migration inserts one observation per
+ * food, so the table is never empty and the price of the package is the
+ * value *behind* the observation, not a competing source.
+ *
+ * The function is pure, so the API only reads the rows and never decides
+ * which one wins.
+ *
+ * @param food The food the price is asked for.
+ * @param observations The observations of the food, in any order.
+ * @returns The price, its source and the day it was observed, or `null` when
+ * neither the observations nor the food carry a price.
+ */
+export function effectivePrice(
+  food: Pick<CuratedFood, "id" | "priceVnd" | "priceObservedAt">,
+  observations: readonly PriceObservation[],
+): { priceVnd: number; source: PriceSource; observedAt: string } | null {
+  const latest = observations
+    .filter((observation) => observation.foodId === food.id)
+    .reduce<PriceObservation | null>((newest, observation) => {
+      if (!newest) {
+        return observation;
+      }
+
+      return observation.observedAt > newest.observedAt ? observation : newest;
+    }, null);
+
+  if (latest) {
+    return {
+      priceVnd: latest.priceVnd,
+      source: latest.source,
+      observedAt: latest.observedAt,
+    };
+  }
+
+  if (food.priceVnd === undefined) {
+    return null;
+  }
+
+  return {
+    priceVnd: food.priceVnd,
+    source: "CURATED_ESTIMATE",
+    observedAt: food.priceObservedAt ?? "",
+  };
 }
 
 /**

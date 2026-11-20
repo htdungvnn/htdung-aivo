@@ -9,6 +9,8 @@
  * can tell a real zero from a value that was never recorded.
  */
 
+import type { AnalysisMealPhoto } from "./analysis";
+
 /** The lifecycle of a weekly report. */
 export type WeeklyReportStatus =
   | "PENDING"
@@ -32,6 +34,22 @@ export type WeeklyReportEmailStatus =
  * chooses how much of their own data the email exposes.
  */
 export type WeeklyReportDetailLevel = "FULL" | "SUMMARY" | "MINIMAL";
+
+/**
+ * How deep a weekly report is.
+ *
+ * The depth is the depth of the **report itself**, and it is not the detail
+ * level of the email: the email says how much of the report travels by mail,
+ * and the depth says how much the report holds.
+ *
+ * The depth is resolved from the entitlements of the user:
+ *
+ * - `BASIC` — the streak, the sessions and the calories. The Free plan keeps
+ *   a weekly report, so a user is never left without the summary of a week.
+ * - `FULL` — the basic report plus the progression, the load of the week and
+ *   the variety. These are the numbers a paid plan adds.
+ */
+export type WeeklyReportDepth = "BASIC" | "FULL";
 
 /**
  * The state of a metric of the report.
@@ -132,6 +150,48 @@ export type WeeklyComparison = {
   direction: "up" | "down" | "stable";
 };
 
+/**
+ * The progression of one exercise of the week.
+ *
+ * The progression is what the engine decided for the next week: one more
+ * repetition, the same load, or ten percent less.
+ */
+export type WeeklyProgression = {
+  /** The exercise the progression is about. */
+  exerciseId: string;
+  /** The number of sets the next week asks for. */
+  sets: number;
+  /** The number of repetitions the next week asks for. */
+  reps: number | null;
+  /** The seconds of a hold the next week asks for. */
+  holdSeconds: number | null;
+  /** What the engine decided. */
+  decision: "PROGRESSED" | "HELD" | "REDUCED" | "DELOADED";
+  /** The difficulty the user actually reached. */
+  achievedDifficulty: number;
+};
+
+/**
+ * The load of the week, seen through the workload ratio.
+ *
+ * The ratio is `null` when the user has less than 28 days of history: the
+ * ratio would move with a single session, so it stays missing.
+ */
+export type WeeklyLoadSummary = {
+  /** The load of the last 7 days. */
+  acuteLoad: number;
+  /** The average daily load of the last 28 days. */
+  chronicLoad: number;
+  /** The acute to chronic workload ratio. */
+  acwr: number | null;
+  /** The state of the ratio. */
+  acwrState: "DETRAINING" | "SWEET_SPOT" | "CAUTION" | "HIGH_RISK";
+  /** The monotony of the daily load of the last 7 days. */
+  monotony: number | null;
+  /** The strain of the last 7 days. */
+  strain: number | null;
+};
+
 /** The training of the week. */
 export type WeeklyWorkoutSummary = {
   /** The number of sessions that were completed. */
@@ -150,6 +210,20 @@ export type WeeklyWorkoutSummary = {
   topMuscleGroups: { muscleGroup: string; load: number }[];
   /** The sessions that were planned and never completed. */
   missedSessions: number | null;
+  /**
+   * The progression of the exercises of the week.
+   *
+   * The list is empty for a `BASIC` report and for a week without a session:
+   * the progression is one of the numbers a paid plan adds.
+   */
+  progression: WeeklyProgression[];
+  /**
+   * The load of the week, seen through the workload ratio.
+   *
+   * The summary is `null` for a `BASIC` report and for a user without 28 days
+   * of history.
+   */
+  load: WeeklyLoadSummary | null;
 };
 
 /** The nutrition of the week. */
@@ -174,6 +248,14 @@ export type WeeklyNutritionSummary = {
   calorieAdherence: number | null;
   /** The share of the tracked days that reached the protein target. */
   proteinAdherence: number | null;
+  /**
+   * The meals of the week that have a photo.
+   *
+   * The photos are the input of the nutrition of the report, so they are
+   * shown next to the numbers. The list is empty for a plan that does not
+   * carry the feature, and for a week whose photos were already deleted.
+   */
+  mealPhotos: AnalysisMealPhoto[];
 };
 
 /** The missions and the streak of the week. */
@@ -364,6 +446,14 @@ export type WeeklyReport = {
   periodEnd: string;
   /** The timezone the week was calculated in. */
   timezone: string;
+  /**
+   * How deep the report is.
+   *
+   * The Free plan reads a `BASIC` report and the paid plans read a `FULL`
+   * one. The depth is resolved from the entitlements of the user, so the
+   * server decides it and the client only renders it.
+   */
+  depth: WeeklyReportDepth;
   status: WeeklyReportStatus;
   emailStatus: WeeklyReportEmailStatus;
   /** The metrics of the week at a glance. */

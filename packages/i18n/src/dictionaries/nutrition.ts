@@ -19,6 +19,8 @@ export const nutrition = {
     "nutrition.mealPlan": "Kế hoạch bữa ăn",
     "nutrition.todaysMeals": "BỮA ĂN HÔM NAY",
     "nutrition.loggedMeal": "Bữa đã ghi",
+    "nutrition.mealPhotoPlaceholder": "Món ăn",
+    "nutrition.mealPhotoLabel": "Ảnh của bữa ăn",
     "nutrition.kcalAndProtein": "{calories} kcal · {protein}g protein",
     "nutrition.leftForToday": "CÒN LẠI CHO HÔM NAY",
     "nutrition.proteinLeft": "còn {protein}g protein",
@@ -39,7 +41,7 @@ export const nutrition = {
     "nutrition.analyzeMyMeal": "Phân tích bữa ăn",
     "nutrition.lookingAtYourMeal": "Đang phân tích bữa ăn của bạn...",
     "nutrition.photoDiscarded":
-      "AIVO phân tích ảnh rồi xoá ngay, không bao giờ giữ ảnh đồ ăn của bạn.",
+      "Với gói Plus và Pro, AIVO giữ ảnh món ăn trong 30 ngày để tính lại dinh dưỡng và làm báo cáo. Gói Free phân tích ảnh rồi xoá ngay.",
     "nutrition.portion": "Khối lượng",
     "nutrition.checkPortions":
       "Vui lòng kiểm tra lại khối lượng bên dưới. AIVO ước lượng từ ảnh nên có thể chưa chính xác tuyệt đối.",
@@ -166,6 +168,8 @@ export const nutrition = {
     "nutrition.mealPlan": "Meal Plan",
     "nutrition.todaysMeals": "TODAY'S MEALS",
     "nutrition.loggedMeal": "Logged meal",
+    "nutrition.mealPhotoPlaceholder": "Meal",
+    "nutrition.mealPhotoLabel": "Photo of the meal",
     "nutrition.kcalAndProtein": "{calories} kcal · {protein}g protein",
     "nutrition.leftForToday": "LEFT FOR TODAY",
     "nutrition.proteinLeft": "{protein}g protein left",
@@ -186,7 +190,7 @@ export const nutrition = {
     "nutrition.analyzeMyMeal": "Analyze my meal",
     "nutrition.lookingAtYourMeal": "Looking at your meal...",
     "nutrition.photoDiscarded":
-      "The photo is analysed and then discarded. AIVO never keeps your food photos.",
+      "On Plus and Pro, AIVO keeps your food photo for 30 days to recalculate the nutrition and build the reports. On Free, the photo is analysed and then discarded.",
     "nutrition.portion": "Portion",
     "nutrition.checkPortions":
       "Please check the portions below. AIVO estimates the amount from the photo, so it is rarely exact.",

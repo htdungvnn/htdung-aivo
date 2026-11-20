@@ -24,6 +24,7 @@ import { useLocale } from "@/features/settings/locale-provider";
 
 import { useMealHistory } from "../hooks/use-meal-history";
 import { NutritionError } from "../components/typography";
+import { MealPhoto } from "../components/meal-photo";
 import { MIN_TOUCH_TARGET, useNutritionColors } from "../theme";
 import { NutritionRadius, NutritionSpacing } from "../scale";
 
@@ -187,18 +188,34 @@ export function MealHistoryScreen() {
                   style={styles.mealRow}
                   testID={`nutrition-history-meal-${meal.id}`}
                 >
-                  <AivoText style={styles.mealSlot}>
-                    {mealTypes[meal.type]}
-                  </AivoText>
-                  <AivoText style={styles.mealName}>
-                    {mealDisplayName(meal, locale) || t("nutrition.loggedMeal")}
-                  </AivoText>
-                  <AivoText style={styles.meta}>
-                    {t("nutrition.kcalAndProtein", {
-                      calories: formatNumber(locale, meal.nutrition.calories),
-                      protein: formatNumber(locale, meal.nutrition.protein),
-                    })}
-                  </AivoText>
+                  {/*
+                    The photo of the meal, when it has one. A meal entered
+                    by hand has no photo, and a photo of an older month was
+                    deleted: both show the placeholder.
+                  */}
+                  <View style={styles.mealMainRow}>
+                    <MealPhoto
+                      hasPhoto={meal.hasPhoto}
+                      mealId={meal.id}
+                      testID={`nutrition-history-photo-${meal.id}`}
+                    />
+
+                    <View style={styles.mealText}>
+                      <AivoText style={styles.mealSlot}>
+                        {mealTypes[meal.type]}
+                      </AivoText>
+                      <AivoText style={styles.mealName}>
+                        {mealDisplayName(meal, locale) ||
+                          t("nutrition.loggedMeal")}
+                      </AivoText>
+                      <AivoText style={styles.meta}>
+                        {t("nutrition.kcalAndProtein", {
+                          calories: formatNumber(locale, meal.nutrition.calories),
+                          protein: formatNumber(locale, meal.nutrition.protein),
+                        })}
+                      </AivoText>
+                    </View>
+                  </View>
 
                   {/*
                     A meal often lands in the wrong slot. The user moves it,
@@ -319,6 +336,15 @@ function useStyles() {
           borderRadius: NutritionRadius.lg,
           backgroundColor: colors.canvas,
           padding: NutritionSpacing.md,
+        },
+        mealText: {
+          gap: 2,
+          flex: 1,
+        },
+        mealMainRow: {
+          flexDirection: "row",
+          alignItems: "center",
+          gap: NutritionSpacing.sm,
         },
         mealSlot: {
           color: colors.brand,

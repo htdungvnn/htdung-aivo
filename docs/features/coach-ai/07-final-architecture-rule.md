@@ -85,7 +85,7 @@ what exists and not from what was imagined.
 | File | Responsibility |
 | --- | --- |
 | `apps/api/src/features/coach/session.service.ts` | The upload, the idempotency and the summaries. |
-| `apps/api/src/features/coach/body-state.service.ts` | The deterministic readiness, fatigue and quality scores. |
+| `apps/api/src/features/health/health-snapshot.service.ts` | The deterministic readiness, fatigue and quality scores, written into the materialized snapshot. |
 | `apps/api/src/features/coach/recommendation.service.ts` | The guardrails, the candidates and the nutrition advice. |
 | `apps/api/src/features/coach/chat.ai.provider.ts` | The Workers AI call of the chat, with the JSON response format and the fallback. |
 | `apps/api/src/features/coach/coach.routes.ts` | The five endpoints of the feature. |

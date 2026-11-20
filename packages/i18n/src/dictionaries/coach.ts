@@ -52,6 +52,14 @@ export const coach = {
     "coach.exercise.SUPERMAN.name": "Superman",
     "coach.exercise.KNEE_PUSH_UP.name": "Push-up gối",
     "coach.exercise.LATERAL_RAISE.name": "Nâng tay ngang",
+    "coach.exercise.TRICEP_DIP.name": "Chống dip",
+    "coach.exercise.INVERTED_ROW.name": "Kéo ngang",
+    "coach.exercise.SINGLE_LEG_GLUTE_BRIDGE.name": "Glute bridge một chân",
+    "coach.exercise.FARMER_CARRY.name": "Quang gánh",
+    "coach.exercise.TORSO_TWIST.name": "Xoay thân",
+    "coach.exercise.JUMPING_JACK.name": "Nhảy dựng",
+    "coach.exercise.HIGH_KNEES.name": "Nâng gối cao",
+    "coach.exercise.PLANK_SHOULDER_TAP.name": "Plank chạm vai",
     "coach.exercise.SQUAT.description":
       "Bài nền tảng cho đùi trước và mông. Hạ hông như ngồi xuống ghế rồi đứng lên.",
     "coach.exercise.LUNGE.description":
@@ -80,11 +88,29 @@ export const coach = {
       "Nằm ngửa, co gối và nâng thân lên. Tập cơ bụng.",
     "coach.exercise.SUPERMAN.description":
       "Nằm sấp, nâng nhẹ ngực và chân khỏi sàn rồi giữ. Tập lưng dưới và lưng trên.",
+    "coach.exercise.TRICEP_DIP.description":
+      "Chống tay lên ghế, hạ người giữa hai tay rồi đẩy lên. Tập tay sau và vai.",
+    "coach.exercise.INVERTED_ROW.description":
+      "Nằm ngược dưới bàn, kéo ngực lên gần mép bàn. Tập lưng trên và bắp tay.",
+    "coach.exercise.SINGLE_LEG_GLUTE_BRIDGE.description":
+      "Nằm ngửa, một chân duỗi thẳng, nâng hông lên. Tập mông và cân bằng.",
+    "coach.exercise.FARMER_CARRY.description":
+      "Cầm tạ ở hai tay và đi thẳng, giữ thân thẳng. Tập cơ bụng và vai.",
+    "coach.exercise.TORSO_TWIST.description":
+      "Đứng thẳng, xoay thân sang trái rồi sang phải. Tập cơ bụng và cột sống.",
+    "coach.exercise.JUMPING_JACK.description":
+      "Nhảy, mở rộng hai chân và vươn hai tay lên cao. Đốt cháy calo nhanh.",
+    "coach.exercise.HIGH_KNEES.description":
+      "Chạy tại chỗ, nâng gối cao tới ngang hông. Tập tim mạch và đùi.",
+    "coach.exercise.PLANK_SHOULDER_TAP.description":
+      "Chống plank rồi chạm vai bằng tay kia. Tập cơ bụng và vai.",
     "coach.difficulty.BEGINNER": "Cơ bản",
     "coach.difficulty.INTERMEDIATE": "Trung bình",
     "coach.difficulty.ADVANCED": "Nâng cao",
     "coach.equipment.MAT": "Thảm tập",
     "coach.equipment.WALL": "Bức tường",
+    "coach.equipment.CHAIR": "Ghế",
+    "coach.equipment.TABLE": "Bàn",
     "coach.equipment.DUMBBELLS": "Tạ đơn",
     "coach.equipment.none": "Không cần dụng cụ",
     "coach.exercise.hint.side": "Đặt camera sang bên hông",
@@ -156,6 +182,46 @@ export const coach = {
     "coach.guide.LATERAL_RAISE.start": "Đứng thẳng, hai tay buông dọc thân, cầm tạ nhẹ.",
     "coach.guide.LATERAL_RAISE.bottom":
       "Nâng hai tay sang ngang tới ngang vai, khuỷu tay hơi chùng.",
+    "coach.guide.TRICEP_DIP.start":
+      "Chống tay lên mép ghế, lưng thẳng, chân duỗi về phía trước.",
+    "coach.guide.TRICEP_DIP.bottom":
+      "Hạ hông xuống giữa hai tay, khuỷu tay hơi chùng, rồi đẩy lên.",
+    "coach.guide.INVERTED_ROW.start":
+      "Nằm ngược dưới bàn, hai tay nắm mép bàn, thân thẳng.",
+    "coach.guide.INVERTED_ROW.bottom":
+      "Kéo ngực lên gần mép bàn, khuỷu tay chùm về phía sau.",
+    "coach.guide.SINGLE_LEG_GLUTE_BRIDGE.start":
+      "Nằm ngửa, một gối co, chân kia duỗi thẳng trên sàn.",
+    "coach.guide.SINGLE_LEG_GLUTE_BRIDGE.bottom":
+      "Nâng hông lên tới khi thân thẳng từ vai tới gối, giữ hai dây chân song song.",
+    "coach.guide.FARMER_CARRY.start":
+      "Đứng thẳng, cầm tạ ở hai tay, vai thẳng hàng.",
+    "coach.guide.FARMER_CARRY.bottom":
+      "Đi thẳng phía trước, thân thẳng, không đuổi theo bước.",
+    "coach.guide.TORSO_TWIST.start":
+      "Đứng thẳng, hai chân rộng bằng vai, hai tay đưa ngang trước ngực.",
+    "coach.guide.TORSO_TWIST.bottom":
+      "Xoay thân sang một bên, mắt nhìn theo, rồi xoay sang bên kia.",
+    "coach.guide.JUMPING_JACK.start":
+      "Đứng thẳng, hai chân khép, hai tay buông dọc thân.",
+    "coach.guide.JUMPING_JACK.bottom":
+      "Nhảy mở rộng hai chân và vươn hai tay lên trên đầu.",
+    "coach.guide.HIGH_KNEES.start":
+      "Đứng thẳng, nhẹ nhàng nhún hai gối, hai tay đưa ngang hông.",
+    "coach.guide.HIGH_KNEES.bottom":
+      "Nâng gối cao tới ngang hông, thân thẳng, đổi chân liên tục.",
+    "coach.guide.PLANK_SHOULDER_TAP.start":
+      "Chống tay dưới vai, thân thẳng từ vai tới gót như plank.",
+    "coach.guide.PLANK_SHOULDER_TAP.bottom":
+      "Nhấc một tay lên chạm vai bên kia, hông giữ thẳng hàng.",
+    "coach.guide.tricep_dip_leaning_forward": "Ngả người về phía trước quá nhiều.",
+    "coach.guide.inverted_row_asymmetry": "Hai tay không kéo đều nhau.",
+    "coach.guide.single_leg_glute_bridge_uneven_hips": "Hai hông không ngang nhau.",
+    "coach.guide.farmer_carry_leaning": "Thân nghiêng khi đang đi.",
+    "coach.guide.torso_twist_asymmetry": "Xoay thân không đều hai bên.",
+    "coach.guide.jumping_jack_asymmetry": "Hai tay không mở đều nhau.",
+    "coach.guide.high_knees_leaning_back": "Ngả người ra sau quá nhiều.",
+    "coach.guide.plank_shoulder_tap_hip_sagging": "Hông bị chùng xuống.",
     "coach.guide.squat_excessive_lean": "Ngả người về phía trước quá nhiều.",
     "coach.guide.squat_heel_lift": "Gót chân bị nhấc lên khỏi sàn.",
     "coach.guide.squat_knee_alignment": "Đầu gối lệch vào trong.",
@@ -329,6 +395,14 @@ export const coach = {
     "coach.exercise.SUPERMAN.name": "Superman",
     "coach.exercise.KNEE_PUSH_UP.name": "Knee push-up",
     "coach.exercise.LATERAL_RAISE.name": "Lateral raise",
+    "coach.exercise.TRICEP_DIP.name": "Tricep dip",
+    "coach.exercise.INVERTED_ROW.name": "Inverted row",
+    "coach.exercise.SINGLE_LEG_GLUTE_BRIDGE.name": "Single-leg glute bridge",
+    "coach.exercise.FARMER_CARRY.name": "Farmer carry",
+    "coach.exercise.TORSO_TWIST.name": "Torso twist",
+    "coach.exercise.JUMPING_JACK.name": "Jumping jack",
+    "coach.exercise.HIGH_KNEES.name": "High knees",
+    "coach.exercise.PLANK_SHOULDER_TAP.name": "Plank shoulder tap",
     "coach.exercise.SQUAT.description":
       "The base movement for the thighs and the glutes. Sit back as if onto a chair, then stand up.",
     "coach.exercise.LUNGE.description":
@@ -357,11 +431,29 @@ export const coach = {
       "Lie on your back, knees bent, and lift your trunk. Trains the abdominals.",
     "coach.exercise.SUPERMAN.description":
       "Lie face down, lift your chest and legs a little and hold. Trains the lower and the upper back.",
+    "coach.exercise.TRICEP_DIP.description":
+      "Hands on the edge of a chair, lower your body between your arms and push back up. Trains the triceps and the shoulders.",
+    "coach.exercise.INVERTED_ROW.description":
+      "Hang under a table and pull your chest up to its edge. Trains the upper back and the biceps.",
+    "coach.exercise.SINGLE_LEG_GLUTE_BRIDGE.description":
+      "Lie on your back, one leg extended, and lift your hips. Trains the glutes and your balance.",
+    "coach.exercise.FARMER_CARRY.description":
+      "Carry a weight in each hand and walk with a straight back. Trains the core and the shoulders.",
+    "coach.exercise.TORSO_TWIST.description":
+      "Stand tall and turn your trunk from side to side. Trains the core and the spine.",
+    "coach.exercise.JUMPING_JACK.description":
+      "Jump, spread your legs and raise your arms overhead. Burns calories fast.",
+    "coach.exercise.HIGH_KNEES.description":
+      "Run in place, lifting your knees to hip height. Trains the heart and the thighs.",
+    "coach.exercise.PLANK_SHOULDER_TAP.description":
+      "Hold a plank and tap your shoulder with the other hand. Trains the core and the shoulders.",
     "coach.difficulty.BEGINNER": "Beginner",
     "coach.difficulty.INTERMEDIATE": "Intermediate",
     "coach.difficulty.ADVANCED": "Advanced",
     "coach.equipment.MAT": "Exercise mat",
     "coach.equipment.WALL": "A wall",
+    "coach.equipment.CHAIR": "A chair",
+    "coach.equipment.TABLE": "A table",
     "coach.equipment.DUMBBELLS": "Dumbbells",
     "coach.equipment.none": "No equipment",
     "coach.exercise.hint.side": "Place the camera at your side",
@@ -460,6 +552,46 @@ export const coach = {
     "coach.guide.knee_push_up_hip_bend": "Bending at the hips instead of keeping the body straight.",
     "coach.guide.lateral_raise_too_high": "Raising the arms above the shoulders.",
     "coach.guide.lateral_raise_asymmetry": "Both arms do not rise equally.",
+    "coach.guide.TRICEP_DIP.start":
+      "Hands on the edge of a chair, back straight, legs extended in front of you.",
+    "coach.guide.TRICEP_DIP.bottom":
+      "Lower your hips between your arms with soft elbows, then push back up.",
+    "coach.guide.INVERTED_ROW.start":
+      "Lie under a table, grip its edge with both hands, body straight.",
+    "coach.guide.INVERTED_ROW.bottom":
+      "Pull your chest up to the edge of the table, elbows bending backwards.",
+    "coach.guide.SINGLE_LEG_GLUTE_BRIDGE.start":
+      "Lie on your back, one knee bent, the other leg extended on the floor.",
+    "coach.guide.SINGLE_LEG_GLUTE_BRIDGE.bottom":
+      "Lift your hips until your body is straight from shoulders to knee, and keep both legs level.",
+    "coach.guide.FARMER_CARRY.start":
+      "Stand tall, a weight in each hand, shoulders back and down.",
+    "coach.guide.FARMER_CARRY.bottom":
+      "Walk forward with a straight back, without chasing each step.",
+    "coach.guide.TORSO_TWIST.start":
+      "Stand tall, feet as wide as your shoulders, hands in front of your chest.",
+    "coach.guide.TORSO_TWIST.bottom":
+      "Turn your trunk to one side, follow with your eyes, then turn to the other side.",
+    "coach.guide.JUMPING_JACK.start":
+      "Stand tall with your feet together and your arms along your body.",
+    "coach.guide.JUMPING_JACK.bottom":
+      "Jump, spread your legs and raise your arms over your head.",
+    "coach.guide.HIGH_KNEES.start":
+      "Stand tall, knees slightly soft, hands up at hip height.",
+    "coach.guide.HIGH_KNEES.bottom":
+      "Lift your knees to hip height, back straight, alternating legs.",
+    "coach.guide.PLANK_SHOULDER_TAP.start":
+      "Set your hands under your shoulders, body straight from shoulders to heels.",
+    "coach.guide.PLANK_SHOULDER_TAP.bottom":
+      "Lift one hand and tap the opposite shoulder, keeping your hips level.",
+    "coach.guide.tricep_dip_leaning_forward": "Leaning forward too much.",
+    "coach.guide.inverted_row_asymmetry": "Both arms do not pull equally.",
+    "coach.guide.single_leg_glute_bridge_uneven_hips": "Your hips are not level.",
+    "coach.guide.farmer_carry_leaning": "Your back leans while you walk.",
+    "coach.guide.torso_twist_asymmetry": "You do not turn equally to both sides.",
+    "coach.guide.jumping_jack_asymmetry": "Both arms do not open equally.",
+    "coach.guide.high_knees_leaning_back": "Leaning backwards too much.",
+    "coach.guide.plank_shoulder_tap_hip_sagging": "Your hips sag.",
     "coach.guide.open": "See the guide",
     "coach.session.saved":
       "The session was recorded. Your state is being updated.",

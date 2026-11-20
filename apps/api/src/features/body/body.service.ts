@@ -2,6 +2,7 @@ import { toLocalDateKey } from "@aivo/analytics";
 import type { BodyMeasurementInput } from "@aivo/validation";
 
 import type { BodyRepository, BodyWeightMeasurementRow } from "../../db/types";
+import type { HealthSnapshotRecomputer } from "../health/health-snapshot.recomputer";
 
 /**
  * The dependencies of the body service.
@@ -12,6 +13,13 @@ export type BodyServiceDependencies = {
   now: () => Date;
   /** The generator of the identifiers of the server. */
   generateId: () => string;
+  /**
+   * The recomputer of the materialized health state.
+   *
+   * It is optional so that the service stays usable without the health
+   * feature.
+   */
+  healthSnapshot?: HealthSnapshotRecomputer | null;
 };
 
 /**
@@ -25,11 +33,13 @@ export class BodyService {
   private readonly repository: BodyRepository;
   private readonly now: () => Date;
   private readonly generateId: () => string;
+  private readonly healthSnapshot: HealthSnapshotRecomputer | null;
 
   constructor(dependencies: BodyServiceDependencies) {
     this.repository = dependencies.repository;
     this.now = dependencies.now;
     this.generateId = dependencies.generateId;
+    this.healthSnapshot = dependencies.healthSnapshot ?? null;
   }
 
   /**
@@ -43,7 +53,7 @@ export class BodyService {
     userId: string,
     input: BodyMeasurementInput,
   ): Promise<BodyWeightMeasurementRow> {
-    return this.repository.createMeasurement({
+    const row = await this.repository.createMeasurement({
       id: this.generateId(),
       userId,
       weightKg: input.weightKg,
@@ -52,6 +62,12 @@ export class BodyService {
       measuredAt: input.measuredAt,
       now: this.now().toISOString(),
     });
+
+    // The state of the user is recomputed right after the event: the target,
+    // the balance and the recovery read the same numbers everywhere.
+    await this.healthSnapshot?.recomputeQuietly(userId, "BODY_MEASURED");
+
+    return row;
   }
 
   /**

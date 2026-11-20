@@ -43,6 +43,7 @@ export const subscriptionStatusSchema = z.enum([
 export const subscriptionFeatureSchema = z.enum([
   "AI_COACH",
   "NUTRITION_SCAN",
+  "NUTRITION_REPORT",
   "MEAL_RECOMMENDATION",
   "MEAL_PLAN",
   "MEAL_REPLACEMENT",

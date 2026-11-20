@@ -47,6 +47,14 @@ const RULE_JOINTS: Record<string, readonly LandmarkName[]> = {
   knee_push_up_hip_bend: ["leftShoulder", "rightShoulder", "leftHip", "rightHip"],
   lateral_raise_too_high: ["leftElbow", "rightElbow"],
   lateral_raise_asymmetry: ["leftShoulder", "rightShoulder", "leftElbow", "rightElbow"],
+  tricep_dip_leaning_forward: ["leftShoulder", "rightShoulder", "leftHip", "rightHip"],
+  inverted_row_asymmetry: ["leftElbow", "rightElbow", "leftWrist", "rightWrist"],
+  single_leg_glute_bridge_uneven_hips: ["leftHip", "rightHip"],
+  farmer_carry_leaning: ["leftShoulder", "rightShoulder", "leftHip", "rightHip"],
+  torso_twist_asymmetry: ["leftShoulder", "rightShoulder", "leftHip", "rightHip"],
+  jumping_jack_asymmetry: ["leftShoulder", "rightShoulder", "leftElbow", "rightElbow"],
+  high_knees_leaning_back: ["leftShoulder", "rightShoulder", "leftHip", "rightHip"],
+  plank_shoulder_tap_hip_sagging: ["leftShoulder", "rightShoulder", "leftHip", "rightHip"],
 };
 
 /**
@@ -77,6 +85,14 @@ const EXERCISE_JOINTS: Record<ExerciseId, readonly LandmarkName[]> = {
   SUPERMAN: ["leftShoulder", "rightShoulder", "leftHip", "rightHip"],
   KNEE_PUSH_UP: ["leftShoulder", "rightShoulder", "leftElbow", "rightElbow", "leftHip", "rightHip"],
   LATERAL_RAISE: ["leftShoulder", "rightShoulder", "leftElbow", "rightElbow", "leftWrist", "rightWrist"],
+  TRICEP_DIP: ["leftShoulder", "rightShoulder", "leftElbow", "rightElbow", "leftWrist", "rightWrist"],
+  INVERTED_ROW: ["leftShoulder", "rightShoulder", "leftElbow", "rightElbow", "leftWrist", "rightWrist"],
+  SINGLE_LEG_GLUTE_BRIDGE: ["leftShoulder", "rightShoulder", "leftHip", "rightHip", "leftKnee", "rightKnee"],
+  FARMER_CARRY: ["leftShoulder", "rightShoulder", "leftHip", "rightHip", "leftWrist", "rightWrist"],
+  TORSO_TWIST: ["leftShoulder", "rightShoulder", "leftHip", "rightHip"],
+  JUMPING_JACK: ["leftShoulder", "rightShoulder", "leftElbow", "rightElbow", "leftWrist", "rightWrist"],
+  HIGH_KNEES: ["leftHip", "rightHip", "leftKnee", "rightKnee", "leftAnkle", "rightAnkle"],
+  PLANK_SHOULDER_TAP: ["leftShoulder", "rightShoulder", "leftElbow", "rightElbow", "leftWrist", "rightWrist"],
 };
 
 /**

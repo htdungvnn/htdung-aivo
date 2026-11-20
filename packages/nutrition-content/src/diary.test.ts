@@ -85,6 +85,8 @@ const meal = (
   nutrition,
   source: "MANUAL" as const,
   scanId: null,
+  hasPhoto: false,
+  aiNutrition: null,
   createdAt: consumedAt,
 });
 

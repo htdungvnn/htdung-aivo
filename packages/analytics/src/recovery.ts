@@ -47,6 +47,13 @@ export type RecoveryAnalyticsInput = {
   caloriesRemaining: number | null;
   /** The number of days of the period. */
   expectedDays: number;
+  /**
+   * The acute to chronic workload ratio of the user.
+   *
+   * The ratio is `null` when the user has less than 28 days of history: the
+   * ratio would move with a single session, so it stays missing.
+   */
+  acwr?: number | null;
 };
 
 /** The result of the recovery analytics. */
@@ -119,11 +126,59 @@ export function calculateRecoveryScore(
         : input.caloriesRemaining >= -200,
   });
 
-  return {
-    score: estimate.score,
-    factors: estimate.factors,
-    missingInputs: estimate.missingInputs,
-  };
+  const factors = [...estimate.factors];
+  const missingInputs = [...estimate.missingInputs];
+
+  // The load of the week is a factor of its own: a user whose acute load
+  // is far above their chronic one is not ready, even when the session of
+  // yesterday was light.
+  const acwrPenalty = acwrPenaltyOf(input.acwr ?? null);
+
+  const score = Math.max(0, Math.min(100, estimate.score - acwrPenalty));
+
+  if (acwrPenalty > 0) {
+    factors.push("workload_spike");
+  }
+
+  return { score, factors, missingInputs };
+}
+
+/**
+ * The penalty of an acute to chronic workload ratio.
+ *
+ * The penalty is only applied above the caution threshold of the ratio: below
+ * it the load is normal, and above it the body is carrying more than it is
+ * used to. The penalty is clamped, so a strange ratio never produces a score
+ * outside of the range.
+ */
+export const ACWR_CAUTION_THRESHOLD = 1.3;
+
+/**
+ * The penalty of a workload ratio at the high risk threshold.
+ */
+export const ACWR_PENALTY_MAX = 20;
+
+/**
+ * The ratio at which the penalty reaches its maximum.
+ */
+export const ACWR_PENALTY_REFERENCE = 1.8;
+
+/**
+ * The penalty of a workload ratio.
+ *
+ * @returns The penalty, or `0` when the ratio is missing or normal.
+ */
+export function acwrPenaltyOf(acwr: number | null): number {
+  if (acwr === null || acwr <= ACWR_CAUTION_THRESHOLD) {
+    return 0;
+  }
+
+  return Math.min(
+    ACWR_PENALTY_MAX,
+    ((acwr - ACWR_CAUTION_THRESHOLD) /
+      (ACWR_PENALTY_REFERENCE - ACWR_CAUTION_THRESHOLD)) *
+      ACWR_PENALTY_MAX,
+  );
 }
 
 /**

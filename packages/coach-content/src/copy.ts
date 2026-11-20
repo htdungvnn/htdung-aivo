@@ -190,6 +190,54 @@ export const FEEDBACK_MESSAGES: Record<string, CoachMessages> = {
     en: "Raise both arms equally.",
     vi: "Nâng hai tay đều nhau.",
   },
+
+  // The tricep dip rules.
+  tricep_dip_leaning_forward: {
+    en: "Keep your chest up.",
+    vi: "Giữ ngực hướng lên.",
+  },
+
+  // The inverted row rules.
+  inverted_row_asymmetry: {
+    en: "Pull with both arms equally.",
+    vi: "Kéo cả hai tay đều nhau.",
+  },
+
+  // The single-leg glute bridge rules.
+  single_leg_glute_bridge_uneven_hips: {
+    en: "Lift both hips evenly.",
+    vi: "Nâng hai bên hông đều nhau.",
+  },
+
+  // The farmer carry rules.
+  farmer_carry_leaning: {
+    en: "Stand up straight.",
+    vi: "Đứng thẳng lưng.",
+  },
+
+  // The torso twist rules.
+  torso_twist_asymmetry: {
+    en: "Turn equally to both sides.",
+    vi: "Xoay đều cả hai bên.",
+  },
+
+  // The jumping jack rules.
+  jumping_jack_asymmetry: {
+    en: "Open both arms equally.",
+    vi: "Mở cả hai tay đều nhau.",
+  },
+
+  // The high knees rules.
+  high_knees_leaning_back: {
+    en: "Keep your body upright.",
+    vi: "Giữ thân thẳng.",
+  },
+
+  // The plank shoulder tap rules.
+  plank_shoulder_tap_hip_sagging: {
+    en: "Lift your hips.",
+    vi: "Nâng hông lên.",
+  },
 };
 
 /**
