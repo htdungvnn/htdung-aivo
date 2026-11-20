@@ -243,6 +243,7 @@ export const weeklyReportSchema: z.ZodType<WeeklyReport> = z.object({
   periodStart: z.string(),
   periodEnd: z.string(),
   timezone: z.string(),
+  depth: z.enum(["BASIC", "FULL"]),
   status: z.enum(["PENDING", "GENERATING", "GENERATED", "FAILED"]),
   emailStatus: z.enum([
     "NOT_SCHEDULED",

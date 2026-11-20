@@ -107,7 +107,10 @@ The matrix follows the specification of §29. Three features are worth a note:
   with a limit answers `BILLING_QUOTA_EXCEEDED` (402). The two situations
   deserve different words in the UI.
 - `AI_WEEKLY_REPORT` has no limit on Plus and Pro. One report a week does not
-  need a user-facing usage limit (§21).
+  need a user-facing usage limit (§21). The feature is not a meter: it
+  decides the **depth** of the weekly report. The Free plan keeps a `BASIC`
+  report and the paid plans read the `FULL` one. See
+  `docs/features/weekly-report/implementation.md` §8.9.
 - `HISTORY_DAYS` is a length, not a quota: it bounds how far back the
   analysis may look.
 

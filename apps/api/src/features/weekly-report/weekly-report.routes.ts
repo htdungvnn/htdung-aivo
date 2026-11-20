@@ -25,6 +25,7 @@ import {
 } from "../../openapi/route-spec";
 
 import type { AuthConfig } from "../auth/auth.config";
+import type { FeatureGuard } from "../billing/billing.guard";
 import type { WeeklyReportConfig } from "./weekly-report.config";
 import { resolveWeeklyReportConfig } from "./weekly-report.config";
 import { WeeklyReportError } from "./weekly-report.errors";
@@ -370,6 +371,13 @@ export type WeeklyReportRoutesOptions = {
   nutritionRepository: NutritionRepository;
   coachRepository: CoachRepository;
   bodyRepository: BodyRepository;
+  /**
+   * The guard of the paid features.
+   *
+   * The guard resolves the depth of the report from the entitlements of the
+   * user. It is optional so that the routes stay usable without billing.
+   */
+  guard?: FeatureGuard | null;
   now: () => Date;
   weeklyReportConfig?: WeeklyReportConfig;
 };
@@ -391,6 +399,7 @@ export function createWeeklyReportRoutes(options: WeeklyReportRoutesOptions) {
       coachRepository: options.coachRepository,
       bodyRepository: options.bodyRepository,
       config: options.weeklyReportConfig ?? resolveWeeklyReportConfig({}),
+      guard: options.guard ?? null,
       now: options.now,
     }),
     authOptions: {

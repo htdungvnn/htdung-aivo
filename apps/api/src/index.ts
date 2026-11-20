@@ -472,6 +472,7 @@ function buildWeeklyReportRoutes(env: CloudflareBindings) {
     coachRepository: createD1CoachRepository(env.DB),
     bodyRepository: createD1BodyRepository(env.DB),
     weeklyReportConfig,
+    guard: buildFeatureGuard(env),
     now: () => new Date(),
   });
 }

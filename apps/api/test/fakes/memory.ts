@@ -1178,6 +1178,7 @@ export function createMemoryWeeklyReportRepository(): WeeklyReportRepository {
         periodStart: input.periodStart,
         periodEnd: input.periodEnd,
         timezone: input.timezone,
+        depth: input.depth,
         status: input.status,
         emailStatus: input.emailStatus,
         isFirstReport: input.isFirstReport,

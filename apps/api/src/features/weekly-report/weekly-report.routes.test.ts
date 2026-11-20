@@ -8,12 +8,15 @@ import {
   createMemoryMissionRepository,
   createMemoryNutritionRepository,
   createMemoryOnboardingRepository,
+  createMemorySubscriptionRepository,
   createMemoryWeeklyReportRepository,
   createRecordingEmailService,
 } from "../../../test/fakes/memory";
 import { createTestConfig } from "../../../test/fakes/config";
 import { createAuthRoutes } from "../auth/auth.routes";
 import { createOnboardingRoutes } from "../onboarding/onboarding.routes";
+import { FeatureGuard } from "../billing/billing.guard";
+import { BillingService } from "../billing/billing.service";
 
 
 import { resolveWeeklyReportConfig } from "./weekly-report.config";
@@ -21,6 +24,9 @@ import { createWeeklyReportRoutes } from "./weekly-report.routes";
 
 /**
  * Build the weekly report routes and the routes they share.
+ *
+ * The guard is real, so the depth of the report is resolved from the
+ * entitlements of the user exactly like it is in production.
  */
 function createApp() {
   const clock = createClock(new Date("2026-11-14T04:00:00.000Z"));
@@ -33,6 +39,21 @@ function createApp() {
   const coachRepository = createMemoryCoachRepository();
   const emailService = createRecordingEmailService();
   const config = createTestConfig();
+
+  const subscriptionRepository = createMemorySubscriptionRepository();
+
+  const billing = new BillingService({
+    repository: subscriptionRepository,
+    config: {
+      trialDays: 7,
+      trialPlan: "PRO",
+      defaultTimeZone: "Asia/Ho_Chi_Minh",
+      eventHistoryLimit: 50,
+    },
+    now: clock.now,
+  });
+
+  const guard = new FeatureGuard(billing);
 
   const authApp = createAuthRoutes({
     config,
@@ -63,6 +84,7 @@ function createApp() {
     coachRepository,
     bodyRepository,
     weeklyReportConfig: resolveWeeklyReportConfig({}),
+    guard,
     now: clock.now,
   });
 
@@ -71,6 +93,7 @@ function createApp() {
     authApp,
     onboardingApp,
     clock,
+    authRepository,
     reportRepository,
     missionRepository,
     onboardingRepository,
@@ -79,6 +102,8 @@ function createApp() {
     bodyRepository,
     emailService,
     config,
+    subscriptionRepository,
+    billing,
   };
 }
 
@@ -431,5 +456,65 @@ describe("the weekly report routes", () => {
     });
 
     expect(response.status).toBe(400);
+  });
+});
+
+describe("the depth of the weekly report", () => {
+  it("keeps a basic report for the Free plan", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const response = await context.app.request("/latest", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as {
+      report: {
+        depth: string;
+        content: { insights: unknown[]; nextWeekFocus: unknown[] };
+      } | null;
+    };
+
+    expect(body.report?.depth).toBe("BASIC");
+    expect(body.report?.content.insights).toEqual([]);
+    expect(body.report?.content.nextWeekFocus).toEqual([]);
+  });
+
+  it("gives the full report to a plan that carries the feature", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const user = await context.authRepository.findUserByEmail(
+      "hello@example.com",
+    );
+
+    await context.billing.startTrial(user!.id);
+
+    const response = await context.app.request("/latest", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    const body = (await response.json()) as {
+      report: { depth: string } | null;
+    };
+
+    expect(body.report?.depth).toBe("FULL");
+  });
+
+  it("never lets the client choose the depth", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const response = await context.app.request("/latest?depth=FULL", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    const body = (await response.json()) as {
+      report: { depth: string } | null;
+    };
+
+    expect(body.report?.depth).toBe("BASIC");
   });
 });

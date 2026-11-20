@@ -271,6 +271,7 @@ export {
   buildWeeklyWorkout,
   countDaysReachingProteinTarget,
   countDaysWithinCalorieTarget,
+  isFullDepth,
   previousWeekRange,
   resolveWeekRange,
   WEEK_DAYS,

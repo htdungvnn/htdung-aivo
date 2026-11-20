@@ -39,6 +39,7 @@ import type {
   WeeklyNutritionSummary,
   WeeklyRecoverySummary,
   WeeklyReportContent,
+  WeeklyReportDepth,
   WeeklyReportDetailLevel,
   WeeklyReportEmailStatus,
   WeeklyReportStatus,
@@ -1023,6 +1024,8 @@ export type WeeklyReportRow = {
   /** The last day of the week, as `YYYY-MM-DD`. */
   periodEnd: string;
   timezone: string;
+  /** How deep the report is. */
+  depth: WeeklyReportDepth;
   status: WeeklyReportStatus;
   emailStatus: WeeklyReportEmailStatus;
   isFirstReport: boolean;
@@ -1066,6 +1069,8 @@ export type SaveWeeklyReportInput = {
   periodStart: string;
   periodEnd: string;
   timezone: string;
+  /** How deep the report is. */
+  depth: WeeklyReportDepth;
   status: WeeklyReportStatus;
   emailStatus: WeeklyReportEmailStatus;
   isFirstReport: boolean;

@@ -16,6 +16,7 @@ import type {
   OnboardingProfile,
   WeeklyReport,
   WeeklyReportContent,
+  WeeklyReportDepth,
   WeeklyReportPreferences,
 } from "@aivo/types";
 import {
@@ -42,6 +43,7 @@ import type {
 
 import type { WeeklyReportConfig } from "./weekly-report.config";
 import { WeeklyReportError } from "./weekly-report.errors";
+import type { FeatureGuard } from "../billing/billing.guard";
 
 /**
  * The moments that cover a range of local days, in any timezone.
@@ -78,6 +80,14 @@ export type WeeklyReportServiceDependencies = {
   coachRepository: CoachRepository;
   bodyRepository: BodyRepository;
   config: WeeklyReportConfig;
+  /**
+   * The guard of the paid features.
+   *
+   * The guard resolves the depth of the report from the entitlements of the
+   * user. It is optional so that the service stays usable without billing:
+   * a service without a guard reads the full report.
+   */
+  guard?: FeatureGuard | null;
   /** The moment the service considers to be now. */
   now: () => Date;
 };
@@ -123,6 +133,7 @@ export class WeeklyReportService {
   private readonly coachRepository: CoachRepository;
   private readonly bodyRepository: BodyRepository;
   private readonly config: WeeklyReportConfig;
+  private readonly guard: FeatureGuard | null;
   private readonly now: () => Date;
 
   constructor(dependencies: WeeklyReportServiceDependencies) {
@@ -133,6 +144,7 @@ export class WeeklyReportService {
     this.coachRepository = dependencies.coachRepository;
     this.bodyRepository = dependencies.bodyRepository;
     this.config = dependencies.config;
+    this.guard = dependencies.guard ?? null;
     this.now = dependencies.now;
   }
 
@@ -351,12 +363,15 @@ export class WeeklyReportService {
       previous.to,
     );
 
+    const depth = await this.resolveDepth(userId);
+
     const input = await this.buildEngineInput(
       userId,
       period,
       previous,
       timeZone,
       baseline !== null,
+      depth,
     );
 
     const report = buildWeeklyReport(input);
@@ -372,6 +387,7 @@ export class WeeklyReportService {
       periodStart: period.from,
       periodEnd: period.to,
       timezone: timeZone,
+      depth,
       status: "GENERATED",
       emailStatus: "NOT_SCHEDULED",
       isFirstReport: baseline === null,
@@ -393,6 +409,26 @@ export class WeeklyReportService {
     });
 
     return this.toReport(stored);
+  }
+
+  /**
+   * The depth of the report of a user.
+   *
+   * The Free plan keeps a weekly report, so the request is never refused.
+   * The depth decides how much the report holds: the Free user reads the
+   * basic report, and the paid user reads the full one.
+   *
+   * The depth is resolved from the entitlements of the user on the server.
+   * A client never decides it.
+   */
+  private async resolveDepth(userId: string): Promise<WeeklyReportDepth> {
+    if (!this.guard) {
+      return "FULL";
+    }
+
+    const full = await this.guard.isEnabled(userId, "AI_WEEKLY_REPORT");
+
+    return full ? "FULL" : "BASIC";
   }
 
   /**
@@ -427,6 +463,7 @@ export class WeeklyReportService {
     previous: { from: string; to: string },
     timeZone: string,
     hasBaseline: boolean,
+    depth: WeeklyReportDepth,
   ): Promise<WeeklyReportEngineInput> {
     // Every read is bounded to the two weeks of the report, or to one row,
     // and the reads are independent, so they run together. The meals and the
@@ -552,6 +589,7 @@ export class WeeklyReportService {
         profile?.data.sleepRange ?? null,
       ),
       recoveryMissingInputs: ["sleep", "soreness", "energy"],
+      depth,
     };
   }
 
@@ -832,6 +870,7 @@ export class WeeklyReportService {
       periodStart: row.periodStart,
       periodEnd: row.periodEnd,
       timezone: row.timezone,
+      depth: row.depth,
       status: row.status,
       emailStatus: row.emailStatus,
       overview: row.overview,

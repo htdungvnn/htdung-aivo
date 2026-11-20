@@ -36,6 +36,22 @@ export type WeeklyReportEmailStatus =
 export type WeeklyReportDetailLevel = "FULL" | "SUMMARY" | "MINIMAL";
 
 /**
+ * How deep a weekly report is.
+ *
+ * The depth is the depth of the **report itself**, and it is not the detail
+ * level of the email: the email says how much of the report travels by mail,
+ * and the depth says how much the report holds.
+ *
+ * The depth is resolved from the entitlements of the user:
+ *
+ * - `BASIC` — the streak, the sessions and the calories. The Free plan keeps
+ *   a weekly report, so a user is never left without the summary of a week.
+ * - `FULL` — the basic report plus the progression, the load of the week and
+ *   the variety. These are the numbers a paid plan adds.
+ */
+export type WeeklyReportDepth = "BASIC" | "FULL";
+
+/**
  * The state of a metric of the report.
  *
  * `NO_DATA` means the user never recorded the value. It is never a zero, and
@@ -374,6 +390,14 @@ export type WeeklyReport = {
   periodEnd: string;
   /** The timezone the week was calculated in. */
   timezone: string;
+  /**
+   * How deep the report is.
+   *
+   * The Free plan reads a `BASIC` report and the paid plans read a `FULL`
+   * one. The depth is resolved from the entitlements of the user, so the
+   * server decides it and the client only renders it.
+   */
+  depth: WeeklyReportDepth;
   status: WeeklyReportStatus;
   emailStatus: WeeklyReportEmailStatus;
   /** The metrics of the week at a glance. */

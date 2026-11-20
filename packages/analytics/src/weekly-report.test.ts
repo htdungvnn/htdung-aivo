@@ -414,3 +414,60 @@ describe("the consistency score of the week", () => {
     expect(score.score).toBe(100);
   });
 });
+
+describe("the depth of the report", () => {
+  it("keeps the whole report when no depth is given", () => {
+    const report = buildWeeklyReport(
+      input({
+        sessions: [session("2026-11-09")],
+        plannedSessions: 1,
+        nutritionDays: [nutritionDay("2026-11-09")],
+      }),
+    );
+
+    expect(report.content.insights.length).toBeGreaterThan(0);
+    expect(report.content.highlight).not.toBe(null);
+    expect(report.content.nextWeekFocus.length).toBeGreaterThan(0);
+  });
+
+  it("keeps the summary of the week in the basic depth", () => {
+    const report = buildWeeklyReport(
+      input({
+        depth: "BASIC",
+        sessions: [session("2026-11-09")],
+        plannedSessions: 1,
+        nutritionDays: [nutritionDay("2026-11-09")],
+      }),
+    );
+
+    // The headline, the summary, the overview and the score stay: the Free
+    // plan keeps a weekly report.
+    expect(report.content.headline.length).toBeGreaterThan(0);
+    expect(report.overview.length).toBeGreaterThan(0);
+    expect(report.score.score).not.toBe(null);
+  });
+
+  it("leaves out the numbers of the paid plan in the basic depth", () => {
+    const report = buildWeeklyReport(
+      input({
+        depth: "BASIC",
+        sessions: [session("2026-11-09")],
+        plannedSessions: 1,
+        nutritionDays: [nutritionDay("2026-11-09")],
+      }),
+    );
+
+    expect(report.content.insights).toEqual([]);
+    expect(report.content.highlight).toBe(null);
+    expect(report.content.improvementArea).toBe(null);
+    expect(report.content.nextWeekFocus).toEqual([]);
+  });
+
+  it("is decided by the server and never by the client", () => {
+    const full = buildWeeklyReport(input());
+    const basic = buildWeeklyReport(input({ depth: "BASIC" }));
+
+    expect(full.content.insights.length).toBeGreaterThan(0);
+    expect(basic.content.insights).toHaveLength(0);
+  });
+});

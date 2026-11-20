@@ -228,6 +228,10 @@ export function entitlementLimitCopy(
  * The list is the choice of what to show; every value of a row still comes
  * from the catalogue of the server. The safety of the user (`HEALTH_AI`) is
  * never paywalled, so it is never presented as something a plan buys.
+ *
+ * `AI_WEEKLY_REPORT` is the **full** weekly report: the Free plan keeps a
+ * basic report, and the row says so, so the user reads what the paid plan
+ * adds before the upgrade is offered.
  */
 export const PRICING_FEATURES: readonly SubscriptionFeature[] = [
   "AI_COACH",
@@ -236,6 +240,7 @@ export const PRICING_FEATURES: readonly SubscriptionFeature[] = [
   "MEAL_RECOMMENDATION",
   "MEAL_PLAN",
   "ADVANCED_ANALYTICS",
+  "AI_WEEKLY_REPORT",
   "HISTORY_DAYS",
 ] as const;
 

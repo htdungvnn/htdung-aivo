@@ -36,6 +36,7 @@ import type {
   WeeklyNutritionSummary,
   WeeklyRecoverySummary,
   WeeklyReportContent,
+  WeeklyReportDepth,
   WeeklyScore,
   WeeklyTrendState,
   WeeklyWorkoutSummary,
@@ -127,6 +128,19 @@ export type WeeklyReportEngineInput = {
   sleepTargetMinutes: number | null;
   /** The inputs the recovery estimate could not use. */
   recoveryMissingInputs: string[];
+
+  /**
+   * How deep the report is.
+   *
+   * The depth is resolved from the entitlements of the user, never by the
+   * client. The `BASIC` report holds the summary of the week: the sessions,
+   * the calories, the streak and the score. The `FULL` report adds the
+   * numbers that only a paid plan carries.
+   *
+   * The default is `FULL`, so an engine that is called without a depth keeps
+   * the whole report.
+   */
+  depth?: WeeklyReportDepth;
 };
 
 /** One session of the week, as the engine reads it. */
@@ -1296,6 +1310,12 @@ export function buildSummary(
  *
  * The function assembles every part of the report from the same input, so the
  * overview, the trends, the insights and the score can never disagree.
+ *
+ * The depth of the report decides how much the content holds. The `BASIC`
+ * depth keeps the summary of the week — the headline, the summary, the
+ * overview, the streak and the score — and the `FULL` depth adds the
+ * insights, the achievement, the improvement area and the targets of next
+ * week, which are the numbers a paid plan adds.
  */
 export function buildWeeklyReport(input: WeeklyReportEngineInput): {
   overview: WeeklyMetric[];
@@ -1329,18 +1349,23 @@ export function buildWeeklyReport(input: WeeklyReportEngineInput): {
 
   const trends = buildWeeklyTrends(overview);
 
-  const insights = buildWeeklyInsights(input, workout, nutrition, missions, goal);
+  const full = isFullDepth(input);
 
-  const highlight = buildWeeklyHighlight(input, workout, missions);
+  const insights = full
+    ? buildWeeklyInsights(input, workout, nutrition, missions, goal)
+    : [];
 
-  const improvementArea = buildWeeklyImprovement(
-    input,
-    workout,
-    nutrition,
-    missions,
-  );
+  const highlight = full
+    ? buildWeeklyHighlight(input, workout, missions)
+    : null;
 
-  const nextWeekFocus = buildWeeklyFocus(input, workout, nutrition);
+  const improvementArea = full
+    ? buildWeeklyImprovement(input, workout, nutrition, missions)
+    : null;
+
+  const nextWeekFocus = full
+    ? buildWeeklyFocus(input, workout, nutrition)
+    : [];
 
   const score = buildWeeklyScore(workout, nutrition, missions, activity, recovery);
 
@@ -1369,4 +1394,15 @@ export function buildWeeklyReport(input: WeeklyReportEngineInput): {
     content,
     score,
   };
+}
+
+/**
+ * True when the report holds everything.
+ *
+ * The depth is optional, so an engine that is called without one keeps the
+ * whole report. The depth of a report is never chosen by the client: the
+ * server resolves it from the entitlements of the user.
+ */
+export function isFullDepth(input: WeeklyReportEngineInput): boolean {
+  return input.depth !== "BASIC";
 }

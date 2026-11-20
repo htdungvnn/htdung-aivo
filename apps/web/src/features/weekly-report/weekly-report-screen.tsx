@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { useRouter } from "next/navigation";
 import type { AnalysisMealPhoto, WeeklyReport } from "@aivo/types";
 import {
   formatNumber,
@@ -20,7 +21,7 @@ import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 import { MealPhoto } from "@/src/features/nutrition/components/meal-photo";
 import { shortDateLabel } from "@/src/features/analysis/charts/chart-data";
 
-import { ErrorState } from "@aivo/ui";
+import { ErrorState, Paywall } from "@aivo/ui";
 
 import { getWeeklyReport } from "./api";
 import { periodTitle, toMetricDisplay } from "./view-model";
@@ -38,6 +39,7 @@ type LoadState = "loading" | "ready" | "error";
 export function WeeklyReportScreen({ reportId }: { reportId: string }) {
   const { locale, t } = useLocale();
   const failureMessage = useFailureMessage();
+  const router = useRouter();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [report, setReport] = useState<WeeklyReport | null>(null);
@@ -116,6 +118,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
     body,
     content,
     score,
+    depth,
     isFirstReport,
   } = report;
 
@@ -472,6 +475,21 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
         </section>
 
         <MealPhotoGallery photos={nutrition.mealPhotos ?? []} />
+
+        {/*
+          The Free plan keeps a weekly report, so nothing is refused here.
+          The panel is the prompt of the depth: it shows the user what the
+          paid plan adds, at the place where the user understands the value.
+        */}
+        {depth === "BASIC" ? (
+          <Paywall
+            actionLabel={t("weeklyReport.depth.basic.cta")}
+            description={t("weeklyReport.depth.basic.body")}
+            onAction={() => router.push("/profile/subscription")}
+            testId="weekly-report-depth"
+            title={t("weeklyReport.depth.basic.title")}
+          />
+        ) : null}
 
         {content.highlight ? (
           <section
