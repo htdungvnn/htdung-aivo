@@ -141,3 +141,42 @@ describe("the features of the floor exercises", () => {
     expect(features.rightHeelRaise).toBeCloseTo(0, 5);
   });
 });
+
+/** A body standing, seen from the front. */
+const STANDING_FRONT = {
+  [LANDMARK.LEFT_SHOULDER]: { x: 0.42, y: 0.4 },
+  [LANDMARK.RIGHT_SHOULDER]: { x: 0.58, y: 0.4 },
+  [LANDMARK.LEFT_HIP]: { x: 0.45, y: 0.62 },
+  [LANDMARK.RIGHT_HIP]: { x: 0.55, y: 0.62 },
+  [LANDMARK.LEFT_KNEE]: { x: 0.45, y: 0.78 },
+  [LANDMARK.RIGHT_KNEE]: { x: 0.55, y: 0.78 },
+  [LANDMARK.LEFT_ANKLE]: { x: 0.45, y: 0.94 },
+  [LANDMARK.RIGHT_ANKLE]: { x: 0.55, y: 0.94 },
+};
+
+describe("the twist of the trunk", () => {
+  it("reads a body seen from the front as no twist", () => {
+    expect(featuresOf(STANDING_FRONT).trunkTwistAngle).toBeCloseTo(0, 5);
+  });
+
+  it("reads a turned trunk as a twist of the shoulders", () => {
+    // The shoulders are half as wide, the hips keep their width.
+    const features = featuresOf({
+      ...STANDING_FRONT,
+      [LANDMARK.LEFT_SHOULDER]: { x: 0.475, y: 0.4 },
+      [LANDMARK.RIGHT_SHOULDER]: { x: 0.525, y: 0.4 },
+    });
+
+    expect(features.trunkTwistAngle).toBeCloseTo(60, 5);
+  });
+
+  it("reads a body seen from the side as no twist", () => {
+    const features = featuresOf({
+      ...STANDING_FRONT,
+      [LANDMARK.LEFT_SHOULDER]: { x: 0.5, y: 0.4 },
+      [LANDMARK.RIGHT_SHOULDER]: { x: 0.5, y: 0.4 },
+    });
+
+    expect(features.trunkTwistAngle).toBeCloseTo(0, 5);
+  });
+});

@@ -25,6 +25,14 @@ export const exerciseIdSchema = z.enum([
   "SUPERMAN",
   "KNEE_PUSH_UP",
   "LATERAL_RAISE",
+  "TRICEP_DIP",
+  "INVERTED_ROW",
+  "SINGLE_LEG_GLUTE_BRIDGE",
+  "FARMER_CARRY",
+  "TORSO_TWIST",
+  "JUMPING_JACK",
+  "HIGH_KNEES",
+  "PLANK_SHOULDER_TAP",
 ]);
 
 /**

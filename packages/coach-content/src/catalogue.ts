@@ -23,14 +23,26 @@ export type ExerciseDifficulty = (typeof EXERCISE_DIFFICULTIES)[number];
 /**
  * The equipment an exercise may need.
  *
- * The scope is a Vietnamese home: a mat, a wall and a pair of dumbbells,
- * which two bottles of water can replace.
+ * The scope is a Vietnamese home: a mat, a wall, a chair, a table and a pair
+ * of dumbbells, which two bottles of water can replace.
  */
-export const EXERCISE_EQUIPMENT = ["MAT", "WALL", "DUMBBELLS"] as const;
+export const EXERCISE_EQUIPMENT = [
+  "MAT",
+  "WALL",
+  "CHAIR",
+  "TABLE",
+  "DUMBBELLS",
+] as const;
 export type ExerciseEquipment = (typeof EXERCISE_EQUIPMENT)[number];
 
-/** The families the recovery and the plan engine group the muscles in. */
-export type MuscleFamily = "LOWER_BODY" | "UPPER_BODY" | "CORE";
+/**
+ * The families the recovery and the plan engine group the muscles in.
+ *
+ * The cardio family is a family of its own: a cardio session tires the
+ * quadriceps the way a squat does not, so the recovery of the two is never
+ * the same.
+ */
+export type MuscleFamily = "LOWER_BODY" | "UPPER_BODY" | "CORE" | "CARDIO";
 
 /**
  * The movement patterns the catalogue knows.
@@ -64,7 +76,8 @@ export type MuscleGroup =
   | "forearms"
   | "upper_back"
   | "lower_back"
-  | "core";
+  | "core"
+  | "cardio";
 
 /**
  * The family of every muscle group.
@@ -85,6 +98,7 @@ export const MUSCLE_GROUP_FAMILY: Record<string, MuscleFamily> = {
   upper_back: "UPPER_BODY",
   lower_back: "CORE",
   core: "CORE",
+  cardio: "CARDIO",
 } satisfies Record<MuscleGroup, MuscleFamily>;
 
 /** What the catalogue knows about an exercise. */
@@ -246,6 +260,70 @@ export const EXERCISE_CATALOGUE: Record<ExerciseId, ExerciseMetadata> = {
     families: ["CORE", "UPPER_BODY"],
     pattern: "CORE",
     muscles: { lower_back: 1, upper_back: 0.6, glutes: 0.4 },
+  }),
+  TRICEP_DIP: entry("TRICEP_DIP", {
+    difficulty: "BEGINNER",
+    equipment: [],
+    optionalEquipment: ["CHAIR"],
+    families: ["UPPER_BODY"],
+    pattern: "PUSH",
+    muscles: { triceps: 1, shoulders: 0.5, chest: 0.4 },
+  }),
+  INVERTED_ROW: entry("INVERTED_ROW", {
+    difficulty: "BEGINNER",
+    equipment: [],
+    optionalEquipment: ["TABLE"],
+    families: ["UPPER_BODY"],
+    pattern: "PULL",
+    muscles: { upper_back: 1, biceps: 0.6, forearms: 0.4 },
+  }),
+  SINGLE_LEG_GLUTE_BRIDGE: entry("SINGLE_LEG_GLUTE_BRIDGE", {
+    difficulty: "INTERMEDIATE",
+    equipment: [],
+    optionalEquipment: ["MAT"],
+    families: ["LOWER_BODY", "CORE"],
+    pattern: "BRIDGE",
+    muscles: { glutes: 1, hamstrings: 0.6, core: 0.4 },
+  }),
+  FARMER_CARRY: entry("FARMER_CARRY", {
+    difficulty: "BEGINNER",
+    equipment: [],
+    optionalEquipment: ["DUMBBELLS"],
+    families: ["UPPER_BODY", "LOWER_BODY"],
+    pattern: "CARRY",
+    muscles: { forearms: 1, core: 0.7, shoulders: 0.5, glutes: 0.4 },
+  }),
+  TORSO_TWIST: entry("TORSO_TWIST", {
+    difficulty: "BEGINNER",
+    equipment: [],
+    optionalEquipment: [],
+    families: ["CORE"],
+    pattern: "ROTATION",
+    muscles: { core: 1, lower_back: 0.4 },
+  }),
+  JUMPING_JACK: entry("JUMPING_JACK", {
+    difficulty: "BEGINNER",
+    equipment: [],
+    optionalEquipment: [],
+    families: ["CARDIO"],
+    pattern: "CARDIO",
+    muscles: { cardio: 1, shoulders: 0.5, calves: 0.4 },
+  }),
+  HIGH_KNEES: entry("HIGH_KNEES", {
+    difficulty: "BEGINNER",
+    equipment: [],
+    optionalEquipment: [],
+    families: ["CARDIO"],
+    pattern: "CARDIO",
+    muscles: { cardio: 1, quadriceps: 0.6, calves: 0.5 },
+  }),
+  PLANK_SHOULDER_TAP: entry("PLANK_SHOULDER_TAP", {
+    difficulty: "BEGINNER",
+    equipment: [],
+    optionalEquipment: ["MAT"],
+    families: ["CORE"],
+    pattern: "CORE",
+    muscles: { core: 1, shoulders: 0.6, upper_back: 0.4 },
   }),
 };
 

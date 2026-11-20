@@ -112,6 +112,14 @@ export const EQUIPMENT_OF_EXERCISE: Record<ExerciseId, ExerciseRequirement[]> = 
   SUPERMAN: [],
   KNEE_PUSH_UP: [],
   LATERAL_RAISE: ["DUMBBELLS"],
+  TRICEP_DIP: [],
+  INVERTED_ROW: [],
+  SINGLE_LEG_GLUTE_BRIDGE: [],
+  FARMER_CARRY: [],
+  TORSO_TWIST: [],
+  JUMPING_JACK: [],
+  HIGH_KNEES: [],
+  PLANK_SHOULDER_TAP: [],
 };
 
 /**

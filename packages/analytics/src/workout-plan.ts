@@ -72,6 +72,14 @@ const SESSION_EFFORT: Record<ExerciseId, SessionEffort> = {
   LATERAL_RAISE: { intensity: 1, met: 3.5, reps: 12, holdSeconds: null },
   CALF_RAISE: { intensity: 1, met: 2.8, reps: 15, holdSeconds: null },
   SUPERMAN: { intensity: 1, met: 2.8, reps: null, holdSeconds: 30 },
+  TRICEP_DIP: { intensity: 1, met: 3.5, reps: 10, holdSeconds: null },
+  INVERTED_ROW: { intensity: 1, met: 3.5, reps: 10, holdSeconds: null },
+  SINGLE_LEG_GLUTE_BRIDGE: { intensity: 1, met: 3.5, reps: 12, holdSeconds: null },
+  FARMER_CARRY: { intensity: 2, met: 4, reps: null, holdSeconds: 40 },
+  TORSO_TWIST: { intensity: 1, met: 2.8, reps: 12, holdSeconds: null },
+  JUMPING_JACK: { intensity: 2, met: 8, reps: 20, holdSeconds: null },
+  HIGH_KNEES: { intensity: 2, met: 8, reps: 20, holdSeconds: null },
+  PLANK_SHOULDER_TAP: { intensity: 1, met: 3, reps: 12, holdSeconds: null },
 };
 
 export const SESSION_EXERCISES: Record<ExerciseId, SessionExercise> =

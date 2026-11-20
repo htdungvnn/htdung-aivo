@@ -311,6 +311,21 @@ describe("the substitution of an exercise", () => {
     expect(canPerform(replacement!.exerciseId, [])).toBe(true);
   });
 
+  it("finds the bodyweight pull when the dumbbells are missing", () => {
+    const slot = {
+      pattern: "PULL" as const,
+      exerciseId: "BICEP_CURL" as const,
+      sets: 3,
+      reps: 12,
+      holdSeconds: null,
+      targetDifficulty: 0.6,
+    };
+
+    const replacement = substituteExercise(slot, [], []);
+
+    expect(replacement?.exerciseId).toBe("INVERTED_ROW");
+  });
+
   it("keeps the slot when there is no replacement", () => {
     const slot = {
       pattern: "PULL" as const,
@@ -321,7 +336,9 @@ describe("the substitution of an exercise", () => {
       targetDifficulty: 0.6,
     };
 
-    expect(substituteExercise(slot, [], [])).toBeNull();
+    // Every other exercise of the pattern is excluded, so the pattern has
+    // nothing left for the user.
+    expect(substituteExercise(slot, [], ["INVERTED_ROW"])).toBeNull();
   });
 });
 

@@ -78,11 +78,12 @@ arbitrateFeedback → cooldown → on-device TTS (expo-speech)
 
 ### 2.2 The supported exercises
 
-Fourteen exercises are supported. They are declared in
+Twenty-two exercises are supported. They are declared in
 `packages/types/src/coach.ts` as the `ExerciseId` type, described in
 `packages/coach-content/src/catalogue.ts` and tracked with the profiles of
 `packages/coach-content/src/exercises.ts`. The plan of the catalogue is
-`docs/plans/2026-11-19-coach-exercise-catalogue.md`.
+`docs/plans/2026-11-19-coach-exercise-catalogue.md`, and the plan of the
+second phase is `docs/plans/2026-11-20-exercise-seed-and-engine-formulas.md`.
 
 | Exercise | Type | Measurement | Camera | Difficulty | Equipment |
 | --- | --- | --- | --- | --- | --- |
@@ -100,6 +101,14 @@ Fourteen exercises are supported. They are declared in
 | `PLANK` | hold | alignment | `LEFT_SIDE` | beginner | mat (optional) |
 | `SIT_UP` | rep | trunk elevation | `LEFT_SIDE` | intermediate | mat (optional) |
 | `SUPERMAN` | hold | trunk elevation, 18° ± 10° | `LEFT_SIDE` | beginner | mat (optional) |
+| `TRICEP_DIP` | rep | elbow | `LEFT_SIDE` | beginner | chair (optional) |
+| `INVERTED_ROW` | rep | elbow | `FRONT` | beginner | table (optional) |
+| `SINGLE_LEG_GLUTE_BRIDGE` | rep | hip | `LEFT_SIDE` | intermediate | mat (optional) |
+| `FARMER_CARRY` | hold | trunk, 90° ± 12° | `LEFT_SIDE` | beginner | dumbbells (optional) |
+| `TORSO_TWIST` | rep | trunk twist | `FRONT` | beginner | — |
+| `JUMPING_JACK` | rep | shoulder | `FRONT` | beginner | — |
+| `HIGH_KNEES` | rep | knee | `LEFT_SIDE` | beginner | — |
+| `PLANK_SHOULDER_TAP` | rep | elbow | `LEFT_SIDE` | beginner | mat (optional) |
 
 The catalogue is the single source of the metadata of an exercise: the
 difficulty, the equipment, the muscle groups and their contribution, the
@@ -137,7 +146,62 @@ The camera a movement is tracked from is part of the profile of the exercise.
 The mobile app warns the user when the camera faces the wrong way, through
 `cameraFacingWarning` of `@aivo/coach-content`.
 
-### 2.3 The form rules
+### 2.3 The eight exercises of the second phase
+
+The second phase fills the patterns the catalogue did not have: `CARRY`,
+`ROTATION` and `CARDIO`. The plan is
+`docs/plans/2026-11-20-exercise-seed-and-engine-formulas.md`.
+
+**The cadence.** `ExerciseProfile` carries a `cadence` flag:
+
+- `SLOW` is the default: the tempo feedback applies and the smoothing is
+  heavy, because a slow movement needs a stable measurement.
+- `FAST` turns the tempo feedback off, because for `JUMPING_JACK` and
+  `HIGH_KNEES` the tempo *is* the exercise, and it lightens the smoothing to
+  `FAST_SMOOTHING_ALPHA` (`0.65`), because a fast movement needs a responsive
+  tracker. Without it, the heavy smoothing of a slow movement swallowed the
+  whole repetition.
+
+**The cardio family.** `MuscleFamily` carries `CARDIO` next to `LOWER_BODY`,
+`UPPER_BODY` and `CORE`, and the new `cardio` muscle group is mapped to it.
+`JUMPING_JACK` and `HIGH_KNEES` are filed under `CARDIO`, so the recovery
+tracks them apart from a strength movement.
+
+**The trunk twist.** A front camera cannot measure the rotation of the trunk
+directly: the rotation is about the vertical axis, so the joint angles of the
+limbs do not see it. The twist is read from the **foreshortening** of the
+shoulders instead: a trunk that turns away from the camera shrinks the width
+of the shoulders while the width of the hips stays the same, so the twist is
+the arc cosine of the ratio of the two widths:
+
+\[
+\text{twist} = \arccos\left(\frac{\text{shoulderWidth}}{\text{hipWidth}}\right)
+\]
+
+The measure is scale-invariant: it does not depend on the distance of the user
+from the camera. A body seen from the side has no width and is never twisted.
+
+**The calibration of the eight profiles.** Each profile carries the start and
+the bottom angle of its measurement, so the tracker knows what a repetition
+is:
+
+| Exercise | Measurement | Start | Bottom |
+| --- | --- | --- | --- |
+| `TRICEP_DIP` | elbow (min) | 175° | 95° |
+| `INVERTED_ROW` | elbow (min) | 180° | 90° |
+| `SINGLE_LEG_GLUTE_BRIDGE` | hip (min) | 130° | 160° |
+| `FARMER_CARRY` | trunk (hold) | 90° ± 12° | — |
+| `TORSO_TWIST` | trunk twist | 5° | 40° |
+| `JUMPING_JACK` | shoulder (max) | 10° | 95° |
+| `HIGH_KNEES` | knee (min) | 178° | 145° |
+| `PLANK_SHOULDER_TAP` | elbow (min) | 175° | 60° |
+
+**The hold of the farmer carry.** A carry is a hold, and the tracker arms a
+hold only when the user is *outside* of the tolerance: it must see the trunk
+bend to pick the weights up before it sees the carry begin. The fixture
+therefore starts bent down and ends bent down.
+
+### 2.4 The form rules
 
 The rules that are implemented, one per failure mode the specification names:
 
@@ -163,6 +227,14 @@ The rules that are implemented, one per failure mode the specification names:
 | `knee_push_up_hip_bend` | The body bends at the hips. |
 | `lateral_raise_too_high` | The arms go above the shoulders. |
 | `lateral_raise_asymmetry` | One arm lags behind the other. |
+| `tricep_dip_leaning_forward` | The trunk leans forward during the dip. |
+| `inverted_row_asymmetry` | One arm pulls faster than the other. |
+| `single_leg_glute_bridge_uneven_hips` | The hips are not level during the bridge. |
+| `farmer_carry_leaning` | The trunk leans during the carry. |
+| `torso_twist_asymmetry` | The two sides are not turned the same way. |
+| `jumping_jack_asymmetry` | The two arms do not open the same way. |
+| `high_knees_leaning_back` | The trunk leans back while the knees run. |
+| `plank_shoulder_tap_hip_sagging` | The hip sags while the shoulder is tapped. |
 
 ---
 
@@ -252,6 +324,9 @@ session, never the video.
 | Section 11, the async processing | The specification says `Cloudflare Queues`. The implementation is synchronous. There is no Queue binding. |
 | Section 26, the sync API | The specification writes `POST /api/coach/workouts/sessions`. The API of AIVO mounts every feature at the root, so the endpoint is `POST /coach/workout-sessions`. |
 | Section 45, the MVP exercises | The six exercises of `ExerciseId` are implemented, with the camera each one is tracked from. |
+| The catalogue of 2026-11-19 | The plan named `TRICEP_DIP` as out of scope, because a dip needs a chair. It is implemented with the chair as an **optional** equipment: the exercise is bodyweight, the chair only makes it possible. The plan of 2026-11-20 supersedes that decision. |
+| The per-side measurement (2026-11-20) | The plan named `liftedArmAngle` as the feature of `PLANK_SHOULDER_TAP`. The implementation measures the **elbow** of the folded arm instead, because the elbow is the joint the exercise actually bends, and the shoulder angle of a tap depends on the position of the camera. |
+| The twist of the trunk (2026-11-20) | The plan named the trunk as the measurement of `TORSO_TWIST`. A front camera cannot measure a rotation about the vertical axis with a joint angle, so the implementation measures the **twist** of the trunk, derived from the foreshortening of the shoulders. |
 | The AI explanation of a session (2026-11-18) | Removed by decision of the product owner. The recommendations and their reasons come from the rules of `recommendation.service.ts`; no model is called, and `aiUnavailable` is always `false`. The `COACH.SIMPLE_ANSWER` policy is removed. |
 | The chat (2026-11-18) | Three questions a day on every plan (`AI_COACH`, `DAILY`). The context reads only the topics of the question (`chatTopics`: food, training, body; all three when none matches), and the answer comes first, then one step with the numbers of the user, in at most four short sentences. The quota is reserved before any read, and given back when the model answers nothing. |
 
