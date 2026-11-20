@@ -166,7 +166,7 @@ what those two features are supposed to sell.
 
 ## 3. Findings
 
-Nine findings. Each one names the evidence and the consequence.
+Eleven findings. Each one names the evidence and the consequence.
 
 ### F1 — Two paid features are never checked
 
@@ -296,6 +296,51 @@ open on a Monday and the one most likely to be screenshotted and shared. It
 is the natural anchor of a retention loop, and it is currently invisible in
 the pricing page.
 
+### F10 — The body state is never written
+
+**Evidence.** `BodyStateService.calculate` in
+`apps/api/src/features/coach/body-state.service.ts` is the only writer of
+the table `coach_body_state`. It is called from
+`apps/api/src/features/coach/coach.services.test.ts` and from nowhere else.
+The route `GET /coach/body-state` only ever calls `getLatest`, which reads
+the table. The route `POST /coach/workout-sessions` stores the session and
+returns; it never calculates a state.
+
+**Consequence.** The table is empty in production, so:
+
+- `GET /coach/body-state` always answers `null`.
+- `RecommendationService.getLatest` reads a body state that was never
+  calculated, and falls back to a neutral one. The recommendations of the
+  coach have no readiness, no fatigue and no muscle load to reason about.
+- The chat context (`chat.context.ts`) reads the same empty table, so the
+  coach has no state to talk about.
+
+The whole body-state feature is present, tested and inert. It is the
+clearest proof that a number which is **computed at the moment it is read**
+is a number nobody bothers to compute.
+
+### F11 — The health state is computed in three different places
+
+**Evidence.** The state of the user is recomputed by each reader, from the
+raw rows, with a different code each time:
+
+| The reader        | Where                                  | What it computes                                    |
+| ----------------- | -------------------------------------- | --------------------------------------------------- |
+| The schedule      | `schedule.service.ts`, `recoveryState` | The minutes trained today, against three thresholds |
+| The weekly report | `weekly-report.service.ts`             | The whole period, from the meals and the sessions   |
+| The analysis      | `analysis.service.ts`                  | The nutrition and the body of the period            |
+
+**Consequence.** Two screens can show two numbers for the same day, because
+two readers answer the same question with two pieces of code. And there is
+no **history of the conclusion**: the report can say what the user ate and
+whether they hit a target, but it cannot say that the target moved, when it
+moved, or why — because the target was never recorded as a fact of the day.
+
+The owner asked for exactly this on 2026-11-20: recompute everything with
+the engine right after each workout and each meal, and write the result into
+D1, so the report, the weekly plan and the history all read the same
+materialized state.
+
 ---
 
 ## 4. What is right and must be protected
@@ -340,6 +385,10 @@ The detail lives in the plan. This is the shape of it.
 
 ┌─ KEEP THE USER ──────────────────────────────────────────────┐
 │                                                              │
+│  materialized state       the engine runs at every event     │
+│  every reader recomputes  →  one snapshot in D1, read by     │
+│  the state on its own       the report, the plan and history  │
+│                                                              │
 │  TDEE recalibration       the target follows the weight       │
 │  the target ignores the   trend of 14 days, not the plan      │
 │  measurements                                          │
@@ -359,7 +408,7 @@ The detail lives in the plan. This is the shape of it.
 │  MEAL_PLAN           →  the budget optimizer (paid)         │
 │  PROGRAM_TEMPLATES   →  new: the PPL / upper-lower plans    │
 │  ADVANCED_ANALYTICS  →  new: the formulas of this review    │
-│                         (built in piece 5, guarded there)   │
+│                         (built in piece 6, guarded there)   │
 │                                                              │
 └──────────────────────────────────────────────────────────────┘
 ```
@@ -449,7 +498,7 @@ profile service both read it.
 stay:
 
 ```text
-expectedChangePerWeek = (TDEE − target) × 7 / 7700     -- kg/week
+expectedChangePerWeek = (target − TDEE) × 7 / 7700     -- kg/week, signed
 actualChangePerWeek   = (weight of the last day − weight 7 days ago)
 adaptation            = actual − expected                -- kg/week
 ```
@@ -479,11 +528,21 @@ body, and the fat and the carbohydrate stay shares of the diet. The plan of
 the safety policy. The floor is applied after the adjustment, exactly as the
 onboarding applies it.
 
-**The trigger.** The recalibration happens when the target is read, and the
-recalibrated value is written back into the plan, so every reader sees the
-same number. The Worker has no scheduler today — `wrangler.jsonc` declares
-no cron and `index.ts` exports no `scheduled` handler — so a daily job would
-mean new infrastructure for a benefit that is not yet visible.
+**The trigger.** The recalibration happens **on every event** — a meal, a
+workout, a measurement — and the recalibrated value is written into the
+**materialized snapshot**, so every reader sees the same number. The Worker
+has no scheduler today — `wrangler.jsonc` declares no cron and `index.ts`
+exports no `scheduled` handler — so a daily job would mean new
+infrastructure for a benefit that is not yet visible. The event is the
+better trigger anyway: the recalibration needs the measurements of the body
+and the meals of the day, and both are known the moment the user acts.
+
+**The materialized snapshot.** The snapshot is a row of D1 that carries the
+target, the state of the body, the recovery and the load of the week, and it
+is written at the moment of every event. It is the substrate that F10 and
+F11 describe: the body state that is never written becomes a state that is
+written, and the three readers that answer the same question in three ways
+become three readers of one row.
 
 ### 7.2 The strength engine
 
@@ -737,21 +796,24 @@ inside the API, the new entitlements sell nothing.
 
 ## 10. The order of the work
 
-Five pieces. Each one is independently useful, and each one makes the next
+Six pieces. Each one is independently useful, and each one makes the next
 one more valuable.
 
-| #   | Piece                                                    | Why it comes here                                                                                          |
-| --- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| 1   | **Fix the paywall leaks** (F1)                           | Free of charge to build, and every later piece sells against the Free plan                                 |
-| 2   | **The seed migration** (§6)                              | The prices and the program templates become data, and the data becomes editable without a release          |
-| 3   | **The energy engine** (§7.1)                             | The target follows the body: the first visible improvement, and the first thing the Free user does not get |
-| 4   | **The program engine + the movement pattern** (§7.4, §8) | The choices the request asks for                                                                           |
-| 5   | **The strength and load engines** (§7.2, §7.3)           | The progression and the warning: the strongest retention surface, and the strongest paid surface           |
+| #   | Piece                                                    | Why it comes here                                                                                            |
+| --- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| 1   | **Fix the paywall leaks** (F1)                           | Free of charge to build, and every later piece sells against the Free plan                                   |
+| 2   | **The materialized health state** (F10, F11)             | The substrate: the state is written at the event and read by every screen, so the numbers can never disagree |
+| 3   | **The energy engine** (§7.1)                             | The target follows the body: the first visible improvement, and the first thing the Free user does not get   |
+| 4   | **The seed migration** (§6)                              | The prices and the program templates become data, and the data becomes editable without a release            |
+| 5   | **The program engine + the movement pattern** (§7.4, §8) | The choices the request asks for                                                                             |
+| 6   | **The strength and load engines** (§7.2, §7.3)           | The progression and the warning: the strongest retention surface, and the strongest paid surface             |
 
-**The dependency.** Piece 3 needs the energy formula to move into
-`packages/analytics`. Piece 4 needs the movement pattern in the catalogue
-and the templates in D1. Piece 5 needs the sessions to carry the tempo and
-the range of motion, which they already do. Piece 1 needs nothing.
+**The dependency.** Piece 2 needs nothing, and everything else needs it:
+the recalibrated target of Piece 3 has nowhere to go without it, and the
+weekly plan of Piece 5 reads the recovery state of the snapshot. Piece 5
+needs the movement pattern in the catalogue and the templates in D1.
+Piece 6 needs the sessions to carry the tempo and the range of motion, which
+they already do. Piece 1 needs nothing.
 
 **What is deliberately not in the list.** The weekly report redesign, the
 onboarding rewrite, the notification system, the second set of public
@@ -790,6 +852,10 @@ task.
 - **The write cadence.** The rule that decides the data: a value that
   changes faster than a deploy becomes an observation in D1; everything else
   stays a versioned constant in a package.
+- **Materialized state versus read-time computation.** A state that every
+  reader recomputes is a state that nobody computes (F10, F11). The
+  snapshot makes the conclusion of the engine a fact of the day, so two
+  screens cannot disagree, and so the report can show how the target moved.
 
 **P1 — should understand**
 
@@ -803,6 +869,9 @@ task.
 - **The idempotent upload.** The unique index on
   `(user_id, session_id)` is what makes a repeated upload of the same
   session update the row instead of creating a second one.
+- **The write of the event and the write of the snapshot are not atomic.**
+  A missing meal is worse than a stale snapshot, so the two writes are not
+  batched together and the next event repairs the gap.
 
 ---
 
@@ -820,6 +889,11 @@ task.
 | `packages/analytics/src/strength.ts`                              | **New.** The effective difficulty, the progression and the deload                               |
 | `packages/analytics/src/load-analytics.ts`                        | **New.** The ACWR, the monotony and the strain                                                  |
 | `packages/analytics/src/program.ts`                               | **New.** The template selection and the days of a program                                       |
+| `packages/analytics/src/snapshot.ts`                              | **New.** The pure function that builds the materialized state                                   |
+| `packages/types/src/health.ts`                                    | **New.** The snapshot and its trigger                                                           |
+| `apps/api/src/features/health/health-snapshot.service.ts`         | **New.** The service that gathers, computes and writes the state                                |
+| `apps/api/src/db/repositories/health.repository.ts`               | **New.** The repository of the snapshots                                                        |
+| `apps/api/src/features/coach/body-state.service.ts`               | The body state, and after the change it is deleted: the snapshot holds the state                |
 | `packages/nutrition-content/src/foods.ts`                         | The food library, and after the change the prices become observations                           |
 | `apps/api/src/features/billing/billing.config.ts`                 | The plan catalogue, and after the change the new entitlements                                   |
 | `apps/api/src/features/nutrition/target.service.ts`               | The nutrition target, and after the change it recalibrates                                      |
