@@ -41,6 +41,45 @@ overrides:
   # 8.3.3 is the lowest release that fixes the advisory. Raise it
   # deliberately, and re-run `pnpm build` afterwards.
   vite: 8.3.3
+  # GHSA-px8p-9vwx-vf98: `fflate` <= 0.7.4
+  #
+  # `fflate` reaches the production bundle of the Web app through
+  # `vinext` -> `@vercel/og` -> `satori` -> `@shuding/opentype.js`.
+  # The advisory is a denial of service in `unzipSync()`, which loops
+  # forever on a malformed ZIP64 archive. Both consumers call
+  # `inflateSync()` and never `unzipSync()`, so the vulnerable entry
+  # point is not reachable today, but the package still ships to the
+  # Worker and the alert should be closed rather than argued about.
+  #
+  # 0.7.5 is the patched release of the 0.7 line that `satori` and
+  # `@shuding/opentype.js` depend on. It is a patch release, so the
+  # public API is unchanged. The override is pinned to an exact
+  # version because `satori` pins `fflate` to an exact version too and
+  # the override has to win over that pin.
+  fflate: 0.7.5
+  # GHSA-g3hv-75wg-m249: `minimatch` >= 7.0.0 < 11.0.1
+  #
+  # The advisory is a denial of service in the glob preprocessing of
+  # `minimatch`, which amplifies an attacker-controlled pattern.
+  #
+  # The override is scoped to the `10` line on purpose. Only `10.x` is
+  # vulnerable and only `10.x` is installed:
+  #
+  #   - `eslint` 10 and `@typescript-eslint/typescript-estree` ask for
+  #     `^10.2.x`, and they call `minimatch.Minimatch` and the named
+  #     `minimatch` export. Both exist in 11, so 11 is compatible.
+  #   - `@expo/fingerprint` asks for `^10.2.6` and constructs
+  #     `new Minimatch(...)`. The class still exists in 11.
+  #
+  # The `3.x` line is deliberately left alone. `eslint-plugin-react`,
+  # `eslint-plugin-import`, `@eslint/eslintrc` and
+  # `@eslint/config-array` 0.21 still depend on it, they call the
+  # module as a function (`minimatch(path, pattern)`) and they import
+  # the default export. `minimatch` 11 has no callable default
+  # export, so forcing 11 onto the 3.x consumers would break the
+  # lint of every workspace. The 3.x line is also outside the
+  # advisory range, which only covers `>= 7.0.0`.
+  "minimatch@10": 11.0.1
 
 patchedDependencies:
   expo-mediapipe-pose@0.4.0: patches/expo-mediapipe-pose@0.4.0.patch
@@ -69,11 +108,6 @@ patchedDependencies:
 # The advisory is reviewed on every dependency update. When a patched version
 # of `picomatch` is published, remove this entry and delete the `picomatch`
 # override above.
-#
-# The four **moderate** advisories (`@humanfs/node`, `fflate`, `glob` and
-# `minimatch`) stay below the `high` threshold of the gate. They only affect
-# local tooling and none of them has a fix that can be applied without an
-# upstream major upgrade.
 auditConfig:
   ignoreGhsas:
     - GHSA-fc5q-39xc-vjpf
