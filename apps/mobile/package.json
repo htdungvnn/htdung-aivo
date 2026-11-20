@@ -18,7 +18,7 @@
     "@aivo/validation": "workspace:*",
     "@expo/ui": "~58.0.27",
     "@expo/vector-icons": "^15.1.1",
-    "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-async-storage/async-storage": "3.1.1",
     "@shopify/react-native-skia": "2.14.0",
     "expo": "~58.0.23",
     "expo-camera": "~58.0.14",
