@@ -801,12 +801,12 @@ export type ScheduleRoutesOptions = {
    */
   healthRepository?: ScheduleServiceDependencies["healthRepository"];
   /**
-   * The common data of the product.
+   * The program of the user.
    *
    * The templates of the programs live in D1, so the product can edit a
    * template without a release. Without it the package templates are used.
    */
-  catalogRepository?: ScheduleServiceDependencies["catalogRepository"];
+  program?: ScheduleServiceDependencies["program"];
   /** The model that writes a new dish when the data ran out. */
   mealAiProvider?: ScheduleServiceDependencies["mealAiProvider"];
   now: () => Date;
@@ -838,7 +838,7 @@ export function createScheduleRoutes(options: ScheduleRoutesOptions) {
       bodyRepository: options.bodyRepository,
       nutritionRepository: options.nutritionRepository ?? null,
       healthRepository: options.healthRepository ?? null,
-      catalogRepository: options.catalogRepository ?? null,
+      program: options.program ?? null,
       mealAiProvider: options.mealAiProvider ?? null,
       aiProvider: options.aiProvider ?? null,
       config: options.scheduleConfig ?? resolveScheduleConfig({}),

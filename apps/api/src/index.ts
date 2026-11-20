@@ -44,6 +44,7 @@ import { resolveDashboardConfig } from "./features/dashboard/dashboard.config";
 import { createMissionsRoutes } from "./features/missions/missions.routes";
 import { resolveMissionsConfig } from "./features/missions/missions.config";
 import { createProfileRoutes } from "./features/profile/profile.routes";
+import { ProgramService } from "./features/program/program.service";
 import { createScheduleRoutes } from "./features/schedule/schedule.routes";
 import { resolveScheduleConfig } from "./features/schedule/schedule.config";
 import { CloudflareScheduleAiProvider } from "./features/schedule/schedule.ai.provider";
@@ -473,7 +474,10 @@ function buildScheduleRoutes(env: CloudflareBindings) {
     bodyRepository: createD1BodyRepository(env.DB),
     nutritionRepository: createD1NutritionRepository(env.DB),
     healthRepository: createD1HealthRepository(env.DB),
-    catalogRepository: createD1CatalogRepository(env.DB),
+    program: new ProgramService({
+      onboardingRepository: createD1OnboardingRepository(env.DB),
+      catalogRepository: createD1CatalogRepository(env.DB),
+    }),
     mealAiProvider: env.AI
       ? new CloudflareScheduleMealAiProvider(buildAiRouter(env))
       : null,
@@ -508,6 +512,10 @@ function buildWeeklyReportRoutes(env: CloudflareBindings) {
     coachRepository: createD1CoachRepository(env.DB),
     bodyRepository: createD1BodyRepository(env.DB),
     healthRepository: createD1HealthRepository(env.DB),
+    program: new ProgramService({
+      onboardingRepository: createD1OnboardingRepository(env.DB),
+      catalogRepository: createD1CatalogRepository(env.DB),
+    }),
     weeklyReportConfig,
     guard: buildFeatureGuard(env),
     now: () => new Date(),

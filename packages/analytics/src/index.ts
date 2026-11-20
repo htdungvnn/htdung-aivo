@@ -97,6 +97,9 @@ export {
 } from "./movement";
 
 export {
+  acwrPenaltyOf,
+  ACWR_CAUTION_THRESHOLD,
+  ACWR_PENALTY_MAX,
   buildRecoveryTimeline,
   calculateMuscleRecovery,
   calculateRecoveryAnalytics,
@@ -168,6 +171,33 @@ export {
   type ExerciseRequirement,
   type TemplateSelectionInput,
 } from "./program";
+
+export {
+  buildWeeklyLoad,
+  buildWeeklyProgression,
+  type WeeklySlotOutcome,
+} from "./weekly-report";
+
+export {
+  defaultDifficultyFor,
+  DELOAD_PERIOD_WEEKS,
+  DELOAD_VOLUME_SHARE,
+  effectiveReps,
+  estimatedOneRepMax,
+  estimatedOneRepMaxBrzycki,
+  isDeloadWeek,
+  nextReps,
+  nextWeekPrescription,
+  rateOfPerceivedExertion,
+  repsInReserve,
+  setDifficulty,
+  tempoFactor,
+  trainingMax,
+  workingWeight,
+  type SetDifficultyInput,
+  type SlotOutcome,
+  type SlotProgression,
+} from "./strength";
 
 export {
   buildInsight,

@@ -1,12 +1,10 @@
 import {
   buildDayPlan,
-  buildProgram,
   detectConflicts,
   distributeTrainingDays,
   findAvailableSlot,
   formatScheduleTime,
   parseScheduleTime,
-  selectTemplate,
   settleMissedItems,
   replacementRecoveryItem,
   sessionCalories,
@@ -22,12 +20,8 @@ import {
   type ScheduleRecoveryState,
   type SessionPlan,
 } from "@aivo/analytics";
-import { PROGRAM_TEMPLATES, PROGRAM_TEMPLATE_VERSION } from "@aivo/coach-content";
 import type {
-  Equipment,
-  Goal,
   ProgramDay,
-  ProgramTemplate,
   ScheduleConflict,
   ScheduleDay,
   ScheduleDayResponse,
@@ -36,7 +30,6 @@ import type {
   SchedulePreferences,
   ScheduleSuggestion,
   ScheduleWeekResponse,
-  TrainingExperience,
 } from "@aivo/types";
 import {
   createScheduleItemSchema,
@@ -57,7 +50,6 @@ import {
 
 import type {
   BodyRepository,
-  CatalogRepository,
   CoachRepository,
   HealthRepository,
   MissionRepository,
@@ -70,6 +62,7 @@ import type {
 
 import type { FeatureGuard } from "../billing/billing.guard";
 import { SubscriptionError } from "../billing/billing.errors";
+import type { ProgramService } from "../program/program.service";
 import type { ScheduleAiProvider } from "./schedule.ai.provider";
 import type { ScheduleMealAiProvider } from "./schedule-meal.ai.provider";
 import {
@@ -207,12 +200,13 @@ export type ScheduleServiceDependencies = {
    */
   healthRepository?: HealthRepository | null;
   /**
-   * The repository of the common data of the product.
+   * The program of the user.
    *
-   * The templates of the programs live in D1, so the product can edit a
-   * template without a release. Without it the package templates are used.
+   * The service resolves the template of the user and adapts it to their
+   * equipment, their duration and their recovery. It is optional so that the
+   * schedule stays usable without the program feature.
    */
-  catalogRepository?: CatalogRepository | null;
+  program?: ProgramService | null;
   /** The model that writes a new dish when the data ran out. Optional. */
   mealAiProvider?: ScheduleMealAiProvider | null;
   /** The model that rewrites the wording, when it is available. */
@@ -274,7 +268,7 @@ export class ScheduleService {
   private readonly coachRepository: CoachRepository;
   private readonly bodyRepository: BodyRepository;
   private readonly healthRepository: HealthRepository | null;
-  private readonly catalogRepository: CatalogRepository | null;
+  private readonly program: ProgramService | null;
   private readonly aiProvider: ScheduleAiProvider | null;
   private readonly config: ScheduleConfig;
   private readonly now: () => Date;
@@ -288,7 +282,7 @@ export class ScheduleService {
     this.coachRepository = dependencies.coachRepository;
     this.bodyRepository = dependencies.bodyRepository;
     this.healthRepository = dependencies.healthRepository ?? null;
-    this.catalogRepository = dependencies.catalogRepository ?? null;
+    this.program = dependencies.program ?? null;
     this.aiProvider = dependencies.aiProvider;
     this.config = dependencies.config;
     this.now = dependencies.now;
@@ -1314,31 +1308,15 @@ export class ScheduleService {
       return null;
     }
 
-    const profile = await this.onboardingRepository.findProfile(userId);
-    const data = profile?.data;
-
-    const templates = await this.programTemplates();
-
-    const template = selectTemplate(
-      {
-        goal: (data?.primaryGoal ?? "MAINTAIN_HEALTH") as Goal,
-        daysPerWeek: preferences.workoutsPerWeek,
-        availableEquipment: (data?.availableEquipment ?? []) as Equipment[],
-        trainingExperience: (data?.trainingExperience ?? "BEGINNER") as TrainingExperience,
-        recovery,
-      },
-      templates,
-    );
-
-    if (!template) {
+    if (!this.program) {
       return null;
     }
 
-    const days = buildProgram({
-      template,
+    const days = await this.program.days({
+      userId,
+      daysPerWeek: preferences.workoutsPerWeek,
       durationMinutes: preferences.workoutDurationMinutes,
       recovery,
-      availableEquipment: (data?.availableEquipment ?? []) as Equipment[],
     });
 
     if (days.length === 0) {
@@ -1353,43 +1331,6 @@ export class ScheduleService {
       .indexOf(weekday);
 
     return days[trainingIndex % days.length] ?? null;
-  }
-
-  /**
-   * The templates of the programs.
-   *
-   * The rows of D1 win over the templates of the package, so the product can
-   * edit a template without a release. A row whose version is older than the
-   * version of the code is ignored, so a template can never drift silently.
-   */
-  private async programTemplates(): Promise<ProgramTemplate[]> {
-    if (!this.catalogRepository) {
-      return PROGRAM_TEMPLATES;
-    }
-
-    try {
-      const rows = await this.catalogRepository.listProgramTemplates();
-
-      const fresh = rows.filter(
-        (row) => row.version >= PROGRAM_TEMPLATE_VERSION,
-      );
-
-      if (fresh.length === 0) {
-        return PROGRAM_TEMPLATES;
-      }
-
-      return fresh.map((row) => ({
-        id: row.id,
-        focus: row.focus,
-        daysPerWeek: row.daysPerWeek,
-        days: row.days,
-        version: row.version,
-      }));
-    } catch {
-      // A database that cannot be read leaves the package templates in
-      // place: the user still gets a plan.
-      return PROGRAM_TEMPLATES;
-    }
   }
 
   /**

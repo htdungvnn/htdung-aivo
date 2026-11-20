@@ -14,9 +14,12 @@ import {
   estimateExerciseLoad,
   estimateRecovery,
   measureConsistency,
+  readinessCategory,
 } from "@aivo/coach-content";
 import {
+  acwrPenaltyOf,
   buildHealthSnapshot,
+  calculateLoadAnalytics,
   recalibrateTarget,
   totalDailyEnergyExpenditure,
   weightChangePerWeek,
@@ -180,6 +183,12 @@ export class HealthSnapshotService {
 
     const loadDays = this.buildLoadDays(sessions, date, timeZone);
 
+    // The workload ratio of the week is a factor of the readiness: a user
+    // whose acute load is far above their chronic one is not ready, even
+    // when the session of yesterday was light.
+    const load = calculateLoadAnalytics(loadDays, date);
+    const acwrPenalty = acwrPenaltyOf(load?.acwr ?? null);
+
     const missingInputs: string[] = [];
 
     if (!nutritionTarget) {
@@ -198,7 +207,7 @@ export class HealthSnapshotService {
       computedAt: now.toISOString(),
       date,
       nutritionTarget,
-      bodyState,
+      bodyState: this.withWorkloadPenalty(bodyState, acwrPenalty),
       loadDays,
       dailySteps: plan?.data.movement.dailySteps ?? null,
       missingInputs,
@@ -440,6 +449,36 @@ export class HealthSnapshotService {
       },
       confidence: recovery.confidence,
       missingInputs: recovery.missingInputs,
+    };
+  }
+
+  /**
+   * The state of the body, with the penalty of the workload ratio.
+   *
+   * The ratio is a heuristic with a wide error band, so it only lowers the
+   * readiness: it never raises it, and it never turns a state into a
+   * confident one.
+   */
+  private withWorkloadPenalty(
+    bodyState: BodyState | null,
+    penalty: number,
+  ): BodyState | null {
+    if (!bodyState || penalty <= 0) {
+      return bodyState;
+    }
+
+    const readinessScore = Math.max(
+      0,
+      Math.min(100, (bodyState.readinessScore ?? 0) - penalty),
+    );
+
+    return {
+      ...bodyState,
+      readinessScore,
+      recoveryScore: readinessScore,
+      fatigueScore: Math.max(0, 100 - readinessScore),
+      readiness: readinessCategory(readinessScore),
+      factors: [...bodyState.factors, "workload_spike"],
     };
   }
 

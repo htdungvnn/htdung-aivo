@@ -150,6 +150,48 @@ export type WeeklyComparison = {
   direction: "up" | "down" | "stable";
 };
 
+/**
+ * The progression of one exercise of the week.
+ *
+ * The progression is what the engine decided for the next week: one more
+ * repetition, the same load, or ten percent less.
+ */
+export type WeeklyProgression = {
+  /** The exercise the progression is about. */
+  exerciseId: string;
+  /** The number of sets the next week asks for. */
+  sets: number;
+  /** The number of repetitions the next week asks for. */
+  reps: number | null;
+  /** The seconds of a hold the next week asks for. */
+  holdSeconds: number | null;
+  /** What the engine decided. */
+  decision: "PROGRESSED" | "HELD" | "REDUCED" | "DELOADED";
+  /** The difficulty the user actually reached. */
+  achievedDifficulty: number;
+};
+
+/**
+ * The load of the week, seen through the workload ratio.
+ *
+ * The ratio is `null` when the user has less than 28 days of history: the
+ * ratio would move with a single session, so it stays missing.
+ */
+export type WeeklyLoadSummary = {
+  /** The load of the last 7 days. */
+  acuteLoad: number;
+  /** The average daily load of the last 28 days. */
+  chronicLoad: number;
+  /** The acute to chronic workload ratio. */
+  acwr: number | null;
+  /** The state of the ratio. */
+  acwrState: "DETRAINING" | "SWEET_SPOT" | "CAUTION" | "HIGH_RISK";
+  /** The monotony of the daily load of the last 7 days. */
+  monotony: number | null;
+  /** The strain of the last 7 days. */
+  strain: number | null;
+};
+
 /** The training of the week. */
 export type WeeklyWorkoutSummary = {
   /** The number of sessions that were completed. */
@@ -168,6 +210,20 @@ export type WeeklyWorkoutSummary = {
   topMuscleGroups: { muscleGroup: string; load: number }[];
   /** The sessions that were planned and never completed. */
   missedSessions: number | null;
+  /**
+   * The progression of the exercises of the week.
+   *
+   * The list is empty for a `BASIC` report and for a week without a session:
+   * the progression is one of the numbers a paid plan adds.
+   */
+  progression: WeeklyProgression[];
+  /**
+   * The load of the week, seen through the workload ratio.
+   *
+   * The summary is `null` for a `BASIC` report and for a user without 28 days
+   * of history.
+   */
+  load: WeeklyLoadSummary | null;
 };
 
 /** The nutrition of the week. */

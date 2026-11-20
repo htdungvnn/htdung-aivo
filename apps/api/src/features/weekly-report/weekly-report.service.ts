@@ -1,20 +1,26 @@
 import {
+  addDays,
   buildWeeklyReport,
   enumerateDays,
   previousWeekRange,
   resolveWeekRange,
+  startOfWeek,
   toLocalDateKey,
+  type LoadDayInput,
   type WeeklyBodyMeasurement,
   type WeeklyMissionDay,
   type WeeklyNutritionDay,
   type WeeklyReportEngineInput,
   type WeeklySessionInput,
+  type WeeklySlotOutcome,
 } from "@aivo/analytics";
 import type {
   AnalysisMealPhoto,
+  ExerciseId,
   Goal,
   HealthSnapshotNutritionTarget,
   OnboardingProfile,
+  ProgramSlot,
   WeeklyReport,
   WeeklyReportContent,
   WeeklyReportDepth,
@@ -47,6 +53,7 @@ import type {
 import type { WeeklyReportConfig } from "./weekly-report.config";
 import { WeeklyReportError } from "./weekly-report.errors";
 import type { FeatureGuard } from "../billing/billing.guard";
+import type { ProgramService } from "../program/program.service";
 
 /**
  * The moments that cover a range of local days, in any timezone.
@@ -93,6 +100,16 @@ export type WeeklyReportServiceDependencies = {
    * feature.
    */
   healthRepository?: HealthRepository | null;
+  /**
+   * The program of the user.
+   *
+   * The progression of the report compares what the program prescribed with
+   * what the user did, so the report needs the program of the user.
+   *
+   * It is optional so that the service stays usable without the program
+   * feature: without it the report has no progression.
+   */
+  program?: ProgramService | null;
   config: WeeklyReportConfig;
   /**
    * The guard of the paid features.
@@ -147,6 +164,7 @@ export class WeeklyReportService {
   private readonly coachRepository: CoachRepository;
   private readonly bodyRepository: BodyRepository;
   private readonly healthRepository: HealthRepository | null;
+  private readonly program: ProgramService | null;
   private readonly config: WeeklyReportConfig;
   private readonly guard: FeatureGuard | null;
   private readonly now: () => Date;
@@ -159,6 +177,7 @@ export class WeeklyReportService {
     this.coachRepository = dependencies.coachRepository;
     this.bodyRepository = dependencies.bodyRepository;
     this.healthRepository = dependencies.healthRepository ?? null;
+    this.program = dependencies.program ?? null;
     this.config = dependencies.config;
     this.guard = dependencies.guard ?? null;
     this.now = dependencies.now;
@@ -506,11 +525,21 @@ export class WeeklyReportService {
       this.bodyRepository.listMeasurements(userId, window.from, window.to, null),
       this.bodyRepository.findLatestMeasurement(userId),
       this.bodyRepository.findOldestMeasurement(userId),
-      this.healthRepository?.listSnapshotsBetween(
+      this.      healthRepository?.listSnapshotsBetween(
         userId,
         previous.from,
         period.to,
       ) ?? Promise.resolve([]),
+    ]);
+
+    const daysPerWeek = plan?.data.training.daysPerWeek ?? 3;
+    const durationMinutes = plan?.data.training.sessionMinutes ?? 45;
+
+    const [slots, outcomes, loadDays, programWeekIndex] = await Promise.all([
+      this.readProgramSlots(userId, daysPerWeek, durationMinutes),
+      this.readSlotOutcomes(userId, period),
+      this.readLoadDays(userId, period.to, timeZone),
+      this.readProgramWeekIndex(userId, period),
     ]);
 
     const missionDays: WeeklyMissionDay[] = missionRows.map((row) => ({
@@ -623,6 +652,10 @@ export class WeeklyReportService {
         profile?.data.sleepRange ?? null,
       ),
       recoveryMissingInputs: ["sleep", "soreness", "energy"],
+      programSlots: slots,
+      slotOutcomes: outcomes,
+      programWeekIndex,
+      loadDays,
       depth,
     };
   }
@@ -860,6 +893,165 @@ export class WeeklyReportService {
         proteinGrams: totals.proteinGrams,
       }))
       .sort((left, right) => left.date.localeCompare(right.date));
+  }
+
+  /**
+   * The load of every day of the window.
+   *
+   * The window is the 28 days the workload ratio needs, so the ratio of the
+   * report is never built on a week.
+   */
+  private async readLoadDays(
+    userId: string,
+    to: string,
+    timeZone: string,
+  ): Promise<LoadDayInput[]> {
+    const from = addDays(to, -28);
+
+    const rows = await this.coachRepository.listSessions(userId, from, null);
+
+    const byDay = new Map<string, number>();
+
+    for (const row of rows) {
+      const date = this.localDate(row.completedAt, timeZone);
+
+      if (!date || date > to) {
+        continue;
+      }
+
+      const minutes = row.durationSeconds / 60;
+      const load =
+        row.perceivedExertion !== null
+          ? minutes * row.perceivedExertion
+          : minutes * 5;
+
+      byDay.set(date, (byDay.get(date) ?? 0) + load);
+    }
+
+    return [...byDay.entries()]
+      .map(([date, load]) => ({ date, load }))
+      .sort((left, right) => left.date.localeCompare(right.date));
+  }
+
+  /**
+   * The outcomes of the slots of the program of the week.
+   *
+   * The outcome is what the user did against the slot the program prescribed.
+   * Without a program there is no outcome, and the progression is empty.
+   */
+  private async readSlotOutcomes(
+    userId: string,
+    period: { from: string; to: string },
+  ): Promise<WeeklySlotOutcome[]> {
+    const rows = await this.coachRepository.listSessions(
+      userId,
+      momentWindow(period.from, period.to).from,
+      momentWindow(period.from, period.to).to,
+    );
+
+    if (rows.length === 0) {
+      return [];
+    }
+
+    const exercises = await this.coachRepository.listExercisesForSessions(
+      rows.map((row) => row.id),
+    );
+
+    const byExercise = new Map<ExerciseId, { sets: number; validReps: number }>();
+
+    for (const exercise of exercises) {
+      const current = byExercise.get(exercise.exerciseId) ?? {
+        sets: 0,
+        validReps: 0,
+      };
+
+      byExercise.set(exercise.exerciseId, {
+        sets: current.sets + exercise.sets,
+        validReps: current.validReps + exercise.validReps,
+      });
+    }
+
+    const outcomes: WeeklySlotOutcome[] = [...byExercise.entries()].map(
+      ([exerciseId, totals]) => ({
+        exerciseId,
+        sets: totals.sets,
+        validReps: totals.validReps,
+      }),
+    );
+
+    return outcomes;
+  }
+
+  /**
+   * The slots of the program of the user.
+   *
+   * The slots are the baseline the progression moves. They are the slots of
+   * every day of the template, without duplicates, so the progression speaks
+   * about an exercise once.
+   */
+  private async readProgramSlots(
+    userId: string,
+    daysPerWeek: number,
+    durationMinutes: number,
+  ): Promise<ProgramSlot[]> {
+    if (!this.program) {
+      return [];
+    }
+
+    const days = await this.program.days({
+      userId,
+      daysPerWeek,
+      durationMinutes,
+      recovery: "MODERATE",
+    });
+
+    const byExercise = new Map<string, ProgramSlot>();
+
+    for (const day of days) {
+      for (const slot of day.slots) {
+        if (!byExercise.has(slot.exerciseId)) {
+          byExercise.set(slot.exerciseId, slot);
+        }
+      }
+    }
+
+    return [...byExercise.values()];
+  }
+
+  /**
+   * The index of the week of the program of the user.
+   *
+   * The index is zero for the first week of the program, and it decides the
+   * deload weeks. Without a session there is no index, and the week is
+   * treated as the first one.
+   */
+  private async readProgramWeekIndex(
+    userId: string,
+    period: { from: string; to: string },
+  ): Promise<number> {
+    const rows = await this.coachRepository.listSessions(userId, null, null);
+
+    if (rows.length === 0) {
+      return 0;
+    }
+
+    const first = rows
+      .map((row) => row.completedAt)
+      .sort((left, right) => left.localeCompare(right))[0];
+
+    if (!first) {
+      return 0;
+    }
+
+    const start = startOfWeek(first.slice(0, 10));
+    const current = startOfWeek(period.from);
+
+    const weeks = Math.floor(
+      (Date.parse(`${current}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) /
+        (7 * 24 * 60 * 60 * 1000),
+    );
+
+    return Math.max(0, weeks);
   }
 
   /**

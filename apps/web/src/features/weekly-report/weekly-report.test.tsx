@@ -71,6 +71,8 @@ const report: WeeklyReport = {
     trainingLoad: 240,
     topMuscleGroups: [],
     missedSessions: 1,
+    progression: [],
+    load: null,
   },
   nutrition: {
     averageCalories: null,

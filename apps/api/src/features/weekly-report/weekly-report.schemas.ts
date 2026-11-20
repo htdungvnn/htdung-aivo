@@ -8,9 +8,11 @@ import type {
   WeeklyHighlight,
   WeeklyImprovementArea,
   WeeklyInsight,
+  WeeklyLoadSummary,
   WeeklyMetric,
   WeeklyMissionSummary,
   WeeklyNutritionSummary,
+  WeeklyProgression,
   WeeklyRecoverySummary,
   WeeklyReport,
   WeeklyReportContent,
@@ -59,6 +61,26 @@ export const weeklyGoalSchema: z.ZodType<WeeklyGoalSummary> = z.object({
   previousWeekAverageWeightKg: z.number().nullable(),
 });
 
+/** The schema of one progression of the week. */
+export const weeklyProgressionSchema: z.ZodType<WeeklyProgression> = z.object({
+  exerciseId: z.string(),
+  sets: z.number(),
+  reps: z.number().nullable(),
+  holdSeconds: z.number().nullable(),
+  decision: z.enum(["PROGRESSED", "HELD", "REDUCED", "DELOADED"]),
+  achievedDifficulty: z.number(),
+});
+
+/** The schema of the load of the week. */
+export const weeklyLoadSchema: z.ZodType<WeeklyLoadSummary> = z.object({
+  acuteLoad: z.number(),
+  chronicLoad: z.number(),
+  acwr: z.number().nullable(),
+  acwrState: z.enum(["DETRAINING", "SWEET_SPOT", "CAUTION", "HIGH_RISK"]),
+  monotony: z.number().nullable(),
+  strain: z.number().nullable(),
+});
+
 /** The schema of the training of the week. */
 export const weeklyWorkoutSchema: z.ZodType<WeeklyWorkoutSummary> = z.object({
   completedSessions: z.number(),
@@ -71,6 +93,8 @@ export const weeklyWorkoutSchema: z.ZodType<WeeklyWorkoutSummary> = z.object({
     z.object({ muscleGroup: z.string(), load: z.number() }),
   ),
   missedSessions: z.number().nullable(),
+  progression: z.array(weeklyProgressionSchema),
+  load: weeklyLoadSchema.nullable(),
 });
 
 /** The schema of the nutrition of the week. */

@@ -19,6 +19,7 @@
 
 import type {
   AnalysisMealPhoto,
+  ProgramSlot,
   WeeklyActivitySummary,
   WeeklyBodySummary,
   WeeklyComparison,
@@ -40,9 +41,24 @@ import type {
   WeeklyScore,
   WeeklyTrendState,
   WeeklyWorkoutSummary,
+  WeeklyLoadSummary,
+  WeeklyProgression,
 } from "@aivo/types";
 
 import { addDays, startOfWeek } from "./period";
+import { calculateLoadAnalytics, acwrState, type LoadDayInput } from "./load-analytics";
+import {
+  nextWeekPrescription,
+  type SlotOutcome,
+} from "./strength";
+
+/**
+ * The outcome of a slot of the program of the week.
+ *
+ * The outcome is what the user actually did. It is the input of the
+ * progression of the next week.
+ */
+export type WeeklySlotOutcome = SlotOutcome;
 
 /**
  * The inputs of the weekly report engine.
@@ -64,6 +80,34 @@ export type WeeklyReportEngineInput = {
   previousSessions: WeeklySessionInput[];
   /** The number of sessions that were planned for the week. */
   plannedSessions: number | null;
+  /**
+   * The outcomes of the slots of the program of the week.
+   *
+   * The list is empty when the product does not know the program of the
+   * user, and the progression is then empty too.
+   */
+  slotOutcomes?: WeeklySlotOutcome[];
+  /**
+   * The slots of the program of the user.
+   *
+   * The slots are the baseline the progression moves. Without them the
+   * progression is empty.
+   */
+  programSlots?: ProgramSlot[];
+  /**
+   * The index of the week of the program.
+   *
+   * The index is zero for the first week of the program, and it decides the
+   * deload weeks.
+   */
+  programWeekIndex?: number;
+  /**
+   * The load of every day of the training, most recent last.
+   *
+   * The list carries the 28 days the workload ratio needs. It is empty for a
+   * user who never trained.
+   */
+  loadDays?: LoadDayInput[];
 
   /** The nutrition of every day that carries data, for the week and the week before. */
   nutritionDays: WeeklyNutritionDay[];
@@ -361,6 +405,77 @@ export function buildWeeklyWorkout(
       input.plannedSessions === null
         ? null
         : Math.max(0, input.plannedSessions - completed),
+    progression: buildWeeklyProgression(input),
+    load: buildWeeklyLoad(input),
+  };
+}
+
+/**
+ * The progression of the exercises of the week.
+ *
+ * The progression is empty for a `BASIC` report: it is one of the numbers a
+ * paid plan adds, and a formula the user never sees cannot be sold.
+ */
+export function buildWeeklyProgression(
+  input: WeeklyReportEngineInput,
+): WeeklyProgression[] {
+  if (input.depth === "BASIC") {
+    return [];
+  }
+
+  const slots = input.programSlots ?? [];
+  const outcomes = input.slotOutcomes ?? [];
+
+  if (slots.length === 0 || outcomes.length === 0) {
+    return [];
+  }
+
+  return nextWeekPrescription({
+    slots,
+    lastWeek: outcomes,
+    weekIndex: input.programWeekIndex ?? 0,
+  }).map((progression) => ({
+    exerciseId: progression.exerciseId,
+    sets: progression.sets,
+    reps: progression.reps,
+    holdSeconds: progression.holdSeconds,
+    decision: progression.decision,
+    achievedDifficulty: progression.achievedDifficulty,
+  }));
+}
+
+/**
+ * The load of the week, seen through the workload ratio.
+ *
+ * The summary is `null` for a `BASIC` report and for a user without 28 days
+ * of history: the ratio built on a week is a guess.
+ */
+export function buildWeeklyLoad(
+  input: WeeklyReportEngineInput,
+): WeeklyLoadSummary | null {
+  if (input.depth === "BASIC") {
+    return null;
+  }
+
+  const days = input.loadDays ?? [];
+
+  if (days.length === 0) {
+    return null;
+  }
+
+  const load = calculateLoadAnalytics(days, input.periodEnd);
+
+  if (!load) {
+    return null;
+  }
+
+  return {
+    acuteLoad: load.acuteLoad,
+    chronicLoad: load.chronicLoad,
+    acwr: load.acwr,
+    acwrState: load.acwr === null ? "SWEET_SPOT" : acwrState(load.acwr),
+    monotony: load.monotony,
+    strain: load.strain,
   };
 }
 

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import type { ProgramSlot } from "@aivo/types";
+
+import { addDays } from "./period";
 import {
   buildWeeklyFocus,
   buildWeeklyImprovement,
@@ -15,7 +18,6 @@ import {
   type WeeklyReportEngineInput,
   type WeeklySessionInput,
 } from "./weekly-report";
-
 /**
  * The inputs of a week with data.
  */
@@ -469,5 +471,92 @@ describe("the depth of the report", () => {
 
     expect(full.content.insights.length).toBeGreaterThan(0);
     expect(basic.content.insights).toHaveLength(0);
+  });
+});
+
+describe("the progression of the week", () => {
+  const slots: ProgramSlot[] = [
+    {
+      pattern: "SQUAT",
+      exerciseId: "SQUAT",
+      sets: 3,
+      reps: 10,
+      holdSeconds: null,
+      targetDifficulty: 30,
+    },
+  ];
+
+  it("asks for one more repetition when the target was reached", () => {
+    const report = buildWeeklyReport(
+      input({
+        programSlots: slots,
+        slotOutcomes: [{ exerciseId: "SQUAT", sets: 3, validReps: 10 }],
+      }),
+    );
+
+    expect(report.workout.progression).toHaveLength(1);
+    expect(report.workout.progression[0]?.decision).toBe("PROGRESSED");
+    expect(report.workout.progression[0]?.reps).toBe(11);
+  });
+
+  it("asks for less when the target was missed", () => {
+    const report = buildWeeklyReport(
+      input({
+        programSlots: slots,
+        slotOutcomes: [{ exerciseId: "SQUAT", sets: 3, validReps: 4 }],
+      }),
+    );
+
+    expect(report.workout.progression[0]?.decision).toBe("REDUCED");
+    expect(report.workout.progression[0]?.reps).toBe(9);
+  });
+
+  it("is empty without a program", () => {
+    const report = buildWeeklyReport(input());
+
+    expect(report.workout.progression).toEqual([]);
+  });
+
+  it("stays out of the basic depth", () => {
+    const report = buildWeeklyReport(
+      input({
+        depth: "BASIC",
+        programSlots: slots,
+        slotOutcomes: [{ exerciseId: "SQUAT", sets: 3, validReps: 10 }],
+      }),
+    );
+
+    expect(report.workout.progression).toEqual([]);
+  });
+});
+
+describe("the load of the week", () => {
+  it("is missing without a history of training", () => {
+    const report = buildWeeklyReport(input());
+
+    expect(report.workout.load).toBe(null);
+  });
+
+  it("carries the workload ratio of the training days", () => {
+    const loadDays = Array.from({ length: 29 }, (_, index) => ({
+      date: addDays("2026-10-18", index),
+      load: 100,
+    }));
+
+    const report = buildWeeklyReport(input({ loadDays }));
+
+    expect(report.workout.load).not.toBe(null);
+    expect(report.workout.load?.acwr).not.toBe(null);
+  });
+
+  it("stays out of the basic depth", () => {
+    const loadDays = Array.from({ length: 29 }, (_, index) => ({
+      date: addDays("2026-10-18", index),
+      load: 100,
+    }));
+
+    const report = buildWeeklyReport(input({ depth: "BASIC", loadDays }));
+
+    expect(report.workout.load).toBe(null);
   });
 });

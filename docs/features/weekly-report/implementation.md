@@ -67,6 +67,8 @@ makes a report reproducible and auditable.
 | `previousWeekRange` | Resolves the week before, which is the baseline of the comparison. |
 | `weeklyReportWeekdays` | The seven local days of a period. |
 | `buildWeeklyWorkout` | The sessions, the duration, the load and the completion. |
+| `buildWeeklyProgression` | What the next week asks for each exercise of the program. |
+| `buildWeeklyLoad` | The workload ratio of the training, over the 28 days. |
 | `buildWeeklyNutrition` | The averages, the targets and the adherence of the calories and the protein. |
 | `buildWeeklyMissions` | The missions, the perfect days, the XP and the streak. |
 | `buildWeeklyActivity` | The steps, the active minutes and the active calories. |
@@ -353,7 +355,7 @@ from the entitlements of the user.
 | Depth | What it holds | Who reads it |
 | ----- | ------------- | ------------ |
 | `BASIC` | The headline, the summary, the overview, the score, the streak, the sessions and the calories. | The Free plan. |
-| `FULL` | The basic report plus the insights, the achievement, the improvement area and the targets of next week. | Plus and Pro. |
+| `FULL` | The basic report plus the insights, the achievement, the improvement area, the targets of next week, the progression of the program and the workload ratio. | Plus and Pro. |
 
 - `WeeklyReportDepth` is the type of `packages/types/src/weekly-report.ts`.
   It is not the detail level of the email (`WeeklyReportDetailLevel`): the
@@ -378,6 +380,35 @@ from the entitlements of the user.
 - Both clients show a paywall panel in place of the sections a basic report
   does not carry, so the user sees what the upgrade adds at the place where
   the value is understood.
+
+### 8.11 The progression and the load of the week (2026-11-20)
+
+The report carries two numbers that only a paid plan adds, because they are
+the answer to "what should I do next week" and "am I training too much".
+
+| Section | Engine | Entitlement |
+| ------- | ------ | ----------- |
+| `workout.progression` | `buildWeeklyProgression` → `nextWeekPrescription` of `@aivo/analytics` | `FULL` only. |
+| `workout.load` | `buildWeeklyLoad` → `calculateLoadAnalytics` of `@aivo/analytics` | `FULL` only. |
+
+- **The progression** compares the slots of the program of the user with what
+  the user actually did. The engine decides `PROGRESSED`, `HELD` or
+  `REDUCED` from the difficulty the user reached, and it applies the deload
+  volume of the deload weeks. The rules live in
+  `packages/analytics/src/strength.ts`, never in the report.
+- **The load** is the acute to chronic workload ratio over the 28 days that
+  precede the week. The ratio stays missing below 28 days of history: it
+  would move with a single session.
+- The two sections read the program of the user through the
+  `ProgramService` of `apps/api/src/features/program/program.service.ts`, the
+  single place that resolves the template and adapts it to the equipment, the
+  duration and the recovery. The schedule of the week and the progression of
+  the report therefore never disagree about the program of the user.
+- The service passes `programSlots`, `slotOutcomes`, `programWeekIndex` and
+  `loadDays` to the engine. Without a program the progression is empty and
+  the load is missing: the report never invents a number.
+- Both sections are `null` or empty in the `BASIC` depth. The Free user keeps
+  the summary of the week, and the upgrade shows what it adds.
 
 ### 8.10 One report page for 7 and 30 days, Web only (2026-11-18)
 

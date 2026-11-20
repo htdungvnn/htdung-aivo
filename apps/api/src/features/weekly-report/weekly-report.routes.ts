@@ -27,6 +27,7 @@ import {
 
 import type { AuthConfig } from "../auth/auth.config";
 import type { FeatureGuard } from "../billing/billing.guard";
+import type { ProgramService } from "../program/program.service";
 import type { WeeklyReportConfig } from "./weekly-report.config";
 import { resolveWeeklyReportConfig } from "./weekly-report.config";
 import { WeeklyReportError } from "./weekly-report.errors";
@@ -380,6 +381,13 @@ export type WeeklyReportRoutesOptions = {
    */
   healthRepository?: HealthRepository | null;
   /**
+   * The program of the user.
+   *
+   * The progression of the report compares the program with what the user
+   * did, so the report needs the program of the user.
+   */
+  program?: ProgramService | null;
+  /**
    * The guard of the paid features.
    *
    * The guard resolves the depth of the report from the entitlements of the
@@ -407,6 +415,7 @@ export function createWeeklyReportRoutes(options: WeeklyReportRoutesOptions) {
       coachRepository: options.coachRepository,
       bodyRepository: options.bodyRepository,
       healthRepository: options.healthRepository ?? null,
+      program: options.program ?? null,
       config: options.weeklyReportConfig ?? resolveWeeklyReportConfig({}),
       guard: options.guard ?? null,
       now: options.now,
