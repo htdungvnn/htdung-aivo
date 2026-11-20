@@ -14,7 +14,7 @@
   "devDependencies": {
     "@aivo/eslint-config": "workspace:*",
     "@aivo/typescript-config": "workspace:*",
-    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.0",
     "@vitejs/plugin-react": "^5.0.4",
     "@types/node": "26.4.1",
