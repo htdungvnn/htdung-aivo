@@ -97,6 +97,7 @@ and the architecture of authentication, AI routing and subscription.
 | --- | --- |
 | [V1 product review](reviews/v1-product-review/README.md) | Product, retention, monetization, privacy, health and AI safety. |
 | [Feature map, 2026-11-16](reviews/2026-11-16-feature-ui-map.md) | Every feature mapped to its logic, API, tables and screens on that day. |
+| [Exercises, seed data and engine formulas, 2026-11-20](reviews/2026-11-20-exercise-seed-and-engine-formulas.md) | The exercise catalogue, the common data, the formulas of the engine and the monetization that depends on them. |
 
 ## Checking the documentation
 
