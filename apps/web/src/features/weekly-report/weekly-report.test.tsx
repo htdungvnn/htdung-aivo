@@ -78,6 +78,7 @@ const report: WeeklyReport = {
     daysReachingProteinTarget: null,
     calorieAdherence: null,
     proteinAdherence: null,
+    mealPhotos: [],
   },
   activity: {
     tracked: false,

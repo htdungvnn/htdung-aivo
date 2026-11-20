@@ -19,6 +19,7 @@ import type {
   WeeklyScore,
   WeeklyWorkoutSummary,
 } from "@aivo/types";
+import { analysisMealPhotoSchema } from "@aivo/validation";
 
 /**
  * The schemas of the responses of the weekly report.
@@ -85,6 +86,7 @@ export const weeklyNutritionSchema: z.ZodType<WeeklyNutritionSummary> =
     daysReachingProteinTarget: z.number().nullable(),
     calorieAdherence: z.number().nullable(),
     proteinAdherence: z.number().nullable(),
+    mealPhotos: z.array(analysisMealPhotoSchema),
   });
 
 /** The schema of the missions of the week. */

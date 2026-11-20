@@ -1,4 +1,5 @@
 import type {
+  AnalysisMealPhoto,
   AuthUser,
   DailyNutrition,
   FoodOption,
@@ -123,9 +124,23 @@ export const mealFoodSchema = z.object({
   confidence: z.enum(["HIGH", "NEEDS_REVIEW", "UNABLE_TO_ESTIMATE"]).nullable(),
 });
 
+/**
+ * A meal of a report that has a photo.
+ *
+ * The bytes of the photo are never part of a report: the client asks the
+ * nutrition route for the photo of the meal.
+ */
+export const analysisMealPhotoSchema: z.ZodType<AnalysisMealPhoto> = z.object({
+  mealId: z.string(),
+  date: z.string(),
+  type: z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK"]),
+  name: z.string(),
+  calories: z.number(),
+  aiCalories: z.number().nullable(),
+});
+
 /** A logged meal. */
-export const mealSchema: z.ZodType<Meal> = z.object({
-  id: z.string(),
+export const mealSchema: z.ZodType<Meal> = z.object({  id: z.string(),
   userId: z.string(),
   type: z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK"]),
   consumedAt: z.string(),

@@ -30,6 +30,7 @@ function input(
     previousSessions: [],
     plannedSessions: 4,
     nutritionDays: [],
+    mealPhotos: [],
     previousNutritionDays: [],
     targetCalories: 2000,
     targetProteinGrams: 140,

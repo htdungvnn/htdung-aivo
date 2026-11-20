@@ -18,6 +18,7 @@
  */
 
 import type {
+  AnalysisMealPhoto,
   WeeklyActivitySummary,
   WeeklyBodySummary,
   WeeklyComparison,
@@ -67,6 +68,14 @@ export type WeeklyReportEngineInput = {
   nutritionDays: WeeklyNutritionDay[];
   /** The nutrition of the week before. */
   previousNutritionDays: WeeklyNutritionDay[];
+  /**
+   * The meals of the week that have a photo.
+   *
+   * The photos are the input of the nutrition of the report, so they are
+   * shown next to the numbers. The list is empty for a plan that does not
+   * carry the feature, and for a week whose photos were already deleted.
+   */
+  mealPhotos: AnalysisMealPhoto[];
   /** The daily calorie target. */
   targetCalories: number | null;
   /** The daily protein target, in grams. */
@@ -357,6 +366,7 @@ export function buildWeeklyNutrition(
     targetProteinGrams: input.targetProteinGrams,
     loggedDays: input.nutritionDays.length,
     expectedDays: WEEK_DAYS,
+    mealPhotos: input.mealPhotos,
     daysWithinCalorieTarget: countDaysWithinCalorieTarget(
       input.nutritionDays,
       input.targetCalories,

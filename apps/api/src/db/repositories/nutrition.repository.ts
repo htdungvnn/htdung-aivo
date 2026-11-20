@@ -428,6 +428,39 @@ export function createD1NutritionRepository(
       return (result?.results ?? []).map(mapMealFood);
     },
 
+    async listFirstMealFoodNames(
+      mealIds: string[],
+    ): Promise<Map<string, string>> {
+      const names = new Map<string, string>();
+
+      if (mealIds.length === 0) {
+        return names;
+      }
+
+      // The names of many meals are read in one query: a report shows the
+      // name of a meal next to its photo, and it must not run one query per
+      // meal.
+      const placeholders = mealIds.map((_, index) => `?${index + 1}`).join(", ");
+      const result = await db
+        .prepare(
+          `SELECT meal_id, name
+           FROM nutrition_meal_food
+           WHERE meal_id IN (${placeholders})
+           ORDER BY position ASC`,
+        )
+        .bind(...mealIds)
+        .all<Record<string, unknown>>();
+
+      for (const row of result?.results ?? []) {
+        const mealId = String(row["meal_id"]);
+        if (!names.has(mealId)) {
+          names.set(mealId, String(row["name"]));
+        }
+      }
+
+      return names;
+    },
+
     async listMealsByUser(userId: string): Promise<MealRow[]> {
       const result = await db
         .prepare(`${selectMeal} WHERE user_id = ?1 ORDER BY consumed_at DESC`)

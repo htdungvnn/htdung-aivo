@@ -11,6 +11,7 @@ import {
   type WeeklySessionInput,
 } from "@aivo/analytics";
 import type {
+  AnalysisMealPhoto,
   Goal,
   OnboardingProfile,
   WeeklyReport,
@@ -512,6 +513,12 @@ export class WeeklyReportService {
       previousNutritionDays: nutritionDays.filter(
         (day) => day.date >= previous.from && day.date <= previous.to,
       ),
+      mealPhotos: await this.readMealPhotos(
+        userId,
+        period.from,
+        period.to,
+        timeZone,
+      ),
       targetCalories: plan?.data.nutrition?.dailyCalories ?? null,
       targetProteinGrams: plan?.data.nutrition?.proteinGrams ?? null,
       missionDays: missionDays.filter(
@@ -640,6 +647,55 @@ export class WeeklyReportService {
           totalReps > 0 ? (totalLoad * reps) / totalReps : totalLoad / totals.size,
       }))
       .sort((left, right) => right.load - left.load);
+  }
+
+  /**
+   * The meals of the week that have a photo.
+   *
+   * A meal without a photo, and a meal of a plan that does not carry the
+   * feature, are not in the list: only a scanned meal has one.
+   */
+  private async readMealPhotos(
+    userId: string,
+    from: string,
+    to: string,
+    timeZone: string,
+  ): Promise<AnalysisMealPhoto[]> {
+    const window = momentWindow(from, to);
+    const meals = await this.nutritionRepository.listMealsBetween(
+      userId,
+      window.from,
+      window.to,
+    );
+
+    const candidates = meals.filter((meal) => {
+      if (!meal.photoKey) {
+        return false;
+      }
+
+      const date = this.localDate(meal.consumedAt, timeZone);
+
+      return date !== null && date >= from && date <= to;
+    });
+
+    if (candidates.length === 0) {
+      return [];
+    }
+
+    const names = await this.nutritionRepository.listFirstMealFoodNames(
+      candidates.map((meal) => meal.id),
+    );
+
+    return candidates
+      .map((meal) => ({
+        mealId: meal.id,
+        date: this.localDate(meal.consumedAt, timeZone) ?? "",
+        type: meal.type,
+        name: names.get(meal.id) ?? "",
+        calories: meal.nutrition.calories,
+        aiCalories: meal.aiNutrition?.calories ?? null,
+      }))
+      .sort((left, right) => right.date.localeCompare(left.date));
   }
 
   /**

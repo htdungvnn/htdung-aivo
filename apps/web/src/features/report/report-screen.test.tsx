@@ -54,6 +54,7 @@ const overview = {
     caloriesSeries: series("nutrition.calories", "kcal", [["2026-11-12", 1800], ["2026-11-13", 1886]]),
     proteinSeries: series("nutrition.protein", "g", [["2026-11-12", 90], ["2026-11-13", 94]]),
     macroSeries: [],
+    mealPhotos: [],
     confidence: "medium",
   },
   workout: {

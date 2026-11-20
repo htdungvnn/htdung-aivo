@@ -542,6 +542,13 @@ export interface NutritionRepository {
   saveMeal(input: SaveMealInput): Promise<MealRow>;
   findMealById(userId: string, mealId: string): Promise<MealRow | null>;
   listMealFoods(mealId: string): Promise<MealFoodRow[]>;
+  /**
+   * The first food of every meal of a list.
+   *
+   * A report shows the name of a meal next to its photo, and it reads the
+   * names of many meals in one query instead of one query per meal.
+   */
+  listFirstMealFoodNames(mealIds: string[]): Promise<Map<string, string>>;
   listMealsByUser(userId: string): Promise<MealRow[]>;
   /**
    * The meals of a user consumed inside a range of moments, most recent

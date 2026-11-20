@@ -47,6 +47,60 @@ The `NUTRITION_SCAN` unit covers the whole scan, the estimate included.
 - A failed or implausible estimate leaves the food without nutrition, as
   before, and the scan still succeeds.
 
+## The photos of the meals
+
+`GET /nutrition/meals/:id/photo` (`apps/api/src/features/nutrition/diary/meal.service.ts`).
+
+The bytes of a photo live in R2, never in D1. The bucket has no public
+domain, so a photo is only ever served by the API, which checks the session
+and the ownership of the meal.
+
+```text
+scan (POST /nutrition/scans)
+  → the photo is stored in R2 under meals/<user>/<scan>.<ext>
+  → the key is stored in nutrition_scan.image_key
+confirm (POST /nutrition/meals with a scanId)
+  → the meal takes the key of the photo of its scan
+  → the AI recalculates the nutrition from the photo, once
+```
+
+| Part | Where |
+| ---- | ----- |
+| The storage of the bytes | `scan/meal-photo.store.ts` → `R2MealPhotoStore` |
+| The recalculation | `scan/meal-reestimation.provider.ts` |
+| The task of the model | `NUTRITION.FOOD_IMAGE_REESTIMATION` (VISION tier) |
+| The columns | `migrations/0019_aivo_meal_photo.sql` |
+
+The lifecycle rule of the bucket deletes the objects after 30 days. D1 keeps
+the key, so the diary and the reports never break: a meal whose photo is
+gone shows a placeholder.
+
+### The recalculation of the nutrition
+
+The product owner decided on 2026-11-20 that the photo of a meal is the input
+of the nutrition of the report. The model reads the photo again and gives the
+nutrition of the foods it sees.
+
+- It runs exactly once per meal, when the meal is logged. A meal is created
+  exactly once.
+- It is a paid feature (`NUTRITION_REPORT`), so the Free plan keeps its
+  curated nutrition and never spends an inference.
+- The answer is kept only when it could describe a real food
+  (`isPlausibleReestimation`): the same bounds as the estimate of an unknown
+  food.
+- The estimate never replaces the nutrition of the meal. It is stored in
+  `nutrition_meal.ai_nutrition`, next to the curated nutrition, and it is
+  always shown as an estimate.
+- A failed, refused or implausible answer leaves the meal with its curated
+  nutrition and no estimate. The meal itself never fails because of it.
+
+### The deviations from the specification
+
+| Topic | Deviation |
+| ----- | --------- |
+| A number written by a model (2026-11-20) | The recalculation of the nutrition of a photo is the second place of the product where a model writes a number. It is guarded like the estimate of an unknown food: a plausibility check, and it never replaces the curated nutrition of the meal. |
+| The retention of a photo (2026-11-20) | The specification said a photo is deleted with its meal. The product owner decided that the photo is kept for 30 days in R2 and that the food data stays in D1 forever, so the reports of the last month carry their photos. |
+
 ## The deviations from the specification
 
 | Topic | Deviation |

@@ -7,6 +7,7 @@ import type {
   FoodVisionResult,
   NutritionVisionProvider,
 } from "./food-vision.provider";
+import type { MealPhotoStore } from "./meal-photo.store";
 
 const IMAGE_BYTES = new TextEncoder().encode("aivo-test-image");
 
@@ -51,7 +52,10 @@ const goodVision: FoodVisionResult = {
   mealConfidence: 0.88,
 };
 
-function createService(provider: NutritionVisionProvider) {
+function createService(
+  provider: NutritionVisionProvider,
+  photoStore?: MealPhotoStore,
+) {
   const repository = createMemoryNutritionRepository();
   const service = new FoodScanService({
     repository,
@@ -59,8 +63,34 @@ function createService(provider: NutritionVisionProvider) {
     confidenceThreshold: 0.75,
     now: () => new Date("2026-11-12T09:00:00.000Z"),
     hashImage,
+    photoStore: photoStore ?? null,
   });
   return { repository, service };
+}
+
+/**
+ * The photo store of the tests.
+ */
+class InMemoryPhotoStore implements MealPhotoStore {
+  readonly objects = new Map<string, { bytes: Uint8Array; mediaType: string }>();
+
+  async put(input: {
+    userId: string;
+    mealId: string;
+    bytes: Uint8Array;
+    mediaType: string;
+  }): Promise<string> {
+    const key = `meals/${input.userId}/${input.mealId}.jpg`;
+    this.objects.set(key, { bytes: input.bytes, mediaType: input.mediaType });
+    return key;
+  }
+
+  async get(input: {
+    userId: string;
+    key: string;
+  }): Promise<{ bytes: Uint8Array; mediaType: string } | null> {
+    return this.objects.get(input.key) ?? null;
+  }
 }
 
 describe("toConfidenceLevel", () => {
@@ -78,6 +108,28 @@ describe("toConfidenceLevel", () => {
 });
 
 describe("FoodScanService.analyze", () => {
+  it("keeps the photo of the scan", async () => {
+    const provider = createStubProvider(goodVision);
+    const store = new InMemoryPhotoStore();
+    const { service, repository } = createService(provider, store);
+
+    const scan = await service.analyze({
+      userId: "user-1",
+      imageBytes: IMAGE_BYTES,
+      mediaType: "image/jpeg",
+      mealType: "LUNCH",
+    });
+
+    const stored = await repository.findScanById("user-1", scan.id);
+    expect(stored?.imageKey).toBe(`meals/user-1/${scan.id}.jpg`);
+
+    const photo = await store.get({
+      userId: "user-1",
+      key: stored?.imageKey ?? "",
+    });
+    expect(photo?.bytes).toEqual(IMAGE_BYTES);
+  });
+
   it("resolves the identified foods into structured nutrition", async () => {
     const provider = createStubProvider(goodVision);
     const { service } = createService(provider);

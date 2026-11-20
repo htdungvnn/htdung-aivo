@@ -175,6 +175,18 @@ export async function deleteMeal(mealId: string): Promise<void> {
 }
 
 /**
+ * The URL of the photo of a meal.
+ *
+ * The photo is never a public URL: the API checks the session and the
+ * ownership of the meal, and the photo is deleted after a month. A meal
+ * without a photo, or a photo that is already gone, answers with a 404 and
+ * the caller shows the placeholder.
+ */
+export function mealPhotoUrl(mealId: string): string {
+  return `${API_BASE_URL}/nutrition/meals/${encodeURIComponent(mealId)}/photo`;
+}
+
+/**
  * The recommendations for the next meal.
  */
 export async function getRecommendations(

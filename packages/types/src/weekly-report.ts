@@ -9,6 +9,8 @@
  * can tell a real zero from a value that was never recorded.
  */
 
+import type { AnalysisMealPhoto } from "./analysis";
+
 /** The lifecycle of a weekly report. */
 export type WeeklyReportStatus =
   | "PENDING"
@@ -174,6 +176,14 @@ export type WeeklyNutritionSummary = {
   calorieAdherence: number | null;
   /** The share of the tracked days that reached the protein target. */
   proteinAdherence: number | null;
+  /**
+   * The meals of the week that have a photo.
+   *
+   * The photos are the input of the nutrition of the report, so they are
+   * shown next to the numbers. The list is empty for a plan that does not
+   * carry the feature, and for a week whose photos were already deleted.
+   */
+  mealPhotos: AnalysisMealPhoto[];
 };
 
 /** The missions and the streak of the week. */

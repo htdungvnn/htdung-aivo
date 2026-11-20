@@ -76,6 +76,7 @@ function overview(overrides: Partial<AnalysisOverview> = {}): AnalysisOverview {
       },
       proteinSeries: { id: "protein", label: "Protein", unit: "g", points: [] },
       macroSeries: [],
+      mealPhotos: [],
       confidence: "low",
     },
     workout: {

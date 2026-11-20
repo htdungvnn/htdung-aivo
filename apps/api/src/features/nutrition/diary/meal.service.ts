@@ -8,6 +8,7 @@ import type {
   NutritionSummary,
   NutritionTarget,
   PortionAmount,
+  SubscriptionFeature,
 } from "@aivo/types";
 import {
   FOOD_BY_ID,
@@ -18,7 +19,6 @@ import {
 
 import type { NutritionRepository } from "../../../db/types";
 import { generateToken } from "../../auth/crypto";
-import type { FeatureGuard } from "../../billing/billing.guard";
 import { searchFoods } from "../food.service";
 import type { CuratedFood } from "@aivo/nutrition-content";
 import { nutritionErrors } from "../nutrition.errors";
@@ -26,6 +26,26 @@ import { NutritionTargetService } from "../target.service";
 import { toDataUri } from "../scan/image-hash";
 import type { MealPhotoStore } from "../scan/meal-photo.store";
 import type { MealNutritionReestimator } from "../scan/meal-reestimation.provider";
+
+/**
+ * The paid features the meal service asks about.
+ *
+ * The service never talks to the billing service: it asks whether a feature
+ * is part of the plan of the user, and the guard answers.
+ */
+export type MealFeatureGuard = {
+  isEnabled(userId: string, feature: SubscriptionFeature): Promise<boolean>;
+  /**
+   * Reserve one unit of the quota of a feature.
+   *
+   * The recalculation costs an inference, so the quota is reserved before it
+   * runs and released when it fails.
+   */
+  reserve(
+    userId: string,
+    feature: SubscriptionFeature,
+  ): Promise<{ commit: () => Promise<void>; release: () => Promise<void> }>;
+};
 
 /**
  * The meal diary domain.
@@ -59,7 +79,7 @@ export type MealServiceContext = {
    * The recalculation is a paid feature, so the guard decides whether it may
    * run. It is optional so that the service stays usable without billing.
    */
-  guard?: FeatureGuard | null;
+  guard?: MealFeatureGuard | null;
 };
 
 /** A food the user confirmed or edited. */
@@ -262,6 +282,13 @@ export class MealService {
     const store = this.ctx.photoStore;
 
     if (!store) {
+      return null;
+    }
+
+    // The photo is part of the paid reports, so a plan that does not carry
+    // it never reads one. The clients fall back to the placeholder.
+    const guard = this.ctx.guard;
+    if (guard && !(await guard.isEnabled(userId, "NUTRITION_REPORT"))) {
       return null;
     }
 

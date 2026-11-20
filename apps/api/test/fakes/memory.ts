@@ -544,6 +544,18 @@ export function createMemoryNutritionRepository(): NutritionRepository {
     async listMealFoods(mealId) {
       return mealFoods.get(mealId) ?? [];
     },
+    async listFirstMealFoodNames(mealIds) {
+      const names = new Map<string, string>();
+
+      for (const mealId of mealIds) {
+        const first = (mealFoods.get(mealId) ?? [])[0];
+        if (first) {
+          names.set(mealId, first.name);
+        }
+      }
+
+      return names;
+    },
     async listMealsByUser(userId) {
       return [...meals.values()]
         .filter((meal) => meal.userId === userId)

@@ -124,28 +124,27 @@ The meal is stored in D1 with the recalculated nutrition, marked as an estimate
 **R2** — bucket `aivo-food-images`, one lifecycle rule that expires every
 object after 30 days.
 
-**D1** — one new table:
+**D1** — no new table. The scan and the meal each gain columns:
 
 ```sql
-CREATE TABLE IF NOT EXISTS "nutrition_meal_photo" (
-  "meal_id" text not null primary key
-    references "nutrition_meal" ("id") on delete cascade,
-  "user_id" text not null references "auth_user" ("id") on delete cascade,
-  "image_key" text not null,
-  "media_type" text not null,
-  "created_at" date not null
-);
+ALTER TABLE "nutrition_scan" ADD COLUMN "image_key" text;
+
+ALTER TABLE "nutrition_meal" ADD COLUMN "photo_key" text;
+ALTER TABLE "nutrition_meal" ADD COLUMN "media_type" text;
+ALTER TABLE "nutrition_meal" ADD COLUMN "ai_nutrition" text;
 ```
 
-The `image_key` stays in D1 after the object is deleted. The photo is then
-gone and the row says where it used to be, so the client shows the
+The photo is uploaded when the scan is analysed, before the meal exists: the
+user confirms the scan in a second step, and the meal takes the key of the
+photo of its scan. The object is never moved.
+
+The tables are not rebuilt. A rebuild of `nutrition_meal` would drop the
+table, and SQLite would cascade the delete to `nutrition_meal_food` and null
+the `completed_meal_id` of `nutrition_meal_plan`.
+
+The `photo_key` stays in D1 after the object is deleted. The photo is then
+gone and the column says where it used to be, so the client shows the
 placeholder instead of a broken image.
-
-**`nutrition_meal`** gains two columns:
-
-- `photo_key` — the key of the photo, `null` for a manual meal.
-- `ai_nutrition` — the recalculated nutrition, `null` when the recalculation
-  did not run or when its answer was dropped.
 
 ### 6.3 The entitlement
 
