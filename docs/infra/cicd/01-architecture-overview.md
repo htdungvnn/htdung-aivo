@@ -74,7 +74,7 @@ push to `main` is never cancelled, so a release is never interrupted.
 | `lint`      | `changes`  | any workspace changed                     | `turbo run lint --filter=...[$base]`                        |
 | `types`     | `changes`  | any workspace changed                     | `turbo run check-types --filter=...[$base]`                 |
 | `test`      | `changes`  | any workspace changed                     | `turbo run test --filter=...[$base]`                        |
-| `docs`      | `changes`  | any workspace, document or script changed | The five checks of the documentation, described below       |
+| `docs`      | `changes`  | any workspace, document or script changed | The six checks of the documentation, described below       |
 | `build`     | `changes`  | any workspace changed                     | `turbo run build --filter=...[$base]`                       |
 | `security`  | —          | always                                    | `pnpm audit`, gitleaks scan, secret-file check              |
 | `web-e2e`   | `changes`  | `apps/web/**` or `packages/**` changed    | Playwright suite against `vite preview`                     |
@@ -144,6 +144,34 @@ A job that is skipped because nothing relevant changed reports as **skipped**,
 not as passed. GitHub treats a skipped required check as successful, but the
 `changes` job guarantees that the check that actually matters for a given
 change is never skipped by accident.
+
+**The jobs run on a self-hosted Mac.** Every job of every workflow declares
+`runs-on: [self-hosted, macOS, ARM64, aivo]` instead of `ubuntu-latest`. A
+self-hosted runner does not consume the hosted minutes of the plan, so the
+gate keeps running when the spending limit of the account is reached. The
+runner is registered for the repository only, it never runs a workflow of
+another repository, and it holds the credentials of this repository alone.
+
+The runner lives outside the repository, at `~/aivo-runner`, and it is started
+by `launchd` so it survives a reboot:
+
+```bash
+launchctl load ~/Library/LaunchAgents/com.aivo.actions.runner.plist
+```
+
+The `launchd` agent sets the `PATH` explicitly, because the runner does not
+read the shell profile of the user. The Node.js of the runner is the one of
+nvm, and `corepack` provides the pinned pnpm of the repository.
+
+Two steps of the gate need a macOS variant, because their Linux form does not
+exist on a Mac:
+
+- The secret scan downloads the Darwin archive of gitleaks and verifies it
+  with `shasum -a 256` instead of `sha256sum`. The step decides the archive
+  from `uname`, so it stays correct if the job is moved back to Linux.
+- The Playwright step installs the browser without `--with-deps`, because
+  that flag installs the system libraries of the browser and is supported on
+  Linux only.
 
 **The docs job keeps the documentation true.** The documentation of the
 repository is written by hand, so it drifts from the code: a route is added

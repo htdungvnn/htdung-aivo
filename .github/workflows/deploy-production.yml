@@ -44,7 +44,7 @@ jobs:
   # reported as a success, and the failure is what stops every downstream job.
   preflight:
     name: Check the release configuration
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, aivo]
     steps:
       - name: Check the required secrets and variables
         env:
@@ -71,7 +71,7 @@ jobs:
   validate:
     name: Validate
     needs: preflight
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, aivo]
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -116,7 +116,7 @@ jobs:
   migrate:
     name: Apply the database migrations
     needs: validate
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, aivo]
     environment: production
     steps:
       - name: Check out the repository
@@ -183,7 +183,7 @@ jobs:
   deploy-api:
     name: Deploy the API
     needs: [validate, migrate]
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, aivo]
     environment: production
     steps:
       - name: Check out the repository
@@ -251,7 +251,7 @@ jobs:
   deploy-web:
     name: Deploy the web app
     needs: [validate, deploy-api]
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, aivo]
     environment: production
     steps:
       - name: Check out the repository
@@ -300,7 +300,7 @@ jobs:
   smoke:
     name: Smoke test
     needs: [deploy-api, deploy-web]
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, aivo]
     environment: production
     steps:
       - name: Check out the repository

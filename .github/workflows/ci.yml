@@ -27,7 +27,7 @@ env:
 jobs:
   changes:
     name: Detect changes
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, aivo]
     permissions:
       contents: read
     outputs:
@@ -94,7 +94,7 @@ jobs:
     name: Lint
     needs: changes
     if: needs.changes.outputs.any == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, aivo]
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -135,7 +135,7 @@ jobs:
     name: Type check
     needs: changes
     if: needs.changes.outputs.any == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, aivo]
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -172,7 +172,7 @@ jobs:
     name: Test
     needs: changes
     if: needs.changes.outputs.any == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, aivo]
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -209,7 +209,7 @@ jobs:
     name: Docs
     needs: changes
     if: needs.changes.outputs.any == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, aivo]
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -262,7 +262,7 @@ jobs:
     name: Build
     needs: changes
     if: needs.changes.outputs.any == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, aivo]
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -301,7 +301,7 @@ jobs:
     # even when the change detection failed, because a dependency or a
     # credential can be introduced by any file. A skipped job would silently
     # weaken the gate.
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, aivo]
     permissions:
       contents: read
       # `gitleaks/gitleaks-action` reads the commits of a pull request through
@@ -381,7 +381,27 @@ jobs:
           GITLEAKS_VERSION: 8.30.1
         run: |
           set -euo pipefail
-          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+
+          # The archive of the runner depends on its platform. The job runs on
+          # a self-hosted Mac, so the Darwin archive is the one that is
+          # downloaded. `uname` decides, so the step stays correct when the
+          # job is moved to a Linux runner.
+          case "$(uname -s)" in
+            Darwin)
+              os="darwin"
+              arch="$(uname -m)"
+              ;;
+            Linux)
+              os="linux"
+              arch="x64"
+              ;;
+            *)
+              echo "::error::Unsupported runner platform: $(uname -s)"
+              exit 1
+              ;;
+          esac
+
+          archive="gitleaks_${GITLEAKS_VERSION}_${os}_${arch}.tar.gz"
           base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
 
           curl -sSfL -o "$RUNNER_TEMP/$archive" "$base/$archive"
@@ -389,7 +409,7 @@ jobs:
 
           # Verify the checksum before the binary is executed.
           expected="$(grep " $archive\$" "$RUNNER_TEMP/checksums.txt" | awk '{print $1}')"
-          actual="$(sha256sum "$RUNNER_TEMP/$archive" | awk '{print $1}')"
+          actual="$(shasum -a 256 "$RUNNER_TEMP/$archive" | awk '{print $1}')"
           if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
             echo "::error::Checksum mismatch for $archive"
             exit 1
@@ -414,7 +434,7 @@ jobs:
     name: Web end-to-end tests
     needs: changes
     if: needs.changes.outputs.web == 'true' || needs.changes.outputs.packages == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, aivo]
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -431,8 +451,17 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # `--with-deps` installs the system libraries of the browser. It is
+      # supported on Linux only, and it fails on a Mac. The browser of macOS
+      # ships with the system, so the step installs the browser alone.
       - name: Install the Playwright browsers
-        run: pnpm --filter web exec playwright install --with-deps chromium
+        run: |
+          set -euo pipefail
+          if [ "$(uname -s)" = "Darwin" ]; then
+            pnpm --filter web exec playwright install chromium
+          else
+            pnpm --filter web exec playwright install --with-deps chromium
+          fi
 
       - name: Build the web app
         run: pnpm --filter web build
@@ -455,7 +484,7 @@ jobs:
     name: Mobile CI
     needs: changes
     if: needs.changes.outputs.mobile == 'true' || needs.changes.outputs.packages == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, aivo]
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
