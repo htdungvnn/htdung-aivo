@@ -1,0 +1,726 @@
+---
+description: AIVO GitHub Flow for solo development with AI coding agents
+alwaysApply: true
+---
+
+# AIVO GitHub Flow
+
+AIVO is a solo-developed product heavily assisted by AI coding agents.
+
+Keep the workflow:
+
+- Simple
+- Fast
+- Safe
+- Learnable
+
+## Core Rule
+
+Use only:
+
+```text
+main
+feature/*
+```
+
+Never implement directly on `main`.
+
+All development work must follow:
+
+```text
+main
+  ↓
+feature/<task>
+  ↓
+AI Agent
+  ↓
+implement
+  ↓
+validate
+  ↓
+review diff
+  ↓
+commit
+  ↓
+push
+  ↓
+Pull Request
+  ↓
+CI / review
+  ↓
+main
+  ↓
+deploy
+```
+
+---
+
+# 1. Main Branch
+
+`main` must always be stable and deployable.
+
+Never:
+
+- Implement directly on `main`
+- Push development changes directly to `main`
+- Force push to `main`
+- Rewrite `main` history
+- Delete `main`
+
+All development must happen on a short-lived `feature/*` branch.
+
+---
+
+# 2. Feature Branch
+
+Use `feature/*` for ALL development work:
+
+- New features
+- Bug fixes
+- Refactoring
+- Tests
+- Documentation
+- Dependencies
+- Configuration
+- Infrastructure
+- CI/CD
+
+Examples:
+
+```text
+feature/ai-coach
+feature/food-scan
+feature/subscription
+feature/fix-refresh-token
+feature/fix-payment-webhook
+feature/model-router
+feature/cloudflare-deployment
+feature/update-dependencies
+```
+
+Do NOT create additional branch types:
+
+```text
+develop
+development
+staging
+fix/*
+hotfix/*
+chore/*
+refactor/*
+test/*
+docs/*
+release/*
+```
+
+The branch exists to isolate AI-generated development work from `main`.
+
+Use commit messages to describe the actual type of change.
+
+---
+
+# 3. Before Coding
+
+Always check:
+
+```bash
+git status
+git branch --show-current
+```
+
+If currently on `main`, create a feature branch BEFORE modifying code.
+
+When the working tree is safe:
+
+```bash
+git checkout main
+git pull --ff-only origin main
+git checkout -b feature/<short-description>
+```
+
+Example:
+
+```bash
+git checkout main
+git pull --ff-only origin main
+git checkout -b feature/ai-coach-memory
+```
+
+Never discard existing uncommitted user work.
+
+If switching branches, pulling, or another Git operation could overwrite existing work:
+
+1. Stop.
+2. Preserve the existing work.
+3. Report the conflict.
+
+Never reset or delete user work automatically.
+
+---
+
+# 4. Branch Naming
+
+Use:
+
+```text
+feature/<short-description>
+```
+
+Rules:
+
+- Lowercase
+- Kebab-case
+- Short
+- Descriptive
+- One logical task per branch
+
+Good:
+
+```text
+feature/ai-coach-memory
+feature/nutrition-dashboard
+feature/fix-refresh-token
+feature/payment-webhook
+feature/update-dependencies
+```
+
+Bad:
+
+```text
+test
+new
+changes
+my-branch
+agent-work
+final
+```
+
+---
+
+# 5. Keep Scope Small
+
+Follow:
+
+```text
+one task
+   ↓
+one feature branch
+   ↓
+one focused PR
+```
+
+Good:
+
+```text
+feature/food-scan
+```
+
+Do not combine unrelated work:
+
+```text
+food scan
++
+payment cleanup
++
+auth refactor
++
+unrelated UI changes
+```
+
+If unrelated issues are discovered:
+
+1. Do not automatically fix them.
+2. Report them.
+3. Handle them separately if needed.
+
+Do not expand scope simply because additional improvements are possible.
+
+---
+
+# 6. AI Agent Rules
+
+AI agents may:
+
+- Inspect the repository
+- Implement features
+- Fix bugs
+- Perform task-related refactoring
+- Add or update tests
+- Update related documentation
+- Update related configuration
+- Run repository commands
+- Run validation
+- Review changes
+- Commit changes
+- Push the feature branch
+- Create or update a Pull Request
+
+AI agents must NOT:
+
+- Implement directly on `main`
+- Push development changes directly to `main`
+- Force push
+- Destroy existing user work
+- Commit secrets
+- Expose credentials
+- Weaken tests just to make them pass
+- Perform unrelated large refactors
+- Make unrelated architecture changes
+
+Never use destructive commands such as:
+
+```bash
+git reset --hard
+git clean -fd
+git push --force
+```
+
+unless explicitly requested by the user and the consequences are understood.
+
+---
+
+# 7. AIVO Critical Areas
+
+Take extra care when modifying:
+
+```text
+authentication
+authorization
+payments
+subscriptions
+database migrations
+health/wellness data
+personal data
+AI model routing
+AI tool calling
+AI prompts
+secrets
+Cloudflare infrastructure
+production configuration
+deployment
+```
+
+For critical changes:
+
+1. Check failure scenarios.
+2. Check security implications.
+3. Protect data integrity.
+4. Add or update relevant tests.
+5. Report meaningful risks.
+
+Never blindly trust AI-generated code in critical areas.
+
+---
+
+# 8. Validate
+
+Before committing, run relevant existing repository checks.
+
+Use existing AIVO scripts whenever possible.
+
+Typical checks:
+
+```bash
+yarn lint
+yarn typecheck
+yarn test
+yarn build
+```
+
+For the AIVO monorepo, prefer validation for affected workspaces when supported instead of unnecessarily validating the entire repository.
+
+Never claim that a check passed unless it actually ran successfully.
+
+Never remove or weaken tests simply to make validation pass.
+
+If validation fails because of the current change:
+
+```text
+investigate
+   ↓
+fix
+   ↓
+rerun validation
+```
+
+If a failure is unrelated to the current task, report it clearly.
+
+---
+
+# 9. Review Diff
+
+Before committing, always inspect:
+
+```bash
+git status
+git diff
+```
+
+Check for:
+
+- Unrelated changes
+- Accidental deletions
+- Debug code
+- Secrets
+- Credentials
+- `.env` files
+- Unnecessary dependencies
+- Unexpected generated files
+- Temporary files
+
+Before finishing, the AI agent must understand:
+
+```text
+What changed?
+Why was it changed?
+What could break?
+How was it validated?
+```
+
+---
+
+# 10. Commit Convention
+
+Use Conventional Commits.
+
+Format:
+
+```text
+<type>(<scope>): <description>
+```
+
+Common types:
+
+```text
+feat
+fix
+refactor
+test
+docs
+chore
+ci
+build
+perf
+```
+
+Examples:
+
+```text
+feat(coach): add conversation memory
+feat(nutrition): add food scanning
+fix(auth): handle refresh token reuse
+fix(payment): handle duplicate webhook
+refactor(ai): simplify model router
+test(auth): add refresh token tests
+docs(ai): document model routing
+chore(deps): update dependencies
+ci(github): update validation workflow
+```
+
+Branch type and commit type do NOT need to match.
+
+Example bug fix:
+
+```text
+Branch:
+feature/fix-refresh-token
+
+Commit:
+fix(auth): handle refresh token reuse
+```
+
+Example refactoring:
+
+```text
+Branch:
+feature/model-router
+
+Commit:
+refactor(ai): simplify model router
+```
+
+Example dependency update:
+
+```text
+Branch:
+feature/update-dependencies
+
+Commit:
+chore(deps): update dependencies
+```
+
+Avoid meaningless commits:
+
+```text
+update
+changes
+wip
+fix stuff
+final
+final fix
+agent changes
+```
+
+---
+
+# 11. Push
+
+Push only the working feature branch.
+
+```bash
+git push -u origin feature/<short-description>
+```
+
+Never push development work directly to `main`.
+
+---
+
+# 12. Pull Request
+
+After implementation and validation:
+
+```text
+feature/*
+   ↓
+Pull Request
+   ↓
+main
+```
+
+Keep Pull Requests focused and simple.
+
+Use Conventional Commit style for the PR title.
+
+Examples:
+
+```text
+feat(coach): add conversation memory
+fix(auth): handle refresh token reuse
+refactor(ai): simplify model router
+```
+
+Use this PR description:
+
+```text
+## What Changed
+
+Briefly explain what changed and why.
+
+## Validation
+
+- [ ] Lint
+- [ ] Typecheck
+- [ ] Tests
+- [ ] Build
+
+## Risk
+
+Mention meaningful risks only when applicable.
+```
+
+Only include validation checks relevant to the change.
+
+Do not add unnecessary process for trivial changes.
+
+---
+
+# 13. Dependencies
+
+Prefer Dependabot for routine dependency updates.
+
+Dependency changes must reach `main` through Pull Requests.
+
+For major dependency upgrades, check:
+
+- Breaking changes
+- Compatibility
+- Build
+- Tests
+- Lockfile changes
+- Runtime impact
+
+Do not blindly merge major dependency upgrades.
+
+---
+
+# 14. Learning From AI
+
+AIVO is both a product and a hands-on engineering learning project.
+
+For meaningful AI-generated changes, briefly report concepts worth understanding from the actual implementation.
+
+Use only:
+
+```text
+P0 - Must understand
+P1 - Should understand
+```
+
+Example:
+
+```text
+P0 - Must understand
+
+- Refresh token rotation
+- Idempotency
+- Database transactions
+
+P1 - Should understand
+
+- Database indexing
+- Caching strategy
+```
+
+Learning topics must be directly related to the implemented AIVO change.
+
+Do not:
+
+- Generate generic learning material
+- Recommend unrelated technologies
+- Add unnecessary theory to trivial changes
+
+The goal is:
+
+```text
+AI writes more code
+        +
+developer understands critical code
+        +
+developer owns architecture decisions
+```
+
+---
+
+# 15. Responsibilities
+
+## AI Agent
+
+The AI agent is responsible for:
+
+```text
+inspect
+   ↓
+implement
+   ↓
+test
+   ↓
+validate
+   ↓
+review diff
+   ↓
+commit
+   ↓
+push
+   ↓
+prepare PR
+```
+
+## Human
+
+The developer is responsible for:
+
+```text
+understand critical changes
+        ↓
+review meaningful risks
+        ↓
+own architecture decisions
+        ↓
+approve important changes
+```
+
+## Main
+
+`main` represents:
+
+```text
+stable
++
+deployable
+```
+
+---
+
+# 16. Final Workflow
+
+Default AIVO workflow:
+
+```text
+                 main
+                   │
+                   ↓
+        feature/<task-name>
+                   │
+                   ↓
+              AI Agent
+                   │
+          ┌────────┴────────┐
+          ↓                 ↓
+      implement           tests
+          │                 │
+          └────────┬────────┘
+                   ↓
+               validate
+                   ↓
+             review diff
+                   ↓
+                commit
+                   ↓
+                 push
+                   ↓
+             Pull Request
+                   ↓
+                  CI
+                   ↓
+                review
+                   ↓
+                 main
+                   ↓
+                deploy
+```
+
+Branch strategy:
+
+```text
+main
+└── feature/*
+```
+
+Change classification:
+
+```text
+Branch
+   ↓
+feature/*
+
+Commit
+   ↓
+feat
+fix
+refactor
+test
+docs
+chore
+ci
+build
+perf
+```
+
+The branch provides isolation.
+
+The commit describes the type of change.
+
+The Pull Request provides validation and review.
+
+`main` remains stable and deployable.
+
+Always optimize for:
+
+```text
+SIMPLE
+FAST
+SAFE
+LEARNABLE
+```
+
+Do not add additional Git processes, branch types, or approval layers unless AIVO actually needs them.

@@ -1,0 +1,46 @@
+---
+alwaysApply: true
+---
+
+AIVO is a Vietnam-first AI fitness, nutrition and wellness platform.
+
+Monorepo:
+
+- apps/mobile: Expo React Native
+- apps/web: Next.js
+- apps/api: Hono running on Cloudflare Workers
+
+Package manager: pnpm
+Build system: Turborepo
+
+Shared packages:
+
+- packages/types: shared TypeScript contracts
+- packages/validation: shared zod schemas
+- packages/analytics: the deterministic calculation engine
+- packages/ai: the model registry, the feature policies and the cost routing
+- packages/navigation: the destinations, the routes and the quick actions
+- packages/i18n: the locales, the dictionaries and the formatters
+- packages/theme: the color tokens of both themes and the geometry of the mark
+- packages/units: unit conversion and formatting
+- packages/*-content: the domain content and the copy of a feature
+
+Primary product areas:
+
+- Authentication
+- Onboarding
+- AI Coach
+- Nutrition
+- Workout
+- Progress tracking
+- Subscription
+
+Before implementing a feature:
+
+1. Read relevant documentation under /docs.
+2. Inspect existing implementation.
+3. Reuse existing packages and patterns.
+4. Do not introduce a new dependency if an existing dependency can solve the problem.
+
+The database schema lives in apps/api/migrations and the repositories live in
+apps/api/src/db/repositories. There is no packages/db.

@@ -1,0 +1,18 @@
+---
+alwaysApply: true
+---
+
+Security rules:
+
+- Never commit secrets.
+- Never log OTPs or access tokens.
+- Never return internal errors directly to clients.
+- Validate all external input.
+- Verify authorization independently of authentication.
+- Apply rate limiting to authentication endpoints.
+- OTP must expire.
+- OTP verification attempts must be limited.
+- OAuth state must be validated.
+- Redirect URLs must use an allowlist.
+
+Treat health, nutrition, weight and progress information as sensitive user data.

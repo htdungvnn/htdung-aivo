@@ -1,0 +1,69 @@
+---
+alwaysApply: true
+---
+
+Architecture rules:
+
+apps/mobile
+
+- UI and mobile-specific logic only.
+- Never directly access the database.
+
+apps/web
+
+- Web UI and web-specific logic.
+- Never directly access private database resources from client components.
+
+apps/api
+
+- Business logic and API endpoints.
+- Authentication and authorization enforcement.
+- Database operations go through shared database modules.
+
+packages/types
+
+- Shared TypeScript types.
+
+packages/validation
+
+- Shared request/domain validation.
+
+packages/analytics
+
+- The deterministic calculation engine. Every metric is computed here,
+  never by a model and never by a client.
+
+packages/ai
+
+- The model registry, the feature policies, the budgets and the cost
+  estimation. A feature never names a model: it names a feature and a task,
+  and the router resolves the cheapest model that satisfies the policy.
+
+packages/navigation
+
+- The route tree, the destinations and the quick actions, shared by both
+  clients.
+
+packages/i18n
+
+- The locales, the dictionaries and the formatters. The API never returns a
+  user facing sentence.
+
+packages/theme
+
+- The color tokens of both themes.
+- The geometry of the AIVO mark, so the Web app and the Mobile app draw the
+  same logo.
+
+packages/db
+
+- Does not exist. The database schema and the repositories live in
+  `apps/api/migrations` and `apps/api/src/db/repositories`.
+
+Dependency direction:
+
+mobile ─┐
+├──> API ──> domain/service ──> repository ──> database
+web ────┘
+
+Never duplicate business logic across mobile, web and API.

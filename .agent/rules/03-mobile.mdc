@@ -1,0 +1,21 @@
+---
+alwaysApply: true
+---
+
+Applies to apps/mobile/**
+
+Stack:
+
+- Expo
+- React Native
+- TypeScript
+
+Rules:
+
+- Prefer Expo-supported APIs.
+- Build reusable UI components.
+- Keep screens thin.
+- Move business logic into hooks/services.
+- API calls must go through the API client.
+- Handle loading, empty, offline and error states.
+- Consider iOS and Android behavior.

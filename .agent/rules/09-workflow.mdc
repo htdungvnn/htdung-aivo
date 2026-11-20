@@ -1,0 +1,21 @@
+---
+alwaysApply: true
+---
+
+For every implementation task:
+
+1. Understand the requirement.
+2. Read related docs.
+3. Inspect existing code.
+4. Identify affected apps/packages.
+5. Create an implementation plan.
+6. Implement the smallest complete solution.
+7. Add/update tests.
+8. Run typecheck.
+9. Run lint.
+10. Run tests.
+11. Fix failures.
+12. Review changed files.
+13. Update documentation when architecture or behavior changes.
+
+Do not stop after generating code if verification can be performed locally.

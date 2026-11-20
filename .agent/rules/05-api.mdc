@@ -1,0 +1,31 @@
+---
+alwaysApply: true
+---
+
+Applies to apps/api/**
+
+Stack:
+
+- Hono
+- Cloudflare Workers
+- TypeScript
+
+Request flow:
+
+route
+-> middleware
+-> validation
+-> service
+-> repository
+
+Routes must not contain complex business logic.
+
+All public endpoints must:
+
+- validate input
+- return typed responses
+- map errors consistently
+
+Protected endpoints must authenticate and authorize the caller.
+
+Cloudflare bindings must be typed.

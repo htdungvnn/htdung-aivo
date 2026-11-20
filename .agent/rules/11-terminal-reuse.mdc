@@ -1,0 +1,440 @@
+---
+description: AIVO GitHub Flow for terminal setting with AI coding agents
+alwaysApply: true
+---
+
+# Terminal Reuse
+
+AI agents must reuse existing terminal processes instead of creating unnecessary duplicate terminals or background processes.
+
+This rule applies before running shell commands that start long-running or repeated processes such as:
+
+```text
+dev
+test
+build
+lint
+watch
+db
+```
+
+## Core Rule
+
+Keep at most one active process per action.
+
+Before starting a process:
+
+```text
+determine action
+      ↓
+check existing process
+      ↓
+reuse if possible
+      ↓
+replace only if necessary
+      ↓
+start new process only when none is reusable
+```
+
+Never start duplicate processes for the same action.
+
+---
+
+## Action Keys
+
+Map each command to one action key:
+
+```text
+dev
+test
+build
+lint
+watch
+db
+```
+
+Examples:
+
+```text
+yarn dev
+→ dev
+
+yarn test
+→ test
+
+yarn build
+→ build
+
+yarn lint
+→ lint
+
+yarn watch
+→ watch
+
+database/local database process
+→ db
+```
+
+If none fits, create a short lowercase key and consistently reuse it.
+
+---
+
+## Process Registry
+
+Store process metadata relative to the workspace root:
+
+```text
+.kiro/terminals/registry.json
+.kiro/terminals/<key>.log
+```
+
+Registry format:
+
+```json
+{
+  "dev": {
+    "pid": 123,
+    "command": "yarn dev",
+    "startedAt": "2026-11-20T10:00:00+07:00"
+  }
+}
+```
+
+Create `.kiro/terminals/` when needed.
+
+Do not commit runtime terminal state.
+
+If `.kiro/terminals/` is not ignored by Git, recommend adding:
+
+```gitignore
+.kiro/terminals/
+```
+
+Do not modify `.gitignore` unless explicitly allowed.
+
+---
+
+## Before Starting a Process
+
+Before starting any long-running or repeated process:
+
+1. Determine the action key.
+2. Check currently running processes.
+3. Read `.kiro/terminals/registry.json` if it exists.
+4. Treat the actual process list as the source of truth.
+5. Treat `registry.json` only as cached metadata.
+
+Then decide what to do.
+
+---
+
+## Reuse Existing Process
+
+If the same command for the same action is already running:
+
+```text
+same key
++
+same command
++
+process running
+=
+REUSE
+```
+
+Do not start another process.
+
+For long-running processes such as:
+
+```text
+dev server
+watcher
+database
+```
+
+reuse the existing process and inspect its current output.
+
+If hot reload is available, rely on hot reload.
+
+Do not restart a working development server after every code change.
+
+Example:
+
+```text
+dev: reusing running process, pid 123
+```
+
+---
+
+## Command Changed
+
+If the same action is running but the command or important arguments changed:
+
+```text
+same key
++
+different command/configuration
+=
+REPLACE
+```
+
+Examples:
+
+```text
+yarn dev
+```
+
+changing to:
+
+```text
+yarn dev --port 3001
+```
+
+or:
+
+```text
+yarn test
+```
+
+changing to:
+
+```text
+yarn test auth
+```
+
+For long-running processes:
+
+1. Stop the existing process safely.
+2. Start the new process once.
+3. Update the registry.
+
+Do not leave both processes running.
+
+---
+
+## Process Not Running
+
+If no process exists for the action:
+
+```text
+not running
+→ start
+```
+
+For a long-running command:
+
+1. Start it in the background.
+2. Redirect output to:
+
+```text
+.kiro/terminals/<key>.log
+```
+
+3. Record:
+
+```text
+pid
+command
+startedAt
+```
+
+in:
+
+```text
+.kiro/terminals/registry.json
+```
+
+---
+
+## One-Shot Commands
+
+Commands such as:
+
+```text
+test
+build
+lint
+typecheck
+```
+
+are normally one-shot operations.
+
+A fresh run is allowed when the previous run has completed.
+
+Never run two instances of the same action simultaneously.
+
+Use:
+
+```text
+previous run completed
+→ new run allowed
+```
+
+But:
+
+```text
+previous run still running
+→ wait / inspect output
+→ do not start duplicate
+```
+
+---
+
+## Port Conflicts
+
+If a port is already in use:
+
+Do NOT immediately choose another port.
+
+First determine whether an existing AIVO process already owns the port.
+
+Preferred behavior:
+
+```text
+port occupied
+      ↓
+check process
+      ↓
+existing expected process?
+      ↓
+yes → reuse
+no  → investigate conflict
+```
+
+Do not create:
+
+```text
+port 3000
+port 3001
+port 3002
+port 3003
+```
+
+simply because previous AIVO development servers are still running.
+
+---
+
+## Cleanup
+
+Registry entries may become stale.
+
+If a registered PID is no longer running:
+
+```text
+registry PID
+    ↓
+process missing
+    ↓
+remove stale entry
+```
+
+Do not kill unrelated processes during cleanup.
+
+Cleanup only stale registry metadata.
+
+---
+
+## Safety
+
+Never:
+
+- Run two active processes with the same action key.
+- Kill an existing process without reason.
+- Kill unrelated user processes.
+- Restart a working dev server unnecessarily.
+- Spawn another terminal just because existing output is inconvenient.
+- Change ports merely to avoid checking existing processes.
+
+A process may be stopped when:
+
+```text
+the user explicitly requests it
+```
+
+or:
+
+```text
+the required command/configuration changed
+```
+
+---
+
+## AIVO Development
+
+For AIVO, prefer a small stable set of processes.
+
+Example:
+
+```text
+dev
+├── one active development server
+│
+test
+├── maximum one active test run
+│
+build
+├── maximum one active build
+│
+lint
+├── maximum one active lint run
+│
+watch
+├── one watcher when required
+│
+db
+└── one local database process when required
+```
+
+AI coding agents must reuse these processes whenever possible.
+
+The expected behavior is:
+
+```text
+AI changes code
+      ↓
+existing dev server
+      ↓
+hot reload
+      ↓
+inspect output
+```
+
+NOT:
+
+```text
+AI changes code
+      ↓
+start another dev server
+      ↓
+change port
+      ↓
+start another terminal
+      ↓
+repeat
+```
+
+---
+
+## Final Rule
+
+Before every repeated or long-running shell process:
+
+```text
+CHECK
+  ↓
+REUSE
+  ↓
+REPLACE only if required
+  ↓
+START only if missing
+```
+
+Always optimize for:
+
+```text
+ONE ACTION
+=
+ONE ACTIVE PROCESS
+```
+
+The goal is to prevent AI coding agents from creating unnecessary terminals, duplicate dev servers, duplicate watchers, and port conflicts while working on AIVO.

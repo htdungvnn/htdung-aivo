@@ -1,0 +1,16 @@
+---
+alwaysApply: true
+---
+
+General coding rules:
+
+- TypeScript strict mode.
+- Do not use any unless unavoidable.
+- Prefer small composable functions.
+- Avoid duplicated code.
+- Use explicit error handling.
+- Validate external input.
+- Never hardcode secrets.
+- Never expose server secrets to mobile/web.
+- Prefer existing repository patterns over introducing new abstractions.
+- Delete dead code after refactoring.
