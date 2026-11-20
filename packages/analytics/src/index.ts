@@ -156,6 +156,20 @@ export {
 } from "./snapshot";
 
 export {
+  buildProgram,
+  canPerform,
+  EQUIPMENT_OF_EXERCISE,
+  EXPERIENCE_FOCUS,
+  GOAL_FOCUS,
+  scoreTemplate,
+  selectTemplate,
+  sessionFromProgramDay,
+  substituteExercise,
+  type ExerciseRequirement,
+  type TemplateSelectionInput,
+} from "./program";
+
+export {
   buildInsight,
   buildInsights,
   INSIGHT_PRIORITIES,

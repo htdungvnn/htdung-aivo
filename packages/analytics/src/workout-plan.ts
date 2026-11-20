@@ -1,4 +1,5 @@
 import { EXERCISE_CATALOGUE } from "@aivo/coach-content";
+import type { MuscleFamily } from "@aivo/coach-content";
 import type { ExerciseId } from "@aivo/types";
 
 /**
@@ -17,14 +18,15 @@ import type { ExerciseId } from "@aivo/types";
  * Everything here is pure: the same input always produces the same plan.
  */
 
-/** A group of muscles a session trains. */
-export type MuscleFamily = "LOWER_BODY" | "UPPER_BODY" | "CORE";
+/**
+ * The recovery of the user, as the schedule reads it.
+ */
+export type SessionRecovery = "GOOD" | "MODERATE" | "LOW";
 
 /** What a session trains. */
 export type SessionFocus = "LOWER_BODY" | "UPPER_BODY" | "FULL_BODY";
 
-/** The recovery of the user, as the schedule reads it. */
-export type SessionRecovery = "GOOD" | "MODERATE" | "LOW";
+export type { MuscleFamily };
 
 /** An exercise of the catalog. */
 export type SessionExercise = {
@@ -94,7 +96,7 @@ export const ACTIVITY_MET = {
 export const WARM_UP_MINUTES = 5;
 
 /** A session shorter than this has no warm-up. */
-const WARM_UP_FROM_MINUTES = 20;
+export const WARM_UP_FROM_MINUTES = 20;
 
 /** The time a block of exercise takes, sets and rests included. */
 const BLOCK_MINUTES = 8;

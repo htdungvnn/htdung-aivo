@@ -5,6 +5,7 @@ import { Scalar } from "@scalar/hono-api-reference";
 import { createD1AuthRepository } from "./db/repositories/auth.repository";
 import { createD1AiUsageRepository } from "./db/repositories/ai-usage.repository";
 import { createD1BodyRepository } from "./db/repositories/body.repository";
+import { createD1CatalogRepository } from "./db/repositories/catalog.repository";
 import { createD1CoachRepository } from "./db/repositories/coach.repository";
 import { createD1CoachChatRepository } from "./db/repositories/coach-chat.repository";
 import { createD1HealthRepository } from "./db/repositories/health.repository";
@@ -472,6 +473,7 @@ function buildScheduleRoutes(env: CloudflareBindings) {
     bodyRepository: createD1BodyRepository(env.DB),
     nutritionRepository: createD1NutritionRepository(env.DB),
     healthRepository: createD1HealthRepository(env.DB),
+    catalogRepository: createD1CatalogRepository(env.DB),
     mealAiProvider: env.AI
       ? new CloudflareScheduleMealAiProvider(buildAiRouter(env))
       : null,
