@@ -1,0 +1,226 @@
+/**
+ * The catalogue of the exercises.
+ *
+ * The catalogue is the one place that says what an exercise is: how hard it
+ * is, what it needs, which muscles it trains and how it is named. The
+ * tracking thresholds stay in the profiles of `exercises.ts`, because they
+ * describe how the camera measures the exercise, not the exercise itself.
+ *
+ * The catalogue never carries a sentence. The name and the description are
+ * keys of the dictionary of AIVO, so the same catalogue is shown in
+ * Vietnamese and in English, and a missing sentence is a type error in the
+ * clients.
+ *
+ * The order of the catalogue is the order the clients list the exercises in.
+ */
+
+import type { ExerciseId } from "@aivo/types";
+
+/** How much skill an exercise needs. */
+export const EXERCISE_DIFFICULTIES = ["BEGINNER", "INTERMEDIATE", "ADVANCED"] as const;
+export type ExerciseDifficulty = (typeof EXERCISE_DIFFICULTIES)[number];
+
+/**
+ * The equipment an exercise may need.
+ *
+ * The scope is a Vietnamese home: a mat, a wall and a pair of dumbbells,
+ * which two bottles of water can replace.
+ */
+export const EXERCISE_EQUIPMENT = ["MAT", "WALL", "DUMBBELLS"] as const;
+export type ExerciseEquipment = (typeof EXERCISE_EQUIPMENT)[number];
+
+/** The families the recovery and the plan engine group the muscles in. */
+export type MuscleFamily = "LOWER_BODY" | "UPPER_BODY" | "CORE";
+
+/** The muscle groups the coach knows. */
+export type MuscleGroup =
+  | "quadriceps"
+  | "glutes"
+  | "hamstrings"
+  | "calves"
+  | "chest"
+  | "triceps"
+  | "shoulders"
+  | "biceps"
+  | "forearms"
+  | "upper_back"
+  | "lower_back"
+  | "core";
+
+/**
+ * The family of every muscle group.
+ *
+ * The recovery state is calculated per family, so a session that trains the
+ * quadriceps and one that trains the glutes share the lower-body recovery.
+ */
+export const MUSCLE_GROUP_FAMILY: Record<string, MuscleFamily> = {
+  quadriceps: "LOWER_BODY",
+  glutes: "LOWER_BODY",
+  hamstrings: "LOWER_BODY",
+  calves: "LOWER_BODY",
+  chest: "UPPER_BODY",
+  triceps: "UPPER_BODY",
+  shoulders: "UPPER_BODY",
+  biceps: "UPPER_BODY",
+  forearms: "UPPER_BODY",
+  upper_back: "UPPER_BODY",
+  lower_back: "CORE",
+  core: "CORE",
+} satisfies Record<MuscleGroup, MuscleFamily>;
+
+/** What the catalogue knows about an exercise. */
+export type ExerciseMetadata = {
+  exerciseId: ExerciseId;
+  difficulty: ExerciseDifficulty;
+  /** What the user must have. An empty list means bodyweight only. */
+  equipment: readonly ExerciseEquipment[];
+  /** What makes the exercise more comfortable without being required. */
+  optionalEquipment: readonly ExerciseEquipment[];
+  /** The families the exercise trains, the family of the main muscle first. */
+  families: readonly MuscleFamily[];
+  /**
+   * The muscle groups the exercise trains and their contribution.
+   *
+   * The contributions are relative weights in (0, 1], not physiological
+   * measurements. The largest one is the main muscle of the exercise.
+   */
+  muscles: Partial<Record<MuscleGroup, number>>;
+  nameKey: `coach.exercise.${ExerciseId}.name`;
+  descriptionKey: `coach.exercise.${ExerciseId}.description`;
+};
+
+type MetadataInput = Omit<ExerciseMetadata, "exerciseId" | "nameKey" | "descriptionKey">;
+
+function entry<Id extends ExerciseId>(
+  exerciseId: Id,
+  input: MetadataInput,
+): ExerciseMetadata {
+  return {
+    exerciseId,
+    ...input,
+    nameKey: `coach.exercise.${exerciseId}.name`,
+    descriptionKey: `coach.exercise.${exerciseId}.description`,
+  };
+}
+
+/**
+ * The metadata of every exercise, in the order the clients list them: the
+ * lower body, the upper body, then the core.
+ */
+export const EXERCISE_CATALOGUE: Record<ExerciseId, ExerciseMetadata> = {
+  SQUAT: entry("SQUAT", {
+    difficulty: "BEGINNER",
+    equipment: [],
+    optionalEquipment: [],
+    families: ["LOWER_BODY"],
+    muscles: { quadriceps: 1, glutes: 0.9, hamstrings: 0.5, core: 0.4 },
+  }),
+  LUNGE: entry("LUNGE", {
+    difficulty: "INTERMEDIATE",
+    equipment: [],
+    optionalEquipment: [],
+    families: ["LOWER_BODY"],
+    muscles: { quadriceps: 0.9, glutes: 0.8, hamstrings: 0.7, core: 0.5 },
+  }),
+  GLUTE_BRIDGE: entry("GLUTE_BRIDGE", {
+    difficulty: "BEGINNER",
+    equipment: [],
+    optionalEquipment: ["MAT"],
+    families: ["LOWER_BODY", "CORE"],
+    muscles: { glutes: 1, hamstrings: 0.6, core: 0.3 },
+  }),
+  HIP_HINGE: entry("HIP_HINGE", {
+    difficulty: "BEGINNER",
+    equipment: [],
+    optionalEquipment: [],
+    families: ["LOWER_BODY", "CORE"],
+    muscles: { hamstrings: 1, glutes: 0.8, lower_back: 0.5 },
+  }),
+  WALL_SIT: entry("WALL_SIT", {
+    difficulty: "BEGINNER",
+    equipment: ["WALL"],
+    optionalEquipment: [],
+    families: ["LOWER_BODY"],
+    muscles: { quadriceps: 1, glutes: 0.5 },
+  }),
+  CALF_RAISE: entry("CALF_RAISE", {
+    difficulty: "BEGINNER",
+    equipment: [],
+    optionalEquipment: ["WALL"],
+    families: ["LOWER_BODY"],
+    muscles: { calves: 1 },
+  }),
+  PUSH_UP: entry("PUSH_UP", {
+    difficulty: "INTERMEDIATE",
+    equipment: [],
+    optionalEquipment: [],
+    families: ["UPPER_BODY", "CORE"],
+    muscles: { chest: 1, triceps: 0.8, shoulders: 0.6, core: 0.5 },
+  }),
+  KNEE_PUSH_UP: entry("KNEE_PUSH_UP", {
+    difficulty: "BEGINNER",
+    equipment: [],
+    optionalEquipment: ["MAT"],
+    families: ["UPPER_BODY", "CORE"],
+    muscles: { chest: 1, triceps: 0.7, shoulders: 0.5, core: 0.3 },
+  }),
+  SHOULDER_PRESS: entry("SHOULDER_PRESS", {
+    difficulty: "BEGINNER",
+    equipment: ["DUMBBELLS"],
+    optionalEquipment: [],
+    families: ["UPPER_BODY"],
+    muscles: { shoulders: 1, triceps: 0.6, core: 0.3 },
+  }),
+  LATERAL_RAISE: entry("LATERAL_RAISE", {
+    difficulty: "BEGINNER",
+    equipment: ["DUMBBELLS"],
+    optionalEquipment: [],
+    families: ["UPPER_BODY"],
+    muscles: { shoulders: 1, upper_back: 0.3 },
+  }),
+  BICEP_CURL: entry("BICEP_CURL", {
+    difficulty: "BEGINNER",
+    equipment: ["DUMBBELLS"],
+    optionalEquipment: [],
+    families: ["UPPER_BODY"],
+    muscles: { biceps: 1, forearms: 0.4 },
+  }),
+  PLANK: entry("PLANK", {
+    difficulty: "BEGINNER",
+    equipment: [],
+    optionalEquipment: ["MAT"],
+    families: ["CORE"],
+    muscles: { core: 1, shoulders: 0.4 },
+  }),
+  SIT_UP: entry("SIT_UP", {
+    difficulty: "INTERMEDIATE",
+    equipment: [],
+    optionalEquipment: ["MAT"],
+    families: ["CORE"],
+    muscles: { core: 1 },
+  }),
+  SUPERMAN: entry("SUPERMAN", {
+    difficulty: "BEGINNER",
+    equipment: [],
+    optionalEquipment: ["MAT"],
+    families: ["CORE", "UPPER_BODY"],
+    muscles: { lower_back: 1, upper_back: 0.6, glutes: 0.4 },
+  }),
+};
+
+/** The metadata of an exercise. */
+export function exerciseMetadataOf(exerciseId: ExerciseId): ExerciseMetadata {
+  return EXERCISE_CATALOGUE[exerciseId];
+}
+
+/** Whether an exercise can be done without any equipment. */
+export function isBodyweightOnly(exerciseId: ExerciseId): boolean {
+  return EXERCISE_CATALOGUE[exerciseId].equipment.length === 0;
+}
+
+/** The exercises that train a family, in the order of the catalogue. */
+export function exercisesOfFamily(family: MuscleFamily): ExerciseId[] {
+  return (Object.keys(EXERCISE_CATALOGUE) as ExerciseId[]).filter((id) =>
+    EXERCISE_CATALOGUE[id].families.includes(family),
+  );
+}

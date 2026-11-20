@@ -133,3 +133,11 @@ BILLING_RETURN_URL=http://localhost:3000/profile/subscription
 #
 #   openssl rand -base64 48
 AI_ADMIN_TOKEN=
+
+# Optional. The password of the API reference, `/docs` and `/openapi.json`.
+#
+# The browser asks for it; the user name is ignored. It needs at least twelve
+# characters. Without it both pages answer 404. In production it is a secret:
+#
+#   pnpm exec wrangler secret put DOCS_PASSWORD
+DOCS_PASSWORD=

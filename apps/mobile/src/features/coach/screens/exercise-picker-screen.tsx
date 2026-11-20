@@ -2,7 +2,11 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Stack, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { cameraFacingOfExercise, guideOf } from "@aivo/coach-content";
+import {
+  cameraFacingOfExercise,
+  EXERCISE_CATALOGUE,
+  guideOf,
+} from "@aivo/coach-content";
 import type { ExerciseId } from "@aivo/types";
 import type { TranslationKey } from "@aivo/i18n";
 
@@ -16,25 +20,21 @@ import { useCoachColors } from "../theme";
 import { CoachSpacing, CoachRadius } from "../scale";
 
 /**
- * The exercises the coach can track.
+ * The exercises the coach can track, in the order of the catalogue: the
+ * lower body, the upper body, then the core.
  *
- * The list is short on purpose: the coach works with the movements it can
- * measure reliably, and a longer list would slow the user down.
- *
- * The names and the hints live in the dictionary of AIVO, so the English
- * locale shows the same screen in the language of the visitor.
+ * The list is read from the catalogue of `@aivo/coach-content`, so a new
+ * exercise shows up here without anyone touching the screen. The names and
+ * the hints live in the dictionary of AIVO, so the English locale shows the
+ * same screen in the language of the visitor.
  */
 const EXERCISES: {
   id: ExerciseId;
   nameKey: TranslationKey;
-}[] = [
-  { id: "SQUAT", nameKey: "coach.exercise.SQUAT.name" },
-  { id: "LUNGE", nameKey: "coach.exercise.LUNGE.name" },
-  { id: "PUSH_UP", nameKey: "coach.exercise.PUSH_UP.name" },
-  { id: "BICEP_CURL", nameKey: "coach.exercise.BICEP_CURL.name" },
-  { id: "SHOULDER_PRESS", nameKey: "coach.exercise.SHOULDER_PRESS.name" },
-  { id: "PLANK", nameKey: "coach.exercise.PLANK.name" },
-];
+}[] = Object.values(EXERCISE_CATALOGUE).map((metadata) => ({
+  id: metadata.exerciseId,
+  nameKey: metadata.nameKey,
+}));
 
 /**
  * The screen that lets the user choose the exercise.

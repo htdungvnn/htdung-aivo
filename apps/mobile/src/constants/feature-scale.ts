@@ -9,7 +9,7 @@
  * name, so a screen keeps reading `CoachSpacing.lg` while there is only one
  * table to change.
  *
- * The values come from section 3.4 and section 3.5 of `docs/features/ui-ux.md`.
+ * The values come from section 3.4 and section 3.5 of `docs/features/ui-ux/README.md`.
  */
 
 /** The spacing scale of the features. */

@@ -12,7 +12,7 @@ import { readLoops } from "./mark-render";
  * The mark of AIVO.
  *
  * The shape of the mark is the trace of the master file
- * `docs/features/aivo-logo.png`, so the mark of the interface and the icon
+ * `docs/features/branding/aivo-logo.png`, so the mark of the interface and the icon
  * of the home screen are the same shape.
  */
 describe("the mark of AIVO", () => {

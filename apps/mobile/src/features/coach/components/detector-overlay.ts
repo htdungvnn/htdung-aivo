@@ -36,6 +36,17 @@ const RULE_JOINTS: Record<string, readonly LandmarkName[]> = {
     "rightElbow",
   ],
   plank_hip_sagging: ["leftShoulder", "rightShoulder", "leftHip", "rightHip"],
+  glute_bridge_uneven_hips: ["leftHip", "rightHip"],
+  hip_hinge_squatting: ["leftKnee", "rightKnee"],
+  calf_raise_uneven: ["leftHeel", "rightHeel"],
+  calf_raise_bent_knees: ["leftKnee", "rightKnee"],
+  wall_sit_too_high: ["leftKnee", "rightKnee"],
+  wall_sit_leaning_forward: ["leftShoulder", "rightShoulder", "leftHip", "rightHip"],
+  sit_up_straight_legs: ["leftKnee", "rightKnee"],
+  superman_too_high: ["leftShoulder", "rightShoulder", "leftHip", "rightHip"],
+  knee_push_up_hip_bend: ["leftShoulder", "rightShoulder", "leftHip", "rightHip"],
+  lateral_raise_too_high: ["leftElbow", "rightElbow"],
+  lateral_raise_asymmetry: ["leftShoulder", "rightShoulder", "leftElbow", "rightElbow"],
 };
 
 /**
@@ -58,6 +69,14 @@ const EXERCISE_JOINTS: Record<ExerciseId, readonly LandmarkName[]> = {
     "rightWrist",
   ],
   PLANK: ["leftShoulder", "rightShoulder", "leftHip", "rightHip"],
+  GLUTE_BRIDGE: ["leftShoulder", "rightShoulder", "leftHip", "rightHip", "leftKnee", "rightKnee"],
+  HIP_HINGE: ["leftShoulder", "rightShoulder", "leftHip", "rightHip", "leftKnee", "rightKnee"],
+  CALF_RAISE: ["leftAnkle", "rightAnkle", "leftHeel", "rightHeel"],
+  WALL_SIT: ["leftHip", "rightHip", "leftKnee", "rightKnee", "leftAnkle", "rightAnkle"],
+  SIT_UP: ["leftShoulder", "rightShoulder", "leftHip", "rightHip", "leftKnee", "rightKnee"],
+  SUPERMAN: ["leftShoulder", "rightShoulder", "leftHip", "rightHip"],
+  KNEE_PUSH_UP: ["leftShoulder", "rightShoulder", "leftElbow", "rightElbow", "leftHip", "rightHip"],
+  LATERAL_RAISE: ["leftShoulder", "rightShoulder", "leftElbow", "rightElbow", "leftWrist", "rightWrist"],
 };
 
 /**

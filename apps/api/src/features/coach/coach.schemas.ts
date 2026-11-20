@@ -21,6 +21,14 @@ export const coachExerciseIdSchema = z.enum([
   "LUNGE",
   "SHOULDER_PRESS",
   "PLANK",
+  "GLUTE_BRIDGE",
+  "HIP_HINGE",
+  "CALF_RAISE",
+  "WALL_SIT",
+  "SIT_UP",
+  "SUPERMAN",
+  "KNEE_PUSH_UP",
+  "LATERAL_RAISE",
 ]);
 
 /** The metrics of one exercise of a session. */

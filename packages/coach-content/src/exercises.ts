@@ -17,6 +17,7 @@ import type {
   FormSeverity,
 } from "@aivo/types";
 
+import { EXERCISE_CATALOGUE, MUSCLE_GROUP_FAMILY } from "./catalogue";
 import type { PoseFeatures } from "./features";
 
 /** The severity of a feedback event, used to arbitrate between the rules. */
@@ -101,8 +102,22 @@ export type ExerciseProfile = {
   supportedCameraViews: CameraView[];
   /** The landmarks the exercise needs. */
   requiredLandmarks: number[];
-  /** The landmark the primary measurement is built from. */
-  primaryMeasurement: "KNEE" | "ELBOW" | "SHOULDER" | "ALIGNMENT";
+  /**
+   * The measurement the movement is defined with.
+   *
+   * `HIP` is the lower shoulder–hip–knee angle, `TRUNK` the elevation of the
+   * trunk above the horizontal and `HEEL` the mean height of the heels above
+   * the toes, as a share of the shin. For `HEEL` the start and the bottom
+   * "angles" hold that ratio.
+   */
+  primaryMeasurement:
+    | "KNEE"
+    | "ELBOW"
+    | "SHOULDER"
+    | "ALIGNMENT"
+    | "HIP"
+    | "TRUNK"
+    | "HEEL";
   /**
    * The measurement of the start position of the movement.
    *
@@ -125,6 +140,22 @@ export type ExerciseProfile = {
   hold: boolean;
   /** The largest deviation of a hold that still counts as a hold. */
   holdGoodMax: number;
+  /**
+   * The measurement the hold is judged against. The deviation of a hold is
+   * `|measurement − holdReferenceAngle|`.
+   *
+   * It is 0 when the measurement already is a deviation, as for the plank.
+   */
+  holdReferenceAngle?: number;
+  /**
+   * The posture the exercise is done in, as a range of `legElevation`.
+   *
+   * Outside of it nothing starts, and leaving it ends a hold. Once back
+   * inside, the tracker waits for the start position before it counts
+   * again. Without it, standing up would look like the top of a glute
+   * bridge, and a user standing still would hold a plank.
+   */
+  legElevationRange?: { min?: number; max?: number };
   /** The rule that completes a repetition. */
   repCompletion: RepCompletionRule;
   /** The form rules of the exercise. */
@@ -258,7 +289,9 @@ const SQUAT: ExerciseProfile = {
 /** The push-up profile. */
 const PUSH_UP: ExerciseProfile = {
   exerciseId: "PUSH_UP",
-  version: "push-up-v1",
+  // v2: the sagging hip reads the body line instead of the tilt of the
+  // trunk, and the posture gate stops a standing curl from counting.
+  version: "push-up-v2",
   preferredCameraView: "LEFT_SIDE",
   supportedCameraViews: ["LEFT_SIDE", "RIGHT_SIDE"],
   requiredLandmarks: [...UPPER_BODY_LANDMARKS, 27, 28],
@@ -269,6 +302,7 @@ const PUSH_UP: ExerciseProfile = {
   bottomThreshold: 0.95,
   hold: false,
   holdGoodMax: 0,
+  legElevationRange: { max: 40 },
   repCompletion: {
     minimumRepDurationMs: 800,
     maximumRepDurationMs: 12_000,
@@ -282,8 +316,8 @@ const PUSH_UP: ExerciseProfile = {
       priority: "FORM",
       holdDurationMs: 500,
       cooldownMs: 8_000,
-      measure: (features) => features.torsoLean,
-      expectedRange: { max: 20 },
+      measure: (features) => features.bodyLineDeviation,
+      expectedRange: { max: 12 },
       direction: "ABOVE",
       requiresStableMovement: true,
     },
@@ -473,7 +507,10 @@ const SHOULDER_PRESS: ExerciseProfile = {
  */
 const PLANK: ExerciseProfile = {
   exerciseId: "PLANK",
-  version: "plank-v1",
+  // v2: the alignment is the body line shoulder → hip → ankle instead of the
+  // tilt of the trunk from the vertical, which a side plank never satisfied,
+  // and the posture gate stops a standing user from holding a plank.
+  version: "plank-v2",
   preferredCameraView: "LEFT_SIDE",
   supportedCameraViews: ["LEFT_SIDE", "RIGHT_SIDE"],
   requiredLandmarks: [11, 12, 23, 24, 25, 26, 27, 28],
@@ -484,6 +521,7 @@ const PLANK: ExerciseProfile = {
   bottomThreshold: 0,
   hold: true,
   holdGoodMax: 20,
+  legElevationRange: { max: 40 },
   repCompletion: {
     minimumRepDurationMs: 1_000,
     maximumRepDurationMs: 600_000,
@@ -498,8 +536,8 @@ const PLANK: ExerciseProfile = {
       priority: "FORM",
       holdDurationMs: 800,
       cooldownMs: 12_000,
-      measure: (features) => Math.abs(features.torsoLean),
-      expectedRange: { max: 15 },
+      measure: (features) => features.bodyLineDeviation,
+      expectedRange: { max: 12 },
       direction: "ABOVE",
       requiresStableMovement: true,
     },
@@ -523,7 +561,402 @@ const PLANK: ExerciseProfile = {
   smoothingAlpha: 0.3,
 };
 
-/** Every profile of the MVP, keyed by the exercise. */
+/** The depth feedback of the exercises of the first phase of the catalogue. */
+const STANDARD_DEPTH_FEEDBACK: DepthFeedback = {
+  severity: "WARNING",
+  priority: "RANGE",
+  cooldownMs: 5_000,
+  holdDurationMs: 200,
+};
+
+/** The tempo feedback of a repetition exercise. */
+function standardTempo(minimumEccentricMs: number): TempoFeedback {
+  return {
+    severity: "WARNING",
+    priority: "TEMPO",
+    cooldownMs: 6_000,
+    minimumEccentricMs,
+    consecutiveReps: 2,
+  };
+}
+
+/** A form rule of the first phase: settled, spoken once per cooldown. */
+function settledRule(
+  rule: Omit<FormRule, "requiresStableMovement" | "priority" | "holdDurationMs" | "cooldownMs"> &
+    Partial<Pick<FormRule, "holdDurationMs" | "cooldownMs">>,
+): FormRule {
+  return {
+    priority: "FORM",
+    holdDurationMs: 400,
+    cooldownMs: 8_000,
+    requiresStableMovement: true,
+    ...rule,
+  };
+}
+
+/** The tracking defaults every profile of the first phase shares. */
+const TRACKING_DEFAULTS = {
+  minimumVisibility: 0.6,
+  minimumConfidence: 0.65,
+  settleDurationMs: 250,
+  smoothingAlpha: 0.3,
+} as const;
+
+/** A body on the floor: the line ankle → hip is close to horizontal. */
+const ON_THE_FLOOR = { max: 40 };
+
+/** A standing body: the line ankle → hip is closer to vertical. */
+const STANDING = { min: 35 };
+
+/** The lower of the two angles of a pair. */
+const lower = (left: number, right: number): number => Math.min(left, right);
+
+/**
+ * The glute bridge profile.
+ *
+ * Lying on the back, knees bent: the hips rise until the body is straight
+ * from the shoulders to the knees. The hip angle opens from about 130 to
+ * about 175 degrees, so the "bottom" of the profile is the top of the bridge.
+ */
+const GLUTE_BRIDGE: ExerciseProfile = {
+  exerciseId: "GLUTE_BRIDGE",
+  version: "glute-bridge-v1",
+  preferredCameraView: "LEFT_SIDE",
+  supportedCameraViews: ["LEFT_SIDE", "RIGHT_SIDE"],
+  requiredLandmarks: LOWER_BODY_LANDMARKS,
+  primaryMeasurement: "HIP",
+  startAngle: 130,
+  bottomAngle: 165,
+  readyThreshold: 0.15,
+  bottomThreshold: 0.9,
+  hold: false,
+  holdGoodMax: 0,
+  legElevationRange: ON_THE_FLOOR,
+  repCompletion: { minimumRepDurationMs: 1_000, maximumRepDurationMs: 12_000 },
+  formRules: [
+    settledRule({
+      id: "glute_bridge_uneven_hips",
+      exerciseId: "GLUTE_BRIDGE",
+      phases: ["DESCENDING", "BOTTOM"],
+      severity: "WARNING",
+      measure: (features) => Math.abs(features.leftHipAngle - features.rightHipAngle),
+      expectedRange: { max: 10 },
+      direction: "ABOVE",
+    }),
+  ],
+  depthFeedback: STANDARD_DEPTH_FEEDBACK,
+  tempoFeedback: standardTempo(400),
+  ...TRACKING_DEFAULTS,
+};
+
+/**
+ * The hip hinge profile.
+ *
+ * Standing, the hips move back and the trunk tilts forwards while the knees
+ * stay almost straight. It is the unloaded pattern of a Romanian deadlift;
+ * the profile never claims to judge a loaded lift.
+ */
+const HIP_HINGE: ExerciseProfile = {
+  exerciseId: "HIP_HINGE",
+  version: "hip-hinge-v1",
+  preferredCameraView: "LEFT_SIDE",
+  supportedCameraViews: ["LEFT_SIDE", "RIGHT_SIDE"],
+  requiredLandmarks: LOWER_BODY_LANDMARKS,
+  primaryMeasurement: "HIP",
+  startAngle: 165,
+  bottomAngle: 105,
+  readyThreshold: 0.1,
+  bottomThreshold: 0.95,
+  hold: false,
+  holdGoodMax: 0,
+  legElevationRange: STANDING,
+  repCompletion: { minimumRepDurationMs: 1_200, maximumRepDurationMs: 12_000 },
+  formRules: [
+    settledRule({
+      id: "hip_hinge_squatting",
+      exerciseId: "HIP_HINGE",
+      phases: ["BOTTOM", "ASCENDING"],
+      severity: "WARNING",
+      measure: (features) => lower(features.leftKneeAngle, features.rightKneeAngle),
+      expectedRange: { min: 140 },
+      direction: "BELOW",
+    }),
+  ],
+  depthFeedback: STANDARD_DEPTH_FEEDBACK,
+  tempoFeedback: standardTempo(500),
+  ...TRACKING_DEFAULTS,
+};
+
+/**
+ * The calf raise profile.
+ *
+ * The heels rise above the toes. The measurement is the mean height of the
+ * heels as a share of the shin, so the start and the bottom are ratios.
+ */
+const CALF_RAISE: ExerciseProfile = {
+  exerciseId: "CALF_RAISE",
+  version: "calf-raise-v1",
+  preferredCameraView: "LEFT_SIDE",
+  supportedCameraViews: ["LEFT_SIDE", "RIGHT_SIDE"],
+  requiredLandmarks: LOWER_BODY_LANDMARKS,
+  primaryMeasurement: "HEEL",
+  startAngle: 0.02,
+  bottomAngle: 0.12,
+  readyThreshold: 0.15,
+  bottomThreshold: 0.9,
+  hold: false,
+  holdGoodMax: 0,
+  legElevationRange: STANDING,
+  repCompletion: { minimumRepDurationMs: 700, maximumRepDurationMs: 10_000 },
+  formRules: [
+    settledRule({
+      id: "calf_raise_uneven",
+      exerciseId: "CALF_RAISE",
+      phases: ["DESCENDING", "BOTTOM"],
+      severity: "WARNING",
+      measure: (features) => Math.abs(features.leftHeelRaise - features.rightHeelRaise),
+      expectedRange: { max: 0.06 },
+      direction: "ABOVE",
+    }),
+    settledRule({
+      id: "calf_raise_bent_knees",
+      exerciseId: "CALF_RAISE",
+      phases: ["DESCENDING", "BOTTOM"],
+      severity: "INFO",
+      measure: (features) => lower(features.leftKneeAngle, features.rightKneeAngle),
+      expectedRange: { min: 155 },
+      direction: "BELOW",
+    }),
+  ],
+  depthFeedback: STANDARD_DEPTH_FEEDBACK,
+  tempoFeedback: standardTempo(300),
+  ...TRACKING_DEFAULTS,
+};
+
+/**
+ * The wall sit profile.
+ *
+ * A hold: the back against a wall, the knees close to a right angle. The
+ * hold lasts while the lower knee stays within 20 degrees of 95 degrees.
+ */
+const WALL_SIT: ExerciseProfile = {
+  exerciseId: "WALL_SIT",
+  version: "wall-sit-v1",
+  preferredCameraView: "LEFT_SIDE",
+  supportedCameraViews: ["LEFT_SIDE", "RIGHT_SIDE"],
+  requiredLandmarks: LOWER_BODY_LANDMARKS,
+  primaryMeasurement: "KNEE",
+  startAngle: 0,
+  bottomAngle: 0,
+  readyThreshold: 0,
+  bottomThreshold: 0,
+  hold: true,
+  holdGoodMax: 20,
+  holdReferenceAngle: 95,
+  legElevationRange: STANDING,
+  repCompletion: {
+    minimumRepDurationMs: 1_000,
+    maximumRepDurationMs: 600_000,
+    minimumHoldDurationMs: 5_000,
+  },
+  formRules: [
+    settledRule({
+      id: "wall_sit_too_high",
+      exerciseId: "WALL_SIT",
+      phases: ["HOLDING"],
+      severity: "INFO",
+      holdDurationMs: 800,
+      cooldownMs: 10_000,
+      measure: (features) => lower(features.leftKneeAngle, features.rightKneeAngle),
+      expectedRange: { max: 110 },
+      direction: "ABOVE",
+    }),
+    settledRule({
+      id: "wall_sit_leaning_forward",
+      exerciseId: "WALL_SIT",
+      phases: ["HOLDING"],
+      severity: "WARNING",
+      holdDurationMs: 800,
+      cooldownMs: 10_000,
+      measure: (features) => Math.abs(features.torsoLean),
+      expectedRange: { max: 20 },
+      direction: "ABOVE",
+    }),
+  ],
+  depthFeedback: { ...STANDARD_DEPTH_FEEDBACK, severity: "INFO", cooldownMs: 8_000 },
+  tempoFeedback: { ...standardTempo(300), severity: "INFO", consecutiveReps: 3 },
+  ...TRACKING_DEFAULTS,
+};
+
+/**
+ * The sit-up profile.
+ *
+ * Lying on the back, knees bent: the trunk rises from the floor to about 60
+ * degrees and lowers again.
+ */
+const SIT_UP: ExerciseProfile = {
+  exerciseId: "SIT_UP",
+  version: "sit-up-v1",
+  preferredCameraView: "LEFT_SIDE",
+  supportedCameraViews: ["LEFT_SIDE", "RIGHT_SIDE"],
+  requiredLandmarks: LOWER_BODY_LANDMARKS,
+  primaryMeasurement: "TRUNK",
+  startAngle: 10,
+  bottomAngle: 60,
+  readyThreshold: 0.1,
+  bottomThreshold: 0.95,
+  hold: false,
+  holdGoodMax: 0,
+  legElevationRange: ON_THE_FLOOR,
+  repCompletion: { minimumRepDurationMs: 1_000, maximumRepDurationMs: 10_000 },
+  formRules: [
+    settledRule({
+      id: "sit_up_straight_legs",
+      exerciseId: "SIT_UP",
+      phases: ["BOTTOM", "ASCENDING"],
+      severity: "WARNING",
+      measure: (features) => lower(features.leftKneeAngle, features.rightKneeAngle),
+      expectedRange: { max: 120 },
+      direction: "ABOVE",
+    }),
+  ],
+  depthFeedback: STANDARD_DEPTH_FEEDBACK,
+  tempoFeedback: standardTempo(400),
+  ...TRACKING_DEFAULTS,
+};
+
+/**
+ * The superman profile.
+ *
+ * A hold, lying face down: the chest and the legs lift a little off the
+ * floor. The hold lasts while the trunk stays within 10 degrees of 18
+ * degrees above the floor.
+ */
+const SUPERMAN: ExerciseProfile = {
+  exerciseId: "SUPERMAN",
+  version: "superman-v1",
+  preferredCameraView: "LEFT_SIDE",
+  supportedCameraViews: ["LEFT_SIDE", "RIGHT_SIDE"],
+  requiredLandmarks: [11, 12, 23, 24, 25, 26, 27, 28],
+  primaryMeasurement: "TRUNK",
+  startAngle: 0,
+  bottomAngle: 0,
+  readyThreshold: 0,
+  bottomThreshold: 0,
+  hold: true,
+  holdGoodMax: 10,
+  holdReferenceAngle: 18,
+  legElevationRange: ON_THE_FLOOR,
+  repCompletion: {
+    minimumRepDurationMs: 1_000,
+    maximumRepDurationMs: 120_000,
+    minimumHoldDurationMs: 5_000,
+  },
+  formRules: [
+    settledRule({
+      id: "superman_too_high",
+      exerciseId: "SUPERMAN",
+      phases: ["HOLDING"],
+      severity: "WARNING",
+      holdDurationMs: 600,
+      cooldownMs: 10_000,
+      measure: (features) => features.trunkElevation,
+      expectedRange: { max: 25 },
+      direction: "ABOVE",
+    }),
+  ],
+  depthFeedback: { ...STANDARD_DEPTH_FEEDBACK, severity: "INFO", cooldownMs: 8_000 },
+  tempoFeedback: { ...standardTempo(300), severity: "INFO", consecutiveReps: 3 },
+  ...TRACKING_DEFAULTS,
+};
+
+/**
+ * The knee push-up profile.
+ *
+ * A push-up on the knees: the easier step before the full push-up. The body
+ * stays straight from the shoulders to the knees.
+ */
+const KNEE_PUSH_UP: ExerciseProfile = {
+  exerciseId: "KNEE_PUSH_UP",
+  version: "knee-push-up-v1",
+  preferredCameraView: "LEFT_SIDE",
+  supportedCameraViews: ["LEFT_SIDE", "RIGHT_SIDE"],
+  requiredLandmarks: [...UPPER_BODY_LANDMARKS, 27, 28],
+  primaryMeasurement: "ELBOW",
+  startAngle: 160,
+  bottomAngle: 90,
+  readyThreshold: 0.1,
+  bottomThreshold: 0.95,
+  hold: false,
+  holdGoodMax: 0,
+  legElevationRange: ON_THE_FLOOR,
+  repCompletion: { minimumRepDurationMs: 800, maximumRepDurationMs: 12_000 },
+  formRules: [
+    settledRule({
+      id: "knee_push_up_hip_bend",
+      exerciseId: "KNEE_PUSH_UP",
+      phases: ["BOTTOM", "ASCENDING"],
+      severity: "WARNING",
+      holdDurationMs: 500,
+      measure: (features) => lower(features.leftHipAngle, features.rightHipAngle),
+      expectedRange: { min: 150 },
+      direction: "BELOW",
+    }),
+  ],
+  depthFeedback: STANDARD_DEPTH_FEEDBACK,
+  tempoFeedback: standardTempo(400),
+  ...TRACKING_DEFAULTS,
+};
+
+/**
+ * The lateral raise profile.
+ *
+ * Standing, the arms rise to the side up to the height of the shoulders.
+ * The measurement is the larger shoulder angle, as for the shoulder press.
+ */
+const LATERAL_RAISE: ExerciseProfile = {
+  exerciseId: "LATERAL_RAISE",
+  version: "lateral-raise-v1",
+  preferredCameraView: "FRONT",
+  supportedCameraViews: ["FRONT", "FRONT_DIAGONAL"],
+  requiredLandmarks: UPPER_BODY_LANDMARKS,
+  primaryMeasurement: "SHOULDER",
+  startAngle: 25,
+  bottomAngle: 80,
+  readyThreshold: 0.15,
+  bottomThreshold: 0.95,
+  hold: false,
+  holdGoodMax: 0,
+  // No posture gate: the ankles are not required from the front, and no
+  // other posture produces the same shoulder angles.
+  repCompletion: { minimumRepDurationMs: 700, maximumRepDurationMs: 10_000 },
+  formRules: [
+    settledRule({
+      id: "lateral_raise_too_high",
+      exerciseId: "LATERAL_RAISE",
+      phases: ["BOTTOM"],
+      severity: "INFO",
+      measure: (features) => Math.max(features.leftShoulderAngle, features.rightShoulderAngle),
+      expectedRange: { max: 105 },
+      direction: "ABOVE",
+    }),
+    settledRule({
+      id: "lateral_raise_asymmetry",
+      exerciseId: "LATERAL_RAISE",
+      phases: ["DESCENDING", "BOTTOM"],
+      severity: "WARNING",
+      measure: (features) =>
+        Math.abs(features.leftShoulderAngle - features.rightShoulderAngle),
+      expectedRange: { max: 15 },
+      direction: "ABOVE",
+    }),
+  ],
+  depthFeedback: STANDARD_DEPTH_FEEDBACK,
+  tempoFeedback: standardTempo(300),
+  ...TRACKING_DEFAULTS,
+};
+
+/** Every profile, keyed by the exercise. */
 export const EXERCISE_PROFILES: Record<ExerciseId, ExerciseProfile> = {
   SQUAT,
   PUSH_UP,
@@ -531,6 +964,14 @@ export const EXERCISE_PROFILES: Record<ExerciseId, ExerciseProfile> = {
   LUNGE,
   SHOULDER_PRESS,
   PLANK,
+  GLUTE_BRIDGE,
+  HIP_HINGE,
+  CALF_RAISE,
+  WALL_SIT,
+  SIT_UP,
+  SUPERMAN,
+  KNEE_PUSH_UP,
+  LATERAL_RAISE,
 };
 
 /**
@@ -556,59 +997,15 @@ export const SUPPORTED_EXERCISE_IDS = Object.keys(
  * The muscle groups each exercise trains, with the contribution of the
  * exercise to each group.
  *
- * The contributions are relative weights, not physiological measurements.
+ * The table is read from the catalogue, so the load, the recovery and the
+ * metadata the clients show can never disagree.
  */
-export const MUSCLE_CONTRIBUTIONS: Record<
-  ExerciseId,
-  Record<string, number>
-> = {
-  SQUAT: {
-    quadriceps: 1.0,
-    glutes: 0.9,
-    hamstrings: 0.5,
-    core: 0.4,
-  },
-  PUSH_UP: {
-    chest: 1.0,
-    triceps: 0.8,
-    shoulders: 0.6,
-    core: 0.5,
-  },
-  BICEP_CURL: {
-    biceps: 1.0,
-    forearms: 0.4,
-  },
-  LUNGE: {
-    quadriceps: 0.9,
-    glutes: 0.8,
-    hamstrings: 0.7,
-    core: 0.5,
-  },
-  SHOULDER_PRESS: {
-    shoulders: 1.0,
-    triceps: 0.6,
-    core: 0.3,
-  },
-  PLANK: {
-    core: 1.0,
-    shoulders: 0.4,
-  },
-};
+export const MUSCLE_CONTRIBUTIONS: Record<ExerciseId, Record<string, number>> =
+  Object.fromEntries(
+    (Object.keys(EXERCISE_CATALOGUE) as ExerciseId[]).map((id) => [
+      id,
+      { ...EXERCISE_CATALOGUE[id].muscles },
+    ]),
+  ) as Record<ExerciseId, Record<string, number>>;
 
-/**
- * The muscle groups a movement trains, mapped to the family of the group.
- *
- * The recovery state is calculated per family, so a session that trains the
- * quadriceps and one that trains the glutes share the lower-body recovery.
- */
-export const MUSCLE_GROUP_FAMILY: Record<string, string> = {
-  quadriceps: "LOWER_BODY",
-  glutes: "LOWER_BODY",
-  hamstrings: "LOWER_BODY",
-  chest: "UPPER_BODY",
-  triceps: "UPPER_BODY",
-  shoulders: "UPPER_BODY",
-  biceps: "UPPER_BODY",
-  forearms: "UPPER_BODY",
-  core: "CORE",
-};
+export { MUSCLE_GROUP_FAMILY };

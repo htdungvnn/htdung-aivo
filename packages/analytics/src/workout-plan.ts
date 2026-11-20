@@ -1,3 +1,4 @@
+import { EXERCISE_CATALOGUE } from "@aivo/coach-content";
 import type { ExerciseId } from "@aivo/types";
 
 /**
@@ -27,7 +28,7 @@ export type SessionRecovery = "GOOD" | "MODERATE" | "LOW";
 
 /** An exercise of the catalog. */
 export type SessionExercise = {
-  families: MuscleFamily[];
+  families: readonly MuscleFamily[];
   /** 1 is light, 2 is moderate. */
   intensity: 1 | 2;
   /** The metabolic equivalent of a moderate effort. */
@@ -44,14 +45,40 @@ export type SessionExercise = {
  * The order alternates the lower and the upper body, so a full body session
  * never stacks two exercises of the same muscles.
  */
-export const SESSION_EXERCISES: Record<ExerciseId, SessionExercise> = {
-  SQUAT: { families: ["LOWER_BODY"], intensity: 2, met: 5, reps: 12, holdSeconds: null },
-  PUSH_UP: { families: ["UPPER_BODY", "CORE"], intensity: 2, met: 3.8, reps: 10, holdSeconds: null },
-  LUNGE: { families: ["LOWER_BODY"], intensity: 2, met: 4, reps: 10, holdSeconds: null },
-  SHOULDER_PRESS: { families: ["UPPER_BODY"], intensity: 1, met: 3.5, reps: 12, holdSeconds: null },
-  PLANK: { families: ["CORE"], intensity: 1, met: 3, reps: null, holdSeconds: 40 },
-  BICEP_CURL: { families: ["UPPER_BODY"], intensity: 1, met: 3.5, reps: 12, holdSeconds: null },
+type SessionEffort = Omit<SessionExercise, "families">;
+
+/**
+ * The effort of every exercise, in the order the engine prefers them.
+ *
+ * The families are read from the catalogue of `@aivo/coach-content`, so the
+ * plan and the metadata the clients show can never disagree. The exercises
+ * added after the first six are appended at the end, so the preference
+ * between the first six is unchanged.
+ */
+const SESSION_EFFORT: Record<ExerciseId, SessionEffort> = {
+  SQUAT: { intensity: 2, met: 5, reps: 12, holdSeconds: null },
+  PUSH_UP: { intensity: 2, met: 3.8, reps: 10, holdSeconds: null },
+  LUNGE: { intensity: 2, met: 4, reps: 10, holdSeconds: null },
+  SHOULDER_PRESS: { intensity: 1, met: 3.5, reps: 12, holdSeconds: null },
+  PLANK: { intensity: 1, met: 3, reps: null, holdSeconds: 40 },
+  BICEP_CURL: { intensity: 1, met: 3.5, reps: 12, holdSeconds: null },
+  WALL_SIT: { intensity: 2, met: 3.5, reps: null, holdSeconds: 40 },
+  SIT_UP: { intensity: 2, met: 3.8, reps: 15, holdSeconds: null },
+  GLUTE_BRIDGE: { intensity: 1, met: 3.5, reps: 12, holdSeconds: null },
+  KNEE_PUSH_UP: { intensity: 1, met: 3, reps: 10, holdSeconds: null },
+  HIP_HINGE: { intensity: 1, met: 3.5, reps: 12, holdSeconds: null },
+  LATERAL_RAISE: { intensity: 1, met: 3.5, reps: 12, holdSeconds: null },
+  CALF_RAISE: { intensity: 1, met: 2.8, reps: 15, holdSeconds: null },
+  SUPERMAN: { intensity: 1, met: 2.8, reps: null, holdSeconds: 30 },
 };
+
+export const SESSION_EXERCISES: Record<ExerciseId, SessionExercise> =
+  Object.fromEntries(
+    (Object.keys(SESSION_EFFORT) as ExerciseId[]).map((id) => [
+      id,
+      { families: EXERCISE_CATALOGUE[id].families, ...SESSION_EFFORT[id] },
+    ]),
+  ) as Record<ExerciseId, SessionExercise>;
 
 const CATALOG_ORDER = Object.keys(SESSION_EXERCISES) as ExerciseId[];
 
@@ -293,9 +320,8 @@ export function swapExercise(
       !used.has(id) && SESSION_EXERCISES[id].intensity <= current.intensity,
   );
 
-  // The same muscles first. The catalog holds two exercises of the lower
-  // body only, so a lower body session that uses both falls back to another
-  // exercise that is not harder.
+  // The same muscles first. When every exercise of those muscles is already
+  // in the session, another exercise that is not harder is used.
   const replacement =
     allowed.find((id) =>
       SESSION_EXERCISES[id].families.some((family) =>

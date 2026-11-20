@@ -1,6 +1,6 @@
 # Third-Party Processor Registry
 
-Required by `docs/features/legal.md` §44. This is the first version of the registry. The contracts and the policies of every provider must be reviewed before the paid launch.
+Required by `docs/features/legal/README.md` §44. This is the first version of the registry. The contracts and the policies of every provider must be reviewed before the paid launch.
 
 Operator: Hoàng Tiến Dũng (individual). Contact: htdung.vnn@gmail.com.
 

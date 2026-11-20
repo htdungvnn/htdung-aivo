@@ -4,6 +4,19 @@ import { EXERCISE_PROFILES, SUPPORTED_EXERCISE_IDS } from "./exercises";
 import { FEEDBACK_MESSAGES, feedbackMessage, formatMessage } from "./copy";
 
 describe("the exercise profiles", () => {
+  it("gives every hold a reference inside a reachable range", () => {
+    for (const exerciseId of SUPPORTED_EXERCISE_IDS) {
+      const profile = EXERCISE_PROFILES[exerciseId];
+
+      if (!profile.hold) {
+        expect(profile.holdReferenceAngle, exerciseId).toBeUndefined();
+        continue;
+      }
+
+      expect(profile.holdGoodMax, exerciseId).toBeGreaterThan(0);
+    }
+  });
+
   it("has a profile for every supported exercise", () => {
     for (const exerciseId of SUPPORTED_EXERCISE_IDS) {
       expect(EXERCISE_PROFILES[exerciseId]).toBeDefined();

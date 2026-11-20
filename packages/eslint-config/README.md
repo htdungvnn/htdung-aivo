@@ -1,3 +1,3 @@
-# `@turbo/eslint-config`
+# `@aivo/eslint-config`
 
-Collection of internal eslint configurations.
+The shared ESLint configuration of the AIVO workspaces.

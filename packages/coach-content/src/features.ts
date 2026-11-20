@@ -72,6 +72,39 @@ export type PoseFeatures = {
    * of the lower leg. A positive value means the heels left the ground.
    */
   heelLift: number;
+  /** The angle shoulder–hip–knee of the left side, in degrees. 180 is straight. */
+  leftHipAngle: number;
+  /** The angle shoulder–hip–knee of the right side, in degrees. */
+  rightHipAngle: number;
+  /**
+   * The angle of the line hip → shoulder above the horizontal, in degrees.
+   *
+   * 0 is a trunk lying flat, 90 an upright trunk, and a negative value a
+   * trunk whose shoulders are lower than its hips. The value does not depend
+   * on the side the head is on.
+   */
+  trunkElevation: number;
+  /**
+   * The angle of the line ankle → hip above the horizontal, in degrees, from
+   * 0 to 90.
+   *
+   * It tells a body on the floor (close to 0) from a standing body (close to
+   * 90), so a floor exercise never counts the user lying down.
+   */
+  legElevation: number;
+  /**
+   * How far the hips leave the straight line shoulder → ankle, in degrees.
+   *
+   * It is `180 − angle(shoulder, hip, ankle)`, signed: positive when the hips
+   * are below the line (they sag), negative when they are above it (a pike).
+   * It is the measurement of a plank and of a push-up, whatever the
+   * inclination of the body in the frame.
+   */
+  bodyLineDeviation: number;
+  /** The height of the left heel above the toes, divided by the shin. */
+  leftHeelRaise: number;
+  /** The height of the right heel above the toes, divided by the shin. */
+  rightHeelRaise: number;
   /** The average visibility of the landmarks the features were built from. */
   confidence: number;
 };
@@ -196,6 +229,49 @@ export function extractFeatures(
   const leftKneeAngle = calculateAngle(leftHip, leftKnee, leftAnkle);
   const rightKneeAngle = calculateAngle(rightHip, rightKnee, rightAnkle);
 
+  const hipCenter = {
+    x: (leftHip.x + rightHip.x) / 2,
+    y: (leftHip.y + rightHip.y) / 2,
+  };
+  const shoulderCenter = {
+    x: (leftShoulder.x + rightShoulder.x) / 2,
+    y: (leftShoulder.y + rightShoulder.y) / 2,
+  };
+  const ankleCenter = {
+    x: (leftAnkle.x + rightAnkle.x) / 2,
+    y: (leftAnkle.y + rightAnkle.y) / 2,
+  };
+
+  // The image y axis points down, so a shoulder above the hip has a smaller y.
+  const trunkElevation = elevationDegrees(
+    hipCenter.y - shoulderCenter.y,
+    shoulderCenter.x - hipCenter.x,
+  );
+  const legElevation = Math.abs(
+    elevationDegrees(ankleCenter.y - hipCenter.y, ankleCenter.x - hipCenter.x),
+  );
+
+  /**
+   * The height of a heel above the toes, as a share of the shin.
+   *
+   * The toes stay on the floor during a calf raise, so they are the
+   * reference: the raise does not depend on how far the user stands.
+   */
+  const heelRaiseOf = (
+    heelIndex: number,
+    toeIndex: number,
+    shinLength: number,
+  ): number => {
+    const heel = landmarks[heelIndex];
+    const toe = landmarks[toeIndex];
+
+    if (!heel || !toe || shinLength === 0) {
+      return 0;
+    }
+
+    return (toe.y - heel.y) / shinLength;
+  };
+
   return {
     features: {
       leftKneeAngle,
@@ -221,9 +297,66 @@ export function extractFeatures(
               (rightHeel.y - rightAnkle.y) /
                 Math.max(rightLowerLegLength, 0.0001),
             ),
+      leftHipAngle: calculateAngle(leftShoulder, leftHip, leftKnee),
+      rightHipAngle: calculateAngle(rightShoulder, rightHip, rightKnee),
+      trunkElevation,
+      legElevation,
+      bodyLineDeviation: bodyLineDeviationOf(shoulderCenter, hipCenter, ankleCenter),
+      leftHeelRaise: heelRaiseOf(
+        LANDMARK.LEFT_HEEL,
+        LANDMARK.LEFT_FOOT_INDEX,
+        lowerLegLength,
+      ),
+      rightHeelRaise: heelRaiseOf(
+        LANDMARK.RIGHT_HEEL,
+        LANDMARK.RIGHT_FOOT_INDEX,
+        rightLowerLegLength,
+      ),
       confidence,
     },
   };
+}
+
+/**
+ * The signed deviation of the hip from the line shoulder → ankle, in degrees.
+ *
+ * Positive when the hip is below the line in the image (the y axis points
+ * down), negative when it is above it.
+ */
+function bodyLineDeviationOf(shoulder: Point, hip: Point, ankle: Point): number {
+  const magnitude = 180 - calculateAngle(shoulder, hip, ankle);
+
+  if (magnitude === 180) {
+    // A degenerate pose: the angle could not be measured.
+    return 0;
+  }
+
+  const lineX = ankle.x - shoulder.x;
+  const lineY = ankle.y - shoulder.y;
+  const lengthSquared = lineX ** 2 + lineY ** 2;
+
+  if (lengthSquared === 0) {
+    return 0;
+  }
+
+  const ratio = ((hip.x - shoulder.x) * lineX + (hip.y - shoulder.y) * lineY) / lengthSquared;
+  const projectedY = shoulder.y + ratio * lineY;
+
+  return hip.y >= projectedY ? magnitude : -magnitude;
+}
+
+/**
+ * The angle of a segment above the horizontal, in degrees.
+ *
+ * @param rise The height the segment climbs, positive upwards.
+ * @param run The horizontal length of the segment, in either direction.
+ */
+function elevationDegrees(rise: number, run: number): number {
+  if (rise === 0 && run === 0) {
+    return 0;
+  }
+
+  return (Math.atan2(rise, Math.abs(run)) * 180) / Math.PI;
 }
 
 /**

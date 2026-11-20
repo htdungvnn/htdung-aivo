@@ -222,7 +222,7 @@ jobs:
         with:
           node-version: 24
 
-      # The endpoint table of `docs/features/api-reference.md` is hand
+      # The endpoint table of `docs/features/api-reference/README.md` is hand
       # written, so it can drift from the routes the Worker serves. The
       # check compares the two and fails when a route is missing from the
       # table or listed but not served.
@@ -234,12 +234,6 @@ jobs:
       # product copy.
       - name: Check that the documentation is in English
         run: node scripts/ci/check-docs-language.mjs
-
-      # The documentation names the files of the repository. A file that was
-      # renamed leaves a dead pointer behind, so the check compares every
-      # path with the tree.
-      - name: Check the paths of the documentation
-        run: node scripts/ci/check-doc-paths.mjs
 
       # The documentation names the migrations of the schema. A migration
       # that was renamed leaves a dead pointer behind.

@@ -202,6 +202,14 @@ export const swapScheduleExerciseSchema = z.object({
     "LUNGE",
     "SHOULDER_PRESS",
     "PLANK",
+    "GLUTE_BRIDGE",
+    "HIP_HINGE",
+    "CALF_RAISE",
+    "WALL_SIT",
+    "SIT_UP",
+    "SUPERMAN",
+    "KNEE_PUSH_UP",
+    "LATERAL_RAISE",
   ]),
 });
 

@@ -1,7 +1,7 @@
 /**
  * The type scale of AIVO.
  *
- * The roles come from section 3.3 of `docs/features/ui-ux.md`. The Mobile
+ * The roles come from section 3.3 of `docs/features/ui-ux/README.md`. The Mobile
  * app reads a role instead of a raw size, so a screen never invents a size
  * and the two clients speak the same visual language.
  *

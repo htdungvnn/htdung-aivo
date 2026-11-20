@@ -33,7 +33,8 @@ const notePath = join(
   root,
   "docs",
   "features",
-  "navigation-implementation.md",
+  "navigation",
+  "implementation.md",
 );
 
 /**

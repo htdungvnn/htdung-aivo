@@ -384,8 +384,511 @@ export const REPEATED_NOISY_THRESHOLD = buildMovement(
   })),
 );
 
+/**
+ * A body described by the direction of its segments.
+ *
+ * The model of `BodyModel` keeps the ankle under the hip, which is what a
+ * standing body does. The exercises on the floor and the hinges need a body
+ * that can lie down, so this model places every segment by its direction
+ * instead.
+ *
+ * A direction is an angle in degrees, measured with the y axis pointing up:
+ * 0 is forwards (towards +x), 90 is up, 180 is backwards and 270 is down.
+ */
+type SegmentBody = {
+  /** The direction of the line hip → shoulder. */
+  trunk: number;
+  /** The direction of the line hip → knee. */
+  leftThigh: number;
+  rightThigh: number;
+  /** The direction of the line knee → ankle. */
+  leftShin: number;
+  rightShin: number;
+  /** The direction of the line shoulder → elbow. */
+  leftUpperArm: number;
+  rightUpperArm: number;
+  /** The direction of the line elbow → wrist. */
+  leftForearm: number;
+  rightForearm: number;
+  /** The height of the heel above the toes, as a share of the shin. */
+  leftHeelRaise: number;
+  rightHeelRaise: number;
+  /**
+   * Half of the width of the body.
+   *
+   * 0 is a side view: the two sides are projected on top of each other. A
+   * front view sets the left side at `-halfWidth` and the right side at
+   * `+halfWidth`.
+   */
+  halfWidth: number;
+  visibility: number;
+};
+
+/** The standing body of the segment model. */
+const STANDING_SEGMENTS: SegmentBody = {
+  trunk: 90,
+  leftThigh: 270,
+  rightThigh: 270,
+  leftShin: 270,
+  rightShin: 270,
+  leftUpperArm: 270,
+  rightUpperArm: 270,
+  leftForearm: 270,
+  rightForearm: 270,
+  leftHeelRaise: 0,
+  rightHeelRaise: 0,
+  halfWidth: 0,
+  visibility: 0.95,
+};
+
+function direction(degrees: number): { x: number; y: number } {
+  // The image y axis points down, so "up" is a negative y.
+  return { x: Math.cos(radians(degrees)), y: -Math.sin(radians(degrees)) };
+}
+
+function along(
+  from: { x: number; y: number },
+  degrees: number,
+  length: number,
+): { x: number; y: number } {
+  const unit = direction(degrees);
+
+  return { x: from.x + unit.x * length, y: from.y + unit.y * length };
+}
+
+function buildSegmentLandmarks(body: SegmentBody): PoseLandmark[] {
+  const landmarks: PoseLandmark[] = Array.from({ length: 33 }, () => ({
+    x: 0.5,
+    y: 0.5,
+    z: 0,
+    visibility: body.visibility,
+  }));
+
+  const put = (index: number, point: { x: number; y: number }): void => {
+    landmarks[index] = { x: point.x, y: point.y, z: 0, visibility: body.visibility };
+  };
+
+  const center = { x: 0.5, y: 0.55 };
+  const trunk = along({ x: 0, y: 0 }, body.trunk, TORSO_LENGTH);
+
+  const sides = [
+    {
+      offset: -body.halfWidth,
+      thigh: body.leftThigh,
+      shin: body.leftShin,
+      upperArm: body.leftUpperArm,
+      forearm: body.leftForearm,
+      heelRaise: body.leftHeelRaise,
+      index: {
+        hip: LANDMARK.LEFT_HIP,
+        shoulder: LANDMARK.LEFT_SHOULDER,
+        knee: LANDMARK.LEFT_KNEE,
+        ankle: LANDMARK.LEFT_ANKLE,
+        heel: LANDMARK.LEFT_HEEL,
+        toe: LANDMARK.LEFT_FOOT_INDEX,
+        elbow: LANDMARK.LEFT_ELBOW,
+        wrist: LANDMARK.LEFT_WRIST,
+      },
+    },
+    {
+      offset: body.halfWidth,
+      thigh: body.rightThigh,
+      shin: body.rightShin,
+      upperArm: body.rightUpperArm,
+      forearm: body.rightForearm,
+      heelRaise: body.rightHeelRaise,
+      index: {
+        hip: LANDMARK.RIGHT_HIP,
+        shoulder: LANDMARK.RIGHT_SHOULDER,
+        knee: LANDMARK.RIGHT_KNEE,
+        ankle: LANDMARK.RIGHT_ANKLE,
+        heel: LANDMARK.RIGHT_HEEL,
+        toe: LANDMARK.RIGHT_FOOT_INDEX,
+        elbow: LANDMARK.RIGHT_ELBOW,
+        wrist: LANDMARK.RIGHT_WRIST,
+      },
+    },
+  ];
+
+  for (const side of sides) {
+    const hip = { x: center.x + side.offset, y: center.y };
+    const shoulder = { x: hip.x + trunk.x, y: hip.y + trunk.y };
+    const knee = along(hip, side.thigh, THIGH_LENGTH);
+    const ankle = along(knee, side.shin, SHIN_LENGTH);
+    const elbow = along(shoulder, side.upperArm, UPPER_ARM_LENGTH);
+    const wrist = along(elbow, side.forearm, FOREARM_LENGTH);
+
+    // The toes stay on the floor; the heel rises above them.
+    const toe = { x: ankle.x + 0.05, y: ankle.y + 0.02 };
+    const heel = { x: ankle.x - 0.015, y: toe.y - side.heelRaise * SHIN_LENGTH };
+
+    put(side.index.hip, hip);
+    put(side.index.shoulder, shoulder);
+    put(side.index.knee, knee);
+    put(side.index.ankle, ankle);
+    put(side.index.heel, heel);
+    put(side.index.toe, toe);
+    put(side.index.elbow, elbow);
+    put(side.index.wrist, wrist);
+  }
+
+  return landmarks;
+}
+
+/**
+ * Build the frames of a movement of the segment model.
+ *
+ * The frames follow the same shape as `buildMovement`: a hold at the start,
+ * the steps, and a hold at the end.
+ */
+export function buildSegmentMovement(
+  start: Partial<SegmentBody>,
+  steps: { to: Partial<SegmentBody>; durationMs: number }[],
+  holdMs = 500,
+): PoseLandmark[][] {
+  const frames: PoseLandmark[][] = [];
+  const holdFrames = Math.round(holdMs / FIXTURE_FRAME_INTERVAL_MS);
+  const startBody: SegmentBody = { ...STANDING_SEGMENTS, ...start };
+
+  for (let index = 0; index < holdFrames; index += 1) {
+    frames.push(buildSegmentLandmarks(startBody));
+  }
+
+  let current = startBody;
+
+  for (const step of steps) {
+    const target: SegmentBody = { ...current, ...step.to };
+    const stepFrames = Math.max(1, Math.round(step.durationMs / FIXTURE_FRAME_INTERVAL_MS));
+
+    for (let index = 1; index <= stepFrames; index += 1) {
+      const ratio = index / stepFrames;
+      const mixed = Object.fromEntries(
+        (Object.keys(target) as (keyof SegmentBody)[]).map((key) => [
+          key,
+          current[key] + (target[key] - current[key]) * ratio,
+        ]),
+      ) as SegmentBody;
+
+      frames.push(buildSegmentLandmarks(mixed));
+    }
+
+    current = target;
+  }
+
+  for (let index = 0; index < holdFrames; index += 1) {
+    frames.push(buildSegmentLandmarks(current));
+  }
+
+  return frames;
+}
+
+/** Lying on the back, knees bent, feet on the floor. */
+const SUPINE_KNEES_BENT: Partial<SegmentBody> = {
+  trunk: 180,
+  leftThigh: 50,
+  rightThigh: 50,
+  leftShin: 290,
+  rightShin: 290,
+  leftUpperArm: 0,
+  rightUpperArm: 0,
+  leftForearm: 0,
+  rightForearm: 0,
+};
+
+/** Lying face down, arms along the body. */
+const PRONE: Partial<SegmentBody> = {
+  trunk: 180,
+  leftThigh: 0,
+  rightThigh: 0,
+  leftShin: 0,
+  rightShin: 0,
+  leftUpperArm: 0,
+  rightUpperArm: 0,
+  leftForearm: 0,
+  rightForearm: 0,
+};
+
+/** The top of a knee push-up: knees on the floor, arms straight. */
+const KNEE_PUSH_UP_TOP: Partial<SegmentBody> = {
+  trunk: 160,
+  leftThigh: 340,
+  rightThigh: 340,
+  leftShin: 10,
+  rightShin: 10,
+  leftUpperArm: 270,
+  rightUpperArm: 270,
+  leftForearm: 270,
+  rightForearm: 270,
+};
+
+/** A front view, standing, arms hanging slightly away from the body. */
+const FRONT_STANDING: Partial<SegmentBody> = {
+  halfWidth: 0.06,
+  leftUpperArm: 260,
+  rightUpperArm: 280,
+  leftForearm: 260,
+  rightForearm: 280,
+};
+
+const GLUTE_BRIDGE_TOP = { trunk: 195, leftThigh: 20, rightThigh: 20 };
+
+const VALID_GLUTE_BRIDGE = buildSegmentMovement(SUPINE_KNEES_BENT, [
+  { to: GLUTE_BRIDGE_TOP, durationMs: 900 },
+  { to: GLUTE_BRIDGE_TOP, durationMs: 600 },
+  { to: SUPINE_KNEES_BENT, durationMs: 900 },
+]);
+
+const UNEVEN_GLUTE_BRIDGE = buildSegmentMovement(SUPINE_KNEES_BENT, [
+  { to: { trunk: 195, leftThigh: 20, rightThigh: 35 }, durationMs: 900 },
+  { to: { trunk: 195, leftThigh: 20, rightThigh: 35 }, durationMs: 1_500 },
+  { to: SUPINE_KNEES_BENT, durationMs: 900 },
+]);
+
+const HIP_HINGE_BOTTOM = { trunk: 20, leftThigh: 280, rightThigh: 280, leftShin: 260, rightShin: 260 };
+
+const VALID_HIP_HINGE = buildSegmentMovement({}, [
+  { to: HIP_HINGE_BOTTOM, durationMs: 1_000 },
+  { to: HIP_HINGE_BOTTOM, durationMs: 500 },
+  { to: STANDING_SEGMENTS, durationMs: 1_000 },
+]);
+
+const SQUATTING_HIP_HINGE = buildSegmentMovement({}, [
+  { to: { trunk: 50, leftThigh: 320, rightThigh: 320, leftShin: 240, rightShin: 240 }, durationMs: 1_000 },
+  { to: { trunk: 50, leftThigh: 320, rightThigh: 320, leftShin: 240, rightShin: 240 }, durationMs: 900 },
+  { to: STANDING_SEGMENTS, durationMs: 1_000 },
+]);
+
+const VALID_CALF_RAISE = buildSegmentMovement({}, [
+  { to: { leftHeelRaise: 0.15, rightHeelRaise: 0.15 }, durationMs: 700 },
+  { to: { leftHeelRaise: 0.15, rightHeelRaise: 0.15 }, durationMs: 500 },
+  { to: { leftHeelRaise: 0, rightHeelRaise: 0 }, durationMs: 700 },
+]);
+
+const UNEVEN_CALF_RAISE = buildSegmentMovement({}, [
+  { to: { leftHeelRaise: 0.15, rightHeelRaise: 0.06 }, durationMs: 700 },
+  { to: { leftHeelRaise: 0.15, rightHeelRaise: 0.06 }, durationMs: 1_500 },
+  { to: { leftHeelRaise: 0, rightHeelRaise: 0 }, durationMs: 700 },
+]);
+
+const BENT_KNEES_CALF_RAISE = buildSegmentMovement({}, [
+  {
+    to: { leftHeelRaise: 0.15, rightHeelRaise: 0.15, leftThigh: 290, rightThigh: 290, leftShin: 250, rightShin: 250 },
+    durationMs: 700,
+  },
+  {
+    to: { leftHeelRaise: 0.15, rightHeelRaise: 0.15, leftThigh: 290, rightThigh: 290, leftShin: 250, rightShin: 250 },
+    durationMs: 900,
+  },
+  { to: STANDING_SEGMENTS, durationMs: 700 },
+]);
+
+const WALL_SIT_POSITION = { leftThigh: 360, rightThigh: 360 };
+
+const VALID_WALL_SIT = buildSegmentMovement({}, [
+  { to: WALL_SIT_POSITION, durationMs: 1_000 },
+  { to: WALL_SIT_POSITION, durationMs: 6_000 },
+  { to: STANDING_SEGMENTS, durationMs: 1_000 },
+]);
+
+const HIGH_WALL_SIT = buildSegmentMovement({}, [
+  { to: { leftThigh: 338, rightThigh: 338 }, durationMs: 1_000 },
+  { to: { leftThigh: 338, rightThigh: 338 }, durationMs: 3_000 },
+  { to: STANDING_SEGMENTS, durationMs: 1_000 },
+]);
+
+const LEANING_WALL_SIT = buildSegmentMovement({}, [
+  { to: { ...WALL_SIT_POSITION, trunk: 65 }, durationMs: 1_000 },
+  { to: { ...WALL_SIT_POSITION, trunk: 65 }, durationMs: 3_000 },
+  { to: STANDING_SEGMENTS, durationMs: 1_000 },
+]);
+
+const VALID_SIT_UP = buildSegmentMovement(SUPINE_KNEES_BENT, [
+  { to: { trunk: 115 }, durationMs: 900 },
+  { to: { trunk: 115 }, durationMs: 400 },
+  { to: { trunk: 180 }, durationMs: 900 },
+]);
+
+const STRAIGHT_LEGS_SIT_UP = buildSegmentMovement(
+  { ...SUPINE_KNEES_BENT, leftThigh: 10, rightThigh: 10, leftShin: 350, rightShin: 350 },
+  [
+    { to: { trunk: 115 }, durationMs: 900 },
+    { to: { trunk: 115 }, durationMs: 900 },
+    { to: { trunk: 180 }, durationMs: 900 },
+  ],
+);
+
+const VALID_SUPERMAN = buildSegmentMovement(PRONE, [
+  { to: { trunk: 162 }, durationMs: 800 },
+  { to: { trunk: 162 }, durationMs: 6_000 },
+  { to: { trunk: 180 }, durationMs: 800 },
+]);
+
+const HIGH_SUPERMAN = buildSegmentMovement(PRONE, [
+  { to: { trunk: 153 }, durationMs: 800 },
+  { to: { trunk: 153 }, durationMs: 3_000 },
+  { to: { trunk: 180 }, durationMs: 800 },
+]);
+
+const KNEE_PUSH_UP_BOTTOM = {
+  trunk: 170,
+  leftUpperArm: 330,
+  rightUpperArm: 330,
+  leftForearm: 240,
+  rightForearm: 240,
+};
+
+const VALID_KNEE_PUSH_UP = buildSegmentMovement(KNEE_PUSH_UP_TOP, [
+  { to: KNEE_PUSH_UP_BOTTOM, durationMs: 900 },
+  { to: KNEE_PUSH_UP_BOTTOM, durationMs: 400 },
+  { to: KNEE_PUSH_UP_TOP, durationMs: 900 },
+]);
+
+const BENT_HIPS_KNEE_PUSH_UP = buildSegmentMovement(
+  { ...KNEE_PUSH_UP_TOP, leftThigh: 300, rightThigh: 300 },
+  [
+    { to: KNEE_PUSH_UP_BOTTOM, durationMs: 900 },
+    { to: KNEE_PUSH_UP_BOTTOM, durationMs: 1_500 },
+    { to: { ...KNEE_PUSH_UP_TOP, leftThigh: 300, rightThigh: 300 }, durationMs: 900 },
+  ],
+);
+
+const LATERAL_RAISE_TOP = { leftUpperArm: 180, rightUpperArm: 360, leftForearm: 180, rightForearm: 360 };
+
+const VALID_LATERAL_RAISE = buildSegmentMovement(FRONT_STANDING, [
+  { to: LATERAL_RAISE_TOP, durationMs: 800 },
+  { to: LATERAL_RAISE_TOP, durationMs: 400 },
+  { to: FRONT_STANDING, durationMs: 800 },
+]);
+
+const UNEVEN_LATERAL_RAISE = buildSegmentMovement(FRONT_STANDING, [
+  { to: { ...LATERAL_RAISE_TOP, rightUpperArm: 330, rightForearm: 330 }, durationMs: 800 },
+  { to: { ...LATERAL_RAISE_TOP, rightUpperArm: 330, rightForearm: 330 }, durationMs: 900 },
+  { to: FRONT_STANDING, durationMs: 800 },
+]);
+
+const HIGH_LATERAL_RAISE = buildSegmentMovement(FRONT_STANDING, [
+  { to: { leftUpperArm: 150, rightUpperArm: 390, leftForearm: 150, rightForearm: 390 }, durationMs: 800 },
+  { to: { leftUpperArm: 150, rightUpperArm: 390, leftForearm: 150, rightForearm: 390 }, durationMs: 900 },
+  { to: FRONT_STANDING, durationMs: 800 },
+]);
+
+/** A user who stands, then lies down on the back to start a floor exercise. */
+const LYING_DOWN = buildSegmentMovement({}, [
+  { to: SUPINE_KNEES_BENT, durationMs: 1_500 },
+  { to: SUPINE_KNEES_BENT, durationMs: 1_000 },
+]);
+
+/**
+ * A plank on the hands, filmed from the side: the shoulders a little higher
+ * than the ankles and the body straight from the shoulders to the ankles.
+ */
+const PLANK_POSITION: Partial<SegmentBody> = {
+  trunk: 170,
+  leftThigh: 350,
+  rightThigh: 350,
+  leftShin: 350,
+  rightShin: 350,
+  leftUpperArm: 270,
+  rightUpperArm: 270,
+  leftForearm: 270,
+  rightForearm: 270,
+};
+
+/** The same plank with the hips sagging by 16 degrees. */
+const SAGGING_PLANK_POSITION: Partial<SegmentBody> = {
+  ...PLANK_POSITION,
+  trunk: 172,
+  // 368 is 8 degrees above the horizontal. It is written past 360 so the
+  // interpolation from the knees on the floor turns the short way.
+  leftThigh: 368,
+  rightThigh: 368,
+  leftShin: 368,
+  rightShin: 368,
+};
+
+/** A user on all fours, knees on the floor, before the plank starts. */
+const ALL_FOURS: Partial<SegmentBody> = {
+  ...PLANK_POSITION,
+  trunk: 180,
+  leftThigh: 270,
+  rightThigh: 270,
+  // 360 rather than 0, so the interpolation to the plank (350) turns the
+  // short way instead of swinging the shins backwards.
+  leftShin: 360,
+  rightShin: 360,
+};
+
+/** Hold a straight plank for 8 seconds, then drop to the knees. */
+const VALID_PLANK = buildSegmentMovement(ALL_FOURS, [
+  { to: PLANK_POSITION, durationMs: 800 },
+  { to: PLANK_POSITION, durationMs: 8_000 },
+  { to: ALL_FOURS, durationMs: 800 },
+]);
+
+/** Hold a plank whose hips sag. */
+const SAGGING_PLANK = buildSegmentMovement(ALL_FOURS, [
+  { to: SAGGING_PLANK_POSITION, durationMs: 800 },
+  { to: SAGGING_PLANK_POSITION, durationMs: 6_000 },
+  { to: ALL_FOURS, durationMs: 800 },
+]);
+
+/** A user who stands still: never a plank, never a push-up. */
+const STANDING_STILL = buildSegmentMovement({}, [{ to: {}, durationMs: 8_000 }]);
+
+/** A user who stands and bends the elbows, as in a curl. */
+const STANDING_ELBOW_BENDS = buildSegmentMovement({}, [
+  { to: { leftForearm: 0, rightForearm: 0 }, durationMs: 900 },
+  { to: { leftForearm: 0, rightForearm: 0 }, durationMs: 400 },
+  { to: { leftForearm: 270, rightForearm: 270 }, durationMs: 900 },
+]);
+
+const PUSH_UP_BOTTOM: Partial<SegmentBody> = {
+  leftUpperArm: 330,
+  rightUpperArm: 330,
+  leftForearm: 240,
+  rightForearm: 240,
+};
+
+const VALID_PUSH_UP = buildSegmentMovement(PLANK_POSITION, [
+  { to: PUSH_UP_BOTTOM, durationMs: 900 },
+  { to: PUSH_UP_BOTTOM, durationMs: 400 },
+  { to: PLANK_POSITION, durationMs: 900 },
+]);
+
+const SAGGING_PUSH_UP = buildSegmentMovement(SAGGING_PLANK_POSITION, [
+  { to: PUSH_UP_BOTTOM, durationMs: 900 },
+  { to: PUSH_UP_BOTTOM, durationMs: 1_500 },
+  { to: SAGGING_PLANK_POSITION, durationMs: 900 },
+]);
+
 /** Every fixture of the package, keyed by its name. */
 export const POSE_FIXTURES = {
+  lying_down: LYING_DOWN,
+  valid_plank: VALID_PLANK,
+  sagging_plank: SAGGING_PLANK,
+  standing_still: STANDING_STILL,
+  standing_elbow_bends: STANDING_ELBOW_BENDS,
+  valid_push_up: VALID_PUSH_UP,
+  sagging_push_up: SAGGING_PUSH_UP,
+  valid_glute_bridge: VALID_GLUTE_BRIDGE,
+  uneven_glute_bridge: UNEVEN_GLUTE_BRIDGE,
+  valid_hip_hinge: VALID_HIP_HINGE,
+  squatting_hip_hinge: SQUATTING_HIP_HINGE,
+  valid_calf_raise: VALID_CALF_RAISE,
+  uneven_calf_raise: UNEVEN_CALF_RAISE,
+  bent_knees_calf_raise: BENT_KNEES_CALF_RAISE,
+  valid_wall_sit: VALID_WALL_SIT,
+  high_wall_sit: HIGH_WALL_SIT,
+  leaning_wall_sit: LEANING_WALL_SIT,
+  valid_sit_up: VALID_SIT_UP,
+  straight_legs_sit_up: STRAIGHT_LEGS_SIT_UP,
+  valid_superman: VALID_SUPERMAN,
+  high_superman: HIGH_SUPERMAN,
+  valid_knee_push_up: VALID_KNEE_PUSH_UP,
+  bent_hips_knee_push_up: BENT_HIPS_KNEE_PUSH_UP,
+  valid_lateral_raise: VALID_LATERAL_RAISE,
+  uneven_lateral_raise: UNEVEN_LATERAL_RAISE,
+  high_lateral_raise: HIGH_LATERAL_RAISE,
   valid_squat: VALID_SQUAT,
   shallow_squat: SHALLOW_SQUAT,
   fast_squat: FAST_SQUAT,

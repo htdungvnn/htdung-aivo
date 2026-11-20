@@ -36,7 +36,7 @@ const docsRoot = join(root, "docs");
  * `docs/features/` and the guides of `docs/infra/` describe the repository
  * as it is, so a path that does not exist any more is a defect.
  */
-const LIVE_DIRECTORIES = ["features", "infra", "reviews"];
+const LIVE_DIRECTORIES = ["features", "apps", "agents", "infra", "legal", "reviews"];
 
 /**
  * The roots of the repository a path may start with.
@@ -77,6 +77,14 @@ const ALLOWED_MISSING = [
 
   // The legal documents that the legal feature will write.
   "docs/legal",
+
+  // The naming pattern of a plan, written as a template.
+  "docs/plans/YYYY-MM-DD-",
+
+  // The package the V1 review recommended for the legal texts. The texts
+  // were written in `apps/web/src/features/legal/` instead, and the review is
+  // a snapshot that is never rewritten.
+  "packages/legal-content",
 
   // The shared mobile package that the specification suggests and that the
   // implementation deliberately does not create: the charts of the mobile
@@ -256,21 +264,80 @@ function pathExists(path, tree) {
   return match(tree, 0);
 }
 
+/**
+ * The relative links of a line of Markdown, such as `[x](features/auth.md)`.
+ *
+ * External links, anchors of the same page and placeholders are not files of
+ * the repository, so they are left out. The anchor of a link is removed.
+ */
+function linksIn(text) {
+  const pattern = /\]\(([^)\s]+)\)/g;
+  const found = [];
+
+  for (const match of text.matchAll(pattern)) {
+    const target = match[1].split("#")[0];
+
+    if (
+      target.length === 0 ||
+      /^[a-z][a-z0-9+.-]*:/i.test(target) ||
+      target.includes("<")
+    ) {
+      continue;
+    }
+
+    found.push(target);
+  }
+
+  return found;
+}
+
+/**
+ * The maps of the repository. They are read with the live documents, because
+ * a reader starts from them.
+ */
+const MAPS = [
+  join(root, "README.md"),
+  join(root, "AGENTS.md"),
+  join(docsRoot, "README.md"),
+  join(root, "apps", "api", "README.md"),
+  join(root, "apps", "web", "README.md"),
+  join(root, "apps", "mobile", "README.md"),
+];
+
 const findings = [];
 const tree = fileTree();
 
-for (const file of collect(docsRoot).sort()) {
-  const relativePath = relative(docsRoot, file);
+const liveFiles = collect(docsRoot)
+  .filter((file) =>
+    LIVE_DIRECTORIES.some((directory) =>
+      relative(docsRoot, file).startsWith(directory),
+    ),
+  )
+  .concat(MAPS)
+  .sort();
 
-  if (
-    !LIVE_DIRECTORIES.some((directory) => relativePath.startsWith(directory))
-  ) {
-    continue;
-  }
-
+for (const file of liveFiles) {
   const source = readFileSync(file, "utf8");
 
   source.split("\n").forEach((line, index) => {
+    for (const link of linksIn(line)) {
+      const target = relative(root, resolve(dirname(file), link));
+
+      if (
+        target.startsWith("..") ||
+        ALLOWED_MISSING.some((allowed) => target.startsWith(allowed)) ||
+        pathExists(target, tree)
+      ) {
+        continue;
+      }
+
+      findings.push({
+        file: relative(root, file),
+        line: index + 1,
+        path: link,
+      });
+    }
+
     for (const path of pathsIn(line)) {
       if (!CODE_ROOTS.some((prefix) => path.startsWith(`${prefix}/`))) {
         continue;

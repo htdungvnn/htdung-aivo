@@ -55,6 +55,7 @@ import { createAiRouter } from "./features/ai/ai.router";
 import { AiGate } from "./features/ai/ai-gate";
 import { createAiControlRoutes } from "./features/ai/ai-control.routes";
 import { createD1AiControlRepository } from "./db/repositories/ai-control.repository";
+import { requireDocsPassword } from "./middleware/docs-auth.middleware";
 import { toErrorResponse } from "./middleware/error.middleware";
 import { buildOpenApiDocument, withServer } from "./openapi/document";
 
@@ -65,15 +66,11 @@ app.onError((error) => {
   return toErrorResponse(error);
 });
 
-app.get("/message", (c) => {
-  return c.text("Hello Hono!");
-});
-
 /**
  * The health endpoint.
  *
  * It intentionally reads no binding other than the optional version variables,
- * so a preview Worker without D1 or email bindings can still answer it. The
+ * so a Worker without D1 or email bindings can still answer it. The
  * deployment pipeline uses the reported version to confirm that the live
  * Worker is the commit that was just released.
  */
@@ -96,6 +93,11 @@ app.get("/health", (c) => {
  * always calls the deployment the reader opened.
  */
 let openApiDocument: Promise<Record<string, unknown>> | undefined;
+
+// The reference describes every route, so both of its pages need the
+// password of `DOCS_PASSWORD`.
+app.use("/openapi.json", requireDocsPassword());
+app.use("/docs", requireDocsPassword());
 
 app.get("/openapi.json", async (c) => {
   openApiDocument ??= buildOpenApiDocument();
