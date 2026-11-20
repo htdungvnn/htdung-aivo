@@ -18,7 +18,7 @@
     "@aivo/nutrition-content": "workspace:*",
     "@aivo/types": "workspace:*",
     "@aivo/validation": "workspace:*",
-    "@scalar/hono-api-reference": "0.12.21",
+    "@scalar/hono-api-reference": "0.12.22",
     "hono": "^4.13.19",
     "hono-openapi": "1.6.0",
     "zod": "^4.6.7"
@@ -30,6 +30,6 @@
     "eslint": "^10.9.1",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0",
-    "wrangler": "^4.163.0"
+    "wrangler": "^4.164.0"
   }
 }
