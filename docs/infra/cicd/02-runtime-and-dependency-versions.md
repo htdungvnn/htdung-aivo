@@ -31,10 +31,24 @@ the security gate passes:
 | `picomatch`     | `^2.3.2`   | GHSA-mwqq-44jv-h5vq                        |
 | `source-map-js` | `^1.2.2`   | GHSA-9x4h-8wgj-8xfg                        |
 | `vite`          | `8.3.3`    | GHSA-g4jq-h2w9-997c                        |
+| `fflate`        | `0.7.5`    | GHSA-px8p-9vwx-vf98                        |
+| `minimatch@10`  | `11.0.1`   | GHSA-g3hv-75wg-m249                        |
 
 `vite` is pinned to an exact version rather than a range so that the bundler
 does not change underneath a release. 8.3.3 is the lowest release that fixes
 the advisory. Raise it deliberately and re-run `pnpm build` afterwards.
+
+`fflate` is pinned to an exact version for the same reason, and because
+`satori` pins `fflate` to an exact version, so the override has to win over
+that pin.
+
+The `minimatch` override is scoped to the `10` line. Only the `10.x` line is
+vulnerable, and only the `10.x` line is installed. The `3.x` line is left
+alone on purpose: `eslint-plugin-react`, `eslint-plugin-import`,
+`@eslint/eslintrc` and `@eslint/config-array` 0.21 still depend on it, they
+call the module as a function and they import the default export, and
+`minimatch` 11 has no callable default export. The `3.x` line is also outside
+the advisory range, which only covers `>= 7.0.0`.
 
 **The advisories that no version fixes.** `pnpm-workspace.yaml` also carries an
 `auditConfig.ignoreGhsas` list, for the advisories that no published version
@@ -48,11 +62,11 @@ The entry is reviewed on every dependency update. When a patched version of
 `picomatch` is published, remove the entry **and** the `picomatch` override
 above.
 
-Four **moderate** advisories remain (`@humanfs/node`, `fflate`, `glob` and
-`minimatch`). They all sit below the `high` threshold that the gate uses, they
-only affect local tooling, and none of them has a fix that can be applied
-without an upstream major upgrade. They are listed here so that the noise is
-not mistaken for a new finding.
+`pnpm audit` reports no known vulnerability for the workspace. The two
+**moderate** advisories that used to remain, `fflate` and `minimatch`, are
+cleared by the overrides above. The `@humanfs/node` and `glob` advisories
+that this runbook used to list are gone: newer releases of the packages that
+pull them in already resolve them.
 
 **Worker Previews require Wrangler 4.135.0 or later.** The pinned `^4.160.0`
 satisfies this.
