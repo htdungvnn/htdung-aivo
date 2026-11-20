@@ -21,7 +21,7 @@ minimumReleaseAgeExclude:
 # `pnpm audit --audit-level=high` reports. They only affect tooling that never
 # runs in production, so forcing the patched version is safe.
 overrides:
-  vitest: ^4.1.12
+  vitest: ^5.1.0
   # A single Zod instance for the whole workspace.
   #
   # `hono-openapi` and `@aivo/validation` both speak to Zod, and the Zod v4

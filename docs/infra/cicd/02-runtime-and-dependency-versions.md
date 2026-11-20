@@ -18,7 +18,7 @@
 | React Native                  | 0.88.1                                  | `apps/mobile` → `dependencies`                                |
 | EAS CLI                       | `latest` at run time                    | `expo-github-action` → `eas-version`                          |
 | Playwright                    | ^1.65.0                                 | `apps/web` → `devDependencies`                                |
-| Vitest                        | ^4.1.12                                 | Forced by an `overrides` entry in `pnpm-workspace.yaml`       |
+| Vitest                        | ^5.1.0                                 | Forced by an `overrides` entry in `pnpm-workspace.yaml`       |
 
 **Dependency overrides.** `pnpm-workspace.yaml` pins the transitive
 development dependencies that `pnpm audit --audit-level=high` reports, so that
@@ -26,7 +26,7 @@ the security gate passes:
 
 | Package         | Constraint | Reason                                     |
 | --------------- | ---------- | ------------------------------------------ |
-| `vitest`        | `^4.1.12`  | One vitest version for the whole workspace |
+| `vitest`        | `^5.1.0`   | One vitest version for the whole workspace |
 | `flatted`       | `^3.4.4`   | GHSA-2vqw-h2vv-4c53, GHSA-hj48-42vr-x3v9   |
 | `picomatch`     | `^2.3.2`   | GHSA-mwqq-44jv-h5vq                        |
 | `source-map-js` | `^1.2.2`   | GHSA-9x4h-8wgj-8xfg                        |
