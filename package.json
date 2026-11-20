@@ -12,8 +12,8 @@
     "docs:check": "node scripts/ci/check-api-reference.mjs && node scripts/ci/check-docs-language.mjs && node scripts/ci/check-doc-paths.mjs && node scripts/ci/check-doc-migrations.mjs && node scripts/ci/check-navigation-routes.mjs"
   },
   "devDependencies": {
-    "prettier": "3.9.6",
-    "turbo": "^2.11.10",
+    "prettier": "3.10.1",
+    "turbo": "^2.11.11",
     "typescript": "7.0.2"
   },
   "packageManager": "pnpm@11.25.0",
