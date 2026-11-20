@@ -27,7 +27,7 @@
     "@aivo/eslint-config": "workspace:*",
     "@aivo/typescript-config": "workspace:*",
     "@types/node": "^26.6.6",
-    "eslint": "^10.9.1",
+    "eslint": "^10.15.0",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12",
     "wrangler": "^4.160.0"

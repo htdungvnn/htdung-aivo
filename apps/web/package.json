@@ -43,7 +43,7 @@
     "@vitejs/plugin-react": "latest",
     "@vitejs/plugin-rsc": "latest",
     "cf": "latest",
-    "eslint": "^10.9.1",
+    "eslint": "^10.15.0",
     "jsdom": "^26.1.0",
     "tailwindcss": "latest",
     "typescript": "latest",
