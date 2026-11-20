@@ -147,6 +147,7 @@ export * from "./analysis";
 export * from "./body";
 export * from "./coach";
 export * from "./dashboard";
+export * from "./health";
 export * from "./missions";
 export * from "./navigation";
 export * from "./onboarding";

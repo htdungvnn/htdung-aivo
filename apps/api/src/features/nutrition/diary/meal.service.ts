@@ -24,6 +24,8 @@ import type { CuratedFood } from "@aivo/nutrition-content";
 import { nutritionErrors } from "../nutrition.errors";
 import { NutritionTargetService } from "../target.service";
 import { toDataUri } from "../scan/image-hash";
+
+import type { HealthSnapshotRecomputer } from "../../health/health-snapshot.recomputer";
 import type { MealPhotoStore } from "../scan/meal-photo.store";
 import type { MealNutritionReestimator } from "../scan/meal-reestimation.provider";
 
@@ -80,6 +82,13 @@ export type MealServiceContext = {
    * run. It is optional so that the service stays usable without billing.
    */
   guard?: MealFeatureGuard | null;
+  /**
+   * The recomputer of the materialized health state.
+   *
+   * It is optional so that the service stays usable without the health
+   * feature.
+   */
+  healthSnapshot?: HealthSnapshotRecomputer | null;
 };
 
 /** A food the user confirmed or edited. */
@@ -349,6 +358,10 @@ export class MealService {
       })),
       now: now.toISOString(),
     });
+
+    // The state of the user is recomputed right after the event: the target,
+    // the balance and the recovery read the same numbers everywhere.
+    await this.ctx.healthSnapshot?.recomputeQuietly(userId, "MEAL_LOGGED");
 
     return this.toMeal(row, foods);
   }

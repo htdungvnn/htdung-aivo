@@ -21,6 +21,8 @@ function createService(
   const repository = createMemoryNutritionRepository();
   const onboardingRepository = createMemoryOnboardingRepository();
   const targetService = new NutritionTargetService(onboardingRepository);
+  const triggers: { userId: string; trigger: string }[] = [];
+
   const service = new MealService({
     repository,
     targetService,
@@ -28,8 +30,20 @@ function createService(
     photoStore: overrides.photoStore ?? null,
     reestimator: overrides.reestimator ?? null,
     guard: overrides.guard ?? null,
+    healthSnapshot: {
+      recomputeQuietly: async (userId, trigger) => {
+        triggers.push({ userId, trigger });
+      },
+    },
   });
-  return { repository, onboardingRepository, service, targetService };
+
+  return {
+    repository,
+    onboardingRepository,
+    service,
+    targetService,
+    triggers,
+  };
 }
 
 const rice: MealFoodInput = {
@@ -60,6 +74,19 @@ describe("MealService.createManual", () => {
     expect(meal.foods).toHaveLength(2);
     expect(meal.nutrition.calories).toBe(234 + 288);
     expect(meal.nutrition.protein).toBe(31.3);
+  });
+
+  it("recomputes the health state right after the meal", async () => {
+    const { service, triggers } = createService();
+
+    await service.createManual("user-1", {
+      type: "LUNCH",
+      foods: [rice, pork],
+    });
+
+    expect(triggers).toEqual([
+      { userId: "user-1", trigger: "MEAL_LOGGED" },
+    ]);
   });
 
   it("rejects a meal without foods", async () => {

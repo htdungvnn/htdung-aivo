@@ -5,6 +5,7 @@ import {
   createMemoryAuthRepository,
   createMemoryBodyRepository,
   createMemoryCoachRepository,
+  createMemoryHealthRepository,
   createMemoryMissionRepository,
   createMemoryNutritionRepository,
   createMemoryOnboardingRepository,
@@ -37,6 +38,7 @@ function createApp() {
   const onboardingRepository = createMemoryOnboardingRepository();
   const nutritionRepository = createMemoryNutritionRepository();
   const coachRepository = createMemoryCoachRepository();
+  const healthRepository = createMemoryHealthRepository();
   const emailService = createRecordingEmailService();
   const config = createTestConfig();
 
@@ -83,6 +85,7 @@ function createApp() {
     nutritionRepository,
     coachRepository,
     bodyRepository,
+    healthRepository,
     weeklyReportConfig: resolveWeeklyReportConfig({}),
     guard,
     now: clock.now,
@@ -100,6 +103,7 @@ function createApp() {
     nutritionRepository,
     coachRepository,
     bodyRepository,
+    healthRepository,
     emailService,
     config,
     subscriptionRepository,
@@ -516,5 +520,101 @@ describe("the depth of the weekly report", () => {
     };
 
     expect(body.report?.depth).toBe("BASIC");
+  });
+});
+
+describe("the weekly report and the materialized health state", () => {
+  it("reads the target that was in force from the snapshot", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+    await completeOnboarding(context, token);
+
+    const user = await context.authRepository.findUserByEmail(
+      "hello@example.com",
+    );
+
+    await context.healthRepository.saveSnapshot({
+      id: "snapshot-1",
+      userId: user!.id,
+      date: "2026-11-05",
+      timezone: "Asia/Ho_Chi_Minh",
+      nutritionTarget: {
+        calories: 1943,
+        proteinGrams: 130,
+        fatGrams: 59,
+        carbohydrateGrams: 200,
+      },
+      bodyState: null,
+      recovery: "GOOD",
+      load: null,
+      dailySteps: 8000,
+      missingInputs: [],
+      computedAt: "2026-11-05T09:00:00.000Z",
+    });
+
+    const response = await context.app.request("/latest", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    const body = (await response.json()) as {
+      report: {
+        nutrition: {
+          targetCalories: number | null;
+          targetProteinGrams: number | null;
+        };
+      } | null;
+    };
+
+    expect(body.report?.nutrition.targetCalories).toBe(1943);
+    expect(body.report?.nutrition.targetProteinGrams).toBe(130);
+  });
+
+  it("reads the recovery of the week from the snapshot", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+    await completeOnboarding(context, token);
+
+    const user = await context.authRepository.findUserByEmail(
+      "hello@example.com",
+    );
+
+    await context.healthRepository.saveSnapshot({
+      id: "snapshot-1",
+      userId: user!.id,
+      date: "2026-11-05",
+      timezone: "Asia/Ho_Chi_Minh",
+      nutritionTarget: null,
+      bodyState: null,
+      recovery: "LOW",
+      load: null,
+      dailySteps: null,
+      missingInputs: [],
+      computedAt: "2026-11-05T09:00:00.000Z",
+    });
+
+    const response = await context.app.request("/latest", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    const body = (await response.json()) as {
+      report: { recovery: { state: string } } | null;
+    };
+
+    expect(body.report?.recovery.state).toBe("recovery_recommended");
+  });
+
+  it("keeps the recovery missing for a user without a snapshot", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const response = await context.app.request("/latest", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    const body = (await response.json()) as {
+      report: { recovery: { state: string } } | null;
+    };
+
+    expect(body.report?.recovery.state).toBe("insufficient_data");
   });
 });

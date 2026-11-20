@@ -6,6 +6,9 @@ import type {
   ConfidenceLevel,
   Currency,
   ExerciseId,
+  HealthSnapshotLoad,
+  HealthSnapshotNutritionTarget,
+  HealthSnapshotRecovery,
   InitialPlan,
   MealSource,
   MealType,
@@ -1634,4 +1637,56 @@ export interface AiControlRepository {
     reason: string | null;
     now: string;
   }): Promise<AiControlRow>;
+}
+
+/**
+ * A materialized health state of a user, as stored in D1.
+ *
+ * The row is the conclusion of the engine at a moment. The meals, the
+ * sessions and the measurements stay the truth of what the user did.
+ */
+export type HealthSnapshotRow = {
+  id: string;
+  userId: string;
+  /** The local day of the snapshot, as `YYYY-MM-DD`. */
+  date: string;
+  timezone: string;
+  nutritionTarget: HealthSnapshotNutritionTarget | null;
+  bodyState: BodyState | null;
+  recovery: HealthSnapshotRecovery | null;
+  load: HealthSnapshotLoad | null;
+  dailySteps: number | null;
+  missingInputs: string[];
+  computedAt: string;
+};
+
+/**
+ * The persistence contract of the materialized health state.
+ *
+ * The repository owns the history: every event writes one row, and the
+ * latest row is the state that is in force.
+ */
+export interface HealthRepository {
+  /** The latest snapshot of a user, if there is one. */
+  findLatestSnapshot(userId: string): Promise<HealthSnapshotRow | null>;
+  /** The snapshots of a user of a range of local days. */
+  listSnapshotsBetween(
+    userId: string,
+    from: string,
+    to: string,
+  ): Promise<HealthSnapshotRow[]>;
+  /** Store a snapshot. */
+  saveSnapshot(input: {
+    id: string;
+    userId: string;
+    date: string;
+    timezone: string;
+    nutritionTarget: HealthSnapshotNutritionTarget | null;
+    bodyState: BodyState | null;
+    recovery: HealthSnapshotRecovery | null;
+    load: HealthSnapshotLoad | null;
+    dailySteps: number | null;
+    missingInputs: string[];
+    computedAt: string;
+  }): Promise<HealthSnapshotRow>;
 }

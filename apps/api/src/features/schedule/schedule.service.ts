@@ -50,6 +50,7 @@ import {
 import type {
   BodyRepository,
   CoachRepository,
+  HealthRepository,
   MissionRepository,
   NutritionRepository,
   OnboardingRepository,
@@ -188,6 +189,14 @@ export type ScheduleServiceDependencies = {
    * the schedule suggests no dish and computes no energy.
    */
   nutritionRepository?: NutritionRepository | null;
+  /**
+   * The repository of the materialized health state.
+   *
+   * The recovery state of the user is read from the latest snapshot, so the
+   * plan of the week and the state the user sees agree. It is optional so
+   * that the service stays usable without the health feature.
+   */
+  healthRepository?: HealthRepository | null;
   /** The model that writes a new dish when the data ran out. Optional. */
   mealAiProvider?: ScheduleMealAiProvider | null;
   /** The model that rewrites the wording, when it is available. */
@@ -248,6 +257,7 @@ export class ScheduleService {
   private readonly missionRepository: MissionRepository;
   private readonly coachRepository: CoachRepository;
   private readonly bodyRepository: BodyRepository;
+  private readonly healthRepository: HealthRepository | null;
   private readonly aiProvider: ScheduleAiProvider | null;
   private readonly config: ScheduleConfig;
   private readonly now: () => Date;
@@ -260,6 +270,7 @@ export class ScheduleService {
     this.missionRepository = dependencies.missionRepository;
     this.coachRepository = dependencies.coachRepository;
     this.bodyRepository = dependencies.bodyRepository;
+    this.healthRepository = dependencies.healthRepository ?? null;
     this.aiProvider = dependencies.aiProvider;
     this.config = dependencies.config;
     this.now = dependencies.now;
@@ -1266,14 +1277,24 @@ export class ScheduleService {
   /**
    * The recovery state of the user.
    *
-   * The state comes from the data the product already owns: the load of the
-   * last sessions of the coach feature. A missing measurement never becomes
-   * a bad state: it becomes a neutral one.
+   * The state comes from the **materialized health state**: the snapshot of
+   * the last event is the conclusion of the engine, so the plan of the week
+   * and the state the user sees never disagree.
+   *
+   * A user without a snapshot has no recovery state. The schedule reads
+   * `"MODERATE"`, the same neutral value it uses today when there is no
+   * session.
    */
   private async recoveryState(
     userId: string,
     timeZone: string,
   ): Promise<ScheduleRecoveryState> {
+    const snapshot = await this.healthRepository?.findLatestSnapshot(userId);
+
+    if (snapshot?.recovery) {
+      return snapshot.recovery;
+    }
+
     // Only the sessions of the local day count. A day never spans more than
     // 14 hours of offset from UTC, so the read starts 2 days back and the
     // local filter below stays exact. It used to read every session ever.

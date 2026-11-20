@@ -13,6 +13,7 @@ import {
 import type {
   AnalysisMealPhoto,
   Goal,
+  HealthSnapshotNutritionTarget,
   OnboardingProfile,
   WeeklyReport,
   WeeklyReportContent,
@@ -30,6 +31,8 @@ import type {
   BodyRepository,
   BodyWeightMeasurementRow,
   CoachRepository,
+  HealthRepository,
+  HealthSnapshotRow,
   MealRow,
   MissionRepository,
   NutritionRepository,
@@ -79,6 +82,17 @@ export type WeeklyReportServiceDependencies = {
   nutritionRepository: NutritionRepository;
   coachRepository: CoachRepository;
   bodyRepository: BodyRepository;
+  /**
+   * The repository of the materialized health state.
+   *
+   * The report reads the snapshots of the period: the recovery of the week
+   * and the target that was in force come from the conclusions of the
+   * engine, not from a second computation of the same question.
+   *
+   * It is optional so that the service stays usable without the health
+   * feature.
+   */
+  healthRepository?: HealthRepository | null;
   config: WeeklyReportConfig;
   /**
    * The guard of the paid features.
@@ -132,6 +146,7 @@ export class WeeklyReportService {
   private readonly nutritionRepository: NutritionRepository;
   private readonly coachRepository: CoachRepository;
   private readonly bodyRepository: BodyRepository;
+  private readonly healthRepository: HealthRepository | null;
   private readonly config: WeeklyReportConfig;
   private readonly guard: FeatureGuard | null;
   private readonly now: () => Date;
@@ -143,6 +158,7 @@ export class WeeklyReportService {
     this.nutritionRepository = dependencies.nutritionRepository;
     this.coachRepository = dependencies.coachRepository;
     this.bodyRepository = dependencies.bodyRepository;
+    this.healthRepository = dependencies.healthRepository ?? null;
     this.config = dependencies.config;
     this.guard = dependencies.guard ?? null;
     this.now = dependencies.now;
@@ -479,6 +495,7 @@ export class WeeklyReportService {
       windowMeasurements,
       latestMeasurement,
       oldestMeasurement,
+      snapshots,
     ] = await Promise.all([
       this.onboardingRepository.findProfile(userId),
       this.onboardingRepository.findInitialPlan(userId),
@@ -489,6 +506,11 @@ export class WeeklyReportService {
       this.bodyRepository.listMeasurements(userId, window.from, window.to, null),
       this.bodyRepository.findLatestMeasurement(userId),
       this.bodyRepository.findOldestMeasurement(userId),
+      this.healthRepository?.listSnapshotsBetween(
+        userId,
+        previous.from,
+        period.to,
+      ) ?? Promise.resolve([]),
     ]);
 
     const missionDays: WeeklyMissionDay[] = missionRows.map((row) => ({
@@ -556,8 +578,17 @@ export class WeeklyReportService {
         period.to,
         timeZone,
       ),
-      targetCalories: plan?.data.nutrition?.dailyCalories ?? null,
-      targetProteinGrams: plan?.data.nutrition?.proteinGrams ?? null,
+      // The target that was in force is the one of the last snapshot of the
+      // period. The plan is the baseline, and it is the fallback of a user
+      // who never had an event.
+      targetCalories:
+        this.lastTargetOfPeriod(snapshots, period)?.calories ??
+        plan?.data.nutrition?.dailyCalories ??
+        null,
+      targetProteinGrams:
+        this.lastTargetOfPeriod(snapshots, period)?.proteinGrams ??
+        plan?.data.nutrition?.proteinGrams ??
+        null,
       missionDays: missionDays.filter(
         (day) => day.date >= period.from && day.date <= period.to,
       ),
@@ -581,7 +612,10 @@ export class WeeklyReportService {
       dailyStepTarget: plan?.data.movement.dailySteps ?? null,
       activeMinutes: null,
       activeCalories: null,
-      recoveryState: "insufficient_data",
+      // The recovery of the week is the recovery of the last snapshot of the
+      // period. A user who never had an event has no state, and the report
+      // says so instead of guessing one.
+      recoveryState: this.recoveryOfPeriod(snapshots, period),
       averageSleepMinutes: null,
       // AIVO has no source of sleep yet, so the target comes from the
       // questionnaire and the measurement stays missing.
@@ -591,6 +625,57 @@ export class WeeklyReportService {
       recoveryMissingInputs: ["sleep", "soreness", "energy"],
       depth,
     };
+  }
+
+  /**
+   * The target that was in force at the end of a period.
+   *
+   * The snapshot is the conclusion of the engine at a moment, so the last
+   * snapshot of the period carries the target the user actually followed.
+   */
+  private lastTargetOfPeriod(
+    snapshots: HealthSnapshotRow[],
+    period: { from: string; to: string },
+  ): HealthSnapshotNutritionTarget | null {
+    const ofPeriod = snapshots.filter(
+      (snapshot) =>
+        snapshot.date >= period.from &&
+        snapshot.date <= period.to &&
+        snapshot.nutritionTarget !== null,
+    );
+
+    const last = ofPeriod[ofPeriod.length - 1] ?? null;
+
+    return last?.nutritionTarget ?? null;
+  }
+
+  /**
+   * The recovery of a period.
+   *
+   * The recovery is the one of the last snapshot of the period. A period
+   * without a snapshot has no recovery, and the report says so.
+   */
+  private recoveryOfPeriod(
+    snapshots: HealthSnapshotRow[],
+    period: { from: string; to: string },
+  ): WeeklyReportEngineInput["recoveryState"] {
+    const ofPeriod = snapshots.filter(
+      (snapshot) =>
+        snapshot.date >= period.from && snapshot.date <= period.to,
+    );
+
+    const last = ofPeriod[ofPeriod.length - 1] ?? null;
+
+    switch (last?.recovery) {
+      case "GOOD":
+        return "mostly_ready";
+      case "MODERATE":
+        return "moderate_recovery_needed";
+      case "LOW":
+        return "recovery_recommended";
+      default:
+        return "insufficient_data";
+    }
   }
 
   /**

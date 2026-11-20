@@ -36,8 +36,9 @@ import {
 } from "../../openapi/route-spec";
 
 import type { AuthConfig } from "../auth/auth.config";
-import type { AuthRepository } from "../../db/types";
+import type { AuthRepository, HealthRepository } from "../../db/types";
 import type { FeatureGuard } from "../billing/billing.guard";
+import type { HealthSnapshotService } from "../health/health-snapshot.service";
 import { MealPlanService } from "./planning/meal-plan.service";
 import { MealService } from "./diary/meal.service";
 import { NutritionError, nutritionErrors } from "./nutrition.errors";
@@ -55,6 +56,20 @@ export type NutritionRoutesOptions = {
   authRepository: AuthRepository;
   repository: NutritionRepository;
   onboardingRepository: OnboardingRepository;
+  /**
+   * The repository of the materialized health state.
+   *
+   * The target that is in force is the one of the latest snapshot. It is
+   * optional so that the routes stay usable without the health feature.
+   */
+  healthRepository?: HealthRepository | null;
+  /**
+   * The recomputer of the materialized health state.
+   *
+   * It is optional so that the routes stay usable without the health
+   * feature.
+   */
+  healthSnapshotService?: HealthSnapshotService | null;
   provider: NutritionVisionProvider;
   /** The estimator of the foods the library does not know. Optional. */
   estimator?: FoodNutritionEstimator | null;
@@ -1065,6 +1080,7 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
 
   const targetService = new NutritionTargetService(
     options.onboardingRepository,
+    options.healthRepository ?? null,
   );
   const mealService = new MealService({
     repository: options.repository,
@@ -1073,6 +1089,7 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
     photoStore: options.photoStore ?? null,
     reestimator: options.reestimator ?? null,
     guard: options.guard ?? null,
+    healthSnapshot: options.healthSnapshotService ?? null,
   });
 
   const dependencies: NutritionRouteDependencies = {

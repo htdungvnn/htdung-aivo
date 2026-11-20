@@ -37,6 +37,8 @@ import type {
   FoodPreferenceRow,
   FoodScanCandidateRow,
   FoodScanRow,
+  HealthRepository,
+  HealthSnapshotRow,
   IdentityRow,
   InitialPlanRow,
   MealFoodRow,
@@ -1703,6 +1705,58 @@ export function createMemorySubscriptionRepository(): SubscriptionRepository {
       if (row && row.status === "PENDING") {
         orders.set(row.id, { ...row, status: "FAILED", updatedAt: now });
       }
+    },
+  };
+}
+
+/**
+ * An in-memory repository of the materialized health state.
+ *
+ * The fake keeps every snapshot, because the snapshot is a history: the
+ * latest row is the state that is in force, and the rows of a range are the
+ * history of the period.
+ */
+export function createMemoryHealthRepository(): HealthRepository {
+  const snapshots = new Map<string, HealthSnapshotRow>();
+
+  return {
+    async findLatestSnapshot(userId: string) {
+      const rows = [...snapshots.values()].filter(
+        (row) => row.userId === userId,
+      );
+
+      if (rows.length === 0) {
+        return null;
+      }
+
+      return rows.sort((left, right) =>
+        right.computedAt.localeCompare(left.computedAt),
+      )[0]!;
+    },
+    async listSnapshotsBetween(userId: string, from: string, to: string) {
+      return [...snapshots.values()]
+        .filter((row) => row.userId === userId)
+        .filter((row) => row.date >= from && row.date <= to)
+        .sort((left, right) => left.computedAt.localeCompare(right.computedAt));
+    },
+    async saveSnapshot(input) {
+      const row: HealthSnapshotRow = {
+        id: input.id,
+        userId: input.userId,
+        date: input.date,
+        timezone: input.timezone,
+        nutritionTarget: input.nutritionTarget,
+        bodyState: input.bodyState,
+        recovery: input.recovery,
+        load: input.load,
+        dailySteps: input.dailySteps,
+        missingInputs: input.missingInputs,
+        computedAt: input.computedAt,
+      };
+
+      snapshots.set(row.id, row);
+
+      return row;
     },
   };
 }

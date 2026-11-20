@@ -7,6 +7,7 @@ import type {
   AuthRepository,
   BodyRepository,
   CoachRepository,
+  HealthRepository,
   MissionRepository,
   NutritionRepository,
   OnboardingRepository,
@@ -372,6 +373,13 @@ export type WeeklyReportRoutesOptions = {
   coachRepository: CoachRepository;
   bodyRepository: BodyRepository;
   /**
+   * The repository of the materialized health state.
+   *
+   * The report reads the snapshots of the period for the recovery and the
+   * target that was in force.
+   */
+  healthRepository?: HealthRepository | null;
+  /**
    * The guard of the paid features.
    *
    * The guard resolves the depth of the report from the entitlements of the
@@ -398,6 +406,7 @@ export function createWeeklyReportRoutes(options: WeeklyReportRoutesOptions) {
       nutritionRepository: options.nutritionRepository,
       coachRepository: options.coachRepository,
       bodyRepository: options.bodyRepository,
+      healthRepository: options.healthRepository ?? null,
       config: options.weeklyReportConfig ?? resolveWeeklyReportConfig({}),
       guard: options.guard ?? null,
       now: options.now,
