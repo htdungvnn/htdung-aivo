@@ -23,7 +23,7 @@
     "eslint": "10.9.1",
     "jsdom": "^26.1.0",
     "typescript": "7.0.2",
-    "vitest": "^4.1.12"
+    "vitest": "^5.1.0"
   },
   "dependencies": {
     "@aivo/theme": "workspace:*",
