@@ -12,6 +12,7 @@ minimumReleaseAgeExclude:
   - '@scalar/hono-api-reference@0.12.20'
   - '@scalar/schemas@0.17.1'
   - '@scalar/types@0.28.1'
+  - 'cf@1.0.0-rc.2'
 
 # Keep a single vitest version in the workspace so that the `@testing-library/jest-dom`
 # type augmentation targets the same `vitest` module instance the apps use.

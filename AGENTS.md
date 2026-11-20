@@ -69,7 +69,7 @@ feature is implemented, both files are updated together.
 | --------------------------- | ------------------------- |
 | `auth.md`                   | Implemented               |
 | `onboarding.md`             | Implemented               |
-| `nutrion.md`                | Implemented               |
+| `nutrition.md`              | Implemented               |
 | `landing-page.md`           | Implemented               |
 | `api-reference.md`          | Implemented               |
 | `navigation.md`             | Implemented               |

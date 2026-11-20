@@ -18,3 +18,12 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+
+    gnore:
+      # TEMPORARY:
+      # Transitive tooling dependencies cannot currently resolve
+      # to their non-vulnerable major versions.
+      # Remove these ignores when upstream dependencies support
+      # safe versions.
+      - dependency-name: "glob"
+      - dependency-name: "minimatch"

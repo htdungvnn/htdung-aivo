@@ -1,6 +1,6 @@
 # Nutrition — Implementation Notes
 
-> Specification: [`nutrion.md`](./nutrion.md). This note was created on
+> Specification: [`nutrition.md`](./nutrition.md). This note was created on
 > 2026-11-18 with the rework of the food scan; it documents the scan. The
 > diary, the recommendations and the meal plans are not described here yet.
 

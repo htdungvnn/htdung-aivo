@@ -1110,7 +1110,7 @@ and the record of the changes lives in
 | [`landing-page.md`](./landing-page.md) | The marketing surface |
 | [`daily-missions-streak.md`](./daily-missions-streak.md) | The missions and the streak visuals |
 | [`coach-ai.md`](./coach-ai.md) | The coach and the live session |
-| [`nutrion.md`](./nutrion.md) | The nutrition surfaces |
+| [`nutrition.md`](./nutrition.md) | The nutrition surfaces |
 | [`analysis.md`](./analysis.md) | The analysis surfaces |
 | [`weekly-report.md`](./weekly-report.md) | The report surfaces |
 | [`subscription.md`](./subscription.md) | The subscription surfaces |
