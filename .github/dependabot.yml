@@ -1,8 +1,10 @@
 version: 2
 
 updates:
+  # AIVO pnpm workspace
   - package-ecosystem: "npm"
     directory: "/"
+
     schedule:
       interval: "weekly"
 
@@ -14,12 +16,7 @@ updates:
           - "minor"
           - "patch"
 
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-
-    gnore:
+    ignore:
       # TEMPORARY:
       # Transitive tooling dependencies cannot currently resolve
       # to their non-vulnerable major versions.
@@ -27,3 +24,10 @@ updates:
       # safe versions.
       - dependency-name: "glob"
       - dependency-name: "minimatch"
+
+  # GitHub Actions dependencies
+  - package-ecosystem: "github-actions"
+    directory: "/"
+
+    schedule:
+      interval: "weekly"
