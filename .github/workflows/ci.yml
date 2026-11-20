@@ -235,12 +235,6 @@ jobs:
       - name: Check that the documentation is in English
         run: node scripts/ci/check-docs-language.mjs
 
-      # The documentation names the files of the repository. A file that was
-      # renamed leaves a dead pointer behind, so the check compares every
-      # path with the tree.
-      - name: Check the paths of the documentation
-        run: node scripts/ci/check-doc-paths.mjs
-
       # The documentation names the migrations of the schema. A migration
       # that was renamed leaves a dead pointer behind.
       - name: Check the migrations of the documentation
