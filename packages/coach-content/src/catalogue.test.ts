@@ -7,6 +7,7 @@ import {
   exerciseMetadataOf,
   exercisesOfFamily,
   isBodyweightOnly,
+  MOVEMENT_PATTERNS,
 } from "./catalogue";
 import {
   EXERCISE_PROFILES,
@@ -122,5 +123,11 @@ describe("the exercise catalogue", () => {
     expect(lower).toContain("CALF_RAISE");
     expect(lower).not.toContain("LATERAL_RAISE");
     expect(lower.indexOf("SQUAT")).toBeLessThan(lower.indexOf("CALF_RAISE"));
+  });
+
+  it("gives every exercise a movement pattern", () => {
+    for (const metadata of Object.values(EXERCISE_CATALOGUE)) {
+      expect(MOVEMENT_PATTERNS, metadata.exerciseId).toContain(metadata.pattern);
+    }
   });
 });

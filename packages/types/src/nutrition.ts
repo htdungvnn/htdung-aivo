@@ -61,6 +61,24 @@ export type PriceSource =
 /** The currency AIVO prices are expressed in. */
 export type Currency = "VND";
 
+/**
+ * An observed price of a food.
+ *
+ * The observation is what was *seen*, not what the package believes: a price
+ * review is a row and never a release. The row carries the day it was
+ * observed, so the user can tell how old a price is.
+ */
+export type PriceObservation = {
+  /** The identifier of the food or of the meal. */
+  foodId: string;
+  /** The observed price, in VND. */
+  priceVnd: number;
+  /** The day the price was observed, as `YYYY-MM-DD`. */
+  observedAt: string;
+  /** Where the observation comes from. */
+  source: PriceSource;
+};
+
 /** The nutrition targets of a day. */
 export type NutritionTarget = {
   calories: number;

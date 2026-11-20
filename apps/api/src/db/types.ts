@@ -24,6 +24,8 @@ import type {
   OnboardingStatus,
   PortionUnit,
   PriceSource,
+  ProgramDay,
+  ProgramFocus,
   ScanStatus,
   ScheduleItemSource,
   ScheduleItemStatus,
@@ -1689,4 +1691,63 @@ export interface HealthRepository {
     missingInputs: string[];
     computedAt: string;
   }): Promise<HealthSnapshotRow>;
+}
+
+/**
+ * An observed price of a food, as stored in D1.
+ */
+export type PriceObservationRow = {
+  id: string;
+  foodId: string;
+  priceVnd: number;
+  /** The day the price was observed, as `YYYY-MM-DD`. */
+  observedAt: string;
+  source: PriceSource;
+  createdAt: string;
+};
+
+/**
+ * A program template, as stored in D1.
+ */
+export type ProgramTemplateRow = {
+  id: string;
+  focus: ProgramFocus;
+  daysPerWeek: number;
+  /** The days of the week, as the JSON of the days. */
+  days: ProgramDay[];
+  version: string;
+  createdAt: string;
+};
+
+/**
+ * The persistence contract of the common data of the product.
+ *
+ * The repository owns the observations of the prices and the templates of
+ * the programs. The curated library of the foods stays in the package, and
+ * the price of a food is the observation when there is one and the price of
+ * the package otherwise.
+ */
+export interface CatalogRepository {
+  /**
+   * The observations of the price of a food.
+   *
+   * The observations are the newest first, so the caller can take the first
+   * one it finds.
+   */
+  listPriceObservations(
+    foodId: string,
+  ): Promise<PriceObservationRow[]>;
+  /**
+   * The observations of the prices of several foods.
+   *
+   * The read is bounded by the size of the list, so a caller never loads the
+   * whole table.
+   */
+  listPriceObservationsFor(
+    foodIds: string[],
+  ): Promise<PriceObservationRow[]>;
+  /** The templates of the programs, the newest first. */
+  listProgramTemplates(): Promise<ProgramTemplateRow[]>;
+  /** The template of a program, if there is one. */
+  findProgramTemplate(id: string): Promise<ProgramTemplateRow | null>;
 }

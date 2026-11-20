@@ -152,6 +152,7 @@ export * from "./missions";
 export * from "./navigation";
 export * from "./onboarding";
 export * from "./profile";
+export * from "./program";
 export * from "./nutrition";
 export * from "./schedule";
 export * from "./subscription";

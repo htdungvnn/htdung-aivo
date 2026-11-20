@@ -39,6 +39,9 @@ import type {
   FoodScanRow,
   HealthRepository,
   HealthSnapshotRow,
+  CatalogRepository,
+  PriceObservationRow,
+  ProgramTemplateRow,
   IdentityRow,
   InitialPlanRow,
   MealFoodRow,
@@ -1757,6 +1760,42 @@ export function createMemoryHealthRepository(): HealthRepository {
       snapshots.set(row.id, row);
 
       return row;
+    },
+  };
+}
+
+/**
+ * An in-memory catalog of the common data.
+ *
+ * The fake seeds the observations of the prices and the templates of the
+ * programs, so the tests of the features that read them never need a
+ * database.
+ */
+export function createMemoryCatalogRepository(
+  seed: {
+    prices?: PriceObservationRow[];
+    templates?: ProgramTemplateRow[];
+  } = {},
+): CatalogRepository {
+  const prices = [...(seed.prices ?? [])];
+  const templates = [...(seed.templates ?? [])];
+
+  return {
+    async listPriceObservations(foodId: string) {
+      return prices
+        .filter((row) => row.foodId === foodId)
+        .sort((left, right) => right.observedAt.localeCompare(left.observedAt));
+    },
+    async listPriceObservationsFor(foodIds: string[]) {
+      return prices
+        .filter((row) => foodIds.includes(row.foodId))
+        .sort((left, right) => right.observedAt.localeCompare(left.observedAt));
+    },
+    async listProgramTemplates() {
+      return templates;
+    },
+    async findProgramTemplate(id: string) {
+      return templates.find((row) => row.id === id) ?? null;
     },
   };
 }

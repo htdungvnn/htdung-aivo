@@ -187,10 +187,11 @@ next: the server owns those decisions.
 
 ### 3.2 The body state
 
-`apps/api/src/features/coach/body-state.service.ts` reads the sessions of the
-user and answers with the state of the body. The state is calculated by
+`apps/api/src/features/health/health-snapshot.service.ts` reads the sessions of
+the user and answers with the state of the body. The state is calculated by
 `estimateRecovery` and `calculateSessionLoad` of `@aivo/coach-content`, which
-are pure functions.
+are pure functions, and it is written into the materialized snapshot that
+every reader of the product shares.
 
 The body state is **not** stored twice. It is derived from the sessions that
 are already stored.

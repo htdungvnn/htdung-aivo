@@ -298,11 +298,10 @@ the pricing page.
 
 ### F10 — The body state is never written
 
-**Evidence.** `BodyStateService.calculate` in
-`apps/api/src/features/coach/body-state.service.ts` is the only writer of
-the table `coach_body_state`. It is called from
+**Evidence.** `BodyStateService.calculate` in the coach feature was the only
+writer of the table `coach_body_state`. It was called from
 `apps/api/src/features/coach/coach.services.test.ts` and from nowhere else.
-The route `GET /coach/body-state` only ever calls `getLatest`, which reads
+The route `GET /coach/body-state` only ever called `getLatest`, which reads
 the table. The route `POST /coach/workout-sessions` stores the session and
 returns; it never calculates a state.
 
@@ -893,7 +892,6 @@ task.
 | `packages/types/src/health.ts`                                    | **New.** The snapshot and its trigger                                                           |
 | `apps/api/src/features/health/health-snapshot.service.ts`         | **New.** The service that gathers, computes and writes the state                                |
 | `apps/api/src/db/repositories/health.repository.ts`               | **New.** The repository of the snapshots                                                        |
-| `apps/api/src/features/coach/body-state.service.ts`               | The body state, and after the change it is deleted: the snapshot holds the state                |
 | `packages/nutrition-content/src/foods.ts`                         | The food library, and after the change the prices become observations                           |
 | `apps/api/src/features/billing/billing.config.ts`                 | The plan catalogue, and after the change the new entitlements                                   |
 | `apps/api/src/features/nutrition/target.service.ts`               | The nutrition target, and after the change it recalibrates                                      |
