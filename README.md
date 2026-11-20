@@ -298,7 +298,6 @@ pnpm --filter api db:migrate         # remote D1
 | Workflow | Trigger | Does |
 | --- | --- | --- |
 | `ci.yml` | Pull request | Lint, types, tests, build, security, docs checks, web E2E, mobile CI |
-| `preview.yml` | Pull request | Deploys a preview of the API and the web, then removes it |
 | `deploy-production.yml` | Push to `main` | Validates, migrates D1, deploys the API and the web, then smoke tests |
 | `mobile.yml` | Manual | Builds the mobile app with EAS |
 

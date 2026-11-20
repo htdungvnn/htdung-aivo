@@ -8,8 +8,9 @@ how to recover when something fails.
 
 ## 1. Architecture overview
 
-Four independent pipelines. Each one is triggered separately and never blocks
-another.
+Three independent pipelines. Each one is triggered separately and never blocks
+another. The pull request previews (`preview.yml`) were removed on 2026-11-20;
+see §2.2.
 
 ```text
                         ┌──────────────────────────────────────────┐
@@ -17,14 +18,6 @@ another.
    (opened /            │  changes → lint, types, test, build,    │
     synchronize /        │  security, web-e2e, mobile-ci           │
     reopened)            │  gate: PR cannot merge until green       │
-                        └──────────────────────────────────────────┘
-
-                        ┌──────────────────────────────────────────┐
-   pull request ───────►│ preview.yml                              │
-   (same triggers)      │  changes → api-preview, web-preview,     │
-                        │  cleanup (on close)                      │
-                        │  output: preview URL in a PR comment     │
-                        │  never touches production D1             │
                         └──────────────────────────────────────────┘
 
    push to main ───────►┌──────────────────────────────────────────┐
@@ -46,15 +39,14 @@ another.
 The dependency direction between the pipelines is one way only:
 
 ```text
-   ci.yml  ──►  preview.yml  ──►  deploy-production.yml
-   (gate)         (evidence)         (release)
+   ci.yml  ──►  deploy-production.yml
+   (gate)         (release)
 
    mobile.yml is standalone: it never reads from the other pipelines.
 ```
 
-The three pipelines are triggered by the same event but are not chained
-through `workflow_run` or `needs` across workflows. `preview.yml` and
-`deploy-production.yml` do not wait for `ci.yml`; the branch protection rules
+The pipelines are not chained through `workflow_run` or `needs` across
+workflows. `deploy-production.yml` does not wait for `ci.yml`; the branch protection rules
 are what guarantee that a release only happens from a commit that passed the
 gate. That keeps the workflows independent, which means a failure in one of
 them cannot silently block the others.
@@ -113,8 +105,7 @@ configuration of the secret scan, the documentation (`docs/**`) and the
 scripts of the gate (`scripts/**`). A change of a document or of a check
 therefore runs the quality jobs, and never passes unnoticed.
 
-The `dorny/paths-filter` action was removed from both `ci.yml` and
-`preview.yml`. It reads the changed files from the GitHub API when a token is
+The `dorny/paths-filter` action was removed from `ci.yml`. It reads the changed files from the GitHub API when a token is
 available, and the API describes the pull request while the checkout of a
 `pull_request` event holds the **merge commit** of the pull request. The two
 disagree, so the action reported "Detected 0 changed files" and every quality
@@ -282,96 +273,19 @@ gitleaks detect --config .gitleaks.toml --no-git --source . # working tree
 > documentation, are excluded by the default ruleset and are therefore never
 > reported.
 
-### 2.2 `preview.yml` — pull request previews
+### 2.2 `preview.yml` — removed
 
-| Trigger                  | Events                                        |
-| ------------------------ | --------------------------------------------- |
-| `pull_request` to `main` | `opened`, `synchronize`, `reopened`, `closed` |
+The pull request previews were removed on 2026-11-20 (commit `fb71999`). A
+pull request now runs `ci.yml` only, and a change is first deployed by
+`deploy-production.yml` after the merge. The previews had no database and no
+email binding, so they could only prove that `/health` answered.
 
-**Jobs.**
-
-| Job           | Runs when                              | What it does                                           |
-| ------------- | -------------------------------------- | ------------------------------------------------------ |
-| `changes`     | always                                 | Classifies the changed workspaces                      |
-| `api-preview` | `apps/api/**` or `packages/**` changed | `wrangler preview --name pr-<n>`, probes `/health`     |
-| `web-preview` | `apps/web/**` or `packages/**` changed | `vinext-cloudflare previews deploy pr-<n>`, probes `/` |
-| `cleanup`     | pull request closed                    | Deletes the previews of the closed pull request        |
-
-**The change detection reads git.** `preview.yml` uses the same
-`scripts/ci/detect-changes.sh` as `ci.yml`, for the same reason. With
-`dorny/paths-filter` the workflow reported "Detected 0 changed files" and no
-preview was ever deployed.
-
-**The web preview points at an API.** `NEXT_PUBLIC_AIVO_API_URL` is inlined
-into the client bundle at build time. Without it the preview bundle calls
-`http://localhost:8787`, which does not exist for a reviewer.
-
-| Variable                  | Purpose                                          |
-| ------------------------- | ------------------------------------------------ |
-| `vars.AIVO_PREVIEW_API_URL` | The API the preview calls. Optional.           |
-| `vars.AIVO_API_URL`         | The fallback when no preview API is configured. |
-
-`AIVO_PREVIEW_API_URL` is useful when the API preview of the same pull
-request should be reviewed. It cannot be a per-pull-request value, because a
-repository variable is a single value; the preview URL of a pull request is
-only known after `api-preview` ran. The fallback to the production API is
-therefore the default, and the API preview of the pull request is linked in the
-pull request comment next to the web preview URL.
-
-**Safety.**
-
-- The `previews` block in `apps/api/wrangler.jsonc` declares **no** D1
-  binding and **no** email binding. Worker Previews do not inherit production
-  settings, so a preview can never reach the production database.
-- The `api` worker only exposes `/health` and `/message` without bindings, so
-  the preview smoke test is meaningful even without a database.
-- Pull requests from forks are skipped, because repository secrets are not
-  available to them. The quality gate in `ci.yml` still runs for forks.
-
-**Why Worker Previews and not `--preview-alias`.** Cloudflare's own
-documentation states that aliased Version URLs do not create branch-isolated
-resources and recommends `wrangler preview` for pull request testing. Worker
-Previews give each branch its own URL, settings and observability, and they
-are removed with a single `preview delete` command.
-
-**How the preview URL is extracted.** `wrangler preview --json` writes a
-JSONL file, one JSON object per line, to the path in the environment variable
-`WRANGLER_OUTPUT_FILE_PATH`. The preview entry has `"type": "preview"` and
-carries the URL in `preview_urls[0]`.
+The workflow can be restored from git history. Its preview Workers were named
+`pr-<n>`; previews that still exist can be deleted by hand:
 
 ```bash
-WRANGLER_OUTPUT_FILE_PATH="$RUNNER_TEMP/wrangler-output.jsonl" \
-  pnpm exec wrangler preview --name pr-42 --json
-
-url="$(jq -er 'select(.type == "preview") | .preview_urls[0]' \
-  "$WRANGLER_OUTPUT_FILE_PATH" | head -n 1)"
-```
-
-Parsing stdout does not work: stdout mixes the human readable summary with the
-structured output, and the field is `preview_urls`, not `preview.urls`.
-
-**The web preview name is a flag, not a positional argument.**
-`vinext-cloudflare previews deploy` rejects a positional argument:
-
-```text
-Unexpected argument: pr-42. Pass the Preview name with --preview-name <name>.
-```
-
-The correct invocation is:
-
-```bash
-pnpm exec vinext-cloudflare previews deploy --preview-name pr-42
-```
-
-The CLI prints the URL on a line of its own, so the URL is read from that
-line instead of from the first `workers.dev` address in the output, which
-could belong to an unrelated build step:
-
-```bash
-url="$(printf '%s' "$output" \
-  | grep -Eo 'Preview URL: https://[a-zA-Z0-9.-]+' \
-  | head -n 1 \
-  | sed -E 's|^Preview URL: ||')"
+pnpm --filter api exec wrangler preview delete --name pr-<n> --skip-confirmation
+pnpm --filter web exec cf previews delete pr-<n> --worker web --force
 ```
 
 ### 2.3 `deploy-production.yml` — the release
@@ -635,10 +549,8 @@ by a job that declares that environment.
 | `APP_STORE_CONNECT_KEY`       | App Store Connect API private key (`.p8`)      | `mobile`     |
 | `PLAY_SERVICE_ACCOUNT_KEY`    | Google Play service account key, as JSON       | `mobile`     |
 
-> The `preview` environment is declared in `preview.yml` but currently holds
-> no secret of its own, so it falls back to the repository secrets. Add a
-> separate `CLOUDFLARE_API_TOKEN` there if previews should use a restricted
-> token.
+> No workflow uses the `preview` environment any more. It can be deleted in
+> the settings of the repository.
 
 ### 4.3 Environment variables
 
@@ -649,7 +561,6 @@ public identifiers of the store submissions.
 | ---------------------- | ------------------------------------------------------------ | -------------------- |
 | `AIVO_API_URL`         | The public base URL of the API Worker                        | repository variable  |
 | `AIVO_WEB_URL`         | The public base URL of the web Worker                        | repository variable  |
-| `AIVO_PREVIEW_API_URL` | The API the web preview calls. Optional, falls back to `AIVO_API_URL` | repository variable  |
 | `ASC_APP_ID`           | The App Store Connect app id, used by the `submit` operation | environment variable |
 
 ### 4.4 GitHub secrets versus Cloudflare Worker secrets
@@ -964,91 +875,17 @@ npx eas-cli update:configure
 
 ## 7. The preview flow
 
-### 7.1 How to trigger it
-
-Open a pull request against `main`. The `preview.yml` workflow runs
-automatically. The URL is posted as a pull request comment:
-
-```text
-### API preview for #42
-
-- URL: https://pr-42-api.htdung-aivo.workers.dev
-- Commit: 1a2b3c4...
-- The preview has no database binding, so only `/health` and `/message` answer.
-```
-
-The comment is edited in place on every new push, so the pull request always
-shows the latest preview.
-
-### 7.2 What works in a preview
-
-| Capability                   | Available | Notes                                   |
-| ---------------------------- | --------- | --------------------------------------- |
-| `GET /health`                | yes       | The only reliable endpoint in a preview |
-| `GET /message`               | yes       |                                         |
-| The full authentication flow | no        | Needs a database and the email binding  |
-| The web home page            | yes       | The web preview has no database either  |
-| The web login screen         | partially | The screen renders, the API call fails  |
-
-### 7.3 Enabling the full authentication flow in previews
-
-This needs two things that are deliberately not configured by default:
-
-1. A **separate D1 database** for previews. Create it once and add it to the
-   `previews` block of `apps/api/wrangler.jsonc`:
-
-   ```jsonc
-   "previews": {
-     "vars": { "DEPLOY_ENVIRONMENT": "preview" },
-     "d1_databases": [
-       {
-         "binding": "DB",
-         "database_name": "aivo-preview",
-         "database_id": "<PREVIEW_DATABASE_ID>"
-       }
-     ]
-   }
-   ```
-
-   Then apply the migrations to that database:
-
-   ```bash
-   pnpm exec wrangler d1 migrations apply aivo-preview --remote
-   ```
-
-2. The **email binding**. The `send_email` binding is only available on
-   accounts with the Cloudflare Email Service enabled. Add it to the
-   `previews` block as well, and set the preview OAuth secrets with
-   `wrangler preview secret put`.
-
-Until then, a preview must never be trusted for anything beyond the health
-check. The current configuration is the safe default: no database, no email,
-no way to reach production data.
-
-### 7.4 Resource cleanup
-
-Previews are limited to 100 per Worker on the free plan. The `cleanup` job
-runs when a pull request is closed and deletes the previews of that pull
-request:
+There is no preview flow since `preview.yml` was removed (§2.2). A change is
+reviewed through the checks of `ci.yml` and a local run:
 
 ```bash
-cd apps/api
-pnpm exec wrangler preview delete --name pr-<n> --skip-confirmation
-
-cd apps/web
-pnpm exec cf previews delete pr-<n> --worker web --force
+pnpm --filter api dev       # the Worker, with the local D1
+pnpm --filter web preview   # a production build of the web app
 ```
 
-The `cf previews delete` command requires the `--worker` flag, which names the
-Worker that owns the Preview, and `--force`, which skips the confirmation
-prompt that would otherwise block a non-interactive runner.
-
-To delete a preview by hand:
-
-```bash
-pnpm --filter api exec wrangler preview delete --name pr-42 --skip-confirmation
-pnpm --filter web exec cf previews delete pr-42 --worker web --force
-```
+If previews come back, they need a separate D1 database and the email binding
+in the `previews` block of `apps/api/wrangler.jsonc`; without them a preview
+can only answer `/health`.
 
 ---
 
@@ -1440,22 +1277,11 @@ pnpm --filter web build
 pnpm --filter web exec playwright test
 ```
 
-### 11.9 The preview is not created
+### 11.9 A job of `ci.yml` is skipped
 
-```text
-Error: The wrangler output file does not contain a preview URL.
-```
-
-- The preview URL is read from the file named by `WRANGLER_OUTPUT_FILE_PATH`,
-  from the entry whose `"type"` is `"preview"`, in the field `preview_urls[0]`.
-  A newer Wrangler version may have changed the shape.
-- The `previews` block is missing from `apps/api/wrangler.jsonc`. Worker
-  Previews require it, even an empty one.
-- The pull request comes from a fork. The preview job is skipped by design.
-
-**No preview job runs at all.** The change detection reports no change. It
-reads git through `scripts/ci/detect-changes.sh`, so it only reports no change
-when the pull request genuinely touches nothing. Run it locally to see what it
+The change detection reports no change for that workspace. It reads git
+through `scripts/ci/detect-changes.sh`, so it only reports no change when the
+pull request genuinely touches nothing. Run it locally to see what it
 reports:
 
 ```bash
@@ -1522,7 +1348,6 @@ Everything in this list has to be done once, by a human.
 - [ ] Create the `production` environment and add the required reviewers.
 - [ ] Restrict `production` to the `main` branch.
 - [ ] Create the `mobile` environment and add the required reviewers.
-- [ ] Create the `preview` environment.
 - [ ] Add the repository secret `CLOUDFLARE_API_TOKEN`.
 - [ ] Add the repository secret `CLOUDFLARE_ACCOUNT_ID`.
 - [ ] Add the environment secrets `CLOUDFLARE_API_TOKEN` and
@@ -1533,9 +1358,6 @@ Everything in this list has to be done once, by a human.
       `PLAY_SERVICE_ACCOUNT_KEY` to `mobile`.
 - [ ] Add the environment variable `ASC_APP_ID` to `mobile`.
 - [ ] Add the repository variables `AIVO_API_URL` and `AIVO_WEB_URL`.
-- [ ] Optionally add the repository variable `AIVO_PREVIEW_API_URL`, so that
-      the web preview of a pull request calls an API other than the production
-      one.
 
 > The `preflight` job of `deploy-production.yml` fails the release and names
 > the missing value, so a push to `main` on an unconfigured repository fails

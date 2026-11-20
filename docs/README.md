@@ -69,7 +69,7 @@ not implemented.
 | --- | --- |
 | [infra/environment.md](infra/environment.md) | The environment files, every variable, the local Worker and the troubleshooting. |
 | [infra/oauth-setup.md](infra/oauth-setup.md) | The Google and Facebook consoles, the redirect URI and the credentials. |
-| [infra/CICD.md](infra/CICD.md) | The four pipelines, the secrets, the release, the migrations and the rollback. |
+| [infra/CICD.md](infra/CICD.md) | The three pipelines, the secrets, the release, the migrations and the rollback. |
 | [legal/THIRD_PARTY_PROCESSORS.md](legal/THIRD_PARTY_PROCESSORS.md) | The services that process the data of the users. |
 
 ## Reviews
