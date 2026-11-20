@@ -37,16 +37,6 @@ import type { MealNutritionReestimator } from "../scan/meal-reestimation.provide
  */
 export type MealFeatureGuard = {
   isEnabled(userId: string, feature: SubscriptionFeature): Promise<boolean>;
-  /**
-   * Reserve one unit of the quota of a feature.
-   *
-   * The recalculation costs an inference, so the quota is reserved before it
-   * runs and released when it fails.
-   */
-  reserve(
-    userId: string,
-    feature: SubscriptionFeature,
-  ): Promise<{ commit: () => Promise<void>; release: () => Promise<void> }>;
 };
 
 /**
@@ -373,6 +363,12 @@ export class MealService {
    * meal is logged. It never fails the meal: a refused, unavailable or
    * implausible answer leaves the meal with its curated nutrition and no
    * estimate.
+   *
+   * The recalculation does not reserve a unit of the daily quota: the photo
+   * was stored at scan time, and that storage already consumed the unit. A
+   * meal can only recalculate when its scan kept a photo, so the number of
+   * recalculations of a day never exceeds the number of photos of that day,
+   * and never exceeds the daily limit.
    */
   private async recalculateNutrition(
     userId: string,
@@ -393,22 +389,14 @@ export class MealService {
       return null;
     }
 
-    // The recalculation costs an inference, so the quota is reserved before
-    // it runs and released when it fails.
-    const reservation = guard
-      ? await guard.reserve(userId, "NUTRITION_REPORT")
-      : null;
-
     try {
       const scan = await this.ctx.repository.findScanById(userId, scanId);
       if (!scan?.imageKey) {
-        await reservation?.release();
         return null;
       }
 
       const photo = await store.get({ userId, key: scan.imageKey });
       if (!photo) {
-        await reservation?.release();
         return null;
       }
 
@@ -419,8 +407,6 @@ export class MealService {
         },
         userId,
       );
-
-      await reservation?.commit();
 
       if (!estimates || estimates.length === 0) {
         return null;
@@ -436,7 +422,6 @@ export class MealService {
     } catch {
       // The provider error is deliberately not propagated: it can contain
       // the image payload or the provider credentials.
-      await reservation?.release();
       return null;
     }
   }

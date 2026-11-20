@@ -110,8 +110,9 @@ export type MealFoodInput = {
 /**
  * Analyse a photo of a meal.
  *
- * The photo is sent as a multipart body. It is processed in memory by the
- * server and never stored.
+ * The photo is sent as a multipart body. On a paid plan the server keeps it
+ * for 30 days to recalculate the nutrition and to build the reports; on the
+ * Free plan it is analysed and dropped.
  */
 export async function scanFood(
   token: string,

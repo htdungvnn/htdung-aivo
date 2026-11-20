@@ -40,6 +40,22 @@ export const COACH_QUESTIONS_PER_DAY = {
 } as const;
 
 /**
+ * The food photos a user may store a day, per plan.
+ *
+ * The photo is the input of the recalculation of the nutrition and it is
+ * shown in the reports and in the dish history, so it costs an inference and
+ * an object of the bucket. The limit is the daily number of stored photos:
+ * Free stores none (the scan still works, the photo is analysed and
+ * dropped), Plus stores three, Pro stores five. The window is the UTC day,
+ * like every billing window.
+ */
+export const FOOD_PHOTOS_PER_DAY = {
+  FREE: 0,
+  PLUS: 3,
+  PRO: 5,
+} as const;
+
+/**
  * The entitlements of the Free plan.
  *
  * The Free plan is deliberately useful: the tracking, the basic analysis and
@@ -48,7 +64,7 @@ export const COACH_QUESTIONS_PER_DAY = {
 const FREE_ENTITLEMENTS: Entitlement[] = [
   { feature: "AI_COACH", enabled: true, limit: COACH_QUESTIONS_PER_DAY.FREE, window: "DAILY" },
   { feature: "NUTRITION_SCAN", enabled: true, limit: 3, window: "WEEKLY" },
-  { feature: "NUTRITION_REPORT", enabled: false, limit: null, window: "MONTHLY" },
+  { feature: "NUTRITION_REPORT", enabled: false, limit: null, window: "DAILY" },
   {
     feature: "MEAL_RECOMMENDATION",
     enabled: true,
@@ -75,7 +91,7 @@ const FREE_ENTITLEMENTS: Entitlement[] = [
 const PLUS_ENTITLEMENTS: Entitlement[] = [
   { feature: "AI_COACH", enabled: true, limit: COACH_QUESTIONS_PER_DAY.PLUS, window: "DAILY" },
   { feature: "NUTRITION_SCAN", enabled: true, limit: 50, window: "MONTHLY" },
-  { feature: "NUTRITION_REPORT", enabled: true, limit: null, window: "MONTHLY" },
+  { feature: "NUTRITION_REPORT", enabled: true, limit: FOOD_PHOTOS_PER_DAY.PLUS, window: "DAILY" },
   {
     feature: "MEAL_RECOMMENDATION",
     enabled: true,
@@ -102,7 +118,7 @@ const PLUS_ENTITLEMENTS: Entitlement[] = [
 const PRO_ENTITLEMENTS: Entitlement[] = [
   { feature: "AI_COACH", enabled: true, limit: COACH_QUESTIONS_PER_DAY.PRO, window: "DAILY" },
   { feature: "NUTRITION_SCAN", enabled: true, limit: 200, window: "MONTHLY" },
-  { feature: "NUTRITION_REPORT", enabled: true, limit: null, window: "MONTHLY" },
+  { feature: "NUTRITION_REPORT", enabled: true, limit: FOOD_PHOTOS_PER_DAY.PRO, window: "DAILY" },
   {
     feature: "MEAL_RECOMMENDATION",
     enabled: true,

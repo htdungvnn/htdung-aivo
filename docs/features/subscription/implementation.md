@@ -89,6 +89,7 @@ Free, 200 and 1,000 a month on Plus and Pro.
 | ------- | ---- | ---- | --- |
 | `AI_COACH` | 3 / day | 3 / day | 3 / day |
 | `NUTRITION_SCAN` | 3 / week | 50 / month | 200 / month |
+| `NUTRITION_REPORT` | disabled | 3 / day | 5 / day |
 | `MEAL_RECOMMENDATION` | 3 / week | 100 / month | 500 / month |
 | `MEAL_PLAN` | disabled | 4 / month | 20 / month |
 | `MEAL_REPLACEMENT` | disabled | 20 / month | 100 / month |
@@ -113,6 +114,11 @@ The matrix follows the specification of §29. Three features are worth a note:
   `docs/features/weekly-report/implementation.md` §8.9.
 - `HISTORY_DAYS` is a length, not a quota: it bounds how far back the
   analysis may look.
+- `NUTRITION_REPORT` is the daily number of food photos the plan stores
+  (decision of 2026-11-20). Free stores none — the photo is analysed and
+  dropped, and the scan still works. The unit is reserved by the scan, so a
+  user who used up the quota never pays for an analysis whose photo cannot
+  be stored. See `docs/features/nutrition/implementation.md`.
 
 ### 2.2 The safety features
 

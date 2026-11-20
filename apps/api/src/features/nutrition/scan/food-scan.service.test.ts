@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { createMemoryNutritionRepository } from "../../../../test/fakes/memory";
+import { subscriptionErrors } from "../../billing/billing.errors";
+import type { FeatureGuard } from "../../billing/billing.guard";
 import { FoodScanService, toConfidenceLevel } from "./food-scan.service";
 import { hashImage } from "./image-hash";
 import type {
@@ -55,6 +57,7 @@ const goodVision: FoodVisionResult = {
 function createService(
   provider: NutritionVisionProvider,
   photoStore?: MealPhotoStore,
+  guard?: FeatureGuard | null,
 ) {
   const repository = createMemoryNutritionRepository();
   const service = new FoodScanService({
@@ -64,8 +67,70 @@ function createService(
     now: () => new Date("2026-11-12T09:00:00.000Z"),
     hashImage,
     photoStore: photoStore ?? null,
+    guard: guard ?? null,
   });
   return { repository, service };
+}
+
+/**
+ * The guard of the tests.
+ *
+ * The guard answers whether the plan carries the feature and reserves the
+ * quota of a feature. Every feature has its own counters, so a test can
+ * tell the quota of the scan from the quota of the photo.
+ */
+class StubGuard {
+  readonly counters = new Map<
+    string,
+    { reservations: number; commits: number; releases: number }
+  >();
+
+  constructor(
+    private readonly enabled: boolean,
+    private readonly limits: Record<string, number> = {},
+  ) {}
+
+  async isEnabled(): Promise<boolean> {
+    return this.enabled;
+  }
+
+  async reserve(
+    _userId: string,
+    feature: string,
+  ): Promise<{
+    commit: () => Promise<void>;
+    release: () => Promise<void>;
+  }> {
+    const counters = this.countersOf(feature);
+    counters.reservations += 1;
+
+    const limit = this.limits[feature];
+
+    if (limit !== undefined && counters.reservations > limit) {
+      throw subscriptionErrors.quotaExceeded(feature);
+    }
+
+    return {
+      commit: async () => {
+        counters.commits += 1;
+      },
+      release: async () => {
+        counters.releases += 1;
+      },
+    };
+  }
+
+  countersOf(feature: string) {
+    const found = this.counters.get(feature);
+
+    if (!found) {
+      const created = { reservations: 0, commits: 0, releases: 0 };
+      this.counters.set(feature, created);
+      return created;
+    }
+
+    return found;
+  }
 }
 
 /**
@@ -93,8 +158,20 @@ class InMemoryPhotoStore implements MealPhotoStore {
   }
 }
 
-describe("toConfidenceLevel", () => {
-  it("reports a high confidence above the threshold", () => {
+/**
+ * A photo store whose upload always fails.
+ */
+class FailingPhotoStore implements MealPhotoStore {
+  async put(): Promise<string> {
+    throw new Error("The bucket is not reachable.");
+  }
+
+  async get(): Promise<{ bytes: Uint8Array; mediaType: string } | null> {
+    return null;
+  }
+}
+
+describe("toConfidenceLevel", () => {  it("reports a high confidence above the threshold", () => {
     expect(toConfidenceLevel(0.9, 0.75)).toBe("HIGH");
   });
 
@@ -282,8 +359,107 @@ describe("FoodScanService.analyze", () => {
   });
 });
 
-describe("FoodScanService.getScan", () => {
-  it("reports a missing scan", async () => {
+describe("FoodScanService and the daily quota of the photos", () => {
+  it("reserves the quota when the photo is stored", async () => {
+    const guard = new StubGuard(true);
+    const { service } = createService(
+      createStubProvider(goodVision),
+      new InMemoryPhotoStore(),
+      guard as unknown as FeatureGuard,
+    );
+
+    await service.analyze({
+      userId: "user-1",
+      imageBytes: IMAGE_BYTES,
+      mediaType: "image/jpeg",
+      mealType: "LUNCH",
+    });
+
+    const photos = guard.countersOf("NUTRITION_REPORT");
+
+    expect(photos.reservations).toBe(1);
+    expect(photos.commits).toBe(1);
+    expect(photos.releases).toBe(0);
+  });
+
+  it("keeps the scan of a plan that does not carry the photos", async () => {
+    const guard = new StubGuard(false);
+    const store = new InMemoryPhotoStore();
+    const { service, repository } = createService(
+      createStubProvider(goodVision),
+      store,
+      guard as unknown as FeatureGuard,
+    );
+
+    const scan = await service.analyze({
+      userId: "user-1",
+      imageBytes: IMAGE_BYTES,
+      mediaType: "image/jpeg",
+      mealType: "LUNCH",
+    });
+
+    // The Free plan still scans, it only does not keep the photo.
+    expect(scan.id).toBeTruthy();
+    expect(guard.countersOf("NUTRITION_REPORT").reservations).toBe(0);
+    expect(store.objects.size).toBe(0);
+
+    const stored = await repository.findScanById("user-1", scan.id);
+    expect(stored?.imageKey).toBeNull();
+  });
+
+  it("refuses a photo past the daily limit of the plan", async () => {
+    const guard = new StubGuard(true, { NUTRITION_REPORT: 1 });
+    const { service } = createService(
+      createStubProvider(goodVision),
+      new InMemoryPhotoStore(),
+      guard as unknown as FeatureGuard,
+    );
+
+    await service.analyze({
+      userId: "user-1",
+      imageBytes: IMAGE_BYTES,
+      mediaType: "image/jpeg",
+      mealType: "LUNCH",
+    });
+
+    const failure = await service
+      .analyze({
+        userId: "user-1",
+        imageBytes: new TextEncoder().encode("another-photo"),
+        mediaType: "image/jpeg",
+        mealType: "DINNER",
+      })
+      .catch((error: unknown) => error);
+
+    expect((failure as { code?: string }).code).toBe("BILLING_QUOTA_EXCEEDED");
+  });
+
+  it("gives the unit back when the photo cannot be stored", async () => {
+    const guard = new StubGuard(true);
+    const { service } = createService(
+      createStubProvider(goodVision),
+      new FailingPhotoStore(),
+      guard as unknown as FeatureGuard,
+    );
+
+    const scan = await service.analyze({
+      userId: "user-1",
+      imageBytes: IMAGE_BYTES,
+      mediaType: "image/jpeg",
+      mealType: "LUNCH",
+    });
+
+    // The scan is still useful without its photo.
+    expect(scan.id).toBeTruthy();
+
+    const photos = guard.countersOf("NUTRITION_REPORT");
+
+    expect(photos.commits).toBe(0);
+    expect(photos.releases).toBe(1);
+  });
+});
+
+describe("FoodScanService.getScan", () => {  it("reports a missing scan", async () => {
     const { service } = createService(createStubProvider(goodVision));
 
     const failure = await service

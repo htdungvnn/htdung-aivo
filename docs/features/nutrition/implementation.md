@@ -85,6 +85,10 @@ nutrition of the foods it sees.
   exactly once.
 - It is a paid feature (`NUTRITION_REPORT`), so the Free plan keeps its
   curated nutrition and never spends an inference.
+- It does **not** reserve a unit of the daily quota. The photo was stored at
+  scan time, and that storage already consumed the unit. A meal can only
+  recalculate when its scan kept a photo, so the recalculations of a day
+  never outnumber the photos of that day, and never exceed the daily limit.
 - The answer is kept only when it could describe a real food
   (`isPlausibleReestimation`): the same bounds as the estimate of an unknown
   food.
@@ -93,6 +97,35 @@ nutrition of the foods it sees.
   always shown as an estimate.
 - A failed, refused or implausible answer leaves the meal with its curated
   nutrition and no estimate. The meal itself never fails because of it.
+
+### The daily quota of the photos
+
+The product owner decided on 2026-11-20 that a user stores at most five food
+photos a day, and that the limit follows the plan.
+
+| Plan | Photos a day | Window | Behaviour |
+| ---- | ------------ | ------ | --------- |
+| Free | 0 | `DAILY` | The photo is analysed and dropped. The scan still works. |
+| Plus | 3 | `DAILY` | The photo is kept for 30 days. |
+| Pro | 5 | `DAILY` | The photo is kept for 30 days. |
+
+The limit is the daily number of **stored** photos, and it is the
+`NUTRITION_REPORT` entitlement. The window is the UTC day, like every other
+billing window, so the counter resets at midnight UTC.
+
+The unit is reserved by `FoodScanService.reservePhotoQuota()`, **before** the
+vision inference runs: a user who used up the quota never pays for an
+analysis whose photo cannot be stored. The reservation is committed when the
+object is stored in R2 and released when the upload fails, so a failing
+bucket never costs the user a unit.
+
+A plan that does not carry the feature does not reserve anything and does not
+store anything, so the Free scan keeps working and costs no object of the
+bucket.
+
+When the quota is exhausted, the API answers `BILLING_QUOTA_EXCEEDED` (402).
+The clients already build their upgrade prompt from that code, so the user
+sees the paywall and not a generic error.
 
 ### The deviations from the specification
 

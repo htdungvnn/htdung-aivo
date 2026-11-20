@@ -152,17 +152,29 @@ A new `SubscriptionFeature`: `NUTRITION_REPORT`.
 
 | Plan | Enabled | Limit | Window |
 | ---- | ------- | ----- | ------ |
-| Free | no | `null` | `MONTHLY` |
-| Plus | yes | `null` | `MONTHLY` |
-| Pro | yes | `null` | `MONTHLY` |
+| Free | no | `null` | `DAILY` |
+| Plus | yes | 3 | `DAILY` |
+| Pro | yes | 5 | `DAILY` |
 
-The limit is `null` because the limit of the feature is **the flow**: one
-recalculation per logged meal. The entitlement answers *"may this user run
-the recalculation at all"*, and the flow answers *"how many times"*.
+The limit is the daily number of **stored** photos (decision of
+2026-11-20: "daily max 5 picture"). The window is the UTC day, like every
+other billing window.
 
-The guard is the existing `FeatureGuard.reserve(userId, "NUTRITION_REPORT")`,
-reserved before the inference and released when it fails, so a failing
-provider call never costs the user anything.
+The unit is reserved by the scan, **before** the vision inference runs: a
+user who used up the quota never pays for an analysis whose photo cannot be
+stored. The reservation is committed when the object is stored in R2 and
+released when the upload fails.
+
+The recalculation at the confirmation of the meal does **not** reserve a
+second unit: the photo was stored at scan time, and that storage already
+consumed the unit. A meal only recalculates when its scan kept a photo, so
+the recalculations of a day never outnumber the photos of that day.
+
+The Free plan keeps its food scan: the photo is analysed and dropped, so no
+object of the bucket is paid for and the scan still works.
+
+When the quota is exhausted, the API answers `BILLING_QUOTA_EXCEEDED` (402),
+which the clients already turn into their upgrade prompt.
 
 ### 6.4 The AI task
 

@@ -596,6 +596,59 @@ describe("MealService and the recalculation of the nutrition", () => {
     expect(meal.aiNutrition).toBeNull();
     expect(reestimator.calls).toBe(0);
   });
+
+  it("does not reserve the daily quota of the photos again", async () => {
+    // The photo was stored at scan time, and that storage consumed the unit
+    // of the daily quota. The recalculation must not charge a second one.
+    const guard = new StubGuard(true);
+    const store = new InMemoryPhotoStore();
+    const { service, repository } = createService({
+      photoStore: store,
+      reestimator: new StubReestimator([
+        {
+          per100g: {
+            calories: 130,
+            protein: 3,
+            carbohydrates: 28,
+            fat: 0.3,
+            fiber: 0.4,
+          },
+          portionGrams: 200,
+        },
+      ]),
+      guard,
+    });
+    await store.put({
+      userId: "user-1",
+      mealId: "scan-1",
+      bytes: new Uint8Array([1, 2, 3]),
+      mediaType: "image/jpeg",
+    });
+    const scan = await repository.createScan({
+      id: "scan-1",
+      userId: "user-1",
+      imageHash: "hash-1",
+      status: "NEEDS_CONFIRMATION",
+      mealType: "LUNCH",
+      model: "stub",
+      confidence: "HIGH",
+      estimatedNutrition: {
+        calories: 522,
+        protein: 31.3,
+        carbohydrates: 50.8,
+        fat: 18.5,
+        fiber: 0.7,
+      },
+      imageKey: "meals/user-1/scan-1.jpg",
+      candidates: [],
+      now: "2026-11-12T09:00:00.000Z",
+    });
+
+    const meal = await service.confirmScan("user-1", scan.id, [rice]);
+
+    expect(meal.aiNutrition?.calories).toBe(260);
+    expect(guard.reservations).toBe(0);
+  });
 });
 
 /**
@@ -647,13 +700,20 @@ class StubReestimator implements MealNutritionReestimator {
  * The guard of the tests.
  */
 class StubGuard {
+  reservations = 0;
+
   constructor(private readonly enabled: boolean) {}
 
   async isEnabled(): Promise<boolean> {
     return this.enabled;
   }
 
-  async reserve() {
+  async reserve(): Promise<{
+    commit: () => Promise<void>;
+    release: () => Promise<void>;
+  }> {
+    this.reservations += 1;
+
     return {
       commit: async () => undefined,
       release: async () => undefined,

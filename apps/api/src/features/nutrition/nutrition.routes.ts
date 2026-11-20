@@ -37,6 +37,7 @@ import {
 
 import type { AuthConfig } from "../auth/auth.config";
 import type { AuthRepository, HealthRepository } from "../../db/types";
+import { SubscriptionError } from "../billing/billing.errors";
 import type { FeatureGuard } from "../billing/billing.guard";
 import type { HealthSnapshotService } from "../health/health-snapshot.service";
 import { MealPlanService } from "./planning/meal-plan.service";
@@ -97,6 +98,30 @@ export type NutritionRoutesOptions = {
 
 /** The environment of the nutrition routes. */
 type NutritionEnv = { Variables: AuthVariables };
+
+/**
+ * Map a failure of the nutrition feature onto a public response.
+ *
+ * The quota of a plan is a refusal and not a failure: the guard answers
+ * `BILLING_QUOTA_EXCEEDED` (402) or `BILLING_FEATURE_LOCKED` (403), and the
+ * client builds its upgrade prompt from the code. Every other failure is
+ * reported as an internal error, and its message never reaches the client.
+ */
+function nutritionErrorResponse(error: unknown): Response {
+  if (error instanceof NutritionError) {
+    return errorResponse(error.code, error.message, error.status);
+  }
+
+  if (error instanceof SubscriptionError) {
+    return errorResponse(error.code, error.message, error.status);
+  }
+
+  return errorResponse(
+    "NUTRITION_INTERNAL_ERROR",
+    "Something went wrong. Please try again.",
+    500,
+  );
+}
 
 /**
  * The dependencies of the nutrition routes.
@@ -172,6 +197,8 @@ export const NUTRITION_ROUTES: RouteSpecification<
         200: jsonResponse("The identified foods.", foodScanSchema),
         400: errorResponses[400],
         401: errorResponses[401],
+        402: errorResponses[402],
+        403: errorResponses[403],
         413: errorResponses[413],
         415: errorResponses[415],
         500: errorResponses[500],
@@ -215,14 +242,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         });
         return c.json(scan);
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -261,14 +281,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         );
         return c.json(scan);
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -330,14 +343,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
             });
         return c.json(meal, 201);
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -405,14 +411,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         );
         return c.json(meal);
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -449,14 +448,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         await deps.mealService.delete(auth.userId, pathParameter(c, "id"));
         return c.json({ deleted: true });
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -512,14 +504,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
           "Cache-Control": "private, max-age=3600",
         });
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -558,14 +543,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         const today = await deps.mealService.getToday(auth.userId, date);
         return c.json(today);
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -605,14 +583,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         const meals = await deps.mealService.listHistory(auth.userId, from, to);
         return c.json({ meals });
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -736,14 +707,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         );
         return c.json(response);
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -798,14 +762,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         const plan = await deps.planService.create(auth.userId, parsed.data);
         return c.json(plan, 201);
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -841,14 +798,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         const plans = await deps.planService.list(auth.userId);
         return c.json({ plans });
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -888,14 +838,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         );
         return c.json(plan);
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -958,14 +901,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         );
         return c.json(plan);
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -1023,14 +959,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         );
         return c.json(plan);
       } catch (error) {
-        if (error instanceof NutritionError) {
-          return errorResponse(error.code, error.message, error.status);
-        }
-        return errorResponse(
-          "NUTRITION_INTERNAL_ERROR",
-          "Something went wrong. Please try again.",
-          500,
-        );
+        return nutritionErrorResponse(error);
       }
     },
   },
@@ -1068,14 +997,7 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
   const app = new Hono<NutritionEnv>();
 
   app.onError((error) => {
-    if (error instanceof NutritionError) {
-      return errorResponse(error.code, error.message, error.status);
-    }
-    return errorResponse(
-      "NUTRITION_INTERNAL_ERROR",
-      "Something went wrong. Please try again.",
-      500,
-    );
+    return nutritionErrorResponse(error);
   });
 
   const targetService = new NutritionTargetService(

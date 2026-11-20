@@ -166,11 +166,26 @@ export class FoodScanService {
       return this.toFoodScan(existing);
     }
 
+    /*
+     * The photo is metered by the daily quota of the plan, so the unit is
+     * reserved before the analysis runs: a user who used up the quota never
+     * pays for an inference whose photo cannot be stored.
+     */
+    const photoReservation = await this.reservePhotoQuota(request.userId);
+
     // The analysis costs an inference, so the quota is reserved before it
     // runs and released when it fails.
-    const reservation = this.ctx.guard
-      ? await this.ctx.guard.reserve(request.userId, "NUTRITION_SCAN")
-      : null;
+    let reservation: Awaited<ReturnType<FeatureGuard["reserve"]>> | null = null;
+
+    try {
+      reservation = this.ctx.guard
+        ? await this.ctx.guard.reserve(request.userId, "NUTRITION_SCAN")
+        : null;
+    } catch (error) {
+      // The scan itself is refused, so the unit of the photo is given back.
+      await photoReservation?.release();
+      throw error;
+    }
 
     let vision;
     try {
@@ -182,6 +197,7 @@ export class FoodScanService {
       // The provider error is deliberately not propagated: it can contain the
       // image payload or the provider credentials.
       await reservation?.release();
+      await photoReservation?.release();
       throw nutritionErrors.scanFailed();
     }
 
@@ -193,7 +209,15 @@ export class FoodScanService {
     // nutrition and it is shown in the reports and in the dish history. A
     // failed upload never fails the scan: the scan is still useful without
     // its photo.
-    const imageKey = await this.storePhoto(request, scanId);
+    const imageKey = await this.storePhoto(request, scanId, photoReservation);
+
+    /*
+     * The scan is stored even when the photo could not be kept, so the unit
+     * of the quota is released. The scan itself is still useful.
+     */
+    if (!imageKey) {
+      await photoReservation?.release();
+    }
 
     // The data first: the curated library, then the estimates every user
     // shares. Only a food found nowhere goes to the estimator.
@@ -297,7 +321,49 @@ export class FoodScanService {
   }
 
   /**
+   * Reserve one unit of the daily photo quota of the plan.
+   *
+   * The photo is the paid part of the scan: it is kept for the reports and
+   * for the history of the dish, and it costs an object of the bucket and an
+   * inference. The quota is therefore daily, and it is reserved here, before
+   * the analysis runs.
+   *
+   * A plan that does not carry the feature keeps the scan: the photo is
+   * analysed and dropped, and no unit is reserved.
+   *
+   * @returns The reservation of the unit, or `null` when the plan of the
+   * user does not carry the photos.
+   * @throws SubscriptionError when the daily quota of the plan is exhausted.
+   * The refusal is a paywall: the user has to wait for the day to reset or
+   * to upgrade.
+   */
+  private async reservePhotoQuota(
+    userId: string,
+  ): Promise<{ commit: () => Promise<void>; release: () => Promise<void> } | null> {
+    const guard = this.ctx.guard;
+
+    // Without billing the service stays usable: the photo is kept and no
+    // quota is consumed.
+    if (!guard) {
+      return {
+        commit: async () => undefined,
+        release: async () => undefined,
+      };
+    }
+
+    if (!(await guard.isEnabled(userId, "NUTRITION_REPORT"))) {
+      return null;
+    }
+
+    return guard.reserve(userId, "NUTRITION_REPORT");
+  }
+
+  /**
    * Keep the photo of a scan.
+   *
+   * The photo is only kept for a plan that carries the feature: a Free plan
+   * analyses the photo and drops it, so no object of the bucket is paid for
+   * and no unit of the daily quota is consumed.
    *
    * A failed upload never fails the scan: the analysis of the photo is
    * already done, and the scan is still useful without its picture.
@@ -308,20 +374,27 @@ export class FoodScanService {
   private async storePhoto(
     request: ScanRequest,
     scanId: string,
+    reservation: { commit: () => Promise<void> } | null,
   ): Promise<string | null> {
     const store = this.ctx.photoStore;
 
-    if (!store) {
+    // The plan does not carry the photos, so the photo is dropped.
+    if (!store || !reservation) {
       return null;
     }
 
     try {
-      return await store.put({
+      const key = await store.put({
         userId: request.userId,
         mealId: scanId,
         bytes: request.imageBytes,
         mediaType: request.mediaType,
       });
+
+      // The photo is stored, so the unit of the quota is consumed.
+      await reservation.commit();
+
+      return key;
     } catch {
       return null;
     }

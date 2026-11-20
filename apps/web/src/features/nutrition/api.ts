@@ -67,8 +67,9 @@ export async function getHistory(
 /**
  * Analyse a photo of a meal.
  *
- * The photo is sent as a multipart body. It is never stored by the server: it
- * is processed in memory and discarded.
+ * The photo is sent as a multipart body. On a paid plan the server keeps it
+ * for 30 days to recalculate the nutrition and to build the reports; on the
+ * Free plan it is analysed and dropped.
  */
 export async function scanFood(
   image: Blob,
