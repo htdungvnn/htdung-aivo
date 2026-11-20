@@ -61,7 +61,12 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        # Pinned to a commit SHA, never to a floating tag.
+        #
+        # `actions/checkout@v4` declares the `node20` runtime, which the
+        # hosted runners no longer provide, so the job failed to start.
+        # `v7` declares the `node24` runtime.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Enable pnpm
         run: corepack enable
