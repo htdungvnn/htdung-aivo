@@ -34,7 +34,7 @@ generated lazily, on the first read.
 
 | Prefix | Routes file | Public routes |
 | --- | --- | --- |
-| — | `index.ts` | `GET /health`, `GET /openapi.json`, `GET /docs`, `GET /message` |
+| — | `index.ts` | `GET /health`; `GET /openapi.json` and `GET /docs` behind `DOCS_PASSWORD` |
 | `/auth` | `features/auth/auth.routes.ts` | OTP request and verify, OAuth start and callback, session exchange |
 | `/onboarding` | `features/onboarding/onboarding.routes.ts` | — |
 | `/profile` | `features/profile/profile.routes.ts` | — |

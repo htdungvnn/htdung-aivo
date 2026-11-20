@@ -67,7 +67,8 @@ Facebook providers are configured with
 
 The endpoints are grouped by prefix in the root [README](../../README.md#appsapi)
 and listed one by one in the [API reference](../features/api-reference/README.md).
-The Worker serves its own interactive reference:
+The Worker serves its own interactive reference, behind the password of
+`DOCS_PASSWORD` (set it in `apps/api/.dev.vars` for a local Worker):
 
 ```text
 http://localhost:8787/docs

@@ -58,4 +58,5 @@ regexes = [
   '''(?i)GOOGLE_CLIENT_SECRET\s*=\s*["']{0,2}\s*$''',
   '''(?i)FACEBOOK_CLIENT_SECRET\s*=\s*["']{0,2}\s*$''',
   '''(?i)EMAIL_FROM\s*=\s*["']{0,2}\s*$''',
+  '''(?i)DOCS_PASSWORD\s*=\s*["']{0,2}\s*$''',
 ]

@@ -9,12 +9,25 @@ The AIVO API is documented with an OpenAPI 3.1 document and an interactive API r
 | `/openapi.json` | The OpenAPI 3.1 document               |
 | `/docs`         | The interactive API reference (Scalar) |
 
-Both endpoints are served by the Worker in `apps/api` and are available in every environment:
+Both endpoints are served by the Worker in `apps/api`:
 
 ```text
 local      http://localhost:8787/docs
-preview    https://<preview-host>/docs
 production https://api.aivo.website/docs
+```
+
+Both are behind a password, because the document describes every route of the
+API. The browser asks for it with HTTP Basic authentication; the user name is
+ignored. The password is the Worker secret `DOCS_PASSWORD` (at least twelve
+characters); without it both endpoints answer 404, so a missing secret never
+makes the reference public. The check is
+`apps/api/src/middleware/docs-auth.middleware.ts`, and an answer that needed
+the password is sent with `cache-control: private, no-store`.
+
+```bash
+cd apps/api
+pnpm exec wrangler secret put DOCS_PASSWORD   # production
+# local: set DOCS_PASSWORD in apps/api/.dev.vars
 ```
 
 The reference lets a reader browse the endpoints, read the schemas of the request
@@ -464,8 +477,9 @@ instead of a session.
 - the health endpoint is described;
 - the server of the document is the deployment the request came from.
 
-`apps/api/src/index.test.ts` checks that `/openapi.json` and `/docs` are
-served, even on a preview Worker without any binding.
+`apps/api/src/index.test.ts` checks that `/openapi.json` and `/docs` ask for
+the password, refuse a wrong one, answer 404 without `DOCS_PASSWORD`, and are
+served with the right password.
 
 `scripts/ci/check-api-reference.mjs` compares the endpoint table of this
 document with the route specifications of the code, so a route that is served

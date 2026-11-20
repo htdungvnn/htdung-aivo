@@ -117,7 +117,8 @@ repository`.
 | `/internal/ai` | The operator switch of the AI, behind `AI_ADMIN_TOKEN` |
 
 Every endpoint is listed in the [API reference](docs/features/api-reference/README.md).
-The Worker also serves `/health`, `/openapi.json` and `/docs`. The guide of
+The Worker also serves `/health`, and `/openapi.json` and `/docs` behind the
+password `DOCS_PASSWORD`. The guide of
 the app is [docs/apps/api.md](docs/apps/api.md).
 
 ```bash

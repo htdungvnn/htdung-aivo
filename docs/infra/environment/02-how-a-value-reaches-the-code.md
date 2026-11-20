@@ -80,6 +80,7 @@ environment that is actually serving the request.
 | `EMAIL_FROM`                                    | The sender address of the OTP emails.                                          |
 | `SEPAY_SECRET_KEY`                              | Signs the checkout form of SePay. Optional: without it the checkout is off.    |
 | `SEPAY_IPN_SECRET_KEY`                          | Authenticates the payment notifications of SePay.                              |
+| `DOCS_PASSWORD`                                 | The password of `/docs` and `/openapi.json`, at least 12 characters. Without it both answer 404. |
 
 ### Server variables (plain, in `wrangler.jsonc`)
 
