@@ -17,8 +17,6 @@ name: Deploy production
 # older build overwrite a newer one.
 
 on:
-  push:
-    branches: [main]
   # The release can also be started by hand from the Actions tab, so an
   # operator can re-run a release without pushing a new commit.
   workflow_dispatch:
