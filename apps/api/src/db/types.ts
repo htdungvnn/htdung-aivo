@@ -326,6 +326,14 @@ export type FoodScanRow = {
   model: string;
   confidence: ConfidenceLevel;
   estimatedNutrition: NutritionSummary;
+  /**
+   * The key of the photo of the scan in R2, or `null` when the photo was
+   * never stored.
+   *
+   * The photo is uploaded when the scan is analysed, so the meal the user
+   * confirms takes the key of the photo of its scan.
+   */
+  imageKey: string | null;
   createdAt: string;
 };
 
@@ -356,6 +364,21 @@ export type MealRow = {
   source: MealSource;
   scanId: string | null;
   nutrition: NutritionSummary;
+  /**
+   * The key of the photo of the meal in R2, or `null` when the meal has no
+   * photo.
+   *
+   * The key stays after the object was deleted, so the clients know the meal
+   * had a photo and show a placeholder instead of a broken image.
+   */
+  photoKey: string | null;
+  /** The media type of the photo, or `null` when the meal has no photo. */
+  mediaType: string | null;
+  /**
+   * The nutrition the AI recalculated from the photo, or `null` when the
+   * recalculation did not run or when its answer was dropped.
+   */
+  aiNutrition: NutritionSummary | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -424,6 +447,11 @@ export type CreateFoodScanInput = {
   model: string;
   confidence: ConfidenceLevel;
   estimatedNutrition: NutritionSummary;
+  /**
+   * The key of the photo of the scan in R2, or `null` when the photo was
+   * never stored.
+   */
+  imageKey?: string | null;
   candidates: Omit<FoodScanCandidateRow, "id" | "scanId">[];
   now: string;
 };
@@ -437,6 +465,17 @@ export type SaveMealInput = {
   source: MealSource;
   scanId: string | null;
   nutrition: NutritionSummary;
+  /**
+   * The key of the photo of the meal, or `null` for a meal without a photo.
+   */
+  photoKey?: string | null;
+  /** The media type of the photo, or `null` for a meal without a photo. */
+  mediaType?: string | null;
+  /**
+   * The nutrition the AI recalculated from the photo, or `null` when the
+   * recalculation did not run.
+   */
+  aiNutrition?: NutritionSummary | null;
   foods: Omit<MealFoodRow, "id" | "mealId">[];
   now: string;
 };

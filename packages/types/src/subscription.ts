@@ -42,6 +42,7 @@ export type SubscriptionBillingInterval = "MONTHLY" | "ANNUAL";
 export type SubscriptionFeature =
   | "AI_COACH"
   | "NUTRITION_SCAN"
+  | "NUTRITION_REPORT"
   | "MEAL_RECOMMENDATION"
   | "MEAL_PLAN"
   | "MEAL_REPLACEMENT"

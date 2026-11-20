@@ -133,6 +133,8 @@ export const mealSchema: z.ZodType<Meal> = z.object({
   nutrition: nutritionSummarySchema,
   source: z.enum(["SCAN", "MANUAL", "MEAL_PLAN"]),
   scanId: z.string().nullable(),
+  hasPhoto: z.boolean(),
+  aiNutrition: nutritionSummarySchema.nullable(),
   createdAt: z.string(),
 });
 

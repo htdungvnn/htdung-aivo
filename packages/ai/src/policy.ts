@@ -83,6 +83,17 @@ export const AI_FEATURE_POLICIES: Record<string, AiPolicy> = {
     maxAttempts: 3,
     budget: "MEDIUM",
   },
+  /**
+   * The recalculation of the nutrition of a meal from its photo.
+   *
+   * It is a second vision inference of a scanned meal, so it starts at the
+   * same tier as the recognition and escalates the same way.
+   */
+  "NUTRITION.FOOD_IMAGE_REESTIMATION": {
+    tier: "VISION",
+    maxAttempts: 2,
+    budget: "MEDIUM",
+  },
   "NUTRITION.MEAL_RECOMMENDATION": {
     tier: "CHEAP_TEXT",
     maxAttempts: 2,

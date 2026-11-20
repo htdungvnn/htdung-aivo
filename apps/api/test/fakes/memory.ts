@@ -471,6 +471,7 @@ export function createMemoryNutritionRepository(): NutritionRepository {
         model: input.model,
         confidence: input.confidence,
         estimatedNutrition: input.estimatedNutrition,
+        imageKey: input.imageKey ?? null,
         createdAt: input.now,
       };
       scans.set(key, row);
@@ -516,6 +517,9 @@ export function createMemoryNutritionRepository(): NutritionRepository {
         source: input.source,
         scanId: input.scanId,
         nutrition: input.nutrition,
+        photoKey: input.photoKey ?? null,
+        mediaType: input.mediaType ?? null,
+        aiNutrition: input.aiNutrition ?? null,
         createdAt: existing?.createdAt ?? input.now,
         updatedAt: input.now,
       };

@@ -18,10 +18,14 @@ import {
 
 import type { NutritionRepository } from "../../../db/types";
 import { generateToken } from "../../auth/crypto";
+import type { FeatureGuard } from "../../billing/billing.guard";
 import { searchFoods } from "../food.service";
 import type { CuratedFood } from "@aivo/nutrition-content";
 import { nutritionErrors } from "../nutrition.errors";
 import { NutritionTargetService } from "../target.service";
+import { toDataUri } from "../scan/image-hash";
+import type { MealPhotoStore } from "../scan/meal-photo.store";
+import type { MealNutritionReestimator } from "../scan/meal-reestimation.provider";
 
 /**
  * The meal diary domain.
@@ -37,6 +41,25 @@ export type MealServiceContext = {
   repository: NutritionRepository;
   targetService: NutritionTargetService;
   now: () => Date;
+  /**
+   * The store of the photos of the meals.
+   *
+   * It is optional so that the service stays usable without a bucket.
+   */
+  photoStore?: MealPhotoStore | null;
+  /**
+   * The recalculator of the nutrition of a meal from its photo.
+   *
+   * It is optional so that the service stays usable without the model.
+   */
+  reestimator?: MealNutritionReestimator | null;
+  /**
+   * The guard of the paid features.
+   *
+   * The recalculation is a paid feature, so the guard decides whether it may
+   * run. It is optional so that the service stays usable without billing.
+   */
+  guard?: FeatureGuard | null;
 };
 
 /** A food the user confirmed or edited. */
@@ -54,6 +77,17 @@ export type MealRequest = {
   consumedAt?: string;
   foods: MealFoodInput[];
   scanId?: string;
+  /**
+   * The key of the photo of the meal, or `null` for a meal without a photo.
+   */
+  photoKey?: string | null;
+  /** The media type of the photo, or `null` for a meal without a photo. */
+  mediaType?: string | null;
+  /**
+   * The nutrition the AI recalculated from the photo, or `null` when the
+   * recalculation did not run.
+   */
+  aiNutrition?: NutritionSummary | null;
 };
 
 /**
@@ -67,6 +101,10 @@ export class MealService {
    *
    * The scan must belong to the user and must still be waiting for a
    * confirmation.
+   *
+   * The photo of the scan becomes the photo of the meal, and the AI
+   * recalculates the nutrition from it. The recalculation runs exactly once
+   * here, because a meal is created exactly once.
    */
   async confirmScan(
     userId: string,
@@ -83,11 +121,19 @@ export class MealService {
       );
     }
 
+    const mealId = generateToken(16);
+
+    const aiNutrition = await this.recalculateNutrition(userId, scan.id);
+
     const meal = await this.save(userId, {
+      id: mealId,
       type: scan.mealType,
       foods,
       scanId,
       source: "SCAN",
+      photoKey: scan.imageKey,
+      mediaType: this.mediaTypeOf(scan.imageKey),
+      aiNutrition,
     });
 
     await this.ctx.repository.markScanConfirmed(
@@ -130,6 +176,11 @@ export class MealService {
       source: existing.source,
       scanId: existing.scanId,
       nutrition,
+      // The photo of a meal survives an edit of its foods: the photo is
+      // what the user took, not what the user edited.
+      photoKey: existing.photoKey,
+      mediaType: existing.mediaType,
+      aiNutrition: existing.aiNutrition,
       foods: foods.map((food, position) => ({
         name: food.name,
         nameEn: food.nameEn,
@@ -196,6 +247,33 @@ export class MealService {
   }
 
   /**
+   * Read the photo of a meal of the user.
+   *
+   * The meal must belong to the user: the photo is health data and it may
+   * hold a face, a receipt or a screen.
+   *
+   * @returns The bytes and the media type of the photo, or `null` when the
+   * meal has no photo or when the object was already deleted.
+   */
+  async readPhoto(
+    userId: string,
+    mealId: string,
+  ): Promise<{ bytes: Uint8Array; mediaType: string } | null> {
+    const store = this.ctx.photoStore;
+
+    if (!store) {
+      return null;
+    }
+
+    const meal = await this.ctx.repository.findMealById(userId, mealId);
+    if (!meal?.photoKey) {
+      return null;
+    }
+
+    return store.get({ userId, key: meal.photoKey });
+  }
+
+  /**
    * The curated foods that match a search term.
    *
    * The manual entry flow uses it, so a user can always correct a failed AI
@@ -210,7 +288,7 @@ export class MealService {
    */
   private async save(
     userId: string,
-    request: MealRequest & { source: MealSource },
+    request: MealRequest & { source: MealSource; id?: string },
   ): Promise<Meal> {
     if (request.foods.length === 0) {
       throw nutritionErrors.invalidRequest("A meal needs at least one food.");
@@ -221,13 +299,16 @@ export class MealService {
     const now = this.ctx.now();
 
     const row = await this.ctx.repository.saveMeal({
-      id: generateToken(16),
+      id: request.id ?? generateToken(16),
       userId,
       type: request.type,
       consumedAt: request.consumedAt ?? now.toISOString(),
       source: request.source,
       scanId: request.scanId ?? null,
       nutrition,
+      photoKey: request.photoKey ?? null,
+      mediaType: request.mediaType ?? null,
+      aiNutrition: request.aiNutrition ?? null,
       foods: foods.map((food, position) => ({
         name: food.name,
         nameEn: food.nameEn,
@@ -243,6 +324,106 @@ export class MealService {
     });
 
     return this.toMeal(row, foods);
+  }
+
+  /**
+   * Recalculate the nutrition of a meal from its photo.
+   *
+   * The recalculation is a paid feature and it runs once per meal, when the
+   * meal is logged. It never fails the meal: a refused, unavailable or
+   * implausible answer leaves the meal with its curated nutrition and no
+   * estimate.
+   */
+  private async recalculateNutrition(
+    userId: string,
+    scanId: string,
+  ): Promise<NutritionSummary | null> {
+    const store = this.ctx.photoStore;
+    const reestimator = this.ctx.reestimator;
+
+    if (!store || !reestimator) {
+      return null;
+    }
+
+    // The recalculation is a paid feature. A user whose plan does not carry
+    // it still logs the meal: the meal keeps its curated nutrition and no
+    // estimate.
+    const guard = this.ctx.guard;
+    if (guard && !(await guard.isEnabled(userId, "NUTRITION_REPORT"))) {
+      return null;
+    }
+
+    // The recalculation costs an inference, so the quota is reserved before
+    // it runs and released when it fails.
+    const reservation = guard
+      ? await guard.reserve(userId, "NUTRITION_REPORT")
+      : null;
+
+    try {
+      const scan = await this.ctx.repository.findScanById(userId, scanId);
+      if (!scan?.imageKey) {
+        await reservation?.release();
+        return null;
+      }
+
+      const photo = await store.get({ userId, key: scan.imageKey });
+      if (!photo) {
+        await reservation?.release();
+        return null;
+      }
+
+      const estimates = await reestimator.reestimate(
+        {
+          imageBase64: toDataUri(photo.bytes, photo.mediaType),
+          mediaType: photo.mediaType,
+        },
+        userId,
+      );
+
+      await reservation?.commit();
+
+      if (!estimates || estimates.length === 0) {
+        return null;
+      }
+
+      // The estimate of the whole meal is the sum of the estimates of its
+      // foods, scaled to the portion of each of them.
+      return sumNutrition(
+        estimates.map((estimate) =>
+          scaleToGrams(estimate.per100g, estimate.portionGrams),
+        ),
+      );
+    } catch {
+      // The provider error is deliberately not propagated: it can contain
+      // the image payload or the provider credentials.
+      await reservation?.release();
+      return null;
+    }
+  }
+
+  /**
+   * The media type of a photo, read from its key.
+   *
+   * The key of the object ends with the extension of the media type, so the
+   * type is known without reading the object.
+   */
+  private mediaTypeOf(key: string | null): string | null {
+    if (!key) {
+      return null;
+    }
+
+    const extension = key.split(".").pop()?.toLowerCase();
+    switch (extension) {
+      case "png":
+        return "image/png";
+      case "webp":
+        return "image/webp";
+      case "heic":
+        return "image/heic";
+      case "jpg":
+      default:
+        return "image/jpeg";
+    }
   }
 
   /**
@@ -299,6 +480,8 @@ export class MealService {
       source: MealSource;
       scanId: string | null;
       nutrition: NutritionSummary;
+      photoKey: string | null;
+      aiNutrition: NutritionSummary | null;
       createdAt: string;
     },
     foods?: MealFood[],
@@ -325,6 +508,10 @@ export class MealService {
       nutrition: row.nutrition,
       source: row.source,
       scanId: row.scanId,
+      // The photo is never sent as a payload: the client asks the API for
+      // it, and the flag tells it whether there is one to ask for.
+      hasPhoto: row.photoKey !== null,
+      aiNutrition: row.aiNutrition,
       createdAt: row.createdAt,
     };
   }

@@ -48,6 +48,7 @@ export const COACH_QUESTIONS_PER_DAY = {
 const FREE_ENTITLEMENTS: Entitlement[] = [
   { feature: "AI_COACH", enabled: true, limit: COACH_QUESTIONS_PER_DAY.FREE, window: "DAILY" },
   { feature: "NUTRITION_SCAN", enabled: true, limit: 3, window: "WEEKLY" },
+  { feature: "NUTRITION_REPORT", enabled: false, limit: null, window: "MONTHLY" },
   {
     feature: "MEAL_RECOMMENDATION",
     enabled: true,
@@ -74,6 +75,7 @@ const FREE_ENTITLEMENTS: Entitlement[] = [
 const PLUS_ENTITLEMENTS: Entitlement[] = [
   { feature: "AI_COACH", enabled: true, limit: COACH_QUESTIONS_PER_DAY.PLUS, window: "DAILY" },
   { feature: "NUTRITION_SCAN", enabled: true, limit: 50, window: "MONTHLY" },
+  { feature: "NUTRITION_REPORT", enabled: true, limit: null, window: "MONTHLY" },
   {
     feature: "MEAL_RECOMMENDATION",
     enabled: true,
@@ -100,6 +102,7 @@ const PLUS_ENTITLEMENTS: Entitlement[] = [
 const PRO_ENTITLEMENTS: Entitlement[] = [
   { feature: "AI_COACH", enabled: true, limit: COACH_QUESTIONS_PER_DAY.PRO, window: "DAILY" },
   { feature: "NUTRITION_SCAN", enabled: true, limit: 200, window: "MONTHLY" },
+  { feature: "NUTRITION_REPORT", enabled: true, limit: null, window: "MONTHLY" },
   {
     feature: "MEAL_RECOMMENDATION",
     enabled: true,

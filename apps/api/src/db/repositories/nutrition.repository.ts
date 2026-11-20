@@ -90,6 +90,7 @@ function mapScan(row: Record<string, unknown>): FoodScanRow {
     model: String(row["model"]),
     confidence: String(row["confidence"]) as ConfidenceLevel,
     estimatedNutrition: parseNutrition(row["estimated_nutrition"]),
+    imageKey: (row["image_key"] as string | null) ?? null,
     createdAt: String(row["created_at"]),
   };
 }
@@ -121,6 +122,12 @@ function mapMeal(row: Record<string, unknown>): MealRow {
     source: String(row["source"]) as MealSource,
     scanId: (row["scan_id"] as string | null) ?? null,
     nutrition: parseNutrition(row["nutrition"]),
+    photoKey: (row["photo_key"] as string | null) ?? null,
+    mediaType: (row["media_type"] as string | null) ?? null,
+    aiNutrition:
+      row["ai_nutrition"] === null || row["ai_nutrition"] === undefined
+        ? null
+        : parseNutrition(row["ai_nutrition"]),
     createdAt: String(row["created_at"]),
     updatedAt: String(row["updated_at"]),
   };
@@ -197,8 +204,15 @@ export function createD1NutritionRepository(
   db: D1Database,
 ): NutritionRepository {
   const selectScan = `SELECT id, user_id, image_hash, status, meal_type, model, confidence,
-                             estimated_nutrition, created_at
+                             estimated_nutrition, image_key, created_at
                       FROM nutrition_scan`;
+
+  // The photo of a meal and the nutrition the AI recalculated from it live
+  // in the same row as the meal, so a report reads them in one query.
+  const selectMeal = `SELECT id, user_id, type, consumed_at, source, scan_id,
+                             nutrition, photo_key, media_type, ai_nutrition,
+                             created_at, updated_at
+                      FROM nutrition_meal`;
 
   return {
     async createScan(input: CreateFoodScanInput): Promise<FoodScanRow> {
@@ -206,8 +220,8 @@ export function createD1NutritionRepository(
         .prepare(
           `INSERT INTO nutrition_scan
              (id, user_id, image_hash, status, meal_type, model, confidence,
-              estimated_nutrition, created_at)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+              estimated_nutrition, image_key, created_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
            ON CONFLICT (user_id, image_hash) DO NOTHING`,
         )
         .bind(
@@ -219,6 +233,7 @@ export function createD1NutritionRepository(
           input.model,
           input.confidence,
           JSON.stringify(input.estimatedNutrition),
+          input.imageKey ?? null,
           input.now,
         )
         .run();
@@ -320,15 +335,19 @@ export function createD1NutritionRepository(
       await db
         .prepare(
           `INSERT INTO nutrition_meal
-             (id, user_id, type, consumed_at, source, scan_id, nutrition, created_at, updated_at)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)
+             (id, user_id, type, consumed_at, source, scan_id, nutrition,
+              photo_key, media_type, ai_nutrition, created_at, updated_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11)
            ON CONFLICT (id) DO UPDATE SET
              type = ?3,
              consumed_at = ?4,
              source = ?5,
              scan_id = ?6,
              nutrition = ?7,
-             updated_at = ?8`,
+             photo_key = ?8,
+             media_type = ?9,
+             ai_nutrition = ?10,
+             updated_at = ?11`,
         )
         .bind(
           input.id,
@@ -338,6 +357,11 @@ export function createD1NutritionRepository(
           input.source,
           input.scanId,
           JSON.stringify(input.nutrition),
+          input.photoKey ?? null,
+          input.mediaType ?? null,
+          input.aiNutrition === null || input.aiNutrition === undefined
+            ? null
+            : JSON.stringify(input.aiNutrition),
           input.now,
         )
         .run();
@@ -383,11 +407,7 @@ export function createD1NutritionRepository(
       mealId: string,
     ): Promise<MealRow | null> {
       const result = await db
-        .prepare(
-          `SELECT id, user_id, type, consumed_at, source, scan_id, nutrition, created_at, updated_at
-           FROM nutrition_meal
-           WHERE user_id = ?1 AND id = ?2`,
-        )
+        .prepare(`${selectMeal} WHERE user_id = ?1 AND id = ?2`)
         .bind(userId, mealId)
         .all<Record<string, unknown>>();
       const row = firstRow(result);
@@ -410,12 +430,7 @@ export function createD1NutritionRepository(
 
     async listMealsByUser(userId: string): Promise<MealRow[]> {
       const result = await db
-        .prepare(
-          `SELECT id, user_id, type, consumed_at, source, scan_id, nutrition, created_at, updated_at
-           FROM nutrition_meal
-           WHERE user_id = ?1
-           ORDER BY consumed_at DESC`,
-        )
+        .prepare(`${selectMeal} WHERE user_id = ?1 ORDER BY consumed_at DESC`)
         .bind(userId)
         .all<Record<string, unknown>>();
       return (result?.results ?? []).map(mapMeal);
@@ -429,8 +444,7 @@ export function createD1NutritionRepository(
       // Served by `nutrition_meal_user_date_idx (user_id, consumed_at)`.
       const result = await db
         .prepare(
-          `SELECT id, user_id, type, consumed_at, source, scan_id, nutrition, created_at, updated_at
-           FROM nutrition_meal
+          `${selectMeal}
            WHERE user_id = ?1 AND consumed_at >= ?2 AND consumed_at <= ?3
            ORDER BY consumed_at DESC`,
         )

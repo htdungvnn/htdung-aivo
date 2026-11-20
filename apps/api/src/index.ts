@@ -26,6 +26,8 @@ import { createNutritionRoutes } from "./features/nutrition/nutrition.routes";
 import { resolveNutritionConfig } from "./features/nutrition/nutrition.config";
 import { CloudflareNutritionVisionProvider } from "./features/nutrition/scan/cloudflare-vision.provider";
 import { CloudflareFoodNutritionEstimator } from "./features/nutrition/scan/food-estimate.provider";
+import { CloudflareMealNutritionReestimator } from "./features/nutrition/scan/meal-reestimation.provider";
+import { R2MealPhotoStore } from "./features/nutrition/scan/meal-photo.store";
 import { createOnboardingRoutes } from "./features/onboarding/onboarding.routes";
 import { createCoachRoutes } from "./features/coach/coach.routes";
 import { resolveCoachConfig } from "./features/coach/coach.config";
@@ -259,6 +261,12 @@ function buildNutritionRoutes(env: CloudflareBindings) {
     ),
     estimator: env.AI
       ? new CloudflareFoodNutritionEstimator(buildAiRouter(env))
+      : null,
+    reestimator: env.AI
+      ? new CloudflareMealNutritionReestimator(buildAiRouter(env))
+      : null,
+    photoStore: env.FOOD_IMAGES
+      ? new R2MealPhotoStore(env.FOOD_IMAGES)
       : null,
     maxImageBytes: nutritionConfig.maxImageBytes,
     confidenceThreshold: nutritionConfig.visionConfidenceThreshold,

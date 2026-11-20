@@ -46,6 +46,8 @@ import { RecommendationService } from "./recommendation/recommendation.service";
 import { FoodScanService } from "./scan/food-scan.service";
 import type { NutritionVisionProvider } from "./scan/food-vision.provider";
 import type { FoodNutritionEstimator } from "./scan/food-estimate.provider";
+import type { MealPhotoStore } from "./scan/meal-photo.store";
+import type { MealNutritionReestimator } from "./scan/meal-reestimation.provider";
 import { hashImage } from "./scan/image-hash";
 
 export type NutritionRoutesOptions = {
@@ -56,6 +58,14 @@ export type NutritionRoutesOptions = {
   provider: NutritionVisionProvider;
   /** The estimator of the foods the library does not know. Optional. */
   estimator?: FoodNutritionEstimator | null;
+  /**
+   * The recalculator of the nutrition of a meal from its photo. Optional.
+   */
+  reestimator?: MealNutritionReestimator | null;
+  /**
+   * The store of the photos of the meals. Optional.
+   */
+  photoStore?: MealPhotoStore | null;
   /** The largest accepted image, in bytes. */
   maxImageBytes: number;
   /** The confidence below which the analysis needs a review. */
@@ -83,6 +93,13 @@ export type NutritionRouteDependencies = {
   scanService: FoodScanService;
   recommendationService: RecommendationService;
   planService: MealPlanService;
+  /**
+   * The store of the photos of the meals.
+   *
+   * It is optional: without it the photo route answers that no photo
+   * exists.
+   */
+  photoStore: MealPhotoStore | null;
   authOptions: {
     repository: AuthRepository;
     sessionSecret: string;
@@ -416,6 +433,69 @@ export const NUTRITION_ROUTES: RouteSpecification<
       try {
         await deps.mealService.delete(auth.userId, pathParameter(c, "id"));
         return c.json({ deleted: true });
+      } catch (error) {
+        if (error instanceof NutritionError) {
+          return errorResponse(error.code, error.message, error.status);
+        }
+        return errorResponse(
+          "NUTRITION_INTERNAL_ERROR",
+          "Something went wrong. Please try again.",
+          500,
+        );
+      }
+    },
+  },
+
+  /**
+   * The photo of a logged meal.
+   */
+  {
+    method: "get",
+    path: "/meals/:id/photo",
+    spec: {
+      operationId: "readMealPhoto",
+      summary: "Read the photo of a logged meal",
+      description:
+        "Returns the photo of a meal of the signed in user. The photo is deleted after a month, so a meal of an older period answers with 404.",
+      tags: ["Nutrition"],
+      security: SESSION_SECURITY,
+      parameters: pathParameters(["id"]),
+      responses: {
+        200: {
+          description: "The photo of the meal.",
+          content: {
+            "image/jpeg": { schema: { type: "string", format: "binary" } },
+            "image/png": { schema: { type: "string", format: "binary" } },
+          },
+        },
+        401: errorResponses[401],
+        404: errorResponses[404],
+      },
+    },
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
+
+      const auth = getAuthContext(c);
+
+      try {
+        const photo = await deps.mealService.readPhoto(
+          auth.userId,
+          pathParameter(c, "id"),
+        );
+
+        if (!photo) {
+          throw nutritionErrors.photoNotFound();
+        }
+
+        return c.body(photo.bytes as unknown as ArrayBuffer, 200, {
+          "Content-Type": photo.mediaType,
+          // The photo is health data of one user: it is never cached by a
+          // shared proxy.
+          "Cache-Control": "private, max-age=3600",
+        });
       } catch (error) {
         if (error instanceof NutritionError) {
           return errorResponse(error.code, error.message, error.status);
@@ -990,6 +1070,9 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
     repository: options.repository,
     targetService,
     now: options.now,
+    photoStore: options.photoStore ?? null,
+    reestimator: options.reestimator ?? null,
+    guard: options.guard ?? null,
   });
 
   const dependencies: NutritionRouteDependencies = {
@@ -1002,6 +1085,7 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
       now: options.now,
       hashImage,
       guard: options.guard ?? null,
+      photoStore: options.photoStore ?? null,
     }),
     recommendationService: new RecommendationService({
       repository: options.repository,
@@ -1025,6 +1109,7 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
       cookieName: options.config.sessionCookieName,
       now: options.now,
     },
+    photoStore: options.photoStore ?? null,
     maxImageBytes: options.maxImageBytes,
     now: options.now,
   };

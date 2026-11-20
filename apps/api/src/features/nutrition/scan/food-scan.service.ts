@@ -18,6 +18,7 @@ import type { FeatureGuard } from "../../billing/billing.guard";
 import { nutritionErrors } from "../nutrition.errors";
 import { resolveCandidate } from "../food.service";
 import { toDataUri } from "./image-hash";
+import type { MealPhotoStore } from "./meal-photo.store";
 import {
   FOOD_ESTIMATE_PROMPT_VERSION,
   type FoodNutritionEstimate,
@@ -57,6 +58,14 @@ export type FoodScanServiceContext = {
    * optional so that the service stays usable without billing.
    */
   guard?: FeatureGuard | null;
+  /**
+   * The store of the photos of the meals.
+   *
+   * The photo is the input of the recalculation of the nutrition and it is
+   * shown in the reports, so it is kept. The store is optional so that the
+   * service stays usable without a bucket.
+   */
+  photoStore?: MealPhotoStore | null;
 };
 
 /** The request of a scan. */
@@ -178,6 +187,14 @@ export class FoodScanService {
 
     await reservation?.commit();
 
+    const scanId = generateToken(16);
+
+    // The photo is kept: it is the input of the recalculation of the
+    // nutrition and it is shown in the reports and in the dish history. A
+    // failed upload never fails the scan: the scan is still useful without
+    // its photo.
+    const imageKey = await this.storePhoto(request, scanId);
+
     // The data first: the curated library, then the estimates every user
     // shares. Only a food found nowhere goes to the estimator.
     const resolvedFoods = vision.foods.map((food) => ({
@@ -251,7 +268,7 @@ export class FoodScanService {
         : measured;
 
     const row = await this.ctx.repository.createScan({
-      id: generateToken(16),
+      id: scanId,
       userId: request.userId,
       imageHash,
       status: "NEEDS_CONFIRMATION",
@@ -259,6 +276,7 @@ export class FoodScanService {
       model: this.ctx.provider.lastModel ?? "unknown",
       confidence,
       estimatedNutrition,
+      imageKey,
       candidates: candidates.map((candidate, position) => ({
         foodId: candidate.foodId,
         name: candidate.name,
@@ -276,6 +294,37 @@ export class FoodScanService {
     });
 
     return this.toFoodScan(row, candidates);
+  }
+
+  /**
+   * Keep the photo of a scan.
+   *
+   * A failed upload never fails the scan: the analysis of the photo is
+   * already done, and the scan is still useful without its picture.
+   *
+   * @returns The key of the stored object, or `null` when the photo could
+   * not be stored.
+   */
+  private async storePhoto(
+    request: ScanRequest,
+    scanId: string,
+  ): Promise<string | null> {
+    const store = this.ctx.photoStore;
+
+    if (!store) {
+      return null;
+    }
+
+    try {
+      return await store.put({
+        userId: request.userId,
+        mealId: scanId,
+        bytes: request.imageBytes,
+        mediaType: request.mediaType,
+      });
+    } catch {
+      return null;
+    }
   }
 
   /**
