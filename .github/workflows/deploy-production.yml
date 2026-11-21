@@ -20,6 +20,15 @@ on:
   # The release can also be started by hand from the Actions tab, so an
   # operator can re-run a release without pushing a new commit.
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 'Where the jobs run'
+        required: false
+        type: choice
+        default: macos
+        options:
+          - macos
+          - github-hosted
 
 concurrency:
   group: deploy-production
@@ -31,6 +40,16 @@ permissions:
 env:
   TURBO_TELEMETRY_DISABLED: "1"
   DO_NOT_TRACK: "1"
+
+  # The selection of the runner. The input of the manual dispatch wins, then
+  # the repository variable `AIVO_RUNNER`, then the self-hosted Mac.
+  #
+  # The expression lives here and the jobs refer to it with the alias
+  # `*aivo-runner`, so the one expression serves every job of the workflow.
+  AIVO_RUNNER_LABELS: &aivo-runner >-
+    ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
+    && '["ubuntu-latest"]'
+    || '["self-hosted","macOS","ARM64","aivo"]') }}
 
 jobs:
   # The release must never start with an incomplete configuration. Without
@@ -44,7 +63,7 @@ jobs:
   # reported as a success, and the failure is what stops every downstream job.
   preflight:
     name: Check the release configuration
-    runs-on: [self-hosted, macOS, ARM64, aivo]
+    runs-on: *aivo-runner
     steps:
       - name: Check the required secrets and variables
         env:
@@ -71,13 +90,15 @@ jobs:
   validate:
     name: Validate
     needs: preflight
-    runs-on: [self-hosted, macOS, ARM64, aivo]
+    runs-on: *aivo-runner
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Set up the workspace
         uses: ./.github/actions/setup-workspace
+        with:
+          runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
 
       - name: Lint
         run: pnpm turbo run lint
@@ -94,7 +115,7 @@ jobs:
   migrate:
     name: Apply the database migrations
     needs: validate
-    runs-on: [self-hosted, macOS, ARM64, aivo]
+    runs-on: *aivo-runner
     environment: production
     steps:
       - name: Check out the repository
@@ -104,6 +125,8 @@ jobs:
 
       - name: Set up the workspace
         uses: ./.github/actions/setup-workspace
+        with:
+          runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
 
       # The migration only runs when a migration file changed in this commit.
       # `wrangler d1 migrations apply` is idempotent, so a re-run is safe.
@@ -152,7 +175,7 @@ jobs:
   deploy-api:
     name: Deploy the API
     needs: [validate, migrate]
-    runs-on: [self-hosted, macOS, ARM64, aivo]
+    runs-on: *aivo-runner
     environment: production
     steps:
       - name: Check out the repository
@@ -162,6 +185,8 @@ jobs:
 
       - name: Set up the workspace
         uses: ./.github/actions/setup-workspace
+        with:
+          runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
 
       # `wrangler whoami` without `--json` exits with 0 even when it is not
       # authenticated, which would let a missing token pass this step silently.
@@ -211,7 +236,7 @@ jobs:
   deploy-web:
     name: Deploy the web app
     needs: [validate, deploy-api]
-    runs-on: [self-hosted, macOS, ARM64, aivo]
+    runs-on: *aivo-runner
     environment: production
     steps:
       - name: Check out the repository
@@ -219,6 +244,8 @@ jobs:
 
       - name: Set up the workspace
         uses: ./.github/actions/setup-workspace
+        with:
+          runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
 
       # `cf auth whoami` exits with 0 even when it is not authenticated and only
       # reports the problem in its JSON output, so the exit code alone is not a
@@ -251,7 +278,7 @@ jobs:
   smoke:
     name: Smoke test
     needs: [deploy-api, deploy-web]
-    runs-on: [self-hosted, macOS, ARM64, aivo]
+    runs-on: *aivo-runner
     environment: production
     steps:
       - name: Check out the repository

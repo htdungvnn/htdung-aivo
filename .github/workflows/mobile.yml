@@ -41,6 +41,15 @@ on:
         type: string
         default: ""
 
+      runner:
+        description: 'Where the job runs'
+        required: false
+        type: choice
+        default: macos
+        options:
+          - macos
+          - github-hosted
+
 concurrency:
   group: mobile-build-${{ inputs.platform }}-${{ inputs.profile }}
   cancel-in-progress: false
@@ -52,10 +61,17 @@ env:
   TURBO_TELEMETRY_DISABLED: "1"
   DO_NOT_TRACK: "1"
 
+  # The selection of the runner. The input of the manual dispatch wins, then
+  # the repository variable `AIVO_RUNNER`, then the self-hosted Mac.
+  AIVO_RUNNER_LABELS: &aivo-runner >-
+    ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
+    && '["ubuntu-latest"]'
+    || '["self-hosted","macOS","ARM64","aivo"]') }}
+
 jobs:
   build:
     name: EAS ${{ inputs.profile }} (${{ inputs.platform }})
-    runs-on: [self-hosted, macOS, ARM64, aivo]
+    runs-on: *aivo-runner
     timeout-minutes: 120
     environment: mobile
 
@@ -70,6 +86,8 @@ jobs:
 
       - name: Set up the workspace
         uses: ./.github/actions/setup-workspace
+        with:
+          runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
 
       - name: Verify mobile configuration
         working-directory: apps/mobile

@@ -36,6 +36,15 @@ on:
         type: string
         default: ""
 
+      runner:
+        description: 'Where the job runs'
+        required: false
+        type: choice
+        default: macos
+        options:
+          - macos
+          - github-hosted
+
 permissions:
   contents: write
 
@@ -43,10 +52,18 @@ concurrency:
   group: release
   cancel-in-progress: false
 
+env:
+  # The selection of the runner. The input of the manual dispatch wins, then
+  # the repository variable `AIVO_RUNNER`, then the self-hosted Mac.
+  AIVO_RUNNER_LABELS: &aivo-runner >-
+    ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
+    && '["ubuntu-latest"]'
+    || '["self-hosted","macOS","ARM64","aivo"]') }}
+
 jobs:
   release:
     name: Release ${{ inputs.version }}
-    runs-on: [self-hosted, macOS, ARM64, aivo]
+    runs-on: *aivo-runner
 
     steps:
       - name: Checkout
