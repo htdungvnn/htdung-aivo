@@ -320,6 +320,41 @@ every reader of the product shares.
 The body state is **not** stored twice. It is derived from the sessions that
 are already stored.
 
+> **Note.** The explanation of the state is a copy descriptor, like every
+> other sentence of the product: `bodyState.message` names one of the five
+> sentences of `engineCopy.bodyState.*`, and the client writes the words in
+> the language of the reader with `copyText`. The engine decides which
+> sentence applies, in `bodyStateMessage` of `@aivo/analytics`.
+
+#### The lifecycle of the snapshot
+
+The snapshot is materialized on the events of the user: `MEAL_LOGGED`,
+`WORKOUT_COMPLETED`, `BODY_MEASURED` and `ONBOARDING_COMPLETED`. A user
+whose data predates the migration that introduced the snapshot has rows that
+no event ever rewrote, so the read repairs the state on the spot:
+
+```text
+GET /coach/body-state
+  └── HealthSnapshotService.ensureLatest(userId)
+        ├── findLatestSnapshot(userId)
+        ├── listSessions(userId)        ← newest session first
+        └── recompute(...)              ← only when the state is older
+```
+
+The repair runs **only** when the state is older than the last session of the
+user. A user who never trained gets no row, and a user whose state is already
+current never pays for a recomputation. A failure of the repair answers
+`null`: a screen that shows no state is better than a screen that shows an
+error.
+
+> **Note.** `coachRepository.listSessions` returns the sessions from the
+> newest to the oldest, so the **first** element is the latest session. The
+> recovery estimate and the load of the muscle groups are measured from it,
+> and `hoursSinceLastSession` is the real number of hours since that
+> session. Without it the recovery estimate would always report the input as
+> missing and would never lower the readiness of a user who trained a few
+> hours ago.
+
 ### 3.3 The recommendations
 
 `apps/api/src/features/coach/recommendation.service.ts` answers with the
@@ -411,4 +446,6 @@ session, never the video.
 | `apps/mobile/src/features/coach/components/*.test.ts` | The camera switch and the detector overlay. |
 | `apps/mobile/src/features/coach/storage/*.test.ts` | The local session store. |
 | `apps/api/src/features/coach/*.test.ts` | The routes, the AI provider and the services. |
+| `apps/api/src/features/health/*.test.ts` | The lifecycle of the snapshot, the read-repair and the state of the body. |
+| `packages/analytics/src/body-state.test.ts` | The sentence that every readiness category names. |
 | `apps/web/e2e/coach.spec.ts` | The coach dashboard of the web client. |

@@ -19,7 +19,8 @@ import type { BodyState } from "./coach";
 export type HealthSnapshotTrigger =
   | "MEAL_LOGGED"
   | "WORKOUT_COMPLETED"
-  | "BODY_MEASURED";
+  | "BODY_MEASURED"
+  | "ONBOARDING_COMPLETED";
 
 /**
  * The nutrition target that was in force.

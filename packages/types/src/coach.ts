@@ -1,4 +1,4 @@
-import type { CopyDescriptor } from "./copy";
+import type { CopyDescriptor, NullableCopyDescriptor } from "./copy";
 
 /**
  * Shared AI Coach contracts for AIVO.
@@ -166,8 +166,14 @@ export type BodyState = {
   movementQualityScore: number | null;
   /** The category the readiness is presented with. */
   readiness: ReadinessCategory;
-  /** The short explanation of the state. */
-  message: string | null;
+  /**
+   * The short explanation of the state.
+   *
+   * It is a copy descriptor, like every other sentence of the product: the
+   * engine decides which sentence applies, and the client writes the words in
+   * the language of the reader.
+   */
+  message: NullableCopyDescriptor;
   /** The main factors that shaped the state. */
   factors: string[];
   muscleGroups: MuscleGroupLoad[];

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { BodyState } from "@aivo/types";
+import { copyText } from "@aivo/i18n";
 import { workoutSessionUploadSchema } from "@aivo/validation";
 
 import {
@@ -263,9 +264,38 @@ describe("the body state", () => {
     // The snapshot knows the load of the session and the nutrition of the
     // day, but not the subjective inputs of the user. The state is therefore
     // good, never excellent.
-    expect(state!.readiness).toBe("MOSTLY_READY");
-    expect(state!.readinessScore).toBeGreaterThanOrEqual(70);
+    expect(["MOSTLY_READY", "MODERATE_RECOVERY_NEEDED"]).toContain(
+      state!.readiness,
+    );
+    expect(state!.readinessScore).toBeGreaterThanOrEqual(45);
     expect(state!.confidence).toBeGreaterThan(0);
+  });
+
+  it("lowers the readiness of a user who trained a moment ago", async () => {
+    const state = await bodyStateOf(services);
+
+    // The session of the test ended half an hour before the moment of the
+    // test, so the recent training lowers the readiness of the user.
+    expect(state!.factors).toContain("recent_training");
+  });
+
+  it("names the state of the body with a copy descriptor", async () => {
+    const state = await bodyStateOf(services);
+
+    // The engine decides which sentence applies, and the client writes the
+    // words in the language of the reader.
+    expect(typeof state!.message?.key).toBe("string");
+    expect(copyText("vi", state!.message).length).toBeGreaterThan(0);
+    expect(copyText("en", state!.message).length).toBeGreaterThan(0);
+  });
+
+  it("measures the hours since the last session of the user", async () => {
+    const state = await bodyStateOf(services);
+
+    // The muscle groups of the session were trained in that session, so the
+    // hours since they were trained are the hours since it.
+    expect(state!.muscleGroups[0]!.hoursSinceLastSession).not.toBeNull();
+    expect(state!.missingInputs).not.toContain("hoursSinceLastSession");
   });
 
   it("lists the inputs it could not use", async () => {

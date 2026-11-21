@@ -10,6 +10,7 @@ import { missingRequiredFields, ONBOARDING_STEPS } from "@aivo/validation";
 
 import type { OnboardingRepository } from "../../db/types";
 import { generateToken } from "../auth/crypto";
+import type { HealthSnapshotRecomputer } from "../health/health-snapshot.recomputer";
 import { onboardingErrors } from "./onboarding.errors";
 import { PlanService } from "./plan.service";
 
@@ -26,6 +27,14 @@ export type OnboardingServiceContext = {
    * narrow callback instead of a direct dependency on the billing service.
    */
   startTrial?: (userId: string) => Promise<void>;
+  /**
+   * The recomputer of the materialized health state.
+   *
+   * The onboarding writes the plan of the user, so the state of the user is
+   * materialized at that moment. The dependency is optional, so the
+   * onboarding stays usable without the health feature.
+   */
+  healthSnapshot?: HealthSnapshotRecomputer | null;
 };
 
 /**
@@ -178,6 +187,11 @@ export class OnboardingService {
     // user without an initial plan.
     await this.startTrial(userId);
 
+    // The plan is written, so the state of the user is materialized. The
+    // snapshot never fails the onboarding either: the user has a plan even
+    // when the state could not be computed.
+    await this.materializeState(userId);
+
     return {
       status: "COMPLETED",
       plan: this.ctx.planService.summarize(stored.data),
@@ -200,6 +214,28 @@ export class OnboardingService {
       await this.ctx.startTrial(userId);
     } catch {
       // The trial is a gift, not a requirement: the onboarding stays valid.
+    }
+  }
+
+  /**
+   * Materialize the state of the user.
+   *
+   * The state is best effort: a failure never breaks the onboarding, because
+   * the plan is what matters for the user. The read of the state repairs it
+   * later anyway, so a user whose state was not written still sees it.
+   */
+  private async materializeState(userId: string): Promise<void> {
+    if (!this.ctx.healthSnapshot) {
+      return;
+    }
+
+    try {
+      await this.ctx.healthSnapshot.recomputeQuietly(
+        userId,
+        "ONBOARDING_COMPLETED",
+      );
+    } catch {
+      // The state is a summary: the onboarding stays valid without it.
     }
   }
 }

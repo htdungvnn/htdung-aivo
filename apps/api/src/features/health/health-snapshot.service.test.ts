@@ -126,9 +126,57 @@ async function withWeight(
   });
 }
 
+/**
+ * Give a user a workout session.
+ *
+ * The session is stored directly, so a test can place it in the past: a
+ * session that predates the migration that introduced the snapshot is the
+ * case the read repair exists for.
+ */
+async function withSession(
+  services: ReturnType<typeof createServices>,
+  completedAt: string,
+  userId = "user-1",
+  sessionId = "session-1",
+) {
+  await services.coachRepository.createSession({
+    id: `row-${sessionId}`,
+    userId,
+    sessionId,
+    startedAt: completedAt,
+    completedAt,
+    durationSeconds: 1800,
+    perceivedExertion: 7,
+    processingMode: "offline_mediapipe",
+    devicePlatform: "ios",
+    summary: {
+      totalReps: 34,
+      validReps: 31,
+      durationSeconds: 1800,
+      completionRate: 0.91,
+      exerciseCount: 1,
+    },
+    exercises: [
+      {
+        id: `row-${sessionId}-0`,
+        exerciseId: "SQUAT",
+        sets: 3,
+        targetReps: 12,
+        detectedReps: 34,
+        validReps: 31,
+        averageRepDurationMs: 2600,
+        minimumAngle: 94,
+        maximumAngle: 168,
+        formIssues: [],
+      },
+    ],
+    now: completedAt,
+  });
+}
+
 describe("the materialized health state", () => {  it("writes a snapshot of a user who has a plan", async () => {
-    const services = createServices();
-    await withPlan(services);
+   const services = createServices();
+   await withPlan(services);
 
     const snapshot = await services.service.recompute("user-1", "MEAL_LOGGED");
 
@@ -207,6 +255,103 @@ describe("the materialized health state", () => {  it("writes a snapshot of a us
     const services = createServices();
 
     expect(await services.service.getLatest("user-1")).toBeNull();
+  });
+});
+
+describe("the repair of the state", () => {
+  it("computes the state of a user whose sessions predate the snapshot", async () => {
+    const services = createServices();
+    await withPlan(services);
+
+    // The session was stored before any event ever wrote a snapshot, so the
+    // user has sessions but no state.
+    await withSession(services, "2026-11-10T02:00:00.000Z");
+
+    expect(await services.service.getLatest("user-1")).toBeNull();
+
+    const repaired = await services.service.ensureLatest("user-1");
+
+    expect(repaired).not.toBeNull();
+    expect(repaired!.bodyState).not.toBeNull();
+    expect(repaired!.bodyState!.readiness).toBeDefined();
+  });
+
+  it("keeps the state of a user who never trained", async () => {
+    const services = createServices();
+    await withPlan(services);
+
+    const repaired = await services.service.ensureLatest("user-1");
+
+    // There is nothing to repair, so no state is written.
+    expect(repaired).toBeNull();
+    expect(await services.service.getLatest("user-1")).toBeNull();
+  });
+
+  it("keeps a state that is already as recent as the last session", async () => {
+    const services = createServices();
+    await withPlan(services);
+    await withSession(services, "2026-11-19T02:00:00.000Z");
+
+    await services.service.recompute("user-1", "WORKOUT_COMPLETED");
+
+    const repaired = await services.service.ensureLatest("user-1");
+
+    expect(repaired).not.toBeNull();
+    expect(repaired!.bodyState).not.toBeNull();
+  });
+
+  it("never fails the read when the state cannot be computed", async () => {
+    const services = createServices();
+    await withPlan(services);
+    await withSession(services, "2026-11-10T02:00:00.000Z");
+
+    // The repository is broken on purpose: the read must still answer.
+    services.repository.saveSnapshot = async () => {
+      throw new Error("The database is not available.");
+    };
+
+    await expect(services.service.ensureLatest("user-1")).resolves.toBeNull();
+  });
+});
+
+describe("the state of the body", () => {
+  it("describes the latest session of the window", async () => {
+    const services = createServices();
+    await withPlan(services);
+
+    await withSession(
+      services,
+      "2026-11-10T02:00:00.000Z",
+      "user-1",
+      "session-old",
+    );
+    await withSession(
+      services,
+      "2026-11-19T02:00:00.000Z",
+      "user-1",
+      "session-new",
+    );
+
+    const snapshot = await services.service.recompute("user-1", "WORKOUT_COMPLETED");
+
+    // The repository returns the sessions from the newest to the oldest, so
+    // the state describes the newest one.
+    expect(snapshot!.bodyState).not.toBeNull();
+    expect(snapshot!.bodyState!.calculatedAt).toBeDefined();
+  });
+
+  it("measures the hours since the last session of the user", async () => {
+    const services = createServices();
+    await withPlan(services);
+
+    // The session ended a day before the moment of the test.
+    await withSession(services, "2026-11-19T02:00:00.000Z");
+
+    const snapshot = await services.service.recompute("user-1", "WORKOUT_COMPLETED");
+
+    expect(snapshot!.bodyState!.missingInputs).not.toContain(
+      "hoursSinceLastSession",
+    );
   });
 });
 

@@ -11,12 +11,18 @@ import { PlanService } from "./plan.service";
 function createService() {
   const clock = createClock(new Date("2026-01-01T00:00:00.000Z"));
   const repository = createMemoryOnboardingRepository();
+  const triggers: { userId: string; trigger: string }[] = [];
   const service = new OnboardingService({
     repository,
     planService: new PlanService(),
     now: clock.now,
+    healthSnapshot: {
+      recomputeQuietly: async (userId, trigger) => {
+        triggers.push({ userId, trigger });
+      },
+    },
   });
-  return { service, repository, clock };
+  return { service, repository, clock, triggers };
 }
 
 const answers = {
@@ -240,5 +246,40 @@ describe("OnboardingService.complete", () => {
     const state = await service.getState("user-1");
     expect(state.profile.primaryGoal).toBe("LOSE_FAT");
     expect(state.profile.workoutDaysPerWeek).toBe(4);
+  });
+
+  it("materializes the state of the user when the onboarding completes", async () => {
+    const { service, triggers } = createService();
+
+    await service.saveDraft("user-1", { profile: answers });
+    await service.complete("user-1");
+
+    // The onboarding writes the plan, so the state of the user is
+    // materialized at that moment.
+    expect(triggers).toEqual([
+      { userId: "user-1", trigger: "ONBOARDING_COMPLETED" },
+    ]);
+  });
+
+  it("never fails the onboarding when the state cannot be computed", async () => {
+    const clock = createClock(new Date("2026-01-01T00:00:00.000Z"));
+    const repository = createMemoryOnboardingRepository();
+    const service = new OnboardingService({
+      repository,
+      planService: new PlanService(),
+      now: clock.now,
+      healthSnapshot: {
+        recomputeQuietly: async () => {
+          throw new Error("The database is not available.");
+        },
+      },
+    });
+
+    await service.saveDraft("user-1", { profile: answers });
+
+    // The user has a plan even when the state could not be computed.
+    await expect(service.complete("user-1")).resolves.toMatchObject({
+      status: "COMPLETED",
+    });
   });
 });

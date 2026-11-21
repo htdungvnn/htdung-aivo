@@ -334,11 +334,15 @@ export const COACH_ROUTES: RouteSpecification<
       const auth = getAuthContext(c);
 
       // The body state is the conclusion of the engine at the moment of the
-      // last event. A user who never had an event has no state, and the
-      // route says so instead of guessing one.
-      const snapshot = await deps.healthRepository?.findLatestSnapshot(
-        auth.userId,
-      );
+      // last event. A user whose sessions predate the last write has no
+      // state, so it is computed on the spot: the screen must show what the
+      // user actually did.
+      //
+      // The health service is optional, so the route falls back to the plain
+      // read of the repository when it is absent.
+      const snapshot = deps.healthSnapshotService
+        ? await deps.healthSnapshotService.ensureLatest(auth.userId)
+        : (await deps.healthRepository?.findLatestSnapshot(auth.userId)) ?? null;
 
       return c.json({ bodyState: snapshot?.bodyState ?? null });
     },
@@ -377,6 +381,7 @@ export const COACH_ROUTES: RouteSpecification<
       const service = new RecommendationService({
         repository: deps.repository,
         healthRepository: deps.healthRepository,
+        healthSnapshot: deps.healthSnapshotService ?? null,
         now: deps.now,
         generateId: deps.generateId,
       });
@@ -642,6 +647,7 @@ export function createCoachRoutes(options: CoachRoutesOptions) {
   const dependencies: CoachRouteDependencies = {
     repository: options.repository,
     healthRepository: options.healthRepository ?? null,
+    healthSnapshotService: options.healthSnapshotService ?? null,
     authOptions: {
       repository: options.authRepository,
       sessionSecret: options.config.sessionSecret,

@@ -223,6 +223,7 @@ function buildOnboardingRoutes(env: CloudflareBindings) {
     startTrial: async (userId: string) => {
       await billingService.startTrial(userId);
     },
+    healthSnapshotService: buildHealthSnapshotService(env),
   });
 }
 

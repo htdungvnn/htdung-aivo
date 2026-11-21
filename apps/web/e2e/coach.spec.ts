@@ -19,7 +19,7 @@ const bodyState = {
   recoveryScore: 88,
   movementQualityScore: 82,
   readiness: "READY",
-  message: "Bạn đã hồi phục tốt sau buổi tập hôm qua.",
+  message: { key: "engineCopy.bodyState.ready" },
   factors: ["recent_session_load"],
   muscleGroups: [
     {
@@ -142,6 +142,20 @@ test.describe("the coach dashboard", () => {
     await expect(page.getByTestId("coach-readiness")).toContainText("Sẵn sàng");
     await expect(page.getByTestId("coach-metrics")).toContainText("88");
     await expect(page.getByTestId("coach-metrics")).toContainText("82");
+  });
+
+  test("explains the state of the body in the language of the reader", async ({
+    page,
+  }) => {
+    await mockCoach(page);
+
+    await page.goto("/coach");
+
+    // The message of the body state is a copy descriptor: the client writes
+    // the words in the language of the reader.
+    await expect(page.getByTestId("coach-body-state")).toContainText(
+      "Cơ thể bạn đang sẵn sàng",
+    );
   });
 
   test("explains every recommendation", async ({ page }) => {

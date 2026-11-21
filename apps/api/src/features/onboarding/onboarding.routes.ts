@@ -19,6 +19,7 @@ import {
 
 import type { AuthConfig } from "../auth/auth.config";
 import type { AuthRepository } from "../../db/types";
+import type { HealthSnapshotRecomputer } from "../health/health-snapshot.recomputer";
 import { OnboardingError } from "./onboarding.errors";
 import { OnboardingService } from "./onboarding.service";
 import { PlanService } from "./plan.service";
@@ -35,6 +36,14 @@ export type OnboardingRoutesOptions = {
    * optional: a deployment without billing keeps the onboarding untouched.
    */
   startTrial?: (userId: string) => Promise<void>;
+  /**
+   * The recomputer of the materialized health state.
+   *
+   * The onboarding is an event like any other: it writes the plan, so the
+   * state of the user is materialized at that moment. The option is optional:
+   * a deployment without the health feature keeps the onboarding untouched.
+   */
+  healthSnapshotService?: HealthSnapshotRecomputer | null;
 };
 
 /** The environment of the onboarding routes. */
@@ -288,6 +297,7 @@ export function createOnboardingRoutes(options: OnboardingRoutesOptions) {
       planService: new PlanService(),
       now: options.now,
       startTrial: options.startTrial,
+      healthSnapshot: options.healthSnapshotService ?? null,
     }),
     authOptions: {
       repository: options.authRepository,
