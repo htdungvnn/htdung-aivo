@@ -39,6 +39,11 @@ yarn-error.log*
 test-results/
 playwright-report/
 
+# The crash reports of the iOS simulator. The Expo development build writes
+# them into the repository root when the app crashes, and they describe the
+# state of one machine, not the product.
+crash_store/
+
 # Misc
 .DS_Store
 *.pem
