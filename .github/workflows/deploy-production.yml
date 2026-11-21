@@ -76,30 +76,8 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Enable pnpm
-        run: corepack enable
-
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Cache the Turborepo cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          # Turborepo writes its cache to `.turbo/cache` in the workspace root,
-          # not to `node_modules/.cache/turbo`. The wrong path made the action
-          # report "Path Validation Error: Path(s) specified in the action for
-          # caching do(es) not exist" and save no cache at all.
-          path: .turbo/cache
-          key: turbo-${{ github.sha }}-${{ hashFiles('turbo.json', 'pnpm-lock.yaml') }}
-          restore-keys: |
-            turbo-${{ github.sha }}-
-            turbo-
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
 
       - name: Lint
         run: pnpm turbo run lint
@@ -124,17 +102,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Enable pnpm
-        run: corepack enable
-
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
 
       # The migration only runs when a migration file changed in this commit.
       # `wrangler d1 migrations apply` is idempotent, so a re-run is safe.
@@ -191,17 +160,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Enable pnpm
-        run: corepack enable
-
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
 
       # `wrangler whoami` without `--json` exits with 0 even when it is not
       # authenticated, which would let a missing token pass this step silently.
@@ -257,17 +217,8 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Enable pnpm
-        run: corepack enable
-
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
 
       # `cf auth whoami` exits with 0 even when it is not authenticated and only
       # reports the problem in its JSON output, so the exit code alone is not a
@@ -306,17 +257,9 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Enable pnpm
-        run: corepack enable
-
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      # The smoke test only calls the live API and the live web app with
+      # `curl` and reads the answer with `jq`. It needs neither Node.js nor
+      # the dependencies of the workspace, so the setup is not repeated here.
 
       # The API answers `/health` with the version of the deployed commit. If
       # the version does not match, an older release won the race and the
