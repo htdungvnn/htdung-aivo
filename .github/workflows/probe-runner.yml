@@ -7,8 +7,9 @@ on:
     inputs:
       runner:
         description: 'Where the job runs'
-        required: true
+        required: false
         type: choice
+        default: macos
         options:
           - macos
           - github-hosted
@@ -25,4 +26,4 @@ jobs:
         run: |
           echo "uname=$(uname -s) arch=$(uname -m)"
           echo "runner_os=${{ runner.os }}"
-          echo "runner_arch=${{ runner.arch }}"
+          echo "resolved_mode=${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}"
