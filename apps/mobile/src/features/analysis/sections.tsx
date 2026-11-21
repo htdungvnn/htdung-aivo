@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import type { ReactNode } from "react";
 
-import type { TranslationKey } from "@aivo/i18n";
+import { copyText, type TranslationKey } from "@aivo/i18n";
 import type {
   AnalysisInsight,
   BodyAnalysis,
@@ -333,7 +333,7 @@ export function InsightsSection({
 }: {
   insights: AnalysisInsight[];
 }) {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const styles = useStyles();
 
   return (
@@ -346,8 +346,8 @@ export function InsightsSection({
             <AivoText style={styles.insightKind}>
               {t(insightTypeKey(insight.type))}
             </AivoText>
-            <AivoText style={styles.insightTitle}>{insight.title}</AivoText>
-            <AivoText style={styles.insightMessage}>{insight.message}</AivoText>
+            <AivoText style={styles.insightTitle}>{copyText(locale, insight.title)}</AivoText>
+            <AivoText style={styles.insightMessage}>{copyText(locale, insight.message)}</AivoText>
           </View>
         ))
       )}

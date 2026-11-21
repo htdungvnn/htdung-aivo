@@ -10,6 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import type { ChartSeries } from "@aivo/types";
+import type { TranslationKey } from "@aivo/i18n";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
 
@@ -37,7 +38,7 @@ export function AivoBarChart({
   label,
   color = CHART_TOKENS.brand,
 }: AivoBarChartProps) {
-  const { locale } = useLocale();
+  const { locale, t } = useLocale();
   const data = pivotSeries(series);
   const first = series[0];
 
@@ -90,7 +91,7 @@ export function AivoBarChart({
               fill={index === 0 ? color : CHART_TOKENS.series}
               radius={[4, 4, 0, 0]}
               isAnimationActive={false}
-              name={entry.label}
+              name={t(entry.labelKey as TranslationKey)}
             />
           ))}
         </BarChart>

@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Stack, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useVideoPlayer, VideoView } from "expo-video";
+import { copyText } from "@aivo/i18n";
 
 import { AivoText } from "@/components/aivo-text";
 import { useAuth } from "@/features/auth/hooks/use-auth";
@@ -35,7 +36,7 @@ export function SessionSummaryScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { getToken } = useAuth();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
 
   const [message, setMessage] = useState<string | null>(null);
   const [recommendation, setRecommendation] = useState<string | null>(null);
@@ -62,13 +63,17 @@ export function SessionSummaryScreen() {
       ]);
 
       setMessage(state.bodyState?.message ?? t("coach.session.saved"));
-      setRecommendation(list.recommendations[0]?.reason ?? null);
+      setRecommendation(
+        list.recommendations[0]
+          ? copyText(locale, list.recommendations[0].reason)
+          : null,
+      );
     } catch {
       setMessage(t("coach.session.savedOffline"));
     } finally {
       setIsLoading(false);
     }
-  }, [getToken, t]);
+  }, [getToken, locale, t]);
 
   useEffect(() => {
     const timer = setTimeout(() => {

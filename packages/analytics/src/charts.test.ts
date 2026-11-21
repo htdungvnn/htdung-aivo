@@ -16,7 +16,7 @@ import {
 function series(values: number[]) {
   return {
     id: "body.weight",
-    label: "Weight",
+    labelKey: "engineCopy.series.body.weight",
     unit: "kg",
     points: values.map((value, index) => ({
       timestamp: new Date(
@@ -129,12 +129,16 @@ describe("the summary of a chart", () => {
   it("describes the last value and the change", () => {
     const summary = buildChartSummary(series([80, 76.8]), "kg");
 
-    expect(summary).toContain("76.8");
-    expect(summary).toContain("kg");
+    expect(summary.key).toBe("engineCopy.chart.summary");
+    expect(summary.vars?.value).toBe(76.8);
+    expect(summary.vars?.unit).toBe("kg");
+    expect(summary.vars?.change).toBe("-3.2");
   });
 
   it("says so when there is no measurement", () => {
-    expect(buildChartSummary(series([]), "kg")).toBe("No measurement yet.");
+    expect(buildChartSummary(series([]), "kg").key).toBe(
+      "engineCopy.chart.noMeasurement",
+    );
   });
 });
 

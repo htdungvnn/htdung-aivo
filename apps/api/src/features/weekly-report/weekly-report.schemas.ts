@@ -21,7 +21,7 @@ import type {
   WeeklyScore,
   WeeklyWorkoutSummary,
 } from "@aivo/types";
-import { analysisMealPhotoSchema } from "@aivo/validation";
+import { analysisMealPhotoSchema, copyDescriptorSchema } from "@aivo/validation";
 
 /**
  * The schemas of the responses of the weekly report.
@@ -172,8 +172,8 @@ export const weeklyInsightSchema: z.ZodType<WeeklyInsight> = z.object({
     "MISSIONS",
   ]),
   priority: z.number(),
-  title: z.string(),
-  message: z.string(),
+  title: copyDescriptorSchema,
+  message: copyDescriptorSchema,
   evidence: z.array(
     z.object({
       metric: z.string(),
@@ -196,7 +196,7 @@ export const weeklyHighlightSchema: z.ZodType<WeeklyHighlight> = z.object({
     "PERFECT_DAYS",
     "WORKOUTS",
   ]),
-  message: z.string(),
+  message: copyDescriptorSchema,
 });
 
 /** The schema of the improvement area of the week. */
@@ -209,9 +209,9 @@ export const weeklyImprovementSchema: z.ZodType<WeeklyImprovementArea> =
       "ACTIVITY",
       "MISSIONS",
     ]),
-    title: z.string(),
-    message: z.string(),
-    suggestion: z.string(),
+    title: copyDescriptorSchema,
+    message: copyDescriptorSchema,
+    suggestion: copyDescriptorSchema,
     gap: z.number().nullable(),
     unit: z.string().nullable(),
   });
@@ -252,8 +252,8 @@ export const weeklyScoreSchema: z.ZodType<WeeklyScore> = z.object({
 /** The schema of the content of the report. */
 export const weeklyReportContentSchema: z.ZodType<WeeklyReportContent> =
   z.object({
-    headline: z.string(),
-    summary: z.string(),
+    headline: copyDescriptorSchema,
+    summary: z.array(copyDescriptorSchema),
     insights: z.array(weeklyInsightSchema),
     highlight: weeklyHighlightSchema.nullable(),
     improvementArea: weeklyImprovementSchema.nullable(),
@@ -302,7 +302,7 @@ export const weeklyReportListItemSchema: z.ZodType<WeeklyReportListItem> =
     id: z.string(),
     periodStart: z.string(),
     periodEnd: z.string(),
-    headline: z.string(),
+    headline: copyDescriptorSchema,
     completionRate: z.number().nullable(),
     score: z.number().nullable(),
     generatedAt: z.string().nullable(),

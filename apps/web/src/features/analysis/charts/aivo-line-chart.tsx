@@ -11,6 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import type { ChartSeries } from "@aivo/types";
+import type { TranslationKey } from "@aivo/i18n";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
 
@@ -49,7 +50,7 @@ export function AivoLineChart({
   color = CHART_TOKENS.brand,
   variant = "line",
 }: AivoLineChartProps) {
-  const { locale } = useLocale();
+  const { locale, t } = useLocale();
   const data = pivotSeries(series);
   const first = series[0];
 
@@ -124,7 +125,7 @@ export function AivoLineChart({
                 activeDot={{ r: 4 }}
                 connectNulls={false}
                 isAnimationActive={false}
-                name={entry.label}
+                name={t(entry.labelKey as TranslationKey)}
               />
             ) : (
               <Line
@@ -136,7 +137,7 @@ export function AivoLineChart({
                 activeDot={{ r: 4 }}
                 connectNulls={false}
                 isAnimationActive={false}
-                name={entry.label}
+                name={t(entry.labelKey as TranslationKey)}
               />
             ),
           )}

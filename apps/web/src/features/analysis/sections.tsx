@@ -22,6 +22,7 @@ import {
   type DimensionDomain,
   type DisplayMetric,
 } from "@aivo/analysis-content";
+import { copyText } from "@aivo/i18n";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
 
@@ -337,7 +338,7 @@ export function InsightsSection({
 }: {
   insights: AnalysisInsight[];
 }) {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
 
   return (
     <section data-testid="analysis-insights">
@@ -361,10 +362,10 @@ export function InsightsSection({
                 {t(insightTypeKey(insight.type))}
               </p>
               <p className="mt-1 text-[1.0625rem] font-semibold text-ink">
-                {insight.title}
+                {copyText(locale, insight.title)}
               </p>
               <p className="mt-1 text-sm leading-relaxed text-muted">
-                {insight.message}
+                {copyText(locale, insight.message)}
               </p>
             </li>
           ))}

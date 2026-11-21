@@ -392,8 +392,8 @@ describe("the recommendations", () => {
     );
 
     for (const recommendation of recommendations) {
-      expect(recommendation.reason.length).toBeGreaterThan(0);
-      expect(recommendation.title.length).toBeGreaterThan(0);
+      expect(recommendation.reason.key.length).toBeGreaterThan(0);
+      expect(recommendation.title.key.length).toBeGreaterThan(0);
     }
   });
 

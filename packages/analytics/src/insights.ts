@@ -7,11 +7,15 @@
  *
  * Every insight carries its evidence and a priority, so the overview can show
  * the three that matter without hiding the numbers they are based on.
+ *
+ * The engine never writes a sentence: an insight carries the descriptor of
+ * its title and of its explanation, and the client writes the words.
  */
 
 import type {
   AnalysisDomain,
   AnalysisInsight,
+  CopyDescriptor,
   InsightEvidence,
   InsightType,
 } from "@aivo/types";
@@ -40,8 +44,10 @@ export type InsightInput = {
   id: string;
   category: AnalysisDomain;
   type: InsightType;
-  title: string;
-  message: string;
+  /** The title of the insight, described and not written. */
+  title: CopyDescriptor;
+  /** The explanation of the insight, described and not written. */
+  message: CopyDescriptor;
   evidence: InsightEvidence[];
   createdAt: string;
 };
@@ -164,9 +170,8 @@ export function buildInsights(input: InsightEngineInput): AnalysisInsight[] {
         id: "recovery-recommended",
         category: "recovery",
         type: "attention",
-        title: "Your body asks for a recovery day",
-        message:
-          "The recent training load is high. A lighter session or a rest day will serve you better today.",
+        title: { key: "engineCopy.analysis.recovery.title" },
+        message: { key: "engineCopy.analysis.recovery.message" },
         evidence: [
           { metric: "recovery.state", current: 1, unit: "state" },
         ],
@@ -184,8 +189,11 @@ export function buildInsights(input: InsightEngineInput): AnalysisInsight[] {
         id: "goal-progress-low",
         category: "goal",
         type: "attention",
-        title: "The progress towards your goal is slow",
-        message: `You reached ${Math.round(input.goalProgress * 100)}% of the way to your target weight.`,
+        title: { key: "engineCopy.analysis.goal.title" },
+        message: {
+          key: "engineCopy.analysis.goal.message",
+          vars: { percent: Math.round(input.goalProgress * 100) },
+        },
         evidence: [
           {
             metric: "goal.progress",
@@ -207,8 +215,11 @@ export function buildInsights(input: InsightEngineInput): AnalysisInsight[] {
         id: "protein-adherence-low",
         category: "nutrition",
         type: "attention",
-        title: "Protein consistency is below target",
-        message: `You reached your protein target on ${Math.round(input.proteinAdherence * 100)}% of the tracked days.`,
+        title: { key: "engineCopy.analysis.protein.title" },
+        message: {
+          key: "engineCopy.analysis.protein.message",
+          vars: { percent: Math.round(input.proteinAdherence * 100) },
+        },
         evidence: [
           {
             metric: "nutrition.protein_adherence",
@@ -230,8 +241,11 @@ export function buildInsights(input: InsightEngineInput): AnalysisInsight[] {
         id: "calorie-adherence-low",
         category: "nutrition",
         type: "attention",
-        title: "The calories drift away from your target",
-        message: `You stayed inside the target range on ${Math.round(input.calorieAdherence * 100)}% of the tracked days.`,
+        title: { key: "engineCopy.analysis.calorie.title" },
+        message: {
+          key: "engineCopy.analysis.calorie.message",
+          vars: { percent: Math.round(input.calorieAdherence * 100) },
+        },
         evidence: [
           {
             metric: "nutrition.calorie_adherence",
@@ -253,8 +267,14 @@ export function buildInsights(input: InsightEngineInput): AnalysisInsight[] {
         id: "workout-consistency-improved",
         category: "workout",
         type: "positive",
-        title: "Your workout consistency improved",
-        message: `You trained ${input.completedSessions} times, ${input.completedSessions - input.previousCompletedSessions} more than in the previous period.`,
+        title: { key: "engineCopy.analysis.workout.title" },
+        message: {
+          key: "engineCopy.analysis.workout.message",
+          vars: {
+            count: input.completedSessions,
+            diff: input.completedSessions - input.previousCompletedSessions,
+          },
+        },
         evidence: [
           {
             metric: "workout.sessions",
@@ -274,8 +294,11 @@ export function buildInsights(input: InsightEngineInput): AnalysisInsight[] {
         id: "movement-quality-improving",
         category: "movement",
         type: "positive",
-        title: "Your movement quality is improving",
-        message: `The quality of your movements reached ${Math.round(input.movementQuality)} out of 100.`,
+        title: { key: "engineCopy.analysis.movement.title" },
+        message: {
+          key: "engineCopy.analysis.movement.message",
+          vars: { quality: Math.round(input.movementQuality) },
+        },
         evidence: [
           {
             metric: "movement.quality",
@@ -294,8 +317,11 @@ export function buildInsights(input: InsightEngineInput): AnalysisInsight[] {
         id: "weight-trend-down",
         category: "body",
         type: "neutral",
-        title: "Your weight is moving down",
-        message: `The weight changed by ${input.weightChangeKg.toFixed(1)} kg over the period.`,
+        title: { key: "engineCopy.analysis.weight.title" },
+        message: {
+          key: "engineCopy.analysis.weight.message",
+          vars: { change: input.weightChangeKg.toFixed(1) },
+        },
         evidence: [
           {
             metric: "body.weight_change",

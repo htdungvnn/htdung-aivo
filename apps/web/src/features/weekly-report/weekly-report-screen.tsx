@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AnalysisMealPhoto, WeeklyReport } from "@aivo/types";
 import {
+  copyText,
+  copyTextList,
   formatNumber,
   formatWeight,
   weeklyFocusKindKey,
@@ -131,11 +133,11 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
           </p>
 
           <h1 className="text-[2.25rem] leading-[1.1] font-extrabold tracking-[-0.035em] text-ink">
-            {content.headline}
+            {copyText(locale, content.headline)}
           </h1>
 
           <p className="text-[1.0625rem] leading-relaxed text-muted">
-            {content.summary}
+            {copyTextList(locale, content.summary)}
           </p>
 
           {isFirstReport ? (
@@ -501,7 +503,7 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
             </h2>
 
             <p className="mt-4 text-[1.0625rem] font-semibold text-ink">
-              {content.highlight.message}
+              {copyText(locale, content.highlight.message)}
             </p>
           </section>
         ) : null}
@@ -516,15 +518,15 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
             </h2>
 
             <p className="mt-4 text-[1.0625rem] font-semibold text-ink">
-              {content.improvementArea.title}
+              {copyText(locale, content.improvementArea.title)}
             </p>
 
             <p className="mt-1 text-sm leading-relaxed text-muted">
-              {content.improvementArea.message}
+              {copyText(locale, content.improvementArea.message)}
             </p>
 
             <p className="mt-3 text-sm leading-relaxed text-ink">
-              {content.improvementArea.suggestion}
+              {copyText(locale, content.improvementArea.suggestion)}
             </p>
           </section>
         ) : null}
@@ -553,10 +555,10 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
                     {t(weeklyInsightKindKey(insight.kind))}
                   </p>
                   <p className="mt-1 text-[1.0625rem] font-semibold text-ink">
-                    {insight.title}
+                    {copyText(locale, insight.title)}
                   </p>
                   <p className="mt-1 text-sm leading-relaxed text-muted">
-                    {insight.message}
+                    {copyText(locale, insight.message)}
                   </p>
                 </li>
               ))}

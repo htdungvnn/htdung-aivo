@@ -9,6 +9,8 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
+  copyText,
+  copyTextList,
   formatNumber,
   formatWeight,
   shortDateLabel,
@@ -119,11 +121,11 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
           from: shortDateLabel(locale, report.periodStart),
           to: shortDateLabel(locale, report.periodEnd),
         })}
-        title={content.headline}
+        title={copyText(locale, content.headline)}
       />
 
       <AivoText style={[styles.body, { color: colors.muted }]}>
-        {content.summary}
+        {copyTextList(locale, content.summary)}
       </AivoText>
 
       {isFirstReport ? (
@@ -384,22 +386,22 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
       {content.highlight ? (
         <Section title={t("weeklyReport.section.ACHIEVEMENTS")}>
           <AivoText style={[styles.body, { color: colors.ink }]}>
-            {content.highlight.message}
+            {copyText(locale, content.highlight.message)}
           </AivoText>
         </Section>
       ) : null}
       {content.improvementArea ? (
         <Section title={t("weeklyReport.section.INSIGHTS")}>
           <AivoText style={[styles.body, { color: colors.ink }]}>
-            {content.improvementArea.title}
+            {copyText(locale, content.improvementArea.title)}
           </AivoText>
 
           <AivoText style={[styles.muted, { color: colors.muted }]}>
-            {content.improvementArea.message}
+            {copyText(locale, content.improvementArea.message)}
           </AivoText>
 
           <AivoText style={[styles.body, { color: colors.ink }]}>
-            {content.improvementArea.suggestion}
+            {copyText(locale, content.improvementArea.suggestion)}
           </AivoText>
         </Section>
       ) : null}
@@ -421,11 +423,11 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
               </AivoText>
 
               <AivoText style={[styles.body, { color: colors.ink }]}>
-                {insight.title}
+                {copyText(locale, insight.title)}
               </AivoText>
 
               <AivoText style={[styles.muted, { color: colors.muted }]}>
-                {insight.message}
+                {copyText(locale, insight.message)}
               </AivoText>
             </View>
           ))

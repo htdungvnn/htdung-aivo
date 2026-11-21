@@ -10,6 +10,7 @@ import type {
   WorkoutSession,
 } from "@aivo/types";
 
+import { copyText } from "@aivo/i18n";
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
@@ -28,7 +29,7 @@ type LoadState = "loading" | "ready" | "error";
 
 export function CoachDashboard() {
   const router = useRouter();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const failureMessage = useFailureMessage();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -186,10 +187,10 @@ export function CoachDashboard() {
                     {t(`coach.type.${recommendation.type}`)}
                   </p>
                   <p className="mt-1 text-[1.0625rem] font-semibold text-ink">
-                    {recommendation.title}
+                    {copyText(locale, recommendation.title)}
                   </p>
                   <p className="mt-1 text-sm leading-relaxed text-muted">
-                    {recommendation.reason}
+                    {copyText(locale, recommendation.reason)}
                   </p>
                 </li>
               ))}

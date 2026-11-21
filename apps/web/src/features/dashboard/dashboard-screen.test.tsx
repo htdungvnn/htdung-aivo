@@ -20,7 +20,7 @@ vi.mock("./api", () => ({
 
 const weightSeries = {
   id: "body.weight",
-  label: "Weight",
+  labelKey: "engineCopy.series.body.weight",
   unit: "kg",
   points: [
     { timestamp: "2026-11-12", value: 76.5 },
@@ -30,7 +30,7 @@ const weightSeries = {
 
 const movingAverageSeries = {
   id: "body.weight_ma7",
-  label: "7-day average",
+  labelKey: "engineCopy.series.body.weight_ma7",
   unit: "kg",
   points: [
     { timestamp: "2026-11-12", value: 76.75 },
@@ -123,7 +123,7 @@ const dashboard: DashboardResponse = {
     stepsTracked: false,
     sessionsSeries: {
       id: "activity.sessions",
-      label: "Sessions",
+      labelKey: "engineCopy.series.workout.sessions",
       unit: "sessions",
       points: [
         { timestamp: "2026-11-12", value: 1 },
@@ -143,13 +143,13 @@ const dashboard: DashboardResponse = {
     goalMet: false,
     frequencySeries: {
       id: "workout.sessions_week",
-      label: "Sessions per week",
+      labelKey: "engineCopy.series.workout.sessions_week",
       unit: "sessions",
       points: [{ timestamp: "2026-11-09", value: 3 }],
     },
     durationSeries: {
       id: "workout.duration",
-      label: "Training time",
+      labelKey: "engineCopy.series.workout.duration",
       unit: "min",
       points: [{ timestamp: "2026-11-12", value: 45 }],
     },
@@ -166,7 +166,7 @@ const dashboard: DashboardResponse = {
     ],
     caloriesSeries: {
       id: "nutrition.calories",
-      label: "Calories",
+      labelKey: "engineCopy.series.nutrition.calories",
       unit: "kcal",
       points: [
         { timestamp: "2026-11-12", value: 1800 },
@@ -175,7 +175,7 @@ const dashboard: DashboardResponse = {
     },
     proteinSeries: {
       id: "nutrition.protein",
-      label: "Protein",
+      labelKey: "engineCopy.series.nutrition.protein",
       unit: "g",
       points: [{ timestamp: "2026-11-12", value: 60 }],
     },
@@ -196,8 +196,11 @@ const dashboard: DashboardResponse = {
       id: "protein-adherence-low",
       category: "nutrition",
       type: "attention",
-      title: "Protein consistency is below target",
-      message: "You reached your protein target on 50% of the tracked days.",
+      title: { key: "engineCopy.analysis.protein.title" },
+      message: {
+        key: "engineCopy.analysis.protein.message",
+        vars: { percent: 50 },
+      },
       evidence: [
         { metric: "nutrition.protein_adherence", current: 50, unit: "percent" },
       ],

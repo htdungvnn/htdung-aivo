@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
 import type { BodyState, CoachRecommendation } from "@aivo/types";
-import { vi, type TranslationKey } from "@aivo/i18n";
+import { copyText, vi, type TranslationKey } from "@aivo/i18n";
 
 import { AivoText } from "@/components/aivo-text";
 import { Button } from "@/components/button";
@@ -28,7 +28,7 @@ export function CoachHomeContent() {
   const colors = useCoachColors();
   const router = useRouter();
   const { getToken } = useAuth();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
 
   const [bodyState, setBodyState] = useState<BodyState | null>(null);
   const [recommendations, setRecommendations] = useState<CoachRecommendation[]>(
@@ -157,12 +157,12 @@ export function CoachHomeContent() {
                       <AivoText
                         style={[styles.recommendationTitle, { color: colors.ink }]}
                       >
-                        {recommendation.title}
+                        {copyText(locale, recommendation.title)}
                       </AivoText>
                       <AivoText
                         style={[styles.recommendationReason, { color: colors.muted }]}
                       >
-                        {recommendation.reason}
+                        {copyText(locale, recommendation.reason)}
                       </AivoText>
                     </View>
                   </View>

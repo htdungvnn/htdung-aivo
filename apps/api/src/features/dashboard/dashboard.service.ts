@@ -404,7 +404,7 @@ export class DashboardService {
 
     const dailySessionsSeries: ChartSeries = {
       id: "activity.sessions",
-      label: "Sessions",
+      labelKey: "engineCopy.series.workout.sessions",
       unit: "sessions",
       points: days.map((date) => ({
         timestamp: date,
@@ -414,7 +414,7 @@ export class DashboardService {
 
     const durationSeries: ChartSeries = {
       id: "workout.duration",
-      label: "Training time",
+      labelKey: "engineCopy.series.workout.duration",
       unit: "min",
       points: days.map((date) => ({
         timestamp: date,
@@ -424,7 +424,7 @@ export class DashboardService {
 
     const frequencySeries: ChartSeries = {
       id: "workout.sessions_week",
-      label: "Sessions per week",
+      labelKey: "engineCopy.series.workout.sessions_week",
       unit: "sessions",
       points: days
         .filter((date) => date === startOfWeek(date))

@@ -165,6 +165,7 @@ function mapRecommendation(
   row: Record<string, unknown>,
 ): CoachRecommendationRow {
   const payload = row["payload"];
+  const copy = row["copy"];
 
   return {
     id: String(row["id"]),
@@ -173,6 +174,8 @@ function mapRecommendation(
     type: String(row["type"]) as CoachRecommendation["type"],
     title: String(row["title"]),
     reason: String(row["reason"]),
+    copy:
+      copy === null || copy === undefined ? null : String(copy),
     payload:
       payload === null || payload === undefined
         ? null
@@ -405,8 +408,8 @@ export function createD1CoachRepository(db: D1Database): CoachRepository {
         .prepare(
           `INSERT INTO "coach_recommendation" (
              "id", "user_id", "session_id", "type", "title", "reason",
-             "payload", "created_at"
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+             "copy", "payload", "created_at"
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
           input.id,
@@ -415,6 +418,7 @@ export function createD1CoachRepository(db: D1Database): CoachRepository {
           input.type,
           input.title,
           input.reason,
+          input.copy,
           input.payload === null ? null : JSON.stringify(input.payload),
           input.now,
         )

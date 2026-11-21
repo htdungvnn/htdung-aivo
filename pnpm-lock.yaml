@@ -42,6 +42,9 @@ importers:
       '@aivo/coach-content':
         specifier: workspace:*
         version: link:../../packages/coach-content
+      '@aivo/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@aivo/nutrition-content':
         specifier: workspace:*
         version: link:../../packages/nutrition-content
