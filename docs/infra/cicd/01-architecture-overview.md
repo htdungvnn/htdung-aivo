@@ -179,6 +179,18 @@ The hosted runner is different: it has no warm store and no tool cache
 between the jobs. The action therefore enables the cache of the store when the
 job does not run on the Mac, so the hosted mode keeps its speed.
 
+**The measured result.** The gate ran on the runner on the 21st of November
+2026, before and after the change, on the same pull request:
+
+| Run       | Wall clock | Sum of the jobs | Jobs |
+| --------- | ---------- | --------------- | ---- |
+| Before    | 2390 s     | 2105 s          | 9    |
+| After     | 362 s      | 340 s           | 6    |
+
+The setup of the workspace fell from 210 to 268 seconds per job to 19
+seconds, and the four gates of the `Quality` job finish in 89 seconds
+together.
+
 **The jobs run on a self-hosted Mac.** Every job of every workflow declares
 `runs-on: [self-hosted, macOS, ARM64, aivo]` instead of `ubuntu-latest`. A
 self-hosted runner does not consume the hosted minutes of the plan, so the
