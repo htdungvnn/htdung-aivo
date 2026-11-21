@@ -444,7 +444,7 @@ describe("the depth of the report", () => {
 
     // The headline, the summary, the overview and the score stay: the Free
     // plan keeps a weekly report.
-    expect(report.content.headline.length).toBeGreaterThan(0);
+    expect(report.content.headline.key.length).toBeGreaterThan(0);
     expect(report.overview.length).toBeGreaterThan(0);
     expect(report.score.score).not.toBe(null);
   });

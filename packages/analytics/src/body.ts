@@ -219,7 +219,7 @@ export function calculateBodyAnalytics(
 
   const weightSeries: ChartSeries = {
     id: "body.weight",
-    label: "Weight",
+    labelKey: "engineCopy.series.body.weight",
     unit: "kg",
     points: daily.map((measurement) => ({
       timestamp: measurement.date,
@@ -229,7 +229,7 @@ export function calculateBodyAnalytics(
 
   const weightMovingAverageSeries: ChartSeries = {
     id: "body.weight_ma7",
-    label: "7-day average",
+    labelKey: "engineCopy.series.body.weight_ma7",
     unit: "kg",
     points: daily.map((measurement, index) => ({
       timestamp: measurement.date,
@@ -246,7 +246,7 @@ export function calculateBodyAnalytics(
 
   const bmiSeries: ChartSeries = {
     id: "body.bmi",
-    label: "Body mass index",
+    labelKey: "engineCopy.series.body.bmi",
     unit: "kg/m²",
     points: daily
       .map((measurement) => ({

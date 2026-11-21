@@ -160,7 +160,7 @@ const overview = {
       id: "weight-trend-down",
       category: "body" as const,
       type: "neutral" as const,
-      title: "Cân nặng đang giảm",
+      title: { key: "engineCopy.analysis.weight.title" },
       message: "Cân nặng thay đổi -1.0 kg trong kỳ.",
       evidence: [{ metric: "body.weight_change", current: -1, unit: "kg" }],
       priority: 30,
@@ -205,7 +205,7 @@ describe("the analysis dashboard", () => {
     render(<AnalysisDashboard />);
 
     await waitFor(() => {
-      expect(screen.getByText("Cân nặng đang giảm")).toBeTruthy();
+      expect(screen.getByText("Cân nặng của bạn đang giảm")).toBeTruthy();
     });
   });
 

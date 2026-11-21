@@ -146,6 +146,7 @@ export type ApiErrorCode =
 export * from "./analysis";
 export * from "./body";
 export * from "./coach";
+export * from "./copy";
 export * from "./dashboard";
 export * from "./health";
 export * from "./missions";

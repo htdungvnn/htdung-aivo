@@ -6,6 +6,7 @@ import { body } from "./body";
 import { coach } from "./coach";
 import { common } from "./common";
 import { dashboard } from "./dashboard";
+import { engineCopy } from "./engine-copy";
 import { errors } from "./errors";
 import { foodPages } from "./food-pages";
 import { landing } from "./landing";
@@ -47,6 +48,7 @@ export const vi = {
   ...coach.vi,
   ...analysis.vi,
   ...dashboard.vi,
+  ...engineCopy.vi,
   ...missions.vi,
   ...weeklyReport.vi,
   ...schedule.vi,
@@ -85,6 +87,7 @@ export const en: Record<TranslationKey, string> = {
   ...coach.en,
   ...analysis.en,
   ...dashboard.en,
+  ...engineCopy.en,
   ...missions.en,
   ...weeklyReport.en,
   ...schedule.en,

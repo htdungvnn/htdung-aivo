@@ -3,8 +3,8 @@ name: CI
 # The quality gate for pull requests and for pushes to main.
 #
 # Every job in this workflow is required: the branch protection rules should
-# require `Lint`, `Type check`, `Test`, `Build`, `Security`, `Web end-to-end
-# tests` and `Mobile CI` to pass before a pull request can be merged.
+# require `Quality`, `Security`, `Web end-to-end tests` and `Mobile CI` to
+# pass before a pull request can be merged.
 
 on:
   pull_request:
@@ -90,8 +90,20 @@ jobs:
           set -euo pipefail
           bash scripts/ci/detect-changes.sh "${{ steps.base.outputs.value }}" >> "$GITHUB_OUTPUT"
 
-  lint:
-    name: Lint
+  # The lint, the type check, the test and the build ran in four separate
+  # jobs. Every one of them repeated the same checkout, the same Node.js
+  # setup and the same dependency install, and every one of them ran a
+  # Turborepo command against the same workspace.
+  #
+  # The four jobs are now one. The runner executes one job at a time, so the
+  # jobs could never overlap anyway: they only queued behind each other and
+  # each one paid the setup again.
+  #
+  # The tasks still run in the order of the dependency graph of Turborepo,
+  # and the tasks that a change did not touch are restored from the cache of
+  # Turborepo instead of running again.
+  quality:
+    name: Quality
     needs: changes
     if: needs.changes.outputs.any == 'true'
     runs-on: [self-hosted, macOS, ARM64, aivo]
@@ -103,107 +115,28 @@ jobs:
           # Turborepo filter exists locally.
           fetch-depth: 0
 
-      - name: Enable pnpm
-        run: corepack enable
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
 
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Cache the Turborepo cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          # Turborepo writes its cache to `.turbo/cache` in the workspace root,
-          # not to `node_modules/.cache/turbo`. The wrong path made the action
-          # report "Path Validation Error: Path(s) specified in the action for
-          # caching do(es) not exist" and save no cache at all.
-          path: .turbo/cache
-          key: turbo-${{ github.sha }}-${{ hashFiles('turbo.json', 'pnpm-lock.yaml') }}
-          restore-keys: |
-            turbo-${{ github.sha }}-
-            turbo-
-
+      # The four gates run in one job, so the cache of Turborepo is written
+      # once at the end of the job instead of once per job. The cache is
+      # local to the runner: the runner keeps its work directory between the
+      # jobs, so the next job finds the results of this one on the disk.
+      #
+      # The remote cache of GitHub is not used. It cost a download of the
+      # whole store on every job and it never held more than a few hundred
+      # kilobytes of the cache of Turborepo.
       - name: Lint the affected workspaces
         run: pnpm turbo run lint "--filter=...[${{ needs.changes.outputs.turbo-base }}]"
-
-  types:
-    name: Type check
-    needs: changes
-    if: needs.changes.outputs.any == 'true'
-    runs-on: [self-hosted, macOS, ARM64, aivo]
-    steps:
-      - name: Check out the repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          # The full history is required, so that the reference commit of the
-          # Turborepo filter exists locally.
-          fetch-depth: 0
-
-      - name: Enable pnpm
-        run: corepack enable
-
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Cache the Turborepo cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: .turbo/cache
-          key: turbo-${{ github.sha }}-${{ hashFiles('turbo.json', 'pnpm-lock.yaml') }}
-          restore-keys: |
-            turbo-${{ github.sha }}-
-            turbo-
 
       - name: Type check the affected workspaces
         run: pnpm turbo run check-types "--filter=...[${{ needs.changes.outputs.turbo-base }}]"
 
-  test:
-    name: Test
-    needs: changes
-    if: needs.changes.outputs.any == 'true'
-    runs-on: [self-hosted, macOS, ARM64, aivo]
-    steps:
-      - name: Check out the repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          # The full history is required, so that the reference commit of the
-          # Turborepo filter exists locally.
-          fetch-depth: 0
-
-      - name: Enable pnpm
-        run: corepack enable
-
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Cache the Turborepo cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: .turbo/cache
-          key: turbo-${{ github.sha }}-${{ hashFiles('turbo.json', 'pnpm-lock.yaml') }}
-          restore-keys: |
-            turbo-${{ github.sha }}-
-            turbo-
-
       - name: Test the affected workspaces
         run: pnpm turbo run test "--filter=...[${{ needs.changes.outputs.turbo-base }}]"
+
+      - name: Build the affected workspaces
+        run: pnpm turbo run build "--filter=...[${{ needs.changes.outputs.turbo-base }}]"
 
   docs:
     name: Docs
@@ -214,13 +147,13 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Enable pnpm
-        run: corepack enable
-
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
         with:
-          node-version: 24
+          # The six scripts below run on Node.js alone. They read the files of
+          # the repository and they need none of the dependencies, so the
+          # install is skipped.
+          install: 'false'
 
       # The endpoint table of `docs/features/api-reference/README.md` is hand
       # written, so it can drift from the routes the Worker serves. The
@@ -258,43 +191,6 @@ jobs:
       - name: Check the seed of the common data
         run: node scripts/ci/check-seed-data.mjs
 
-  build:
-    name: Build
-    needs: changes
-    if: needs.changes.outputs.any == 'true'
-    runs-on: [self-hosted, macOS, ARM64, aivo]
-    steps:
-      - name: Check out the repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          # The full history is required, so that the reference commit of the
-          # Turborepo filter exists locally.
-          fetch-depth: 0
-
-      - name: Enable pnpm
-        run: corepack enable
-
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Cache the Turborepo cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: .turbo/cache
-          key: turbo-${{ github.sha }}-${{ hashFiles('turbo.json', 'pnpm-lock.yaml') }}
-          restore-keys: |
-            turbo-${{ github.sha }}-
-            turbo-
-
-      - name: Build the affected workspaces
-        run: pnpm turbo run build "--filter=...[${{ needs.changes.outputs.turbo-base }}]"
-
   security:
     name: Security
     # The security job does not depend on the `changes` job. It always runs,
@@ -315,6 +211,10 @@ jobs:
         with:
           fetch-depth: 0
 
+      # The security job does not need the dependencies of the workspace: it
+      # audits the lockfile and it scans the files. The setup of the workspace
+      # is therefore not repeated here, which saves another checkout of the
+      # whole store.
       - name: Enable pnpm
         run: corepack enable
 
@@ -322,10 +222,6 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
 
       - name: Audit the dependencies
         run: pnpm audit --audit-level=high
@@ -439,17 +335,8 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Enable pnpm
-        run: corepack enable
-
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
 
       # `--with-deps` installs the system libraries of the browser. It is
       # supported on Linux only, and it fails on a Mac. The browser of macOS
@@ -489,17 +376,8 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Enable pnpm
-        run: corepack enable
-
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
 
       # `expo-env.d.ts` is generated by the Expo CLI and is git-ignored. It
       # carries the reference to `expo/types`, which declares the ambient

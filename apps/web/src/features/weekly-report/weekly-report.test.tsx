@@ -120,14 +120,19 @@ const report: WeeklyReport = {
   },
   trends: [],
   content: {
-    headline: "Một tuần đều đặn",
-    summary: "Bạn đã hoàn thành 3 buổi tập và 12 nhiệm vụ.",
+    headline: { key: "engineCopy.headline.workouts", vars: { count: 3 } },
+    summary: [
+      { key: "engineCopy.summary.workouts", vars: { count: 3 } },
+    ],
     insights: [
       {
         kind: "TRAINING",
         priority: 1,
-        title: "Tập luyện đều hơn tuần trước",
-        message: "Bạn hoàn thành nhiều buổi tập hơn 1 buổi.",
+        title: { key: "engineCopy.insight.trainingImproved.title" },
+        message: {
+          key: "engineCopy.insight.trainingImproved.message",
+          vars: { count: 3, diff: 1 },
+        },
         evidence: [],
       },
     ],
@@ -165,7 +170,7 @@ describe("the history of the weekly reports", () => {
       ...report,
       content: {
         ...report.content,
-        headline: "Một tuần đều đặn",
+        headline: { key: "engineCopy.headline.workouts", vars: { count: 3 } },
       },
     });
 
@@ -175,7 +180,7 @@ describe("the history of the weekly reports", () => {
       expect(screen.getByTestId("weekly-report-latest")).toBeInTheDocument();
     });
 
-    expect(screen.getByText("Một tuần đều đặn")).toBeInTheDocument();
+    expect(screen.getByText("Một tuần với 3 buổi tập")).toBeInTheDocument();
   });
 
   it("keeps the history when the latest report cannot be read", async () => {
@@ -185,7 +190,7 @@ describe("the history of the weekly reports", () => {
           id: "report-1",
           periodStart: "2026-11-02",
           periodEnd: "2026-11-08",
-          headline: "Một tuần đều đặn",
+          headline: { key: "engineCopy.headline.workouts", vars: { count: 3 } },
           completionRate: 0.57,
           score: 78,
           generatedAt: "2026-11-09T02:00:00.000Z",
@@ -220,7 +225,7 @@ describe("the history of the weekly reports", () => {
           id: "report-1",
           periodStart: "2026-11-02",
           periodEnd: "2026-11-08",
-          headline: "Một tuần đều đặn",
+          headline: { key: "engineCopy.headline.workouts", vars: { count: 3 } },
           completionRate: 0.57,
           score: 78,
           generatedAt: "2026-11-09T02:00:00.000Z",
@@ -234,7 +239,7 @@ describe("the history of the weekly reports", () => {
       expect(screen.getByTestId("weekly-report-list")).toBeInTheDocument();
     });
 
-    expect(screen.getByText("Một tuần đều đặn")).toBeInTheDocument();
+    expect(screen.getByText("Một tuần với 3 buổi tập")).toBeInTheDocument();
     expect(screen.getByText("78/100")).toBeInTheDocument();
     expect(document.body.textContent).not.toContain("2026-11-02");
   });
@@ -279,7 +284,7 @@ describe("the weekly report of a week", () => {
       expect(screen.getByTestId("weekly-report-score")).toBeInTheDocument();
     });
 
-    expect(screen.getByText("Một tuần đều đặn")).toBeInTheDocument();
+    expect(screen.getByText("Một tuần với 3 buổi tập")).toBeInTheDocument();
     expect(screen.getByText("78")).toBeInTheDocument();
     expect(screen.getByTestId("weekly-report-insight")).toBeInTheDocument();
     expect(screen.getByTestId("weekly-report-next-week")).toBeInTheDocument();
@@ -340,7 +345,7 @@ describe("the weekly report of a week", () => {
     // The report of the Free plan is never refused: the streak, the score
     // and the summary stay.
     expect(screen.getByTestId("weekly-report-score")).toBeInTheDocument();
-    expect(screen.getByText("Một tuần đều đặn")).toBeInTheDocument();
+    expect(screen.getByText("Một tuần với 3 buổi tập")).toBeInTheDocument();
   });
 
   it("never offers the full report to a plan that carries it", async () => {

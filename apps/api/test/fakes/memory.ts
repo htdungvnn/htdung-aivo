@@ -888,6 +888,7 @@ export function createMemoryCoachRepository(): CoachRepository {
         type: input.type,
         title: input.title,
         reason: input.reason,
+        copy: input.copy,
         payload: input.payload,
         createdAt: input.now,
       };

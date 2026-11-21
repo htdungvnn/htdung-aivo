@@ -1,6 +1,7 @@
 import type {
   BodyState,
   CoachRecommendation,
+  CopyDescriptor,
   ReadinessCategory,
   RecommendationType,
 } from "@aivo/types";
@@ -80,7 +81,7 @@ export const EXERCISE_CANDIDATES: ExerciseCandidate[] = [
   },
   {
     exerciseId: "SHOULDER_PRESS",
-    name: "Đẩy vai",
+    name: "Shoulder press",
     nameEn: "Shoulder press",
     muscleFamilies: ["UPPER_BODY"],
     intensity: 1,
@@ -88,7 +89,7 @@ export const EXERCISE_CANDIDATES: ExerciseCandidate[] = [
   },
   {
     exerciseId: "BICEP_CURL",
-    name: "Curl tay",
+    name: "Bicep curl",
     nameEn: "Bicep curl",
     muscleFamilies: ["UPPER_BODY"],
     intensity: 1,
@@ -103,6 +104,20 @@ export const EXERCISE_CANDIDATES: ExerciseCandidate[] = [
     durationMinutes: 5,
   },
 ];
+
+/**
+ * A draft of a recommendation, before it is stored.
+ *
+ * The title and the reason are copy descriptors: the deterministic rules
+ * decide which sentence applies and which numbers it is based on, and the
+ * client writes the words in the language of the reader.
+ */
+type RecommendationDraft = {
+  type: RecommendationType;
+  title: CopyDescriptor;
+  reason: CopyDescriptor;
+  payload: Record<string, unknown> | null;
+};
 
 /**
  * The service of the recommendations.
@@ -152,8 +167,12 @@ export class RecommendationService {
           userId,
           sessionId: session.id,
           type: draft.type,
-          title: draft.title,
-          reason: draft.reason,
+          title: draft.title.key,
+          reason: draft.reason.key,
+          copy: JSON.stringify({
+            title: draft.title,
+            reason: draft.reason,
+          }),
           payload: draft.payload,
           now: this.now().toISOString(),
         }),
@@ -214,12 +233,7 @@ export class RecommendationService {
    * user who needs recovery does not get a heavy exercise, and a user who
    * trained the lower body gets an upper body or a mobility exercise first.
    */
-  private buildDrafts(bodyState: BodyState): {
-    type: RecommendationType;
-    title: string;
-    reason: string;
-    payload: Record<string, unknown> | null;
-  }[] {
+  private buildDrafts(bodyState: BodyState): RecommendationDraft[] {
     const trainedFamilies = new Set<string>();
 
     for (const group of bodyState.muscleGroups) {
@@ -232,17 +246,14 @@ export class RecommendationService {
 
     const eligible = this.filterCandidates(bodyState, trainedFamilies);
 
-    const drafts: {
-      type: RecommendationType;
-      title: string;
-      reason: string;
-      payload: Record<string, unknown> | null;
-    }[] = [];
+    const drafts: RecommendationDraft[] = [];
 
     for (const candidate of eligible) {
       drafts.push({
         type: "EXERCISE",
-        title: candidate.name,
+        title: {
+          key: `coach.exercise.${candidate.exerciseId}.name`,
+        },
         reason: this.deterministicReason(candidate, bodyState),
         payload: {
           exerciseId: candidate.exerciseId,
@@ -299,20 +310,20 @@ export class RecommendationService {
   private deterministicReason(
     candidate: ExerciseCandidate,
     bodyState: BodyState,
-  ): string {
+  ): CopyDescriptor {
     if (bodyState.readiness === "READY") {
-      return "Sức khỏe của bạn đang tốt, đây là bài phù hợp cho hôm nay.";
+      return { key: "engineCopy.coach.reason.ready" };
     }
 
     if (bodyState.readiness === "RECOVERY_RECOMMENDED") {
-      return "Cơ thể bạn đang cần hồi phục, bài nhẹ này là lựa chọn an toàn.";
+      return { key: "engineCopy.coach.reason.recovery" };
     }
 
     if (candidate.intensity === 1) {
-      return "Bài nhẹ, phù hợp với trạng thái hồi phục hiện tại của bạn.";
+      return { key: "engineCopy.coach.reason.light" };
     }
 
-    return "Bài này bổ sung cho nhóm cơ bạn vừa tập, giúp cân bằng cả tuần.";
+    return { key: "engineCopy.coach.reason.balance" };
   }
 
   /**
@@ -320,13 +331,8 @@ export class RecommendationService {
    */
   private recoveryRecommendations(
     bodyState: BodyState,
-  ): { type: RecommendationType; title: string; reason: string; payload: Record<string, unknown> | null }[] {
-    const recommendations: {
-      type: RecommendationType;
-      title: string;
-      reason: string;
-      payload: Record<string, unknown> | null;
-    }[] = [];
+  ): RecommendationDraft[] {
+    const recommendations: RecommendationDraft[] = [];
 
     if (
       bodyState.readiness === "RECOVERY_RECOMMENDED" ||
@@ -334,9 +340,8 @@ export class RecommendationService {
     ) {
       recommendations.push({
         type: "RECOVERY",
-        title: "Nghỉ ngơi và kéo giãn nhẹ",
-        reason:
-          "Cơ thể bạn đang tích lũy tải. Nghỉ và kéo giãn sẽ giúp bạn hồi phục nhanh hơn.",
+        title: { key: "engineCopy.coach.recovery.title" },
+        reason: { key: "engineCopy.coach.recovery.reason" },
         payload: null,
       });
     }
@@ -345,8 +350,13 @@ export class RecommendationService {
       if (bodyState.nutrition.remainingProteinGrams > 30) {
         recommendations.push({
           type: "PROTEIN",
-          title: "Bổ sung protein cho phần còn thiếu",
-          reason: `Bạn còn thiếu khoảng ${Math.round(bodyState.nutrition.remainingProteinGrams)} g protein so với mục tiêu hôm nay.`,
+          title: { key: "engineCopy.coach.protein.title" },
+          reason: {
+            key: "engineCopy.coach.protein.reason",
+            vars: {
+              grams: Math.round(bodyState.nutrition.remainingProteinGrams),
+            },
+          },
           payload: {
             remainingProteinGrams:
               Math.round(bodyState.nutrition.remainingProteinGrams),
@@ -359,9 +369,8 @@ export class RecommendationService {
       if (bodyState.nutrition.remainingCalories < -200) {
         recommendations.push({
           type: "CALORIE",
-          title: "Cân nhắc phần ăn hôm nay",
-          reason:
-            "Bạn đã vượt mục tiêu calo của hôm nay. Cân nhắc giảm nhẹ phần ăn tối.",
+          title: { key: "engineCopy.coach.calorie.title" },
+          reason: { key: "engineCopy.coach.calorie.reason" },
           payload: null,
         });
       }
@@ -374,6 +383,10 @@ export class RecommendationService {
 
 /**
  * Map a stored recommendation to the contract of the clients.
+ *
+ * A row of an older release carries no copy: it holds a raw sentence. The
+ * row is normalised here, exactly like a weekly report of an older release,
+ * so the client never receives a sentence it cannot translate.
  */
 function toRecommendation(
   row: CoachRecommendationRow,
@@ -381,11 +394,60 @@ function toRecommendation(
   return {
     id: row.id,
     type: row.type,
-    title: row.title,
-    reason: row.reason,
+    title: storedCopy(row.copy, "title") ?? storedSentence(row.title),
+    reason: storedCopy(row.copy, "reason") ?? storedSentence(row.reason),
     payload: row.payload,
     createdAt: row.createdAt,
   };
+}
+
+/**
+ * The copy descriptors of a stored recommendation.
+ *
+ * The copy of a row is stored as JSON, so a malformed value is ignored
+ * instead of breaking the whole list.
+ */
+function storedCopy(
+  copy: string | null,
+  part: "title" | "reason",
+): CopyDescriptor | null {
+  if (!copy) {
+    return null;
+  }
+
+  let parsed: unknown;
+
+  try {
+    parsed = JSON.parse(copy);
+  } catch {
+    return null;
+  }
+
+  if (!parsed || typeof parsed !== "object") {
+    return null;
+  }
+
+  const descriptor = (parsed as Record<string, unknown>)[part];
+
+  if (
+    !descriptor ||
+    typeof descriptor !== "object" ||
+    typeof (descriptor as CopyDescriptor).key !== "string"
+  ) {
+    return null;
+  }
+
+  return descriptor as CopyDescriptor;
+}
+
+/**
+ * The descriptor of a legacy sentence.
+ *
+ * A row of an older release holds a raw sentence in one language. The
+ * sentence is kept as it is, so nothing of the history of the user is lost.
+ */
+function storedSentence(value: string): CopyDescriptor {
+  return { key: "engineCopy.coach.legacy", vars: { text: value } };
 }
 
 /**

@@ -14,7 +14,7 @@ import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
 import { ViewFade } from "@/components/motion";
 import { Panel } from "@/components/panel";
-import { formatNumber } from "@aivo/i18n";
+import { copyText, formatNumber } from "@aivo/i18n";
 import { Typography } from "@/constants/typography";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
@@ -588,8 +588,8 @@ export function DashboardContent({
         ) : (
           insights.map((insight) => (
             <View key={insight.id} style={styles.insight} testID="dashboard-insight">
-              <AivoText style={styles.insightTitle}>{insight.title}</AivoText>
-              <AivoText style={styles.insightMessage}>{insight.message}</AivoText>
+              <AivoText style={styles.insightTitle}>{copyText(locale, insight.title)}</AivoText>
+              <AivoText style={styles.insightMessage}>{copyText(locale, insight.message)}</AivoText>
             </View>
           ))
         )}

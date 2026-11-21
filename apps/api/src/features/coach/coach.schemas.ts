@@ -2,6 +2,7 @@ import { z } from "zod";
 import { resolver } from "hono-openapi";
 
 import {
+  copyDescriptorSchema,
   workoutSessionQuerySchema,
   workoutSessionUploadSchema,
 } from "@aivo/validation";
@@ -130,8 +131,8 @@ export const coachRecommendationSchema = z.object({
     "MOBILITY",
     "REST",
   ]),
-  title: z.string(),
-  reason: z.string(),
+  title: copyDescriptorSchema,
+  reason: copyDescriptorSchema,
   payload: z.record(z.string(), z.unknown()).nullable(),
   createdAt: z.string(),
 });

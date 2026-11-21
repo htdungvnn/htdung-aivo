@@ -1,3 +1,4 @@
+import { copyText, copyTextList, type Locale } from "@aivo/i18n";
 import type {
   WeeklyReport,
   WeeklyReportDetailLevel,
@@ -163,15 +164,17 @@ export function buildWeeklyReportText(
 ): string {
   const lines: string[] = [];
 
-  lines.push(report.content.headline);
+  lines.push(copyText(copy.locale, report.content.headline));
   lines.push("");
   lines.push(
     `${copy.week} ${report.periodStart} – ${report.periodEnd}`,
   );
   lines.push("");
 
-  if (report.content.summary) {
-    lines.push(report.content.summary);
+  const summary = copyTextList(copy.locale, report.content.summary);
+
+  if (summary) {
+    lines.push(summary);
     lines.push("");
   }
 
@@ -213,8 +216,10 @@ export function buildWeeklyReportHtml(
 ): string {
   const rows: string[] = [];
 
-  if (report.content.summary) {
-    rows.push(row(copy.workout, report.content.summary));
+  const summary = copyTextList(copy.locale, report.content.summary);
+
+  if (summary) {
+    rows.push(row(copy.workout, summary));
   }
 
   rows.push(row(copy.workout, formatSessions(report, copy)));
@@ -239,8 +244,8 @@ export function buildWeeklyReportHtml(
     .map(
       (insight) => `
         <tr><td style="padding:12px 0;border-top:1px solid #e8ecef">
-          <p style="margin:0 0 4px;font:600 15px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;color:#0f1c2e">${escapeHtml(insight.title)}</p>
-          <p style="margin:0;font:400 14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;color:#4a5768">${escapeHtml(insight.message)}</p>
+          <p style="margin:0 0 4px;font:600 15px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;color:#0f1c2e">${escapeHtml(copyText(copy.locale, insight.title))}</p>
+          <p style="margin:0;font:400 14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;color:#4a5768">${escapeHtml(copyText(copy.locale, insight.message))}</p>
         </td></tr>`,
     )
     .join("");
@@ -260,10 +265,10 @@ export function buildWeeklyReportHtml(
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px">
 <tr><td style="padding:28px 24px 8px">
 <p style="margin:0 0 4px;font:600 12px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;letter-spacing:.08em;color:#1c9c72">${escapeHtml(copy.week)} ${escapeHtml(report.periodStart)} – ${escapeHtml(report.periodEnd)}</p>
-<h1 style="margin:0;font:700 22px/1.3 -apple-system,Segoe UI,Roboto,sans-serif;color:#0f1c2e">${escapeHtml(report.content.headline)}</h1>
+<h1 style="margin:0;font:700 22px/1.3 -apple-system,Segoe UI,Roboto,sans-serif;color:#0f1c2e">${escapeHtml(copyText(copy.locale, report.content.headline))}</h1>
 </td></tr>
 <tr><td style="padding:12px 24px 8px">
-<p style="margin:0;font:400 15px/1.6 -apple-system,Segoe UI,Roboto,sans-serif;color:#4a5768">${escapeHtml(report.content.summary)}</p>
+<p style="margin:0;font:400 15px/1.6 -apple-system,Segoe UI,Roboto,sans-serif;color:#4a5768">${escapeHtml(summary)}</p>
 </td></tr>
 <tr><td style="padding:8px 24px 4px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows.join("")}
@@ -366,26 +371,39 @@ function escapeHtml(value: string): string {
  *
  * The `MINIMAL` level only says that the report is ready: a lock screen must
  * never show the weight or the calories of the user.
+ *
+ * Every sentence of the result is already written: the email is rendered on
+ * the server, outside of any app, so it carries its own copy and it never
+ * leaves a descriptor behind.
  */
 export function selectEmailContent(
   report: WeeklyReport,
   preferences: WeeklyReportPreferences,
-): { headline: string; summary: string; insights: WeeklyReport["content"]["insights"] } {
+  locale: Locale,
+): {
+  headline: string;
+  summary: string;
+  insights: WeeklyReport["content"]["insights"];
+} {
   if (preferences.detailLevel === "MINIMAL") {
-    return { headline: report.content.headline, summary: "", insights: [] };
+    return {
+      headline: copyText(locale, report.content.headline),
+      summary: "",
+      insights: [],
+    };
   }
 
   if (preferences.detailLevel === "SUMMARY") {
     return {
-      headline: report.content.headline,
-      summary: report.content.summary,
+      headline: copyText(locale, report.content.headline),
+      summary: copyTextList(locale, report.content.summary),
       insights: report.content.insights.slice(0, 1),
     };
   }
 
   return {
-    headline: report.content.headline,
-    summary: report.content.summary,
+    headline: copyText(locale, report.content.headline),
+    summary: copyTextList(locale, report.content.summary),
     insights: report.content.insights,
   };
 }

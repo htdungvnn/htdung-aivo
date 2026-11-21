@@ -264,3 +264,24 @@ pnpm --filter api db:migrate:local
 The training duration of the workout metrics renders through
 `analysis.metric.minutesValue` ("{minutes} phút" / "{minutes} min") instead of
 a hard-coded "min".
+
+## The insights are described, not written (2026-11-21)
+
+The insight engine used to return the title and the message of an insight as
+plain English strings, and the dashboard, the analysis screen and the API
+printed them as they were. A Vietnamese user read
+`"Protein consistency is below target"` under a Vietnamese title.
+
+The insights follow the rule of the repository now: **the API never returns a
+user facing sentence.** An insight carries a `CopyDescriptor` — the key of the
+sentence and the numbers it is based on — and the client writes the words.
+
+- `CopyDescriptor` lives in `packages/types/src/copy.ts`.
+- The words live in `packages/i18n/src/dictionaries/engine-copy.ts`, under
+  the `engineCopy.analysis.*` keys, in `vi` and in `en`.
+- `copyText` of `@aivo/i18n` renders a descriptor in the locale of the
+  client. The dashboard and the analysis screen of both clients use it.
+- The label of a chart series follows the same rule: `ChartSeries` carries a
+  `labelKey` and never a label, so the legend of a chart is translated.
+- The suite `apps/api/src/features/weekly-report/engine-keys.test.ts` proves
+  that every key the engine emits exists in both languages.

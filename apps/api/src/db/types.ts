@@ -690,6 +690,13 @@ export type CoachRecommendationRow = {
   type: CoachRecommendation["type"];
   title: string;
   reason: string;
+  /**
+   * The copy descriptors of the recommendation, as JSON.
+   *
+   * The row of an older release carries no copy: it is normalised on the
+   * read, exactly like a weekly report of an older release.
+   */
+  copy: string | null;
   payload: Record<string, unknown> | null;
   createdAt: string;
 };
@@ -769,6 +776,13 @@ export type CreateCoachRecommendationInput = {
   type: CoachRecommendation["type"];
   title: string;
   reason: string;
+  /**
+   * The copy descriptors of the recommendation, as JSON.
+   *
+   * The API never returns a sentence: it returns the key of the sentence and
+   * the numbers it is based on, so the client writes the words itself.
+   */
+  copy: string | null;
   payload: Record<string, unknown> | null;
   now: string;
 };

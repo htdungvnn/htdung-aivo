@@ -1,0 +1,71 @@
+name: 'Set up the workspace'
+description: 'Prepare the AIVO workspace: the pinned pnpm, Node.js and the dependencies.'
+
+# The setup of the workspace was repeated in every job of every workflow.
+# Each repetition cost a checkout, a Node.js setup and a dependency install,
+# and the repetitions could drift apart.
+#
+# The action holds the one true sequence:
+#
+#   corepack enable -> setup-node -> pnpm install --frozen-lockfile
+#
+# It replaces four steps in nine jobs with one step, and it is the only place
+# that knows how the workspace is prepared.
+#
+# The input `install` is `false` for the jobs that only need Node.js, like
+# the job of the documentation. The scripts of the documentation run on
+# Node.js alone and they need none of the dependencies of the workspace, so
+# the install would be a waste of a minute.
+
+inputs:
+  install:
+    description: 'Install the dependencies of the workspace.'
+    required: false
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    # `corepack enable` puts the pnpm of the `packageManager` field of
+    # `package.json` on the PATH. The version is pinned by the repository, so
+    # every job and every machine use the same pnpm.
+    - name: Enable pnpm
+      shell: bash
+      run: corepack enable
+
+    # The Node.js of the self-hosted runner is already in the tool cache of
+    # the runner, so the setup only has to put it on the PATH.
+    #
+    # The GitHub-hosted runner has no tool cache between the jobs, so it also
+    # needs the download of the cache of the pnpm store. Without it, every
+    # job of the hosted runner downloads the whole store again.
+    #
+    # `runner.os` is `macOS` on the Mac and `Linux` on the hosted runner.
+    # The value comes from the runner itself, so it is the same on every
+    # operating system.
+    - name: Set up Node.js on the self-hosted runner
+      if: runner.os == 'macOS'
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      with:
+        node-version: 24
+
+    - name: Set up Node.js on the GitHub-hosted runner
+      if: runner.os != 'macOS'
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      with:
+        node-version: 24
+        cache: pnpm
+
+    # The store of pnpm is the one of the machine of the runner.
+    #
+    # On the self-hosted runner the store is already warm, so the install
+    # links the packages from the disk instead of downloading them. The
+    # download of the whole store was the single slowest step of the gate:
+    # it took between 168 and 268 seconds per job.
+    #
+    # `--prefer-offline` keeps the metadata of the registry out of the way
+    # when the lockfile already describes every dependency.
+    - name: Install the dependencies
+      if: inputs.install == 'true'
+      shell: bash
+      run: pnpm install --frozen-lockfile --prefer-offline

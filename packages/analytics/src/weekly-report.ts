@@ -15,10 +15,15 @@
  * 3. A rise is not a win. The direction of a change is reported as it is;
  *    whether it is good is the job of the goal of the user, and the engine
  *    never ranks two users against each other.
+ * 4. The engine never writes a sentence. Every sentence of the report is a
+ *    copy descriptor: the engine decides which sentence applies and which
+ *    numbers it is based on, and the client writes the words in the language
+ *    of the reader.
  */
 
 import type {
   AnalysisMealPhoto,
+  CopyDescriptor,
   ProgramSlot,
   WeeklyActivitySummary,
   WeeklyBodySummary,
@@ -904,9 +909,8 @@ export function buildWeeklyInsights(
     insights.push({
       kind: "RECOVERY",
       priority: WEEKLY_INSIGHT_PRIORITIES.RECOVERY,
-      title: "Your body asks for a recovery week",
-      message:
-        "The recent training load is high. A lighter week will serve you better than another push.",
+      title: { key: "engineCopy.insight.recovery.title" },
+      message: { key: "engineCopy.insight.recovery.message" },
       evidence: [
         { metric: "recovery.state", current: 1, previous: null, target: null, unit: "state" },
       ],
@@ -917,8 +921,11 @@ export function buildWeeklyInsights(
     insights.push({
       kind: "GOAL",
       priority: WEEKLY_INSIGHT_PRIORITIES.GOAL,
-      title: "Your progress towards your goal",
-      message: `You reached ${Math.round(goal.progressPercent * 100)}% of the way to your target weight.`,
+      title: { key: "engineCopy.insight.goal.title" },
+      message: {
+        key: "engineCopy.insight.goal.message",
+        vars: { percent: Math.round(goal.progressPercent * 100) },
+      },
       evidence: [
         {
           metric: "goal.progress",
@@ -935,8 +942,14 @@ export function buildWeeklyInsights(
     insights.push({
       kind: "NUTRITION",
       priority: WEEKLY_INSIGHT_PRIORITIES.NUTRITION,
-      title: "Your protein consistency",
-      message: `You reached your protein target on ${nutrition.daysReachingProteinTarget ?? 0} of the ${nutrition.loggedDays} days you logged.`,
+      title: { key: "engineCopy.insight.protein.title" },
+      message: {
+        key: "engineCopy.insight.protein.message",
+        vars: {
+          days: nutrition.daysReachingProteinTarget ?? 0,
+          logged: nutrition.loggedDays,
+        },
+      },
       evidence: [
         {
           metric: "nutrition.protein_adherence",
@@ -953,14 +966,25 @@ export function buildWeeklyInsights(
     const previousSessions = input.previousSessions.length;
 
     if (workout.completedSessions !== previousSessions) {
+      const improved = workout.completedSessions > previousSessions;
+
       insights.push({
         kind: "TRAINING",
         priority: WEEKLY_INSIGHT_PRIORITIES.TRAINING,
-        title:
-          workout.completedSessions > previousSessions
-            ? "Your training consistency improved"
-            : "Your training consistency dropped",
-        message: `You trained ${workout.completedSessions} times, ${Math.abs(workout.completedSessions - previousSessions)} ${workout.completedSessions > previousSessions ? "more" : "fewer"} than the week before.`,
+        title: {
+          key: improved
+            ? "engineCopy.insight.trainingImproved.title"
+            : "engineCopy.insight.trainingDropped.title",
+        },
+        message: {
+          key: improved
+            ? "engineCopy.insight.trainingImproved.message"
+            : "engineCopy.insight.trainingDropped.message",
+          vars: {
+            count: workout.completedSessions,
+            diff: Math.abs(workout.completedSessions - previousSessions),
+          },
+        },
         evidence: [
           {
             metric: "workout.sessions",
@@ -978,8 +1002,14 @@ export function buildWeeklyInsights(
     insights.push({
       kind: "MISSIONS",
       priority: WEEKLY_INSIGHT_PRIORITIES.MISSIONS,
-      title: "Your daily missions",
-      message: `You completed ${missions.completedMissions} of the ${missions.totalMissions} missions of the week.`,
+      title: { key: "engineCopy.insight.missions.title" },
+      message: {
+        key: "engineCopy.insight.missions.message",
+        vars: {
+          completed: missions.completedMissions,
+          total: missions.totalMissions,
+        },
+      },
       evidence: [
         {
           metric: "missions.completion",
@@ -996,8 +1026,14 @@ export function buildWeeklyInsights(
     insights.push({
       kind: "ACTIVITY",
       priority: WEEKLY_INSIGHT_PRIORITIES.ACTIVITY,
-      title: "Your activity of the week",
-      message: `You walked ${input.steps} steps, ${Math.round(input.steps / WEEK_DAYS)} a day on average.`,
+      title: { key: "engineCopy.insight.activity.title" },
+      message: {
+        key: "engineCopy.insight.activity.message",
+        vars: {
+          steps: input.steps,
+          perDay: Math.round(input.steps / WEEK_DAYS),
+        },
+      },
       evidence: [
         {
           metric: "activity.steps",
@@ -1016,8 +1052,11 @@ export function buildWeeklyInsights(
     insights.push({
       kind: "BODY",
       priority: WEEKLY_INSIGHT_PRIORITIES.BODY,
-      title: "Your weight trend",
-      message: `Your weekly average weight moved by ${change > 0 ? "+" : ""}${change.toFixed(1)} kg.`,
+      title: { key: "engineCopy.insight.body.title" },
+      message: {
+        key: "engineCopy.insight.body.message",
+        vars: { change: `${change > 0 ? "+" : ""}${change.toFixed(1)}` },
+      },
       evidence: [
         {
           metric: "body.weight_average",
@@ -1058,28 +1097,43 @@ export function buildWeeklyHighlight(
   ) {
     return {
       kind: "ALL_WORKOUTS",
-      message: `You completed every planned workout: ${workout.completedSessions} of ${workout.plannedSessions}.`,
+      message: {
+        key: "engineCopy.highlight.allWorkouts",
+        vars: {
+          completed: workout.completedSessions,
+          planned: workout.plannedSessions,
+        },
+      },
     };
   }
 
   if (missions.perfectDays > 0) {
     return {
       kind: "PERFECT_DAYS",
-      message: `You had ${missions.perfectDays} perfect day${missions.perfectDays === 1 ? "" : "s"} this week.`,
+      message: {
+        key: "engineCopy.highlight.perfectDays",
+        vars: { count: missions.perfectDays },
+      },
     };
   }
 
   if (missions.currentStreak >= missions.longestStreak && missions.currentStreak > 0) {
     return {
       kind: "STREAK",
-      message: `Your ${missions.currentStreak} day streak is your longest one yet.`,
+      message: {
+        key: "engineCopy.highlight.streak",
+        vars: { days: missions.currentStreak },
+      },
     };
   }
 
   if (workout.completedSessions > 0) {
     return {
       kind: "WORKOUTS",
-      message: `You completed ${workout.completedSessions} workout${workout.completedSessions === 1 ? "" : "s"} this week.`,
+      message: {
+        key: "engineCopy.highlight.workouts",
+        vars: { count: workout.completedSessions },
+      },
     };
   }
 
@@ -1109,9 +1163,15 @@ export function buildWeeklyImprovement(
 
     return {
       kind: "NUTRITION",
-      title: "Protein consistency",
-      message: `Your average protein was ${Math.round(nutrition.averageProteinGrams)} g a day, against a target of ${nutrition.targetProteinGrams} g.`,
-      suggestion: "Add one high protein snack a day.",
+      title: { key: "engineCopy.improvement.nutrition.title" },
+      message: {
+        key: "engineCopy.improvement.nutrition.message",
+        vars: {
+          average: Math.round(nutrition.averageProteinGrams),
+          target: nutrition.targetProteinGrams,
+        },
+      },
+      suggestion: { key: "engineCopy.improvement.nutrition.suggestion" },
       gap,
       unit: "g",
     };
@@ -1125,9 +1185,15 @@ export function buildWeeklyImprovement(
 
     return {
       kind: "TRAINING",
-      title: "Training consistency",
-      message: `You completed ${workout.completedSessions} of the ${workout.plannedSessions} planned workouts.`,
-      suggestion: "Keep one lighter session in the plan so a busy week never breaks it.",
+      title: { key: "engineCopy.improvement.training.title" },
+      message: {
+        key: "engineCopy.improvement.training.message",
+        vars: {
+          completed: workout.completedSessions,
+          planned: workout.plannedSessions,
+        },
+      },
+      suggestion: { key: "engineCopy.improvement.training.suggestion" },
       gap,
       unit: "sessions",
     };
@@ -1140,9 +1206,12 @@ export function buildWeeklyImprovement(
   ) {
     return {
       kind: "MISSIONS",
-      title: "Daily missions",
-      message: `You completed ${Math.round(missions.completionRate * 100)}% of the missions of the week.`,
-      suggestion: "Start the day with the two easiest missions so the streak stays alive.",
+      title: { key: "engineCopy.improvement.missions.title" },
+      message: {
+        key: "engineCopy.improvement.missions.message",
+        vars: { percent: Math.round(missions.completionRate * 100) },
+      },
+      suggestion: { key: "engineCopy.improvement.missions.suggestion" },
       gap: missions.totalMissions - missions.completedMissions,
       unit: "missions",
     };
@@ -1151,9 +1220,9 @@ export function buildWeeklyImprovement(
   if (input.recoveryState === "recovery_recommended") {
     return {
       kind: "RECOVERY",
-      title: "Recovery",
-      message: "The training load of the week was high for the recovery you recorded.",
-      suggestion: "Plan one lighter day and keep the sleep target within reach.",
+      title: { key: "engineCopy.improvement.recovery.title" },
+      message: { key: "engineCopy.improvement.recovery.message" },
+      suggestion: { key: "engineCopy.improvement.recovery.suggestion" },
       gap: null,
       unit: null,
     };
@@ -1355,69 +1424,89 @@ export function buildWeeklyContent(
  *
  * The headline states the strongest fact of the week. It never overstates:
  * a week with two workouts is never a great week.
+ *
+ * The engine returns the descriptor of the sentence, never the sentence.
  */
 export function buildHeadline(
   workout: WeeklyWorkoutSummary,
   missions: WeeklyMissionSummary,
   goal: WeeklyGoalSummary,
-): string {
+): CopyDescriptor {
   if (
     workout.plannedSessions !== null &&
     workout.plannedSessions > 0 &&
     workout.completedSessions >= workout.plannedSessions
   ) {
-    return "A complete week";
+    return { key: "engineCopy.headline.completeWeek" };
   }
 
   if (missions.currentStreak >= 7) {
-    return `A ${missions.currentStreak} day streak`;
+    return {
+      key: "engineCopy.headline.streak",
+      vars: { days: missions.currentStreak },
+    };
   }
 
   if (goal.progressPercent !== null && goal.progressPercent >= 0.5) {
-    return "Halfway to your goal";
+    return { key: "engineCopy.headline.halfway" };
   }
 
   if (workout.completedSessions > 0) {
-    return `A week of ${workout.completedSessions} workout${workout.completedSessions === 1 ? "" : "s"}`;
+    return {
+      key: "engineCopy.headline.workouts",
+      vars: { count: workout.completedSessions },
+    };
   }
 
-  return "Your week with AIVO";
+  return { key: "engineCopy.headline.default" };
 }
 
 /**
  * The summary of the week.
+ *
+ * The summary is made of one sentence per part of the week that carried
+ * data, so it is a list of descriptors and not a single string.
  */
 export function buildSummary(
   input: WeeklyReportEngineInput,
   workout: WeeklyWorkoutSummary,
   nutrition: WeeklyNutritionSummary,
   missions: WeeklyMissionSummary,
-): string {
-  const parts: string[] = [];
+): CopyDescriptor[] {
+  const parts: CopyDescriptor[] = [];
 
   if (workout.completedSessions > 0) {
-    parts.push(
-      `You completed ${workout.completedSessions} workout${workout.completedSessions === 1 ? "" : "s"} this week.`,
-    );
+    parts.push({
+      key: "engineCopy.summary.workouts",
+      vars: { count: workout.completedSessions },
+    });
   }
 
   if (nutrition.loggedDays > 0) {
-    parts.push(
-      `You logged ${nutrition.loggedDays} of the ${nutrition.expectedDays} days of nutrition.`,
-    );
+    parts.push({
+      key: "engineCopy.summary.nutrition",
+      vars: {
+        logged: nutrition.loggedDays,
+        expected: nutrition.expectedDays,
+      },
+    });
   }
 
   if (missions.totalMissions > 0) {
-    parts.push(
-      `You completed ${missions.completedMissions} of the ${missions.totalMissions} daily missions.`,
-    );
+    parts.push({
+      key: "engineCopy.summary.missions",
+      vars: {
+        completed: missions.completedMissions,
+        total: missions.totalMissions,
+      },
+    });
   }
 
   if (parts.length === 0) {
-    return "We did not get enough activity data to build your normal weekly analysis. Start with one small goal this week.";
+    return [{ key: "engineCopy.summary.empty" }];
   }
 
-  return parts.join(" ");
+  return parts;
 }
 
 /**

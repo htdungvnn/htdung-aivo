@@ -6,7 +6,7 @@
  * downsamples, so that a chart never receives thousands of raw points.
  */
 
-import type { AnalysisPeriod, ChartSeries } from "@aivo/types";
+import type { AnalysisPeriod, ChartSeries, CopyDescriptor } from "@aivo/types";
 
 /** The resolution of a chart, per period. */
 export type ChartResolution = "daily" | "weekly" | "monthly";
@@ -187,25 +187,36 @@ export function computeYDomain(
  *
  * Every chart carries one, so the information of the chart is never only
  * visual.
+ *
+ * The summary is a copy descriptor, like every other sentence of the engine:
+ * the client writes it in the language of the reader.
  */
 export function buildChartSummary(
   series: ChartSeries,
   unit: string,
-): string {
+): CopyDescriptor {
   const known = series.points.filter(
     (point): point is { timestamp: string; value: number } =>
       point.value !== null,
   );
 
   if (known.length === 0) {
-    return "No measurement yet.";
+    return { key: "engineCopy.chart.noMeasurement" };
   }
 
   const first = known[0]!;
   const last = known[known.length - 1]!;
   const change = last.value - first.value;
 
-  return `${series.label}: ${last.value} ${unit} on ${last.timestamp}, ${
-    change >= 0 ? "+" : ""
-  }${change.toFixed(1)} ${unit} since ${first.timestamp}.`;
+  return {
+    key: "engineCopy.chart.summary",
+    vars: {
+      label: series.labelKey,
+      value: last.value,
+      unit,
+      date: last.timestamp,
+      change: `${change >= 0 ? "+" : ""}${change.toFixed(1)}`,
+      from: first.timestamp,
+    },
+  };
 }

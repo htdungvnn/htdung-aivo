@@ -10,6 +10,7 @@
  */
 
 import type { AnalysisMealPhoto } from "./analysis";
+import type { CopyDescriptor } from "./copy";
 
 /** The lifecycle of a weekly report. */
 export type WeeklyReportStatus =
@@ -346,10 +347,10 @@ export type WeeklyInsight = {
   kind: WeeklyInsightKind;
   /** The priority of the insight. A lower number is more important. */
   priority: number;
-  /** The title of the insight. */
-  title: string;
-  /** The explanation of the insight. */
-  message: string;
+  /** The title of the insight, described and not written. */
+  title: CopyDescriptor;
+  /** The explanation of the insight, described and not written. */
+  message: CopyDescriptor;
   /** The numbers the insight is based on. */
   evidence: {
     metric: string;
@@ -364,20 +365,20 @@ export type WeeklyInsight = {
 export type WeeklyHighlight = {
   /** The kind of the achievement. */
   kind: WeeklyHighlightKind;
-  /** The explanation of the achievement. */
-  message: string;
+  /** The explanation of the achievement, described and not written. */
+  message: CopyDescriptor;
 };
 
 /** The one improvement area of the week. */
 export type WeeklyImprovementArea = {
   /** The kind of the improvement. */
   kind: WeeklyImprovementKind;
-  /** The title of the improvement. */
-  title: string;
-  /** The explanation of the improvement. */
-  message: string;
-  /** The suggested action. */
-  suggestion: string;
+  /** The title of the improvement, described and not written. */
+  title: CopyDescriptor;
+  /** The explanation of the improvement, described and not written. */
+  message: CopyDescriptor;
+  /** The suggested action, described and not written. */
+  suggestion: CopyDescriptor;
   /** The gap between the week and the target. */
   gap: number | null;
   /** The unit of the gap. */
@@ -418,14 +419,20 @@ export type WeeklyScore = {
 /**
  * The content of a weekly report.
  *
- * The content is the part of the report that the model may rewrite. Every
- * number of it comes from the deterministic engine.
+ * The content is the part of the report that reads as prose. Every sentence
+ * of it is a copy descriptor, so the client renders it in the language of the
+ * reader. Every number of it comes from the deterministic engine.
  */
 export type WeeklyReportContent = {
-  /** The headline of the report. */
-  headline: string;
-  /** The summary of the week. */
-  summary: string;
+  /** The headline of the report, described and not written. */
+  headline: CopyDescriptor;
+  /**
+   * The summary of the week.
+   *
+   * A summary is made of one sentence per part of the week that carried
+   * data, so it is a list and not a single string.
+   */
+  summary: CopyDescriptor[];
   /** The insights of the week, the most important first. */
   insights: WeeklyInsight[];
   /** The achievement of the week, when there is one. */
@@ -485,7 +492,8 @@ export type WeeklyReportListItem = {
   id: string;
   periodStart: string;
   periodEnd: string;
-  headline: string;
+  /** The headline of the report, described and not written. */
+  headline: CopyDescriptor;
   /** The share of the missions that were completed, from 0 to 1. */
   completionRate: number | null;
   /** The score of the week, from 0 to 100. */

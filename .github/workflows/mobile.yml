@@ -68,23 +68,8 @@ jobs:
         # `v7` declares the `node24` runtime.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Enable pnpm
-        run: corepack enable
-
-      - name: Setup Node.js
-        # Pinned to a commit SHA, never to a floating tag.
-        #
-        # `actions/setup-node@v4` declares the `node20` runtime, which the
-        # hosted runners no longer provide, so the job failed to start.
-        # `v7` declares the `node24` runtime.
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
 
       - name: Verify mobile configuration
         working-directory: apps/mobile

@@ -147,7 +147,7 @@ export function calculateNutritionAnalytics(
 
   const caloriesSeries: ChartSeries = {
     id: "nutrition.calories",
-    label: "Calories",
+    labelKey: "engineCopy.series.nutrition.calories",
     unit: "kcal",
     points: days.map((day) => ({
       timestamp: day.date,
@@ -157,7 +157,7 @@ export function calculateNutritionAnalytics(
 
   const proteinSeries: ChartSeries = {
     id: "nutrition.protein",
-    label: "Protein",
+    labelKey: "engineCopy.series.nutrition.protein",
     unit: "g",
     points: days.map((day) => ({
       timestamp: day.date,
@@ -168,7 +168,7 @@ export function calculateNutritionAnalytics(
   const macroSeries: ChartSeries[] = [
     {
       id: "nutrition.protein",
-      label: "Protein",
+      labelKey: "engineCopy.series.nutrition.protein",
       unit: "g",
       points: days.map((day) => ({
         timestamp: day.date,
@@ -177,7 +177,7 @@ export function calculateNutritionAnalytics(
     },
     {
       id: "nutrition.carbohydrates",
-      label: "Carbohydrates",
+      labelKey: "engineCopy.series.nutrition.carbohydrates",
       unit: "g",
       points: days.map((day) => ({
         timestamp: day.date,
@@ -186,7 +186,7 @@ export function calculateNutritionAnalytics(
     },
     {
       id: "nutrition.fat",
-      label: "Fat",
+      labelKey: "engineCopy.series.nutrition.fat",
       unit: "g",
       points: days.map((day) => ({
         timestamp: day.date,

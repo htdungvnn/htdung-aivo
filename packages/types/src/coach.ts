@@ -1,3 +1,5 @@
+import type { CopyDescriptor } from "./copy";
+
 /**
  * Shared AI Coach contracts for AIVO.
  *
@@ -190,12 +192,21 @@ export type RecommendationType =
   | "MOBILITY"
   | "REST";
 
-/** A recommendation, with the reason it was made. */
+/**
+ * A recommendation, with the reason it was made.
+ *
+ * The title and the reason are copy descriptors, like every other sentence of
+ * the product: the deterministic rules decide which sentence applies and which
+ * numbers it is based on, and the client writes the words in the language of
+ * the reader.
+ */
 export type CoachRecommendation = {
   id: string;
   type: RecommendationType;
-  title: string;
-  reason: string;
+  /** The title of the recommendation, described and not written. */
+  title: CopyDescriptor;
+  /** The reason of the recommendation, described and not written. */
+  reason: CopyDescriptor;
   /** The structured payload of the recommendation, when it has one. */
   payload: Record<string, unknown> | null;
   createdAt: string;

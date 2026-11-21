@@ -16,6 +16,7 @@ import {
 } from "@aivo/analytics";
 import type {
   AnalysisMealPhoto,
+  CopyDescriptor,
   ExerciseId,
   Goal,
   HealthSnapshotNutritionTarget,
@@ -72,6 +73,138 @@ export function momentWindow(
   const to = new Date(Date.parse(`${toDate}T23:59:59.999Z`) + day);
 
   return { from: from.toISOString(), to: to.toISOString() };
+}
+
+/**
+ * The headline of a report that was stored before the copy became a
+ * descriptor.
+ *
+ * A report generated before the change stores a sentence and not a key. The
+ * sentence is kept as it is, so a report that was already written still
+ * shows its own headline, and the interface falls back to the key of the
+ * headline when the sentence is missing.
+ */
+function storedHeadline(headline: unknown): CopyDescriptor {
+  if (typeof headline === "string") {
+    return { key: "engineCopy.headline.legacy", vars: { text: headline } };
+  }
+
+  if (
+    headline &&
+    typeof headline === "object" &&
+    typeof (headline as CopyDescriptor).key === "string"
+  ) {
+    return headline as CopyDescriptor;
+  }
+
+  return { key: "engineCopy.headline.default" };
+}
+
+/**
+ * A sentence of a report that was stored before the copy became a
+ * descriptor.
+ *
+ * The sentence is kept as it is. The client renders it in the language of the
+ * reader when the sentence already is a sentence, and it falls back to the
+ * generic sentence of the section when the stored value is not usable.
+ */
+function storedSentence(
+  value: unknown,
+  fallbackKey: string,
+): CopyDescriptor {
+  if (
+    value &&
+    typeof value === "object" &&
+    typeof (value as CopyDescriptor).key === "string"
+  ) {
+    return value as CopyDescriptor;
+  }
+
+  if (typeof value === "string" && value.length > 0) {
+    return { key: "engineCopy.headline.legacy", vars: { text: value } };
+  }
+
+  return { key: fallbackKey };
+}
+
+/**
+ * The content of a report that was stored before the copy became a
+ * descriptor.
+ *
+ * A report generated before the change stored sentences, and the contract
+ * now stores descriptors. The report is read back as it was written: the
+ * sentence of the stored report is kept as it is, so no report that was
+ * already written loses its own wording.
+ *
+ * The content of a report is written by the engine on every generation, so
+ * this only concerns the reports that were stored before the change.
+ */
+function storedContent(content: unknown): WeeklyReportContent {
+  const raw = (content ?? {}) as Record<string, unknown>;
+
+  const summary = Array.isArray(raw.summary)
+    ? raw.summary.map((part) =>
+        storedSentence(part, "engineCopy.summary.empty"),
+      )
+    : typeof raw.summary === "string" && raw.summary.length > 0
+      ? [
+          {
+            key: "engineCopy.headline.legacy",
+            vars: { text: raw.summary },
+          } satisfies CopyDescriptor,
+        ]
+      : [{ key: "engineCopy.summary.empty" } satisfies CopyDescriptor];
+
+  const insights = Array.isArray(raw.insights)
+    ? (raw.insights as Record<string, unknown>[]).map((insight) => ({
+        ...insight,
+        title: storedSentence(insight?.title, "engineCopy.insight.goal.title"),
+        message: storedSentence(
+          insight?.message,
+          "engineCopy.insight.goal.message",
+        ),
+      }))
+    : [];
+
+  const highlight = raw.highlight
+    ? {
+        ...(raw.highlight as Record<string, unknown>),
+        message: storedSentence(
+          (raw.highlight as Record<string, unknown>).message,
+          "engineCopy.highlight.workouts",
+        ),
+      }
+    : null;
+
+  const improvementArea = raw.improvementArea
+    ? {
+        ...(raw.improvementArea as Record<string, unknown>),
+        title: storedSentence(
+          (raw.improvementArea as Record<string, unknown>).title,
+          "engineCopy.improvement.training.title",
+        ),
+        message: storedSentence(
+          (raw.improvementArea as Record<string, unknown>).message,
+          "engineCopy.improvement.training.message",
+        ),
+        suggestion: storedSentence(
+          (raw.improvementArea as Record<string, unknown>).suggestion,
+          "engineCopy.improvement.training.suggestion",
+        ),
+      }
+    : null;
+
+  return {
+    headline: storedHeadline(raw.headline),
+    summary,
+    insights: insights as WeeklyReportContent["insights"],
+    highlight: highlight as WeeklyReportContent["highlight"],
+    improvementArea:
+      improvementArea as WeeklyReportContent["improvementArea"],
+    nextWeekFocus: Array.isArray(raw.nextWeekFocus)
+      ? (raw.nextWeekFocus as WeeklyReportContent["nextWeekFocus"])
+      : [],
+  };
 }
 
 /**
@@ -236,7 +369,7 @@ export class WeeklyReportService {
       id: string;
       periodStart: string;
       periodEnd: string;
-      headline: string;
+      headline: CopyDescriptor;
       completionRate: number | null;
       score: number | null;
       generatedAt: string | null;
@@ -257,14 +390,13 @@ export class WeeklyReportService {
         id: row.id,
         periodStart: row.periodStart,
         periodEnd: row.periodEnd,
-        headline: row.content.headline ?? "",
+        headline: storedContent(row.content).headline,
         completionRate: row.missions.completionRate ?? null,
         score: row.score.score ?? null,
         generatedAt: row.generatedAt,
       })),
     };
   }
-
   /**
    * The most recent report of the user.
    *
@@ -278,6 +410,19 @@ export class WeeklyReportService {
     const existing = await this.repository.findLatestReport(userId);
 
     if (existing) {
+      if (this.isLegacyContent(existing.content)) {
+        // The report was written before the copy became a descriptor. It is
+        // generated again, so the report carries the same wording in the
+        // language of the reader as every other report.
+        return {
+          report: await this.generate(
+            userId,
+            { from: existing.periodStart, to: existing.periodEnd },
+            request.timeZone,
+          ),
+        };
+      }
+
       return { report: this.toReport(existing) };
     }
 
@@ -368,12 +513,52 @@ export class WeeklyReportService {
     );
 
     if (existing) {
+      if (this.isLegacyContent(existing.content)) {
+        // The report was written before the copy became a descriptor. It is
+        // generated again, so the report of the week carries the same
+        // wording in the language of the reader as every other report.
+        return this.generate(userId, period, request.timeZone);
+      }
+
       return this.toReport(existing);
     }
 
     const report = await this.generate(userId, period, request.timeZone);
 
     return report;
+  }
+
+  /**
+   * True when the content of a report was written before the copy became a
+   * descriptor.
+   *
+   * A report that carries a sentence instead of a key is a report of the
+   * previous format. The report is generated again, so the sentences of the
+   * engine are described and not written, and the client renders them in the
+   * language of the reader.
+   */
+  private isLegacyContent(content: unknown): boolean {
+    const raw = (content ?? {}) as Record<string, unknown>;
+
+    if (typeof raw.headline === "string") {
+      return true;
+    }
+
+    if (typeof raw.summary === "string") {
+      return true;
+    }
+
+    const parts = Array.isArray(raw.summary) ? raw.summary : [];
+    const insightList = Array.isArray(raw.insights) ? raw.insights : [];
+
+    return (
+      parts.some((part) => typeof part === "string") ||
+      insightList.some(
+        (insight) =>
+          typeof (insight as Record<string, unknown>)?.title === "string" ||
+          typeof (insight as Record<string, unknown>)?.message === "string",
+      )
+    );
   }
 
   /**
@@ -1159,7 +1344,7 @@ export class WeeklyReportService {
       missions: row.missions,
       body: row.body,
       trends: row.trends,
-      content: row.content,
+      content: storedContent(row.content),
       score: row.score,
       isFirstReport: row.isFirstReport,
       generatedAt: row.generatedAt,

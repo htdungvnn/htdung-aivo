@@ -70,8 +70,8 @@ describe("the coach dashboard", () => {
         {
           id: "rec-1",
           type: "EXERCISE",
-          title: "Squat",
-          reason: "Bài này bổ sung cho nhóm cơ bạn vừa tập.",
+          title: { key: "coach.exercise.SQUAT.name" },
+          reason: { key: "engineCopy.coach.reason.balance" },
           payload: null,
           createdAt: "2026-11-13T03:00:00.000Z",
         },
@@ -107,7 +107,7 @@ describe("the coach dashboard", () => {
     });
 
     expect(
-      screen.getByText("Bài này bổ sung cho nhóm cơ bạn vừa tập."),
+      screen.getByText("Bài này bổ sung cho nhóm cơ bạn vừa tập, giúp cân bằng cả tuần."),
     ).toBeTruthy();
   });
 

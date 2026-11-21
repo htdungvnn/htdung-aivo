@@ -168,13 +168,13 @@ export function calculateWorkoutAnalytics(
     sessionLoad,
     weeklyFrequencySeries: {
       id: "workout.sessions",
-      label: "Sessions",
+      labelKey: "engineCopy.series.workout.sessions",
       unit: "sessions",
       points: weeklyFrequency,
     },
     loadSeries: {
       id: "workout.session_load",
-      label: "Training load",
+      labelKey: "engineCopy.series.workout.session_load",
       unit: "AU",
       points: loadPerDay,
     },

@@ -71,11 +71,8 @@ push to `main` is never cancelled, so a release is never interrupted.
 | Job         | Depends on | Runs when                                 | What it does                                                |
 | ----------- | ---------- | ----------------------------------------- | ----------------------------------------------------------- |
 | `changes`   | —          | always                                    | Classifies the changed workspaces with `scripts/ci/detect-changes.sh` |
-| `lint`      | `changes`  | any workspace changed                     | `turbo run lint --filter=...[$base]`                        |
-| `types`     | `changes`  | any workspace changed                     | `turbo run check-types --filter=...[$base]`                 |
-| `test`      | `changes`  | any workspace changed                     | `turbo run test --filter=...[$base]`                        |
+| `quality`   | `changes`  | any workspace changed                     | `turbo run lint`, `check-types`, `test` and `build` with `--filter=...[$base]` |
 | `docs`      | `changes`  | any workspace, document or script changed | The six checks of the documentation, described below       |
-| `build`     | `changes`  | any workspace changed                     | `turbo run build --filter=...[$base]`                       |
 | `security`  | —          | always                                    | `pnpm audit`, gitleaks scan, secret-file check              |
 | `web-e2e`   | `changes`  | `apps/web/**` or `packages/**` changed    | Playwright suite against `vite preview`                     |
 | `mobile-ci` | `changes`  | `apps/mobile/**` or `packages/**` changed | Mobile type check, unit tests and Expo dependency check     |
@@ -131,10 +128,7 @@ output is used by every quality job for exactly this reason.
 **Branch protection.** Configure the following as required status checks so a
 pull request cannot merge while any of them is red:
 
-- `Lint`
-- `Type check`
-- `Test`
-- `Build`
+- `Quality`
 - `Security`
 - `Docs`
 - `Web end-to-end tests`
@@ -144,6 +138,58 @@ A job that is skipped because nothing relevant changed reports as **skipped**,
 not as passed. GitHub treats a skipped required check as successful, but the
 `changes` job guarantees that the check that actually matters for a given
 change is never skipped by accident.
+
+**The `Quality` job holds four gates.** The lint, the type check, the test and
+the build ran in four separate jobs. Each one repeated the same checkout, the
+same Node.js setup and the same dependency install, and the runner executes
+one job at a time, so the four jobs could never overlap: they only queued
+behind each other and each one paid the setup again.
+
+They are now one job. The four gates run in the order of the dependency graph
+of Turborepo, and a task that a change did not touch is restored from the
+cache of Turborepo instead of running again.
+
+**The setup of the workspace is a composite action.** Every job that needs the
+dependencies used to repeat four steps: `corepack enable`, `actions/setup-node`,
+`pnpm install` and the restore of the cache of Turborepo. The action
+`.github/actions/setup-workspace` holds the one true sequence, so the
+repetitions cannot drift apart:
+
+```yaml
+- name: Set up the workspace
+  uses: ./.github/actions/setup-workspace
+```
+
+**The remote cache of GitHub is not used.** The `cache: pnpm` option of
+`actions/setup-node` downloaded the whole pnpm store, which is 1.08 GB, on
+every single job of the gate. It took between 168 and 268 seconds per job at
+the bandwidth of the connection of the runner, and it was the single slowest
+step of the pipeline by a wide margin.
+
+It was also entirely redundant. The runner is a self-hosted Mac that keeps its
+work directory between the jobs, and its pnpm store is already warm on the
+disk. The install now links the packages from the local store instead of
+downloading them again.
+
+The cache of Turborepo stays on the disk of the runner too. It never held more
+than a few hundred kilobytes, so the remote cache was not worth the download
+either.
+
+The hosted runner is different: it has no warm store and no tool cache
+between the jobs. The action therefore enables the cache of the store when the
+job does not run on the Mac, so the hosted mode keeps its speed.
+
+**The measured result.** The gate ran on the runner on the 21st of November
+2026, before and after the change, on the same pull request:
+
+| Run       | Wall clock | Sum of the jobs | Jobs |
+| --------- | ---------- | --------------- | ---- |
+| Before    | 2390 s     | 2105 s          | 9    |
+| After     | 362 s      | 340 s           | 6    |
+
+The setup of the workspace fell from 210 to 268 seconds per job to 19
+seconds, and the four gates of the `Quality` job finish in 89 seconds
+together.
 
 **The jobs run on a self-hosted Mac.** Every job of every workflow declares
 `runs-on: [self-hosted, macOS, ARM64, aivo]` instead of `ubuntu-latest`. A

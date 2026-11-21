@@ -332,6 +332,21 @@ endpoint answers with the empty recommendation set instead of guessing.
 > thrown yet. The service answers with an empty list. The error code is
 > reserved for the phase that makes the absence of a plan an explicit answer.
 
+> **Note.** A recommendation carries a copy descriptor and never a sentence:
+> `title` and `reason` name the sentence in the dictionary of the app, and
+> the client writes the words in the language of the reader. The descriptor
+> of an exercise is the key of its name (`coach.exercise.SQUAT.name`), the
+> reason of an exercise is one of the four sentences of
+> `engineCopy.coach.reason.*`, and the reasons of the recovery, of the
+> protein and of the calories are `engineCopy.coach.recovery.*`,
+> `engineCopy.coach.protein.*` and `engineCopy.coach.calorie.*`.
+>
+> The copy is stored with the row, in the `copy` column of
+> `coach_recommendation`. A row of an older release holds a raw sentence and
+> no copy: it is normalised on the read, exactly like a weekly report of an
+> older release, and the sentence is kept as it is through
+> `engineCopy.coach.legacy`.
+
 ### 3.4 The AI
 
 The model only rewrites the wording. It never produces a number.

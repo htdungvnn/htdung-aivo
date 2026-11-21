@@ -20,7 +20,7 @@ import {
 function series(id: string, values: (number | null)[]): ChartSeries {
   return {
     id,
-    label: id,
+    labelKey: id,
     unit: "kg",
     points: values.map((value, index) => ({
       timestamp: `2026-11-${String(index + 1).padStart(2, "0")}`,

@@ -245,7 +245,7 @@ export function calculateMovementAnalytics(
 
   const qualitySeries: ChartSeries = {
     id: "movement.quality",
-    label: "Movement quality",
+    labelKey: "engineCopy.series.movement.quality",
     unit: "/100",
     points: sessions.map((session, index) => ({
       timestamp: session.date,

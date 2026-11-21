@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import type { WeeklyReport, WeeklyReportListItem } from "@aivo/types";
+import { copyText } from "@aivo/i18n";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
@@ -143,7 +144,7 @@ export function WeeklyReportList() {
             </p>
 
             <p className="text-lg font-bold text-ink">
-              {latest.content.headline}
+              {copyText(locale, latest.content.headline)}
             </p>
           </Link>
         ) : null}
@@ -167,7 +168,7 @@ export function WeeklyReportList() {
                     {periodTitle(locale, report)}
                   </p>
 
-                  <p className="text-lg font-bold text-ink">{report.headline}</p>
+                  <p className="text-lg font-bold text-ink">{copyText(locale, report.headline)}</p>
 
                   <p className="text-sm text-muted">
                     {report.score === null

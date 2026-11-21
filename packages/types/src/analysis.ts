@@ -1,3 +1,5 @@
+import type { CopyDescriptor } from "./copy";
+
 /**
  * Shared analysis contracts for AIVO.
  *
@@ -100,10 +102,10 @@ export type AnalysisInsight = {
   id: string;
   category: AnalysisDomain;
   type: InsightType;
-  /** A short title, written by the server. */
-  title: string;
-  /** The explanation, written by the server. */
-  message: string;
+  /** A short title, described by the server and not written by it. */
+  title: CopyDescriptor;
+  /** The explanation, described by the server and not written by it. */
+  message: CopyDescriptor;
   /** The numbers the insight is based on. */
   evidence: InsightEvidence[];
   /** The priority of the insight. A higher number is more important. */
@@ -142,10 +144,17 @@ export type ChartPoint = {
   value: number | null;
 };
 
-/** A series of a chart. */
+/**
+ * A series of a chart.
+ *
+ * The label is the key of the sentence that names the series, never the
+ * sentence itself: the chart legend is rendered in the language of the
+ * reader.
+ */
 export type ChartSeries = {
   id: string;
-  label: string;
+  /** The key of the label of the series in the dictionary. */
+  labelKey: string;
   unit: string;
   points: ChartPoint[];
 };

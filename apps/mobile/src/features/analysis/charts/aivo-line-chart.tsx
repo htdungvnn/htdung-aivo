@@ -17,6 +17,8 @@ import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { axisFont } from "./chart-font";
+import type { TranslationKey } from "@aivo/i18n";
+
 import {
   pivotSeries,
   shortDateLabel,
@@ -94,7 +96,7 @@ export function AivoLineChart({
 }: AivoLineChartProps) {
   const colors = chartColors(mode);
   const primary = color ?? colors.brand;
-  const { locale } = useLocale();
+  const { locale, t } = useLocale();
   const { rows, slots } = useMemo(() => pivotSeries(series), [series]);
   const domain = yDomainOf(series);
   const font = axisFont();
@@ -217,7 +219,7 @@ export function AivoLineChart({
                 key={slot}
                 style={[styles.tooltipValue, { color: colors.ink }]}
               >
-                {index === 0 ? series[0]?.label : series[index]?.label}:{" "}
+                {t((index === 0 ? series[0]?.labelKey : series[index]?.labelKey) as TranslationKey)}:{" "}
                 {value === null || value === undefined
                   ? "—"
                   : `${Math.round(value * 10) / 10} ${series[index]?.unit ?? ""}`}

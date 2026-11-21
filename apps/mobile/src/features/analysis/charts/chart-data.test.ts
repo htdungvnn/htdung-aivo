@@ -58,7 +58,7 @@ function series(
   id: string,
   points: { timestamp: string; value: number | null }[],
 ): ChartSeries {
-  return { id, label: id, unit: "kg", points };
+  return { id, labelKey: id, unit: "kg", points };
 }
 
 describe("pivotSeries", () => {

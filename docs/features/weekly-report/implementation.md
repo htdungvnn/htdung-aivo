@@ -423,6 +423,48 @@ analysis engine and no endpoint was added. A day a series does not carry
 shows a dash, never a zero. The saved weekly reports moved to
 `/progress/reports/weekly`. The mobile app keeps its screens.
 
+### 8.12 The report is described, not written (2026-11-21)
+
+The engine used to return the sentences of the report as plain English
+strings, and the clients printed them as they were. A Vietnamese user read
+`"A week of 9 workouts"` under a Vietnamese title, and the same sentence
+reached the web app and the email.
+
+The report now follows the rule of the repository: **the API never returns a
+user facing sentence.**
+
+| Element | Before | Now |
+| -------- | ------ | --- |
+| The headline | `"A week of 9 workouts"` | `{ key: "engineCopy.headline.workouts", vars: { count: 9 } }` |
+| The summary | one English string | a list of descriptors, one per part of the week |
+| The title and the message of an insight | English strings | descriptors |
+| The achievement and the improvement area | English strings | descriptors |
+| The label of a chart series | `"Weight"` | `labelKey: "engineCopy.series.body.weight"` |
+
+- `CopyDescriptor` is the shared shape of the sentence: the key of the
+  sentence and the numbers it is based on. It lives in
+  `packages/types/src/copy.ts`.
+- The words live in `packages/i18n/src/dictionaries/engine-copy.ts`, in `vi`
+  and in `en`. The keys are namespaced `engineCopy.*`.
+- `copyText` and `copyTextList` of `@aivo/i18n` render a descriptor in the
+  locale of the client. Both clients use them, so a sentence reads the same
+  way in the mobile app and in the web app.
+- The email is the documented exception: it is rendered on the server, outside
+  of any app, so it carries its own copy (`VI_COPY` and `EN_COPY` of
+  `weekly-report.email.ts`). It renders the descriptors with `copyText` and the
+  locale of the user.
+- A report that was stored before the change keeps its own sentence: the
+  service reads it with `storedHeadline`, which wraps a legacy string in the
+  descriptor of `engineCopy.headline.legacy`. No report loses its headline.
+- `packages/analytics` never depends on `packages/i18n`: the engine names a
+  sentence and the dictionary holds the words. The direction of the dependency
+  is the one of the repository.
+- The suite `apps/api/src/features/weekly-report/engine-keys.test.ts` builds a
+  report and a set of insights and proves that every key they carry exists in
+  both languages. The suite
+  `packages/i18n/src/dictionaries/engine-copy.test.ts` proves that the two
+  languages carry the same keys and the same placeholders.
+
 ---
 
 ## 9. How to verify

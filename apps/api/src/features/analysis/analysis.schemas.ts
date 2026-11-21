@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { copyDescriptorSchema } from "@aivo/validation";
+
 /**
  * The schemas of the analysis responses.
  *
@@ -59,7 +61,7 @@ export const chartPointSchema = z.object({
 /** A series of a chart. */
 export const chartSeriesSchema = z.object({
   id: z.string(),
-  label: z.string(),
+  labelKey: z.string(),
   unit: z.string(),
   points: z.array(chartPointSchema),
 });
@@ -168,8 +170,8 @@ export const analysisInsightSchema = z.object({
   id: z.string(),
   category: analysisDomainSchema,
   type: z.enum(["positive", "neutral", "attention"]),
-  title: z.string(),
-  message: z.string(),
+  title: copyDescriptorSchema,
+  message: copyDescriptorSchema,
   evidence: z.array(
     z.object({
       metric: z.string(),

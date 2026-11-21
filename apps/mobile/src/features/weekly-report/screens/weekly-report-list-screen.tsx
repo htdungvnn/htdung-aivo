@@ -8,7 +8,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { WeeklyReport, WeeklyReportListItem } from "@aivo/types";
-import { shortDateLabel } from "@aivo/i18n";
+import { copyText, shortDateLabel } from "@aivo/i18n";
 import { paletteFor } from "@aivo/theme";
 
 import { AivoText } from "@/components/aivo-text";
@@ -121,7 +121,7 @@ export function WeeklyReportListScreen({
               </AivoText>
 
               <AivoText style={[styles.headline, { color: colors.ink }]}>
-                {latest.content.headline}
+                {copyText(locale, latest.content.headline)}
               </AivoText>
             </Pressable>
           ) : undefined
@@ -144,7 +144,7 @@ export function WeeklyReportListScreen({
             </AivoText>
 
             <AivoText style={[styles.headline, { color: colors.ink }]}>
-              {item.headline}
+              {copyText(locale, item.headline)}
             </AivoText>
 
             <AivoText style={[styles.muted, { color: colors.muted }]}>

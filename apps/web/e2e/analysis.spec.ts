@@ -12,7 +12,7 @@ import { signIn } from "./helpers";
  * goal and the insights.
  */
 
-const emptySeries = { id: "empty", label: "Rỗng", unit: "", points: [] };
+const emptySeries = { id: "empty", labelKey: "engineCopy.series.body.weight", unit: "", points: [] };
 
 /**
  * An overview of a user who has trained for a month.
@@ -38,7 +38,7 @@ const overview = {
     },
     weightSeries: {
       id: "weight",
-      label: "Cân nặng",
+      labelKey: "engineCopy.series.body.weight",
       unit: "kg",
       points: [
         { timestamp: "2026-10-15", value: 71 },
@@ -49,7 +49,7 @@ const overview = {
     },
     weightMovingAverageSeries: {
       id: "weight_ma",
-      label: "Trung bình 7 ngày",
+      labelKey: "engineCopy.series.body.weight_ma7",
       unit: "kg",
       points: [
         { timestamp: "2026-10-15", value: 70.9 },
@@ -83,7 +83,7 @@ const overview = {
     expectedDays: 30,
     caloriesSeries: {
       id: "calories",
-      label: "Calo",
+      labelKey: "engineCopy.series.nutrition.calories",
       unit: "kcal",
       points: [
         { timestamp: "2026-10-15", value: 1900 },
@@ -92,7 +92,7 @@ const overview = {
     },
     proteinSeries: {
       id: "protein",
-      label: "Protein",
+      labelKey: "engineCopy.series.nutrition.protein",
       unit: "g",
       points: [
         { timestamp: "2026-10-15", value: 100 },
@@ -111,7 +111,7 @@ const overview = {
     sessionLoad: 430,
     weeklyFrequencySeries: {
       id: "frequency",
-      label: "Số buổi",
+      labelKey: "engineCopy.series.workout.sessions",
       unit: "buổi",
       points: [
         { timestamp: "2026-10-19", value: 3 },
@@ -167,8 +167,10 @@ const overview = {
       id: "insight-1",
       category: "body",
       type: "positive",
-      title: "Cân nặng đang giảm đều",
-      message: "Bạn giảm 1,6 kg trong 30 ngày gần nhất.",
+      // The title and the message are copy descriptors: the engine decides
+      // which sentence applies, and the client writes the words of its locale.
+      title: { key: "engineCopy.analysis.weight.title" },
+      message: { key: "engineCopy.analysis.weight.message", vars: { change: "1,6" } },
       evidence: [{ metric: "weight_change_kg", current: -1.6, unit: "kg" }],
       priority: 10,
       createdAt: "2026-11-13T03:00:00.000Z",
@@ -276,7 +278,7 @@ test.describe("the analysis dashboard", () => {
     await page.goto("/progress");
 
     await expect(page.getByTestId("analysis-insight")).toContainText(
-      "Cân nặng đang giảm đều",
+      "Cân nặng của bạn đang giảm",
     );
   });
 

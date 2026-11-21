@@ -15,6 +15,7 @@
     "@aivo/ai": "workspace:*",
     "@aivo/analytics": "workspace:*",
     "@aivo/coach-content": "workspace:*",
+    "@aivo/i18n": "workspace:*",
     "@aivo/nutrition-content": "workspace:*",
     "@aivo/types": "workspace:*",
     "@aivo/validation": "workspace:*",

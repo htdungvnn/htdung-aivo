@@ -10,7 +10,7 @@ import type {
   DashboardScoreComponentId,
 } from "@aivo/types";
 import type { ChartColorRole } from "@aivo/theme";
-import { formatNumber, type TranslationKey } from "@aivo/i18n";
+import { copyText, formatNumber, type TranslationKey } from "@aivo/i18n";
 import { Card, ErrorState, Panel } from "@aivo/ui";
 
 import { TrialChip } from "@/src/features/billing/trial-chip";
@@ -612,10 +612,10 @@ export function Dashboard({ view = "today" }: { view?: DashboardView } = {}) {
                     <li data-testid="dashboard-insight" key={insight.id}>
                       <Card className="p-5">
                         <p className="text-[1.0625rem] font-semibold text-ink">
-                          {insight.title}
+                          {copyText(locale, insight.title)}
                         </p>
                         <p className="mt-1 text-sm leading-relaxed text-muted">
-                          {insight.message}
+                          {copyText(locale, insight.message)}
                         </p>
                       </Card>
                     </li>
