@@ -14,12 +14,13 @@ on:
           - macos
           - github-hosted
 
-# The anchor holds the one expression of the selection. Every job refers to
-# it, so the expression cannot drift apart between the jobs.
-x-aivo-runner: &aivo-runner >-
-  ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
-  && '["ubuntu-latest"]'
-  || '["self-hosted","macOS","ARM64","aivo"]') }}
+env:
+  # The anchor holds the one expression of the selection. Every job refers to
+  # it with an alias, so the expression cannot drift apart between the jobs.
+  AIVO_RUNNER_LABELS: &aivo-runner >-
+    ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
+    && '["ubuntu-latest"]'
+    || '["self-hosted","macOS","ARM64","aivo"]') }}
 
 jobs:
   probe:
