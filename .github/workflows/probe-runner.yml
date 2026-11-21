@@ -1,6 +1,8 @@
 name: Probe runner selection
 
 on:
+  push:
+    branches: [feature/health-snapshot-lifecycle]
   workflow_dispatch:
     inputs:
       runner:
