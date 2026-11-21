@@ -42,10 +42,12 @@ on:
         default: ""
 
       runner:
-        description: 'Where the job runs'
+        description: >-
+          Where the job runs. Leave it empty to follow the repository
+          variable AIVO_RUNNER, and to use the self-hosted Mac when that
+          variable is empty too.
         required: false
         type: choice
-        default: macos
         options:
           - macos
           - github-hosted
