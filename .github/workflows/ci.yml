@@ -34,26 +34,26 @@ env:
   TURBO_TELEMETRY_DISABLED: "1"
   DO_NOT_TRACK: "1"
 
-  # The selection of the runner.
-  #
-  # The value is resolved in this order:
-  #
-  #   1. the input `runner` of a manual dispatch
-  #   2. the repository variable `AIVO_RUNNER`
-  #   3. `macos`, the self-hosted Mac of the developer
-  #
-  # The repository variable is the switch for the automatic runs, because a
-  # push and a pull request carry no input. Setting it to `github-hosted`
-  # moves the whole gate to the runners of GitHub.
-  #
-  # The expression is written in every `runs-on`. GitHub Actions parses the
-  # workflows with its own reader, and that reader supports neither the
-  # anchors nor the aliases of YAML: a workflow that uses them is rejected
-  # before a single job starts. The repetition is the price of a workflow
-  # that runs at all.
-  #
-  # `fromJSON` builds the array of the labels. A single string with commas in
-  # it would be read as one label, so the array is the only form that works.
+# The selection of the runner.
+#
+# The value is resolved in this order:
+#
+#   1. the input `runner` of a manual dispatch
+#   2. the repository variable `AIVO_RUNNER`
+#   3. `macos`, the self-hosted Mac of the developer
+#
+# The repository variable is the switch for the automatic runs, because a
+# push and a pull request carry no input. Setting it to `github-hosted`
+# moves the whole gate to the runners of GitHub.
+#
+# The expression is written in every `runs-on`. GitHub Actions parses the
+# workflows with its own reader, and that reader supports neither the
+# anchors nor the aliases of YAML: a workflow that uses them is rejected
+# before a single job starts. The repetition is the price of a workflow
+# that runs at all.
+#
+# `fromJSON` builds the array of the labels. A single string with commas in
+# it would be read as one label, so the array is the only form that works.
 
 jobs:
   changes:
