@@ -150,10 +150,15 @@ async function mockDashboard(page: Page) {
           change: -1,
           changePercent: -1.3,
           trend: "down",
-          series: { id: "body.weight", label: "", unit: "kg", points: [] },
+          series: {
+            id: "body.weight",
+            labelKey: "engineCopy.series.body.weight",
+            unit: "kg",
+            points: [],
+          },
           movingAverageSeries: {
             id: "body.weight_ma7",
-            label: "",
+            labelKey: "engineCopy.series.body.weight_ma7",
             unit: "kg",
             points: [],
           },
@@ -167,7 +172,7 @@ async function mockDashboard(page: Page) {
           stepsTracked: false,
           sessionsSeries: {
             id: "activity.sessions",
-            label: "",
+            labelKey: "engineCopy.series.workout.sessions",
             unit: "",
             points: [],
           },
@@ -184,13 +189,13 @@ async function mockDashboard(page: Page) {
           goalMet: false,
           frequencySeries: {
             id: "workout.sessions_week",
-            label: "",
+            labelKey: "engineCopy.series.workout.sessions_week",
             unit: "",
             points: [],
           },
           durationSeries: {
             id: "empty",
-            label: "",
+            labelKey: "engineCopy.series.workout.duration",
             unit: "",
             points: [],
           },
@@ -203,13 +208,13 @@ async function mockDashboard(page: Page) {
           macros: [],
           caloriesSeries: {
             id: "nutrition.calories",
-            label: "",
+            labelKey: "engineCopy.series.nutrition.calories",
             unit: "kcal",
             points: [],
           },
           proteinSeries: {
             id: "empty",
-            label: "",
+            labelKey: "engineCopy.series.nutrition.protein",
             unit: "",
             points: [],
           },

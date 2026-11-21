@@ -94,8 +94,10 @@ async function mockCoach(
     {
       id: "rec-1",
       type: "EXERCISE",
-      title: "Squat",
-      reason: "Bài này bổ sung cho nhóm cơ bạn vừa tập.",
+      // The title and the reason are copy descriptors: the engine decides which
+      // sentence applies, and the client writes the words of its locale.
+      title: { key: "coach.exercise.SQUAT.name" },
+      reason: { key: "engineCopy.coach.reason.balance" },
       payload: null,
       createdAt: "2026-11-13T03:00:00.000Z",
     },
@@ -149,7 +151,7 @@ test.describe("the coach dashboard", () => {
 
     await expect(page.getByTestId("coach-recommendation")).toContainText("Squat");
     await expect(page.getByTestId("coach-recommendation")).toContainText(
-      "Bài này bổ sung cho nhóm cơ bạn vừa tập.",
+      "Bài này bổ sung cho nhóm cơ bạn vừa tập",
     );
   });
 

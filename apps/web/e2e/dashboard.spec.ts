@@ -10,7 +10,7 @@ import { expect, test } from "@playwright/test";
  * the recommendations and the empty states.
  */
 
-const emptySeries = { id: "empty", label: "Rỗng", unit: "", points: [] };
+const emptySeries = { id: "empty", labelKey: "engineCopy.series.workout.duration", unit: "", points: [] };
 
 /**
  * The dashboard of a user who trains and eats well.
@@ -89,7 +89,7 @@ const dashboard = {
     trend: "down",
     series: {
       id: "body.weight",
-      label: "Cân nặng",
+      labelKey: "engineCopy.series.body.weight",
       unit: "kg",
       points: [
         { timestamp: "2026-11-12", value: 76.5 },
@@ -98,7 +98,7 @@ const dashboard = {
     },
     movingAverageSeries: {
       id: "body.weight_ma7",
-      label: "Trung bình 7 ngày",
+      labelKey: "engineCopy.series.body.weight_ma7",
       unit: "kg",
       points: [
         { timestamp: "2026-11-12", value: 76.75 },
@@ -115,7 +115,7 @@ const dashboard = {
     stepsTracked: false,
     sessionsSeries: {
       id: "activity.sessions",
-      label: "Số buổi",
+      labelKey: "engineCopy.series.workout.sessions",
       unit: "buổi",
       points: [
         { timestamp: "2026-11-12", value: 1 },
@@ -135,7 +135,7 @@ const dashboard = {
     goalMet: false,
     frequencySeries: {
       id: "workout.sessions_week",
-      label: "Số buổi mỗi tuần",
+      labelKey: "engineCopy.series.workout.sessions_week",
       unit: "buổi",
       points: [{ timestamp: "2026-11-09", value: 3 }],
     },
@@ -153,7 +153,7 @@ const dashboard = {
     ],
     caloriesSeries: {
       id: "nutrition.calories",
-      label: "Calo",
+      labelKey: "engineCopy.series.nutrition.calories",
       unit: "kcal",
       points: [
         { timestamp: "2026-11-12", value: 1800 },
@@ -178,8 +178,11 @@ const dashboard = {
       id: "insight-1",
       category: "body",
       type: "positive",
-      title: "Cân nặng đang giảm đều",
-      message: "Bạn giảm 1,6 kg trong 30 ngày gần nhất.",
+      title: { key: "engineCopy.analysis.weight.title" },
+      message: {
+        key: "engineCopy.analysis.weight.message",
+        vars: { change: "1,6" },
+      },
       evidence: [{ metric: "weight_change_kg", current: -1.6, unit: "kg" }],
       priority: 10,
       createdAt: "2026-11-14T03:00:00.000Z",
