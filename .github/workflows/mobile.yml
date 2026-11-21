@@ -63,15 +63,20 @@ env:
 
   # The selection of the runner. The input of the manual dispatch wins, then
   # the repository variable `AIVO_RUNNER`, then the self-hosted Mac.
-  AIVO_RUNNER_LABELS: &aivo-runner >-
-    ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
-    && '["ubuntu-latest"]'
-    || '["self-hosted","macOS","ARM64","aivo"]') }}
+  #
+  # The expression is written in every `runs-on`. GitHub Actions parses the
+  # workflows with its own reader, and that reader supports neither the
+  # anchors nor the aliases of YAML: a workflow that uses them is rejected
+  # before a single job starts. The repetition is the price of a workflow
+  # that runs at all.
 
 jobs:
   build:
     name: EAS ${{ inputs.profile }} (${{ inputs.platform }})
-    runs-on: *aivo-runner
+    runs-on: >-
+      ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
+          && '["ubuntu-latest"]'
+          || '["self-hosted","macOS","ARM64","aivo"]') }}
     timeout-minutes: 120
     environment: mobile
 

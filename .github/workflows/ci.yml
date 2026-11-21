@@ -46,21 +46,22 @@ env:
   # push and a pull request carry no input. Setting it to `github-hosted`
   # moves the whole gate to the runners of GitHub.
   #
-  # The expression lives here, in the `env` block, and the jobs refer to it
-  # with the alias `*aivo-runner`. A YAML anchor keeps the one expression in
-  # one place, so the jobs cannot drift apart.
+  # The expression is written in every `runs-on`. GitHub Actions parses the
+  # workflows with its own reader, and that reader supports neither the
+  # anchors nor the aliases of YAML: a workflow that uses them is rejected
+  # before a single job starts. The repetition is the price of a workflow
+  # that runs at all.
   #
   # `fromJSON` builds the array of the labels. A single string with commas in
   # it would be read as one label, so the array is the only form that works.
-  AIVO_RUNNER_LABELS: &aivo-runner >-
-    ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
-    && '["ubuntu-latest"]'
-    || '["self-hosted","macOS","ARM64","aivo"]') }}
 
 jobs:
   changes:
     name: Detect changes
-    runs-on: *aivo-runner
+    runs-on: >-
+      ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
+          && '["ubuntu-latest"]'
+          || '["self-hosted","macOS","ARM64","aivo"]') }}
     permissions:
       contents: read
     outputs:
@@ -139,7 +140,10 @@ jobs:
     name: Quality
     needs: changes
     if: needs.changes.outputs.any == 'true'
-    runs-on: *aivo-runner
+    runs-on: >-
+      ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
+          && '["ubuntu-latest"]'
+          || '["self-hosted","macOS","ARM64","aivo"]') }}
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -177,7 +181,10 @@ jobs:
     name: Docs
     needs: changes
     if: needs.changes.outputs.any == 'true'
-    runs-on: *aivo-runner
+    runs-on: >-
+      ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
+          && '["ubuntu-latest"]'
+          || '["self-hosted","macOS","ARM64","aivo"]') }}
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -233,7 +240,10 @@ jobs:
     # even when the change detection failed, because a dependency or a
     # credential can be introduced by any file. A skipped job would silently
     # weaken the gate.
-    runs-on: *aivo-runner
+    runs-on: >-
+      ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
+          && '["ubuntu-latest"]'
+          || '["self-hosted","macOS","ARM64","aivo"]') }}
     permissions:
       contents: read
       # `gitleaks/gitleaks-action` reads the commits of a pull request through
@@ -366,7 +376,10 @@ jobs:
     name: Web end-to-end tests
     needs: changes
     if: needs.changes.outputs.web == 'true' || needs.changes.outputs.packages == 'true'
-    runs-on: *aivo-runner
+    runs-on: >-
+      ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
+          && '["ubuntu-latest"]'
+          || '["self-hosted","macOS","ARM64","aivo"]') }}
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -409,7 +422,10 @@ jobs:
     name: Mobile CI
     needs: changes
     if: needs.changes.outputs.mobile == 'true' || needs.changes.outputs.packages == 'true'
-    runs-on: *aivo-runner
+    runs-on: >-
+      ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
+          && '["ubuntu-latest"]'
+          || '["self-hosted","macOS","ARM64","aivo"]') }}
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
