@@ -12,6 +12,7 @@ import type {
   CoachRecommendationRow,
   HealthRepository,
 } from "../../db/types";
+import type { HealthSnapshotReader } from "../health/health-snapshot.reader";
 import { coachErrors } from "./coach.errors";
 
 /**
@@ -27,6 +28,14 @@ export type RecommendationServiceDependencies = {
    * health feature.
    */
   healthRepository?: HealthRepository | null;
+  /**
+   * The reader of the materialized health state.
+   *
+   * It is optional so that the service stays usable without the health
+   * feature. When it is present, a state that was never written is computed
+   * on the spot.
+   */
+  healthSnapshot?: HealthSnapshotReader | null;
   /** The moment the service considers to be now. */
   now: () => Date;
   /** The generator of the identifiers of the server. */
@@ -129,12 +138,14 @@ type RecommendationDraft = {
 export class RecommendationService {
   private readonly repository: CoachRepository;
   private readonly healthRepository: HealthRepository | null;
+  private readonly healthSnapshot: HealthSnapshotReader | null;
   private readonly now: () => Date;
   private readonly generateId: () => string;
 
   constructor(dependencies: RecommendationServiceDependencies) {
     this.repository = dependencies.repository;
     this.healthRepository = dependencies.healthRepository ?? null;
+    this.healthSnapshot = dependencies.healthSnapshot ?? null;
     this.now = dependencies.now;
     this.generateId = dependencies.generateId;
   }
@@ -192,18 +203,21 @@ export class RecommendationService {
    * snapshot**: it is the conclusion of the engine at the moment of the last
    * event.
    *
-   * The read never writes. The route is a `GET`, and a read that stores a row
-   * duplicates the recommendation on every refresh of the screen. The
-   * recommendations are therefore computed on the fly from the state, and
-   * they are the same numbers every time.
+   * The recommendations are never stored: a read that stored a row would
+   * duplicate them on every refresh of the screen. They are therefore
+   * computed on the fly from the state, and they are the same numbers every
+   * time.
    *
-   * A user without a snapshot has no state to reason about, and the route
-   * answers with no recommendation instead of a guessed one.
+   * A user whose sessions predate the last write has no state, so it is
+   * computed on the spot. A user who never trained has no state at all, and
+   * the route answers with no recommendation instead of a guessed one.
    */
   async getLatest(
     userId: string,
   ): Promise<{ recommendations: CoachRecommendation[]; aiUnavailable: boolean }> {
-    const snapshot = await this.healthRepository?.findLatestSnapshot(userId);
+    const snapshot = this.healthSnapshot
+      ? await this.healthSnapshot.ensureLatest(userId)
+      : (await this.healthRepository?.findLatestSnapshot(userId)) ?? null;
 
     if (!snapshot?.bodyState) {
       return { recommendations: [], aiUnavailable: false };

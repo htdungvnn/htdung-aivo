@@ -62,7 +62,9 @@ export function SessionSummaryScreen() {
         getRecommendations(token),
       ]);
 
-      setMessage(state.bodyState?.message ?? t("coach.session.saved"));
+      setMessage(
+        copyText(locale, state.bodyState?.message) || t("coach.session.saved"),
+      );
       setRecommendation(
         list.recommendations[0]
           ? copyText(locale, list.recommendations[0].reason)

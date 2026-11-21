@@ -18,6 +18,7 @@ import {
 } from "@aivo/coach-content";
 import {
   acwrPenaltyOf,
+  bodyStateMessage,
   buildHealthSnapshot,
   calculateLoadAnalytics,
   recalibrateTarget,
@@ -132,6 +133,69 @@ export class HealthSnapshotService {
       dailySteps: row.dailySteps,
       missingInputs: row.missingInputs,
     };
+  }
+
+  /**
+   * The state that is in force for a user.
+   *
+   * A user whose state was never written gets it computed on the spot. The
+   * snapshot may predate the sessions of the user — a user who trained before
+   * the migration that introduced the snapshot has rows that no event ever
+   * rewrote — and a screen that reads an empty state would tell a user who
+   * trained for weeks that they never did.
+   *
+   * The repair only runs when the state is **older than the last session** of
+   * the user. A user who never trained has nothing to repair, so the read
+   * never writes a row for them, and a user whose state is already current
+   * never pays for a recomputation.
+   *
+   * The read never fails: a state that cannot be computed answers `null` and
+   * the screen falls back to its own empty state.
+   */
+  async ensureLatest(userId: string): Promise<HealthSnapshot | null> {
+    const latest = await this.getLatest(userId);
+
+    const sessions = await this.coachRepository.listSessions(
+      userId,
+      null,
+      null,
+    );
+
+    const lastSession = sessions[0];
+
+    // The user never trained: there is no state to compute.
+    if (!lastSession) {
+      return latest;
+    }
+
+    // The state is at least as recent as the last session: it is current.
+    if (
+      latest &&
+      new Date(latest.computedAt).getTime() >=
+        new Date(lastSession.completedAt).getTime()
+    ) {
+      return latest;
+    }
+
+    // The state is older than the last session of the user: it is computed
+    // again, so the screen shows what the user actually did.
+    return this.recomputeQuietlyAndRead(userId);
+  }
+
+  /**
+   * Recompute the state of a user and read it back.
+   *
+   * A failure of the computation answers `null` instead of breaking the read:
+   * a screen that shows no state is better than a screen that shows an error.
+   */
+  private async recomputeQuietlyAndRead(
+    userId: string,
+  ): Promise<HealthSnapshot | null> {
+    try {
+      return await this.recompute(userId, "WORKOUT_COMPLETED");
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -359,7 +423,10 @@ export class HealthSnapshotService {
       return null;
     }
 
-    const session = sessions[sessions.length - 1]!;
+    // The repository returns the sessions from the newest to the oldest, so
+    // the **first** one is the latest session. Reading the last element would
+    // describe the oldest session of the window instead of the latest one.
+    const session = sessions[0]!;
 
     const exercises = await this.coachRepository.listSessionExercises(
       session.id,
@@ -407,7 +474,7 @@ export class HealthSnapshotService {
 
     const recovery = estimateRecovery({
       sessionLoad,
-      hoursSinceLastSession: null,
+      hoursSinceLastSession: this.hoursSinceLastSession(sessions),
       soreness: null,
       energy: null,
       sleepHours: null,
@@ -440,9 +507,13 @@ export class HealthSnapshotService {
       recoveryScore: recovery.score,
       movementQualityScore: quality,
       readiness: recovery.category,
-      message: null,
+      message: bodyStateMessage(recovery.category),
       factors: recovery.factors,
-      muscleGroups: this.distributeMuscleLoad(exercises, sessionLoad),
+      muscleGroups: this.distributeMuscleLoad(
+        exercises,
+        sessionLoad,
+        this.hoursSinceLastSession(sessions),
+      ),
       nutrition: {
         remainingCalories: caloriesRemaining,
         remainingProteinGrams: proteinRemainingGrams,
@@ -483,11 +554,34 @@ export class HealthSnapshotService {
   }
 
   /**
+   * The hours since the last session of the user.
+   *
+   * The recovery estimate needs to know whether the user trained recently, so
+   * the input is measured from the session that actually happened. Without it
+   * the estimate would always report the input as missing and would never
+   * lower the readiness of a user who trained a few hours ago.
+   */
+  private hoursSinceLastSession(sessions: WorkoutSessionRow[]): number | null {
+    // The repository returns the sessions from the newest to the oldest.
+    const last = sessions[0];
+
+    if (!last) {
+      return null;
+    }
+
+    const hours =
+      (this.now().getTime() - new Date(last.completedAt).getTime()) / 3_600_000;
+
+    return Number.isFinite(hours) && hours >= 0 ? hours : null;
+  }
+
+  /**
    * The load of every muscle group of a session.
    */
   private distributeMuscleLoad(
     exercises: WorkoutExerciseRow[],
     sessionLoad: number,
+    hoursSinceLastSession: number | null,
   ): MuscleGroupLoad[] {
     const distributed = accumulateMuscleLoad(
       exercises.map((exercise) => ({
@@ -506,7 +600,9 @@ export class HealthSnapshotService {
       .map(([muscleGroup, load]) => ({
         muscleGroup,
         load: Math.round(load),
-        hoursSinceLastSession: null,
+        // The muscle groups of the session were trained in that session, so
+        // the hours since they were trained are the hours since it.
+        hoursSinceLastSession,
         readiness: Math.max(0, Math.min(100, Math.round(100 - load / 10))),
       }))
       .sort((left, right) => right.load - left.load);

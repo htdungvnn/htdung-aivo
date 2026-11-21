@@ -158,6 +158,8 @@ export {
   type HealthSnapshotInput,
 } from "./snapshot";
 
+export { bodyStateMessage } from "./body-state";
+
 export {
   buildProgram,
   canPerform,

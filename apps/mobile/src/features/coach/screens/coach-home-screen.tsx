@@ -180,7 +180,7 @@ export function CoachHomeContent() {
  */
 function ReadinessCard({ bodyState }: { bodyState: BodyState | null }) {
   const colors = useCoachColors();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
 
   if (!bodyState) {
     return (
@@ -233,7 +233,7 @@ function ReadinessCard({ bodyState }: { bodyState: BodyState | null }) {
       </View>
 
       <AivoText style={[styles.readinessBody, { color: colors.muted }]}>
-        {bodyState.message ?? t("coach.noBodyState")}
+        {copyText(locale, bodyState.message) || t("coach.noBodyState")}
       </AivoText>
 
       {bodyState.factors.length > 0 ? (

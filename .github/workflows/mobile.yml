@@ -41,6 +41,17 @@ on:
         type: string
         default: ""
 
+      runner:
+        description: >-
+          Where the job runs. Leave it empty to follow the repository
+          variable AIVO_RUNNER, and to use the self-hosted Mac when that
+          variable is empty too.
+        required: false
+        type: choice
+        options:
+          - macos
+          - github-hosted
+
 concurrency:
   group: mobile-build-${{ inputs.platform }}-${{ inputs.profile }}
   cancel-in-progress: false
@@ -52,10 +63,22 @@ env:
   TURBO_TELEMETRY_DISABLED: "1"
   DO_NOT_TRACK: "1"
 
+# The selection of the runner. The input of the manual dispatch wins, then
+# the repository variable `AIVO_RUNNER`, then the self-hosted Mac.
+#
+# The expression is written in every `runs-on`. GitHub Actions parses the
+# workflows with its own reader, and that reader supports neither the
+# anchors nor the aliases of YAML: a workflow that uses them is rejected
+# before a single job starts. The repetition is the price of a workflow
+# that runs at all.
+
 jobs:
   build:
     name: EAS ${{ inputs.profile }} (${{ inputs.platform }})
-    runs-on: [self-hosted, macOS, ARM64, aivo]
+    runs-on: >-
+      ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
+          && '["ubuntu-latest"]'
+          || '["self-hosted","macOS","ARM64","aivo"]') }}
     timeout-minutes: 120
     environment: mobile
 
@@ -70,6 +93,8 @@ jobs:
 
       - name: Set up the workspace
         uses: ./.github/actions/setup-workspace
+        with:
+          runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
 
       - name: Verify mobile configuration
         working-directory: apps/mobile

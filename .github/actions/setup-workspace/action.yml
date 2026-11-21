@@ -16,12 +16,28 @@ description: 'Prepare the AIVO workspace: the pinned pnpm, Node.js and the depen
 # the job of the documentation. The scripts of the documentation run on
 # Node.js alone and they need none of the dependencies of the workspace, so
 # the install would be a waste of a minute.
+#
+# The input `runner` tells the action where the job runs. It does not select
+# the runner itself, the `runs-on` of the job does that, but the setup of the
+# workspace depends on it:
+#
+#   macos   the store of pnpm and the tool cache of Node.js are already on
+#           the disk of the machine, so nothing is downloaded
+#   github  the runner of GitHub has no warm store and no tool cache
+#           between the jobs, so the cache of the store is enabled
 
 inputs:
   install:
     description: 'Install the dependencies of the workspace.'
     required: false
     default: 'true'
+
+  runner:
+    description: >-
+      Where the job runs: `macos` for the self-hosted Mac, `github` for the
+      runners of GitHub.
+    required: false
+    default: 'macos'
 
 runs:
   using: composite
@@ -40,17 +56,16 @@ runs:
     # needs the download of the cache of the pnpm store. Without it, every
     # job of the hosted runner downloads the whole store again.
     #
-    # `runner.os` is `macOS` on the Mac and `Linux` on the hosted runner.
-    # The value comes from the runner itself, so it is the same on every
-    # operating system.
+    # The input decides, and it is the same input that decides the `runs-on`
+    # of the job, so the two can never disagree.
     - name: Set up Node.js on the self-hosted runner
-      if: runner.os == 'macOS'
+      if: inputs.runner == 'macos'
       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
       with:
         node-version: 24
 
     - name: Set up Node.js on the GitHub-hosted runner
-      if: runner.os != 'macOS'
+      if: inputs.runner != 'macos'
       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
       with:
         node-version: 24

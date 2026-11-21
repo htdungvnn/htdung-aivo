@@ -121,7 +121,8 @@ export function CoachDashboard() {
                 {t("coach.bodyState")}
               </h2>
               <p className="mt-2 text-[1.0625rem] leading-relaxed text-muted">
-                {bodyState?.message ?? t("coach.noBodyState")}
+                {copyText(locale, bodyState?.message) ||
+                  t("coach.noBodyState")}
               </p>
             </div>
 

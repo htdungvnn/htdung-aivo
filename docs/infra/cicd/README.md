@@ -6,7 +6,7 @@ how to recover when something fails.
 
 ## Contents
 
-This document is split into 4 parts. Every section links to its place.
+This document is split into 5 parts. Every section links to its place.
 
 ### [Part 1 — 1. Architecture overview](01-architecture-overview.md)
 
@@ -32,3 +32,11 @@ This document is split into 4 parts. Every section links to its place.
 
 - [12. Manual configuration checklist](04-manual-configuration-checklist.md#12-manual-configuration-checklist)
 - [13. Verifying the pipeline locally](04-manual-configuration-checklist.md#13-verifying-the-pipeline-locally)
+
+### [Part 5 — 14. The runners of the gate](05-the-runners-of-the-gate.md)
+
+- [14. The runners of the gate](05-the-runners-of-the-gate.md#14-the-runners-of-the-gate)
+- [15. Choosing the runner](05-the-runners-of-the-gate.md#15-choosing-the-runner)
+- [16. Setting up the self-hosted Mac](05-the-runners-of-the-gate.md#16-setting-up-the-self-hosted-mac)
+- [17. Maintaining the self-hosted Mac](05-the-runners-of-the-gate.md#17-maintaining-the-self-hosted-mac)
+- [18. Troubleshooting the runner](05-the-runners-of-the-gate.md#18-troubleshooting-the-runner)

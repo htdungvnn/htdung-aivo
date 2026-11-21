@@ -107,7 +107,7 @@ export const coachBodyStateSchema = z.object({
     "RECOVERY_RECOMMENDED",
     "INSUFFICIENT_DATA",
   ]),
-  message: z.string().nullable(),
+  message: copyDescriptorSchema.nullable(),
   factors: z.array(z.string()),
   muscleGroups: z.array(coachMuscleGroupLoadSchema),
   nutrition: z.object({

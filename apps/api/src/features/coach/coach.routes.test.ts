@@ -291,7 +291,7 @@ describe("the coach routes", () => {
         recoveryScore: 82,
         movementQualityScore: 90,
         readiness: "MOSTLY_READY",
-        message: null,
+        message: { key: "engineCopy.bodyState.mostlyReady" },
         factors: [],
         muscleGroups: [],
         nutrition: { remainingCalories: 300, remainingProteinGrams: 40 },

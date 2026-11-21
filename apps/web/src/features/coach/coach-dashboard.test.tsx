@@ -26,7 +26,7 @@ const bodyState = {
   recoveryScore: 88,
   movementQualityScore: 82,
   readiness: "READY" as const,
-  message: "Bạn đã hồi phục tốt sau buổi tập hôm qua.",
+  message: { key: "engineCopy.bodyState.ready" },
   factors: ["recent_session_load"],
   muscleGroups: [
     { muscleGroup: "quadriceps", load: 120, hoursSinceLastSession: 48, readiness: 80 },

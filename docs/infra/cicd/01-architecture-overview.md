@@ -160,6 +160,13 @@ repetitions cannot drift apart:
   uses: ./.github/actions/setup-workspace
 ```
 
+The action takes two inputs:
+
+| Input     | Meaning                                                              |
+| --------- | -------------------------------------------------------------------- |
+| `install` | `false` for the jobs that need only Node.js, like the job of the documentation. |
+| `runner`  | `macos` or `github`. It decides whether the store of pnpm is downloaded. |
+
 **The remote cache of GitHub is not used.** The `cache: pnpm` option of
 `actions/setup-node` downloaded the whole pnpm store, which is 1.08 GB, on
 every single job of the gate. It took between 168 and 268 seconds per job at
@@ -191,12 +198,53 @@ The setup of the workspace fell from 210 to 268 seconds per job to 19
 seconds, and the four gates of the `Quality` job finish in 89 seconds
 together.
 
-**The jobs run on a self-hosted Mac.** Every job of every workflow declares
-`runs-on: [self-hosted, macOS, ARM64, aivo]` instead of `ubuntu-latest`. A
-self-hosted runner does not consume the hosted minutes of the plan, so the
-gate keeps running when the spending limit of the account is reached. The
-runner is registered for the repository only, it never runs a workflow of
-another repository, and it holds the credentials of this repository alone.
+**The jobs run on a self-hosted Mac by default.** A self-hosted runner does
+not consume the hosted minutes of the plan, so the gate keeps running when
+the spending limit of the account is reached. The runner is registered for
+the repository only, it never runs a workflow of another repository, and it
+holds the credentials of this repository alone.
+
+**The operator chooses where the jobs run.** Every job resolves its runner
+from one expression:
+
+```yaml
+runs-on: >-
+  ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
+      && '["ubuntu-latest"]'
+      || '["self-hosted","macOS","ARM64","aivo"]') }}
+```
+
+The value is resolved in this order:
+
+| Source                                    | When it applies                    |
+| ----------------------------------------- | ---------------------------------- |
+| The input `runner` of a manual dispatch   | A run started by hand from the Actions tab. |
+| The repository variable `AIVO_RUNNER`     | An automatic run, so a push and a pull request, which carry no input. |
+| `macos`                                  | The default, so the self-hosted Mac of the developer. |
+
+The input carries no default on purpose. A default of `macos` would never be
+empty, so it would always shadow the repository variable, and the variable
+could never move an automatic run to the runners of GitHub.
+
+`fromJSON` builds the array of the labels. A single string with commas in it
+is read as one label, so the array is the only form that works.
+
+The expression is repeated in every `runs-on`. GitHub Actions parses the
+workflows with its own reader, and that reader supports neither the anchors
+nor the aliases of YAML. A workflow that uses them is rejected before a
+single job starts, with the message "The template is not valid. A sequence
+was not expected".
+
+The setup of the workspace takes the same choice as its own input, so the
+GitHub-hosted runner keeps the cache of the pnpm store and the Mac does not
+download it again:
+
+```yaml
+- name: Set up the workspace
+  uses: ./.github/actions/setup-workspace
+  with:
+    runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
+```
 
 The runner lives outside the repository, at `~/aivo-runner`, and it is started
 by `launchd` so it survives a reboot:
