@@ -15,6 +15,7 @@ import { describe, expect, it } from "vitest";
  * The "what to do next" section was removed at the same request.
  */
 const DASHBOARD = "src/features/dashboard/screens/dashboard-screen.tsx";
+const RINGS = "src/features/dashboard/home/components/today-rings-card.tsx";
 const read = () => readFileSync(join(process.cwd(), DASHBOARD), "utf8");
 
 describe("the dashboard", () => {
@@ -34,10 +35,16 @@ describe("the dashboard", () => {
   });
 
   it("shows the day as the rings of what AIVO measures", () => {
-    const source = read();
+    const rings = readFileSync(join(process.cwd(), RINGS), "utf8");
 
-    expect(source).toContain("dashboard-ring-calories");
-    expect(source).toContain("dashboard-ring-nutrition");
-    expect(source).toContain("dashboard-ring-workout");
+    expect(rings).toContain("home-ring-${ring.id}");
+  });
+
+  it("names the three rings of the day", () => {
+    const dashboard = read();
+
+    expect(dashboard).toContain('id: "calories" as const');
+    expect(dashboard).toContain('id: "nutrition" as const');
+    expect(dashboard).toContain('id: "workout" as const');
   });
 });

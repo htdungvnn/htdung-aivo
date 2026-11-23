@@ -35,6 +35,32 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "accent";
  */
 export type ButtonSize = "sm" | "md" | "lg";
 
+/**
+ * The colors of the button.
+ *
+ * The button follows the theme of the app by default. A page that carries
+ * its own field (the Plan page) passes the colors of its own palette, so the
+ * one action of the page never sits on a field it does not belong to.
+ */
+export type ButtonPalette = {
+  /** The ink on top of the `brandSurface` surface. */
+  onBrandSurface: string;
+  /** The solid green background of the primary action. */
+  brandSurface: string;
+  /** The loud block of the accent action. */
+  accent: string;
+  /** The ink on top of the `accent` surface. */
+  accentInk: string;
+  /** The ink of the secondary action. */
+  ink: string;
+  /** The readable green of the ghost action. */
+  brand: string;
+  /** The surface of the secondary action. */
+  surface: string;
+  /** A hairline border. */
+  line: string;
+};
+
 export type ButtonProps = {
   /** The sentence of the button. It comes from the caller. */
   label: string;
@@ -50,6 +76,8 @@ export type ButtonProps = {
   trailingIcon?: React.ReactNode;
   /** The style of the surface of the button. */
   style?: StyleProp<ViewStyle>;
+  /** The colors of the button. Defaults to the theme of the app. */
+  palette?: ButtonPalette;
   testID?: string;
 };
 
@@ -73,10 +101,34 @@ export function Button({
   icon,
   trailingIcon,
   style,
+  palette,
   testID,
 }: ButtonProps) {
   const { mode } = useThemeMode();
-  const colors = paletteFor(mode);
+  const theme = paletteFor(mode);
+
+  /**
+   * The colors of the button.
+   *
+   * A page that carries its own field passes its own palette. Every other
+   * caller reads the theme of the app, so the button always matches the
+   * surface it sits on.
+   */
+  const colors = useMemo(
+    () =>
+      palette ?? {
+        onBrandSurface: theme.onBrandSurface,
+        brandSurface: theme.brandSurface,
+        accent: theme.accent,
+        accentInk: theme.accentInk,
+        ink: theme.ink,
+        brand: theme.brand,
+        surface: theme.surface,
+        line: theme.line,
+      },
+    [palette, theme],
+  );
+
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const isDisabled = disabled || loading;
@@ -128,7 +180,7 @@ export function Button({
  */
 function variantColor(
   variant: ButtonVariant,
-  colors: ReturnType<typeof paletteFor>,
+  colors: ButtonPalette,
 ): string {
   switch (variant) {
     case "primary":
@@ -148,7 +200,7 @@ function variantColor(
  * The colors follow the theme of the app, so the stylesheet is rebuilt when
  * the visitor switches between the dark and the light theme.
  */
-function createStyles(colors: ReturnType<typeof paletteFor>) {
+function createStyles(colors: ButtonPalette) {
   return StyleSheet.create({
     base: {
       alignItems: "center",

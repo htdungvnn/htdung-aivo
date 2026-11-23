@@ -1,13 +1,14 @@
 import { StyleSheet, View } from "react-native";
+import { formatNumber, missionLevelTitleKey } from "@aivo/i18n";
 
 import { AivoText } from "@/components/aivo-text";
 import { ErrorState } from "@/components/error-state";
-import { Panel } from "@/components/panel";
 import { Typography } from "@/constants/typography";
-import { paletteFor } from "@aivo/theme";
 import { useMissions } from "@/features/missions/hooks/use-missions";
 import { useLocale } from "@/features/settings/locale-provider";
-import { useThemeMode } from "@/features/settings/theme-provider";
+
+import { PlanRadius, PlanSpacing } from "../scale";
+import { usePlanColors } from "../theme";
 
 /**
  * The goal of the day.
@@ -16,35 +17,43 @@ import { useThemeMode } from "@/features/settings/theme-provider";
  * the first block of the Plan destination, because the plan of the day only
  * makes sense against a goal.
  *
+ * The card carries the level of the user next to the title, so the user sees
+ * where the goal stands before the number.
+ *
  * The block never awards the XP and never decides whether the goal is
  * reached: the server owns both.
  */
 export function GoalOfDay() {
-  const { t } = useLocale();
-  const { mode } = useThemeMode();
-  const colors = paletteFor(mode);
+  const { locale, t } = useLocale();
+  const colors = usePlanColors();
   const { missions, isLoading, hasError, reload } = useMissions();
 
   if (isLoading && !missions) {
     return (
-      <Panel testID="plan-goal">
+      <View
+        style={[styles.card, { backgroundColor: colors.surface }]}
+        testID="plan-goal"
+      >
         <AivoText style={[styles.muted, { color: colors.muted }]}>
           {t("plan.goal.loading")}
         </AivoText>
-      </Panel>
+      </View>
     );
   }
 
   if (hasError && !missions) {
     return (
-      <Panel testID="plan-goal">
+      <View
+        style={[styles.card, { backgroundColor: colors.surface }]}
+        testID="plan-goal"
+      >
         <ErrorState
           onRetry={reload}
           retryLabel={t("common.tryAgain")}
           testID="plan-goal-error"
           title={t("plan.goal.failed")}
         />
-      </Panel>
+      </View>
     );
   }
 
@@ -52,7 +61,7 @@ export function GoalOfDay() {
     return null;
   }
 
-  const { progress } = missions;
+  const { progress, streak } = missions;
   const remaining = Math.max(
     0,
     progress.totalMissionCount - progress.completedMissionCount,
@@ -63,17 +72,40 @@ export function GoalOfDay() {
       : 0;
 
   return (
-    <Panel testID="plan-goal">
-      <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
-        {t("plan.goal.title")}
-      </AivoText>
+    <View
+      style={[styles.card, { backgroundColor: colors.surface }]}
+      testID="plan-goal"
+    >
+      <View style={styles.header}>
+        <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
+          {t("plan.goal.title")}
+        </AivoText>
 
-      <AivoText style={[styles.value, { color: colors.ink }]}>
-        {t("missions.goal.progress", {
-          earned: progress.earnedXp,
-          required: progress.requiredXp,
-        })}
-      </AivoText>
+        {/*
+          The level of the user is a fact of the server, so the card shows it
+          as it is and never computes a level of its own.
+        */}
+        <View
+          style={[styles.level, { borderColor: colors.line }]}
+          testID="plan-goal-level"
+        >
+          <AivoText style={[styles.levelText, { color: colors.brand }]}>
+            {t(missionLevelTitleKey(streak.level.title))}
+          </AivoText>
+        </View>
+      </View>
+
+      <View style={styles.valueRow}>
+        <AivoText style={[styles.value, { color: colors.ink }]}>
+          {formatNumber(locale, progress.earnedXp)}
+        </AivoText>
+
+        <AivoText style={[styles.valueUnit, { color: colors.muted }]}>
+          {t("plan.goal.xpTarget", {
+            required: formatNumber(locale, progress.requiredXp),
+          })}
+        </AivoText>
+      </View>
 
       {/*
         The progress is a track, so the user sees how far the day stands
@@ -87,13 +119,13 @@ export function GoalOfDay() {
           max: 100,
           now: Math.round(ratio * 100),
         }}
-        style={[styles.track, { backgroundColor: colors.mist }]}
+        style={[styles.track, { backgroundColor: colors.surfaceLow }]}
         testID="plan-goal-progress"
       >
         <View
           style={[
             styles.fill,
-            { backgroundColor: colors.brand, width: `${ratio * 100}%` },
+            { backgroundColor: colors.brandSurface, width: `${ratio * 100}%` },
           ]}
         />
       </View>
@@ -116,17 +148,46 @@ export function GoalOfDay() {
                 ? t("missions.goal.oneMissionLeft")
                 : t("missions.goal.missionsLeft", { count: remaining })}
       </AivoText>
-    </Panel>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  card: {
+    borderRadius: PlanRadius.card,
+    padding: PlanSpacing.lg,
+    gap: PlanSpacing.md,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: PlanSpacing.sm,
+  },
   eyebrow: {
     ...Typography.eyebrow,
-    textTransform: "uppercase",
+    flexShrink: 1,
+  },
+  level: {
+    paddingHorizontal: PlanSpacing.sm,
+    paddingVertical: 2,
+    borderRadius: PlanRadius.pill,
+    borderWidth: 1,
+  },
+  levelText: {
+    ...Typography.caption,
+    fontWeight: "700",
+  },
+  valueRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: PlanSpacing.sm,
   },
   value: {
     ...Typography.metric,
+  },
+  valueUnit: {
+    ...Typography.subheading,
   },
   track: {
     height: 8,

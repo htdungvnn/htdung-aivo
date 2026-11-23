@@ -224,7 +224,41 @@ At the request of the product owner the dashboard and the analysis offer
 `ANALYSIS_PERIODS` of both clients). The endpoints still accept the longer
 periods of 5.3, so the contract and an old link are unchanged.
 
-### 5.6 Two views, no steps, no next actions (2026-11-17, both clients)
+### 5.8 The Home carries the forest field of the brand (2026-11-23, Mobile)
+
+The Home page of the Mobile client was rebuilt on the Stitch design of the
+brand: "Bảng điều khiển — Hôm nay" and "Bảng điều khiển — Lịch sử theo tuần".
+
+The page carries **its own deep forest field**, the same direction as the
+landing page. Only the Home carries it: every other destination keeps the
+palette of the product.
+
+| Piece | Where |
+| ----- | ----- |
+| The palette of the Home | `packages/theme/src/home-colors.ts` (`darkHomePalette`, `lightHomePalette`, `homePaletteFor`). |
+| The roles of the components | `apps/mobile/src/features/dashboard/home/theme.ts`. |
+| The geometry of the page | `apps/mobile/src/features/dashboard/home/scale.ts`. |
+| The view model | `apps/mobile/src/features/dashboard/home/view-model.ts`. |
+| The state of the page | `apps/mobile/src/features/dashboard/home/hooks/use-home-data.ts`. |
+| The cards | `apps/mobile/src/features/dashboard/home/components/`. |
+
+The tokens of the Home are checked against WCAG 2.1 in
+`packages/theme/src/home-colors.test.ts`.
+
+The Home is the only page that passes its own colors to the shared tab bar:
+`PageTabsHeader` and `SegmentedTabs` accept an optional palette, so the tabs
+never sit on a field they do not belong to. Every other page keeps the
+default, which is the theme of the app.
+
+The page owns its horizontal padding (`Spacing.four`) and its width
+(`MaxContentWidth`), exactly like the other tab pages. The cards of the
+dashboard never pad themselves a second time.
+
+The page holds **one** scroll view. The dashboard content renders a plain
+`View`, not a nested `ScrollView`, so the page never fights the scroll of its
+parent.
+
+### 5.9 Two views, no steps, no next actions (2026-11-17, both clients)
 
 At the request of the product owner the Home is split into two views, and the
 Web client now follows the Mobile client:
@@ -316,6 +350,10 @@ visitor can still read the landing page.
 | `apps/web/app/(app)/home/page.test.tsx` | The way into the dashboard, the onboarding gate and the dismissed state. |
 | `apps/web/src/features/landing/hooks/use-post-auth-redirect.test.tsx` | The redirect after a provider sign-in. |
 | `apps/mobile/src/features/dashboard/view-model.test.ts` | The mapping of the kinds onto the translation keys. |
+| `apps/mobile/src/features/dashboard/home/view-model.test.ts` | The rings, the week, the meal and the weight change of the Home. |
+| `apps/mobile/src/features/dashboard/page-width.test.ts` | The padding and the width of the Home against the other tab pages. |
+| `apps/mobile/src/features/dashboard/home-tabs.test.ts` | The two views of the Home and the way into the weekly report. |
+| `packages/theme/src/home-colors.test.ts` | The tokens of the Home and their contrast against WCAG 2.1. |
 | `apps/web/e2e/dashboard.spec.ts` | The cards, the score, the brief, the recommendations and the error state in a browser. |
 | `apps/web/e2e/sign-in.spec.ts` | The journey of a sign-in: the landing page, the dashboard and the onboarding gate. |
 

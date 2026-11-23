@@ -31,7 +31,7 @@ import {
   subscriptionPlanTaglineKey,
   type SubscriptionCopyKey,
 } from "./dictionaries/subscription";
-import { streakDayStateKey } from "./dictionaries/missions";
+import { streakDayStateKey, missionLevelTitleKey } from "./dictionaries/missions";
 import {
   weeklyDeliveryDayKey,
   weeklyDetailLevelKey,
@@ -77,6 +77,7 @@ export {
   isLocale,
   localeTag,
   longDateLabel,
+  missionLevelTitleKey,
   resolveLocale,
   scheduleDayKey,
   scheduleDayShortKey,

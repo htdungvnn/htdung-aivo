@@ -1,16 +1,14 @@
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { paletteFor } from "@aivo/theme";
 
 import { FocusFade } from "@/components/motion";
-import { ScreenHeader } from "@/components/screen-header";
 import { PageTabsHeader, TABBED_CONTENT_TOP } from "@/components/page-tabs-header";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { DashboardContent } from "@/features/dashboard/screens/dashboard-screen";
 import { FinishSetupPrompt } from "@/features/onboarding/components/finish-setup-prompt";
 import { useLocale } from "@/features/settings/locale-provider";
-import { useThemeMode } from "@/features/settings/theme-provider";
+import { useHomeColors } from "@/features/dashboard/home/theme";
 
 /** The two views of the Home page. */
 type HomeView = "today" | "history";
@@ -19,9 +17,15 @@ type HomeView = "today" | "history";
  * The home screen of the signed-in area.
  *
  * The page holds two views side by side: "Hôm nay", what the user does
- * today (the missions, the rings of the day, the score and the brief), and
- * "Lịch sử theo tuần", the history of the period (the goal, the charts and
- * the insights, with a way into the weekly reports).
+ * today (the rings, the missions, the nutrition, the workout of the day and
+ * the co-pilot of AIVO), and "Lịch sử theo tuần", the history of the period
+ * (the progress of the week, the training, the nutrition, the insights and
+ * the weekly report).
+ *
+ * The page carries its own deep forest field, the same direction as the
+ * landing page, so the first screen of the app keeps the character of the
+ * brand. Only the Home carries it: the other destinations keep the palette
+ * of the product.
  *
  * The view lives in the URL (`/home?view=history`), so a link can open the
  * history directly.
@@ -30,8 +34,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { t } = useLocale();
-  const { mode } = useThemeMode();
-  const colors = paletteFor(mode);
+  const colors = useHomeColors();
   const params = useLocalSearchParams<{ view?: string }>();
   const view: HomeView = params.view === "history" ? "history" : "today";
 
@@ -41,7 +44,14 @@ export default function HomeScreen() {
     <View style={[styles.container, { backgroundColor: colors.canvas }]}>
       {/* Fixed at the top: the tabs never scroll away. */}
       <PageTabsHeader
+        background={colors.canvas}
         onChange={(next) => router.setParams({ view: next })}
+        palette={{
+          track: colors.surfaceLow,
+          pill: colors.brandSurface,
+          selected: colors.onBrand,
+          muted: colors.muted,
+        }}
         tabs={[
           { id: "today", label: t("common.today") },
           { id: "history", label: t("dashboard.view.history") },
@@ -61,8 +71,6 @@ export default function HomeScreen() {
             },
           ]}
         >
-          <ScreenHeader canGoBack={false} title={t("dashboard.title")} />
-
           {view === "today" ? <FinishSetupPrompt testID="home-finish-setup" /> : null}
 
           {/*

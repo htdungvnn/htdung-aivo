@@ -2,7 +2,8 @@ import { Pressable, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 
 import { AivoText } from "@/components/aivo-text";
-import { useDashboardColors } from "@/features/dashboard/theme";
+import { Typography } from "@/constants/typography";
+import { useHomeColors } from "@/features/dashboard/home/theme";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { useTrialChip } from "../hooks/use-trial-chip";
@@ -12,12 +13,16 @@ import { useTrialChip } from "../hooks/use-trial-chip";
  *
  * It renders nothing unless the trial is active. The chip is stronger when
  * two days or fewer are left.
+ *
+ * The chip lives on the Home page, so it reads the palette of the Home and
+ * never the palette of the product: a navy chip on a forest field would
+ * look like a hole.
  */
 export function TrialChip() {
   const model = useTrialChip();
   const router = useRouter();
   const { t } = useLocale();
-  const colors = useDashboardColors();
+  const colors = useHomeColors();
 
   if (!model) {
     return null;
@@ -34,7 +39,11 @@ export function TrialChip() {
         styles.chip,
         model.urgent
           ? { backgroundColor: colors.brandSurface }
-          : { backgroundColor: colors.mist, borderColor: colors.line, borderWidth: 1 },
+          : {
+              backgroundColor: colors.surfaceHigh,
+              borderColor: colors.line,
+              borderWidth: 1,
+            },
       ]}
       testID="trial-chip"
     >
@@ -59,5 +68,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 999,
   },
-  text: { fontSize: 14, fontWeight: "600" },
+  text: { ...Typography.small, fontWeight: "600" },
 });

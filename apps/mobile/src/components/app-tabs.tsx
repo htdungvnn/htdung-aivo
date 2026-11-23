@@ -24,8 +24,12 @@ import { Colors } from "@/constants/theme";
  *
  * The Coach destination carries the AIVO mark instead of a generic robot
  * glyph, because the coach is the face of the product.
+ *
+ * The bar itself is hidden: the navigation of the app is the floating pill
+ * of `FloatingTabBar`, which hides itself when the screen is quiet. The
+ * native bar stays mounted, because it owns the stack of every destination.
  */
-export default function AppTabs({ hidden = false }: { hidden?: boolean }) {
+export default function AppTabs() {
   const { mode } = useThemeMode();
   const { t } = useLocale();
   const colors = Colors[mode];
@@ -34,7 +38,11 @@ export default function AppTabs({ hidden = false }: { hidden?: boolean }) {
     <NativeTabs
       backgroundColor={colors.background}
       indicatorColor={colors.backgroundElement}
-      hidden={hidden}
+      // The navigation of the app is the floating pill of the layout, which
+      // hides itself when the screen is quiet. The native bar stays mounted
+      // and hidden: the navigator keeps a stack per destination, and the
+      // state of a destination survives a switch to another one.
+      hidden
       labelStyle={{ selected: { color: colors.text } }}
     >
       <NativeTabs.Trigger name="home">

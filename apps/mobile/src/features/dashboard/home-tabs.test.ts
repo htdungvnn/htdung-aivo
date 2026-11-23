@@ -17,7 +17,8 @@ const read = (file: string) => readFileSync(join(process.cwd(), file), "utf8");
 
 const HOME = "src/app/(tabs)/home/index.tsx";
 const DASHBOARD = "src/features/dashboard/screens/dashboard-screen.tsx";
-const HOOK = "src/features/dashboard/hooks/use-dashboard.ts";
+const INSIGHTS = "src/features/dashboard/home/components/week-insights-card.tsx";
+const HOOK = "src/features/dashboard/home/hooks/use-home-data.ts";
 
 describe("the Home page", () => {
   it("switches between today and the weekly history with tabs", () => {
@@ -36,11 +37,16 @@ describe("the Home page", () => {
     const dashboard = read(DASHBOARD);
 
     expect(dashboard).toMatch(/view === "today"/);
-    expect(dashboard).toContain("dashboard-open-reports");
+    expect(dashboard).toMatch(/view === "history"/);
   });
 
   it("opens the history on the last week", () => {
     expect(read(HOOK)).toContain('useState<DashboardResponse["period"]>("7d")');
+  });
+
+  it("opens the weekly report from the insights of the week", () => {
+    expect(read(INSIGHTS)).toContain("home-open-report");
+    expect(read(INSIGHTS)).toContain("onOpenReport");
   });
 
   it("has the label of the history in both languages", () => {
