@@ -49,12 +49,10 @@ describe("the progress explorer of the landing page", () => {
     render(<ProgressExplorer />);
 
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual([
-      "Cơ thể",
-      "Dinh dưỡng",
-      "Tập luyện",
-      "Thói quen",
-    ]);
+    // The name of a tab is its label: the icon beside it is decorative.
+    expect(
+      tabs.map((tab) => tab.textContent?.replace(/^\p{Extended_Pictographic}\s*/u, "")),
+    ).toEqual(["Cơ thể", "Dinh dưỡng", "Tập luyện", "Thói quen"]);
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
     expect(screen.getByTestId("explorer-panel-body")).toBeInTheDocument();
 

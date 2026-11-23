@@ -8,6 +8,66 @@ import type { Page, Route } from "@playwright/test";
  * therefore verify the screens themselves, never the API.
  */
 
+import { LOCALE_STORAGE_KEY } from "@/src/features/settings/locale";
+
+/**
+ * Wait until the page has hydrated.
+ *
+ * A click on a control of the server-rendered markup is lost while React
+ * has not attached its listeners yet. A test that clicks therefore waits
+ * for the hydration first.
+ */
+export async function waitForHydration(page: Page) {
+  await page.waitForFunction(() => {
+    const button = document.querySelector(
+      'button[aria-controls="mobile-menu"]',
+    );
+
+    if (!button) {
+      return false;
+    }
+
+    // React attaches its props to the element once it hydrates it.
+    return Object.keys(button).some((key) => key.startsWith("__reactProps"));
+  });
+}
+
+/**
+ * Pin the language of the visitor.
+ *
+ * The language of AIVO is a preference of the browser, so a test that
+ * switches it would change the language of every test that runs after it.
+ * The suite writes the preference before the first request instead.
+ *
+ * The pin never overwrites a language the visitor chose in the test, so a
+ * test that checks that the language survives a reload still works.
+ */
+export async function useVietnamese(page: Page) {
+  await page.addInitScript(
+    ([key, value]) => {
+      if (window.localStorage.getItem(key as string) === null) {
+        window.localStorage.setItem(key as string, value as string);
+      }
+    },
+    [LOCALE_STORAGE_KEY, "vi"] as const,
+  );
+}
+
+/**
+ * Forget the pinned language of the visitor.
+ *
+ * A test that switches the language calls this, so the preference of the
+ * browser is no longer overwritten on the next navigation.
+ */
+export async function useFreeLanguage(page: Page) {
+  await page.addInitScript(
+    ([key]) => {
+      window.localStorage.removeItem(key as string);
+    },
+    [LOCALE_STORAGE_KEY] as const,
+  );
+}
+
 /**
  * Check whether a request belongs to the API.
  *

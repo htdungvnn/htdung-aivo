@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { useVietnamese } from "./helpers";
+
 /**
  * The appearance and the language preferences.
  *
@@ -9,6 +11,9 @@ import { expect, test } from "@playwright/test";
  */
 test.describe("dark mode and localization", () => {
   test.beforeEach(async ({ page }) => {
+    // The language is a preference of the browser and the suite shares one
+    // browser, so every test starts from Vietnamese.
+    await useVietnamese(page);
     await page.goto("/");
   });
 

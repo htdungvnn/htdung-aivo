@@ -35,7 +35,7 @@ export function LegalShell({ children }: { children: ReactNode }) {
       </header>
 
       <main className="bg-canvas py-10 sm:py-14" id="main">
-        <Container className="max-w-[760px]">{children}</Container>
+        <Container width="reading">{children}</Container>
       </main>
 
       <Footer anchorBase="/" />

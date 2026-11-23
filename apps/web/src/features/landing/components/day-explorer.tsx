@@ -6,6 +6,7 @@ import { formatNumber } from "@aivo/i18n";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
 
+import { GlassCard } from "./landing-primitives";
 import { SAMPLE_TARGETS, SAMPLE_WEEK } from "./demo-data";
 
 const DAY_KEYS = [
@@ -50,26 +51,36 @@ export function DayExplorer() {
   const day = SAMPLE_WEEK[dayIndex]!;
 
   const macros = [
-    { key: "landing.protein", value: day.protein, target: SAMPLE_TARGETS.protein },
-    { key: "landing.carbs", value: day.carbs, target: SAMPLE_TARGETS.carbs },
-    { key: "landing.fat", value: day.fat, target: SAMPLE_TARGETS.fat },
+    { key: "landing.protein", value: day.protein, target: SAMPLE_TARGETS.protein, color: "#34d399" },
+    { key: "landing.carbs", value: day.carbs, target: SAMPLE_TARGETS.carbs, color: "#2dd4bf" },
+    { key: "landing.fat", value: day.fat, target: SAMPLE_TARGETS.fat, color: "#059669" },
   ] as const;
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* The heading of the showcase and the days of the week. */}
+      <div className="mb-8 flex flex-col justify-between gap-6 border-t border-forest-800 pt-4 md:flex-row md:items-end">
+        <div>
+          <span className="mb-1 block text-xs font-bold tracking-wider text-mint-400 uppercase">
+            {t("landing.syncExperience")}
+          </span>
+          <h3 className="text-2xl font-black tracking-tight text-white sm:text-3xl">
+            {t("landing.nutritionTrainingHeading")}
+          </h3>
+        </div>
+
         <div
           aria-label={t("landing.pickDay")}
-          className="flex flex-wrap gap-1.5"
+          className="inline-flex flex-wrap gap-1 rounded-full border border-forest-700 bg-forest-800 p-1 text-xs font-bold"
           role="group"
         >
           {DAY_KEYS.map((key, index) => (
             <button
               aria-pressed={index === dayIndex}
-              className={`h-11 min-w-11 rounded-full px-3 text-[0.9375rem] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+              className={`min-h-9 rounded-full px-3.5 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-400 ${
                 index === dayIndex
-                  ? "bg-brand-surface text-white"
-                  : "border border-line bg-surface text-muted hover:text-ink"
+                  ? "bg-mint-500 font-extrabold text-forest-900 shadow"
+                  : "text-slate-400 hover:text-white"
               }`}
               key={key}
               onClick={() => setDayIndex(index)}
@@ -79,10 +90,6 @@ export function DayExplorer() {
             </button>
           ))}
         </div>
-
-        <span className="rounded-full border border-line px-3 py-1 text-[0.8125rem] font-medium text-muted">
-          {t("landing.sampleData")}
-        </span>
       </div>
 
       {/* The day the cards describe, announced when it changes. */}
@@ -90,124 +97,135 @@ export function DayExplorer() {
         {t(DAY_LONG_KEYS[dayIndex]!)}
       </p>
 
-      <div className="mt-6 grid items-stretch gap-5 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-6">
-        <article className="flex flex-col rounded-[var(--radius-panel)] border border-line bg-surface p-7 shadow-[var(--shadow-lift)]">
-          <p className="text-[0.9375rem] font-semibold text-brand/70">
-            {t("landing.nutrition")} · {t(DAY_LONG_KEYS[dayIndex]!)}
-          </p>
+      <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
+        {/* What was eaten. */}
+        <GlassCard className="flex flex-col justify-between border-forest-700 p-6 lg:col-span-7 sm:p-7">
+          <div className="grid grid-cols-1 items-center gap-6 sm:grid-cols-12">
+            <div className="relative aspect-square overflow-hidden rounded-[var(--radius-card)] bg-forest-800 sm:col-span-5 sm:aspect-square">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                alt={t("landing.showcaseWorkoutAlt")}
+                className="h-full w-full object-cover"
+                src="/landing/showcase-workout.jpg"
+              />
+              <span className="absolute bottom-2 left-2 rounded bg-forest-900/80 px-2 py-0.5 text-[0.625rem] text-slate-300">
+                {t("landing.showcaseMorningSlot")}
+              </span>
+            </div>
 
-          <div className="mt-4 flex items-baseline gap-2" data-testid="day-calories">
-            <span className="text-[2rem] leading-none font-extrabold tracking-[-0.03em] text-ink tabular-nums">
-              {formatNumber(locale, day.calories)}
-            </span>
-            <span className="text-base font-medium text-muted tabular-nums">
-              / {formatNumber(locale, SAMPLE_TARGETS.calories)} kcal
-            </span>
-          </div>
+            <div className="space-y-4 sm:col-span-7">
+              <p className="flex items-center gap-2 text-xs font-bold tracking-wider text-mint-400 uppercase">
+                <span aria-hidden="true">🥗</span>
+                {t("landing.showcaseNutritionTitle")}
+              </p>
 
-          <div
-            aria-hidden="true"
-            className="mt-4 h-2.5 overflow-hidden rounded-full bg-mist"
-          >
-            <div
-              className="h-full rounded-full bg-[var(--aivo-chart-energy)] transition-[width] duration-300 motion-reduce:transition-none"
-              style={{ width: fillOf(day.calories, SAMPLE_TARGETS.calories) }}
-            />
-          </div>
-
-          <dl className="mt-7 space-y-4">
-            {macros.map((macro) => (
-              <div key={macro.key}>
-                <div className="flex items-baseline justify-between gap-4">
-                  <dt className="text-[0.9375rem] text-muted">{t(macro.key)}</dt>
-                  <dd className="text-[0.9375rem] font-semibold text-ink tabular-nums">
-                    {formatNumber(locale, macro.value)} /{" "}
-                    {formatNumber(locale, macro.target)} g
-                  </dd>
-                </div>
-                <div
-                  aria-hidden="true"
-                  className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-mist"
-                >
+              <div>
+                <p className="flex items-baseline gap-2">
+                  <span
+                    className="text-3xl font-extrabold text-white tabular-nums"
+                    data-testid="day-calories"
+                  >
+                    {formatNumber(locale, day.calories)}
+                  </span>
+                  <span className="text-sm text-slate-400 tabular-nums">
+                    / {formatNumber(locale, SAMPLE_TARGETS.calories)} kcal
+                  </span>
+                </p>
+                <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-forest-800">
                   <div
-                    className={`h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none ${
-                      macro.key === "landing.protein"
-                        ? "bg-[var(--aivo-chart-protein)]"
-                        : macro.key === "landing.carbs"
-                          ? "bg-[var(--aivo-chart-carbs)]"
-                          : "bg-[var(--aivo-chart-fat)]"
-                    }`}
-                    style={{ width: fillOf(macro.value, macro.target) }}
+                    className="h-full rounded-full bg-mint-500"
+                    style={{ width: fillOf(day.calories, SAMPLE_TARGETS.calories) }}
                   />
                 </div>
               </div>
-            ))}
-          </dl>
-        </article>
 
-        <div
-          aria-hidden="true"
-          className="flex items-center justify-center lg:flex-col"
+              <div className="space-y-2 pt-2 text-xs">
+                {macros.map((macro) => (
+                  <div key={macro.key}>
+                    <div className="mb-1 flex justify-between text-slate-300">
+                      <span>{t(macro.key)}</span>
+                      <span className="font-bold text-white tabular-nums">
+                        {formatNumber(locale, macro.value)} g (
+                        {Math.round((macro.value / macro.target) * 100)}%)
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-forest-800">
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          backgroundColor: macro.color,
+                          width: fillOf(macro.value, macro.target),
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </GlassCard>
+
+        {/* What was trained. */}
+        <GlassCard
+          className="flex flex-col justify-between border-forest-700 p-6 lg:col-span-5 sm:p-7"
+          testId="day-workout"
         >
-          <span className="h-px w-12 bg-line lg:h-12 lg:w-px" />
-          <span className="my-2 grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-canvas text-sm text-brand">
-            &#8646;
-          </span>
-          <span className="h-px w-12 bg-line lg:h-12 lg:w-px" />
-        </div>
+          <div>
+            <div className="mb-4 flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-mint-400">
+                <span aria-hidden="true">🏋</span>
+                {t("landing.todaysWorkout")}
+              </span>
+              <span className="rounded-full border border-mint-500/30 bg-mint-500/10 px-2.5 py-1 text-xs font-medium text-mint-400">
+                {t("landing.today")}
+              </span>
+            </div>
 
-        <article
-          className="flex flex-col rounded-[var(--radius-panel)] border border-line bg-surface p-7 shadow-[var(--shadow-lift)]"
-          data-testid="day-workout"
-        >
-          <p className="text-[0.9375rem] font-semibold text-brand/70">
-            {t("landing.todaysWorkout")}
-          </p>
+            {day.workout ? (
+              <div className="my-4 flex items-center gap-5">
+                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-[var(--radius-card)] border border-forest-600 bg-forest-800">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    alt={t("landing.showcaseExerciseAlt")}
+                    className="h-full w-full object-cover"
+                    src="/landing/showcase-exercise.jpg"
+                  />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-white">
+                    {t(day.workout.nameKey)}
+                  </h3>
+                  <div className="mt-2 flex items-center gap-4 text-xs text-slate-300">
+                    <span className="flex items-center gap-1">
+                      <span aria-hidden="true">⏱</span>{" "}
+                      {t("landing.minutes", { count: day.workout.minutes })}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <span aria-hidden="true">📋</span>{" "}
+                      {t("landing.exercises")}: {day.workout.exercises}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="my-4">
+                <h3 className="text-xl font-bold text-white">
+                  {t("landing.restDay")}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                  {t("landing.restDayBody")}
+                </p>
+              </div>
+            )}
+          </div>
 
-          {day.workout ? (
-            <>
-              <h3 className="mt-4 text-[1.75rem] leading-tight font-extrabold tracking-[-0.03em] text-ink">
-                {t(day.workout.nameKey)}
-              </h3>
-
-              <dl className="mt-5 space-y-2.5">
-                <div className="flex items-baseline justify-between gap-4">
-                  <dt className="text-[0.9375rem] text-muted">
-                    {t("landing.exercises")}
-                  </dt>
-                  <dd className="text-[0.9375rem] font-semibold text-ink tabular-nums">
-                    {day.workout.exercises}
-                  </dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-4">
-                  <dt className="text-[0.9375rem] text-muted">
-                    {t("landing.duration")}
-                  </dt>
-                  <dd className="text-[0.9375rem] font-semibold text-ink tabular-nums">
-                    {t("landing.minutes", { count: day.workout.minutes })}
-                  </dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-4">
-                  <dt className="text-[0.9375rem] text-muted">
-                    {t("landing.intensity")}
-                  </dt>
-                  <dd className="text-[0.9375rem] font-semibold text-ink">
-                    {t(day.workout.intensityKey)}
-                  </dd>
-                </div>
-              </dl>
-            </>
-          ) : (
-            <>
-              <h3 className="mt-4 text-[1.75rem] leading-tight font-extrabold tracking-[-0.03em] text-ink">
-                {t("landing.restDay")}
-              </h3>
-              <p className="mt-3 text-[0.9375rem] leading-[1.6] text-muted">
-                {t("landing.restDayBody")}
-              </p>
-            </>
-          )}
-        </article>
+          <div className="flex items-center justify-between border-t border-forest-700/60 pt-4 text-xs text-slate-400">
+            <span>{t("landing.showcaseSyncNote")}</span>
+            <span className="cursor-pointer font-semibold text-mint-400 hover:underline">
+              {t("landing.showcaseDetail")}
+            </span>
+          </div>
+        </GlassCard>
       </div>
     </div>
   );

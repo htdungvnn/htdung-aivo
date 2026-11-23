@@ -22,6 +22,7 @@ export const nav = {
     "nav.mealPlan": "Kế hoạch bữa ăn",
     "nav.coach": "Trợ lý AI",
     "nav.analysis": "Phân tích",
+    "nav.vietnamFood": "Món ăn Việt",
   },
   en: {
     "nav.features": "Features",
@@ -40,5 +41,6 @@ export const nav = {
     "nav.mealPlan": "Meal Plan",
     "nav.coach": "Coach",
     "nav.analysis": "Analysis",
+    "nav.vietnamFood": "Vietnamese food",
   },
 } as const;

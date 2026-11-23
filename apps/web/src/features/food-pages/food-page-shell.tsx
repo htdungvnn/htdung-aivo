@@ -40,7 +40,7 @@ export function FoodPageShell({ children }: { children: ReactNode }) {
       </header>
 
       <main className="bg-canvas py-10 sm:py-14" id="main">
-        <Container className="max-w-[960px]">{children}</Container>
+        <Container width="reference">{children}</Container>
       </main>
 
       <Footer anchorBase="/" />

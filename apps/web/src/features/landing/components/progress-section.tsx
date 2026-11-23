@@ -2,60 +2,40 @@
 
 import { ProgressExplorer } from "./progress-explorer";
 import { Reveal } from "./reveal";
-import { SectionHeader } from "./section-header";
 import { Container } from "./section";
 import { useLocale } from "@/src/features/settings/locale-provider";
 
 /**
  * The progress section.
  *
- * The section leads with weight because that is the number people recognise,
- * but the explorer next to it shows the signals AIVO actually uses: the
- * nutrition, the training and the habits. The section is about understanding
- * the change, not about a single value.
+ * The section leads with the dashboard of the progress, because that is
+ * where the numbers of the user live. The explorer is a real one: the
+ * visitor can switch the signal and the period, and every chart is labelled
+ * as an example.
  */
 export function ProgressSection() {
   const { t } = useLocale();
 
-  const reads = [
-    t("landing.readsTrend"),
-    t("landing.readsConsistency"),
-    t("landing.readsIntake"),
-  ];
-
   return (
-    <section className="bg-surface py-16 lg:py-24" id="progress">
+    <section
+      className="scroll-mt-24 border-b border-forest-800 bg-forest-900 py-20"
+      id="progress"
+    >
       <Container>
-        <SectionHeader
-          eyebrow={t("landing.progressEyebrow")}
-          heading={t("landing.progressHeading")}
-          lead={t("landing.progressLead")}
-        />
+        <div className="mb-10 max-w-2xl">
+          <span className="mb-1 block text-xs font-bold tracking-wider text-mint-400 uppercase">
+            {t("landing.progressEyebrow")}
+          </span>
+          <h2 className="text-3xl font-black tracking-tight text-white sm:text-4xl">
+            {t("landing.progressHeading")}
+          </h2>
+          <p className="mt-2 text-sm text-slate-300 sm:text-base">
+            {t("landing.progressLead")}
+          </p>
+        </div>
 
-        <Reveal className="mt-12">
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-            <ProgressExplorer />
-
-            <div className="rounded-[var(--radius-card)] bg-lavender p-6">
-              <p className="text-[0.9375rem] font-semibold text-brand/70">
-                {t("landing.whatAivoReads")}
-              </p>
-              <ul className="mt-4 space-y-3">
-                {reads.map((item) => (
-                  <li
-                    className="flex items-start gap-2.5 text-[0.9375rem] leading-[1.6] text-ink"
-                    key={item}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand"
-                    />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
+        <Reveal>
+          <ProgressExplorer />
         </Reveal>
       </Container>
     </section>

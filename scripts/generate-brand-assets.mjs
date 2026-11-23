@@ -2,11 +2,14 @@
 /**
  * Generate the AIVO app assets from the brand mark.
  *
- * The app icon, the splash icon, the adaptive icons and the favicons are
- * all the same mark: the rising arc of the interface. The geometry comes
- * from `@aivo/theme`, the same source the Web app and the Mobile app draw
- * the mark from, so the icon of the home screen is the logo of the product
- * and never drifts away from it.
+ * The app icon, the splash icon and the adaptive icons are all the same
+ * mark: the rising arc of the interface. The geometry comes from
+ * `@aivo/theme`, the same source the Web app and the Mobile app draw the
+ * mark from, so the icon of the home screen is the logo of the product and
+ * never drifts away from it.
+ *
+ * The icons of the browser tab are a different mark — the badge of the
+ * landing page — and they are written by `scripts/generate-tab-icons.mjs`.
  *
  * The script has no third-party dependency: it renders the mark itself and
  * writes the PNG with the compression of Node, so the assets never depend on
@@ -28,7 +31,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 const workspace = resolve(here, "..");
 
 const MOBILE_IMAGES = resolve(workspace, "apps/mobile/assets/images");
-const WEB_APP = resolve(workspace, "apps/web/app");
 
 /**
  * The navy of the mark, the `brandDeep` token of the palette.
@@ -113,12 +115,9 @@ await writeMark(
   null,
 );
 
-// The favicon of the mobile web target.
-await writeMark(resolve(MOBILE_IMAGES, "favicon.png"), 48, 0.72, GREEN, NAVY);
-
-// The icons of the web app.
-await writeMark(resolve(WEB_APP, "icon.png"), 512, 0.62, GREEN, NAVY);
-await writeMark(resolve(WEB_APP, "apple-icon.png"), 180, 0.66, GREEN, NAVY);
+// The favicon of the mobile web target shows the landing mark, so it is
+// written by `scripts/generate-tab-icons.mjs` with the other icons of the
+// browser tab.
 
 // The iOS icon variants. The system asks for a light, a dark and a tinted
 // variant, so the mark has to survive every one of them.

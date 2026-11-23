@@ -27,6 +27,24 @@ export {
 } from "./chart-colors";
 
 export {
+  forestScale,
+  landingGlass,
+  landingGlassBorder,
+  landingMarkGreen,
+  mintScale,
+} from "./landing-colors";
+
+export {
+  AIVO_LANDING_MARK_COUNTER,
+  AIVO_LANDING_MARK_PATH,
+  AIVO_LANDING_MARK_RADIUS,
+  AIVO_LANDING_MARK_SIZE,
+  AIVO_LANDING_MARK_VIEW_BOX,
+} from "./landing-mark";
+
+export { renderTabIcon, type TabIconOptions } from "./tab-icon";
+
+export {
   AIVO_BRAND_NAME,
   AIVO_LETTERFORM_PATH,
   AIVO_MARK_PATH,

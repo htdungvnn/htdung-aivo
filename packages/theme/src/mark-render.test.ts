@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { AIVO_MARK_PATH, AIVO_MARK_SIZE } from "./mark";
-import { renderMark, readLoops } from "./mark-render";
+import {
+  renderMark,
+  readLoops,
+  roundedRectPath,
+} from "./mark-render";
 
 /**
  * The rasterizer of the mark.
@@ -209,5 +213,86 @@ describe("the rasterizer of the mark", () => {
 
     // And the mark itself is fully opaque.
     expect(maxAlpha(pixels)).toBe(255);
+  });
+});
+
+describe("the curves of a path", () => {
+  it("flattens a curve into a list of points", () => {
+    // A quarter of a circle, drawn with one curve.
+    const loops = readLoops("M 10 0 C 10 5.523 5.523 10 0 10");
+
+    expect(loops).toHaveLength(1);
+
+    const points = loops[0] ?? [];
+
+    // The curve is flattened into several straight segments.
+    expect(points.length).toBeGreaterThan(5);
+
+    // And it stays inside the box of its control points.
+    for (const point of points) {
+      expect(point.x).toBeGreaterThanOrEqual(-0.5);
+      expect(point.x).toBeLessThanOrEqual(10.5);
+      expect(point.y).toBeGreaterThanOrEqual(-0.5);
+      expect(point.y).toBeLessThanOrEqual(10.5);
+    }
+  });
+
+  it("reads a relative curve as an absolute one", () => {
+    const absolute = readLoops("M 10 10 C 10 15 15 15 20 10");
+    const relative = readLoops("M 10 10 c 0 5 5 5 10 0");
+
+    expect(relative[0]?.length).toBe(absolute[0]?.length);
+
+    const last = relative[0]?.at(-1);
+
+    expect(last?.x).toBeCloseTo(20);
+    expect(last?.y).toBeCloseTo(10);
+  });
+
+  it("draws a curve as a filled shape", () => {
+    const size = 64;
+
+    // A circle of ten units, drawn with four curves.
+    const pixels = renderMark({
+      path:
+        "M 32 4 C 49.3 4 60 16.5 60 32 C 60 47.5 49.3 60 32 60 C 14.7 60 4 47.5 4 32 C 4 16.5 14.7 4 32 4 Z",
+      viewBox: [64, 64],
+      size,
+      ratio: 1,
+      color: GREEN,
+      background: NAVY,
+    });
+
+    // The middle of the circle is the mark.
+    const middle = pixelAt(pixels, size, 32, 32);
+
+    expect(middle.green).toBeGreaterThan(middle.red);
+    expect(middle.green).toBeGreaterThan(middle.blue);
+
+    // And the corner is the background.
+    const corner = pixelAt(pixels, size, 0, 0);
+
+    expect(corner.red).toBe(NAVY[0]);
+    expect(corner.green).toBe(NAVY[1]);
+  });
+
+  it("builds a rounded rectangle with its corners", () => {
+    const loops = readLoops(roundedRectPath(60, 60, 18));
+
+    expect(loops).toHaveLength(1);
+
+    const points = loops[0] ?? [];
+
+    // The corners are curves, so the rectangle has more points than the
+    // four of a polygon.
+    expect(points.length).toBeGreaterThan(8);
+
+    // And it stays inside the box it was given.
+    for (const point of points) {
+      expect(point.x).toBeGreaterThanOrEqual(-0.5);
+      expect(point.x).toBeLessThanOrEqual(60.5);
+      expect(point.y).toBeGreaterThanOrEqual(-0.5);
+      expect(point.y).toBeLessThanOrEqual(60.5);
+    }
   });
 });

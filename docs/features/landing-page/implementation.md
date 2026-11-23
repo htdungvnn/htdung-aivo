@@ -10,6 +10,8 @@
 | Sections | `apps/web/src/features/landing/components/*.tsx`, in the order of §8 of the specification |
 | Copy | `packages/i18n/src/dictionaries/landing.ts` (and `nav.ts` for the navigation) |
 | Sample data of the charts | `apps/web/src/features/landing/components/demo-data.ts` |
+| Palette of the landing page | `packages/theme/src/landing-colors.ts` |
+| Images | `apps/web/public/landing/*.jpg` |
 | Tests | `landing-page.test.tsx`, `landing-interactive.test.tsx`, `landing-colors.test.ts`, `apps/web/e2e/landing.spec.ts` |
 
 ## 2. Deviations from the specification
@@ -84,3 +86,133 @@ These are deviations from §8 and §31, and the specification was revised with t
 - The hero headline is `2.25rem` below the `sm` breakpoint, so the three lines of §10 stay three lines on a 390px phone. Before the change it broke into four. `e2e/landing.spec.ts` checks the line count.
 - The hero shows the optional supporting line of §10 as `landing.heroTrial`: "Dùng thử AIVO Pro {days} ngày sau khi thiết lập. Không cần thẻ." The days come from `GET /billing/plans`. The line is hidden while the catalogue is unknown and for a signed-in visitor, because the trial starts after the onboarding and is granted once.
 - The footer links to the public calorie pages (`/calo`, see `food-calories.md`). Its `anchorBase` prop points the section anchors at the home page when the footer is rendered on another page.
+
+## The Stitch redesign (2026-11-23)
+
+The landing page was rebuilt on the design of the Stitch screen "AIVO - Trang
+chủ tổng hợp chi tiết & trực quan" (project `htdung-aivo`, screen
+`2fa3fc968da140db91b6a1581d5b6172`). The layout, the components and the
+structure follow that design exactly; the copy was rewritten to match the
+headings of the design, and the claims were made truthful.
+
+### 3.1 The palette
+
+The design is a deep forest green with mint accents. The signed-in experience
+of AIVO keeps its own navy theme, so the landing palette is separate and
+lives in `packages/theme/src/landing-colors.ts`:
+
+- `forestScale` — 950 (`#030B07`) to 500 (`#234A38`).
+- `mintScale` — 300 (`#6EE7B7`) to 600 (`#059669`).
+- `landingGlass` and `landingGlassBorder` — the card of the design.
+
+`apps/web/app/globals.css` maps them to `--color-forest-*` and `--color-mint-*`
+inside `@theme`, so the Tailwind utilities of the design (`bg-forest-900`,
+`text-mint-400`) work without touching the tokens of the product. The utility
+classes `.aivo-glass`, `.aivo-glass-hover`, `.aivo-glow` and `.aivo-pill`, and
+the animations `.aivo-packet`, `.aivo-flow` and `.aivo-core`, live there too.
+
+The landing page sits on its own field: `landing-page.tsx` wraps the page in a
+`bg-forest-900` element rather than changing the body, because the body
+belongs to the signed-in experience.
+
+### 3.2 The sections
+
+The order of the design is followed. Every section has a file of its own:
+
+| Section | File |
+| --- | --- |
+| Navigation | `navbar.tsx` |
+| Hero | `hero.tsx` |
+| How it works | `how-it-works.tsx` |
+| Real-life situations | `real-life-section.tsx` |
+| AI Coach | `ai-coach-section.tsx` |
+| Eight pillars | `features-section.tsx` |
+| Nutrition + training | `day-explorer.tsx` |
+| Progress | `progress-section.tsx`, `progress-explorer.tsx` |
+| Vietnamese food | `vietnam-first-section.tsx` |
+| Pricing and FAQ | `pricing-section.tsx`, `pricing-faq.tsx` |
+| Personalization | `personalization-section.tsx` |
+| Final call to action | `final-cta.tsx` |
+| Footer | `footer.tsx` |
+
+The order of the page is the order of the menu bar: a link of the navigation
+points at a section, and that section is the next one the visitor reads. The
+progress dashboard therefore comes before the Vietnamese food and the pricing,
+because that is where the navigation links to them. `landing-page.test.tsx`
+and `e2e/landing.spec.ts` both check that the order of the sections is the
+order of the anchors of the menu.
+
+The shared pieces of the design are `landing-primitives.tsx` (`GlassCard`,
+`LivePill`, `Metric`, `ShareTrack`, `ProgressTrack`) and `logo.tsx`
+(`LandingLogo`).
+
+### 3.3 Truthful claims
+
+The design carries numbers that the product cannot prove. They were replaced
+by the real ones, and the page never shows a number it cannot read:
+
+- The food library is `FOODS` of `@aivo/nutrition-content`: the page says
+  "{count} món trong thư viện" with the real size of the library (81), not the
+  "1.500+ Món Việt" of the design.
+- The dishes of the Vietnam-first section are read from that library through
+  `scaleToGrams`, so "Phở bò" shows its real 455 kcal and its real macros.
+  The images are named after the id of the dish (`dish-bun-bo-hue.jpg`).
+- The accuracy percentages of the design ("99.1%", "98.4% Acc") are gone:
+  there is no measurement behind them.
+- The trial line reads the trial days of `GET /billing/plans`, as before.
+- The charts stay labelled "Dữ liệu minh hoạ": the numbers of
+  `demo-data.ts` are an example, not a measurement.
+
+The page keeps the promise it can keep, and the design keeps its layout.
+
+### 3.4 The images
+
+The ten images of the design were downloaded from the hosted URLs of Stitch
+into `apps/web/public/landing/`: `hero-woman.jpg`, `step1-about.jpg`,
+`step2-plan.jpg`, `showcase-workout.jpg`, `showcase-exercise.jpg`,
+`scan-phobo.jpg`, `dish-broken-rice.jpg`, `dish-banh-mi.jpg` and
+`dish-bun-bo-hue.jpg`. They are plain `<img>` elements, so the page needs no
+image optimizer at build time.
+
+### 3.5 What was removed
+
+`product-preview.tsx`, `nutrition-training-section.tsx` and `section-header.tsx`
+were the components of the previous design. Nothing referenced them after the
+rebuild, so they were deleted.
+
+### 3.6 The tests
+
+`landing-page.test.tsx` and `apps/web/e2e/landing.spec.ts` follow the new
+headings. The tab test of `landing-interactive.test.tsx` reads the label of a
+tab without its icon, because the icon of the design sits inside the button.
+
+`surfaces-radius.test.tsx` keeps the whole surface of the app on the radius
+tokens of the theme, so the new sections name `--radius-card`,
+`--radius-panel` and `--radius-control` instead of writing a radius out.
+
+### 3.7 The measure of the page (2026-11-23)
+
+Two problems of the first build of the design were fixed.
+
+**The hero had no aspect ratio.** The card of the hero photo was written
+`aspect-4/4.8`, which is a Tailwind v3 name. Tailwind v4 does not have it, so
+no rule was ever generated and the photo fell back to the ratio of the file
+itself: a wide 1408×768 landscape band, with the two floating cards of the
+design hanging off a squat frame. The utility is now `aspect-[4/4.8]`, the
+v4 spelling, and the card is the tall 4:4.8 portrait of the design again.
+
+**The container was too narrow.** The design measures `max-w-7xl` (1280px).
+The page measured 1240px, so every column was 20px narrower than the design
+and the hero was 570px wide instead of 592px. `Container` now measures
+`max-w-[1280px]`, and the navigation uses the same measure, so the header and
+the sections share one rhythm.
+
+The measure is a prop of `Container` (`wide`, `reading`, `reference`) and
+not a utility of the caller. Two `max-w` utilities on the same element are
+ordered by their name and not by the order of the markup, so the legal pages
+(`max-w-[760px]`) and the calorie pages (`max-w-[960px]`) were silently
+rendering at the width of the landing page. The prop removes that trap.
+
+A wide screen now shows more field, not longer lines: the content stays at
+1280px and centres itself. `e2e/landing.spec.ts` checks the measure at
+1920px.
