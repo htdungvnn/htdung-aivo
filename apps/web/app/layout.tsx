@@ -17,6 +17,24 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
+  /*
+    The icons of the browser tab.
+
+    The browser asks for the tab icon before anything else, so the icon is
+    declared here as well as in the files of the app directory. The vector
+    icon comes first: a browser that understands it shows the logo of the
+    brand at every size, and the raster ones are the fallback of the older
+    browsers.
+  */
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+      { url: "/icon.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  manifest: "/manifest.webmanifest",
   openGraph: {
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,

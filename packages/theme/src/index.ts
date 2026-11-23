@@ -42,6 +42,8 @@ export {
   AIVO_LANDING_MARK_VIEW_BOX,
 } from "./landing-mark";
 
+export { renderTabIcon, type TabIconOptions } from "./tab-icon";
+
 export {
   darkHomePalette,
   homePaletteFor,
