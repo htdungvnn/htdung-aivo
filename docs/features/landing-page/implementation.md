@@ -128,12 +128,19 @@ The order of the design is followed. Every section has a file of its own:
 | AI Coach | `ai-coach-section.tsx` |
 | Eight pillars | `features-section.tsx` |
 | Nutrition + training | `day-explorer.tsx` |
+| Progress | `progress-section.tsx`, `progress-explorer.tsx` |
 | Vietnamese food | `vietnam-first-section.tsx` |
 | Pricing and FAQ | `pricing-section.tsx`, `pricing-faq.tsx` |
-| Progress | `progress-section.tsx`, `progress-explorer.tsx` |
 | Personalization | `personalization-section.tsx` |
 | Final call to action | `final-cta.tsx` |
 | Footer | `footer.tsx` |
+
+The order of the page is the order of the menu bar: a link of the navigation
+points at a section, and that section is the next one the visitor reads. The
+progress dashboard therefore comes before the Vietnamese food and the pricing,
+because that is where the navigation links to them. `landing-page.test.tsx`
+and `e2e/landing.spec.ts` both check that the order of the sections is the
+order of the anchors of the menu.
 
 The shared pieces of the design are `landing-primitives.tsx` (`GlassCard`,
 `LivePill`, `Metric`, `ShareTrack`, `ProgressTrack`) and `logo.tsx`
@@ -182,3 +189,30 @@ tab without its icon, because the icon of the design sits inside the button.
 `surfaces-radius.test.tsx` keeps the whole surface of the app on the radius
 tokens of the theme, so the new sections name `--radius-card`,
 `--radius-panel` and `--radius-control` instead of writing a radius out.
+
+### 3.7 The measure of the page (2026-11-23)
+
+Two problems of the first build of the design were fixed.
+
+**The hero had no aspect ratio.** The card of the hero photo was written
+`aspect-4/4.8`, which is a Tailwind v3 name. Tailwind v4 does not have it, so
+no rule was ever generated and the photo fell back to the ratio of the file
+itself: a wide 1408×768 landscape band, with the two floating cards of the
+design hanging off a squat frame. The utility is now `aspect-[4/4.8]`, the
+v4 spelling, and the card is the tall 4:4.8 portrait of the design again.
+
+**The container was too narrow.** The design measures `max-w-7xl` (1280px).
+The page measured 1240px, so every column was 20px narrower than the design
+and the hero was 570px wide instead of 592px. `Container` now measures
+`max-w-[1280px]`, and the navigation uses the same measure, so the header and
+the sections share one rhythm.
+
+The measure is a prop of `Container` (`wide`, `reading`, `reference`) and
+not a utility of the caller. Two `max-w` utilities on the same element are
+ordered by their name and not by the order of the markup, so the legal pages
+(`max-w-[760px]`) and the calorie pages (`max-w-[960px]`) were silently
+rendering at the width of the landing page. The prop removes that trap.
+
+A wide screen now shows more field, not longer lines: the content stays at
+1280px and centres itself. `e2e/landing.spec.ts` checks the measure at
+1920px.

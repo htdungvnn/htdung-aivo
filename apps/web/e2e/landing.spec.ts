@@ -67,6 +67,7 @@ test.describe("landing page", () => {
       "how-it-works",
       "ai-coach",
       "progress",
+      "vietnam-food",
       "pricing",
     ]) {
       await expect(page.locator(`#${id}`)).toHaveCount(1);
@@ -85,6 +86,64 @@ test.describe("landing page", () => {
         name: /thấy nhiều hơn con số trên cân/i,
       }),
     ).toBeVisible();
+  });
+
+  test("shows the sections in the order of the navigation", async ({ page }) => {
+    // The menu bar promises an order. A link of the menu must point at a
+    // section that comes after the section of the previous link, so the page
+    // and the menu never tell the visitor two different stories.
+    const order = [
+      "#how-it-works",
+      "#ai-coach",
+      "#features",
+      "#progress",
+      "#vietnam-food",
+      "#pricing",
+    ];
+
+    const positions = await page.evaluate(
+      (anchors) =>
+        anchors.map((anchor) => {
+          const section = document.querySelector(anchor);
+
+          return Array.from(section!.parentElement!.children).indexOf(section!);
+        }),
+      order,
+    );
+
+    for (let index = 1; index < positions.length; index += 1) {
+      expect(positions[index]).toBeGreaterThan(positions[index - 1]!);
+    }
+  });
+
+  test("fits a wide screen without stretching the content", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto("/");
+
+    // The measure of the page is the measure of the design, so a wide screen
+    // shows more field, not longer lines.
+    const measure = await page.evaluate(() => {
+      const container = document.querySelector(
+        "#main > section > div.mx-auto",
+      );
+
+      return container
+        ? Math.round(container.getBoundingClientRect().width)
+        : null;
+    });
+
+    expect(measure).toBe(1280);
+
+    const scrollWidth = await page.evaluate(
+      () => document.documentElement.scrollWidth,
+    );
+    const clientWidth = await page.evaluate(
+      () => document.documentElement.clientWidth,
+    );
+
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
   });
 
   test("shows the product surfaces as real text, not as images", async ({

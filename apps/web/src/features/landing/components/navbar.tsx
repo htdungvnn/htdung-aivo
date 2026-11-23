@@ -60,7 +60,7 @@ export function Navbar() {
           : "border-forest-800/60 bg-forest-900/80"
       }`}
     >
-      <div className="mx-auto flex h-20 w-full max-w-[1240px] items-center justify-between gap-6 px-5 sm:px-8">
+      <div className="mx-auto flex h-20 w-full max-w-[1280px] items-center justify-between gap-6 px-5 sm:px-8">
         <Link
           className="flex items-center gap-3 text-white"
           href="/"
@@ -135,7 +135,7 @@ export function Navbar() {
       >
         <nav
           aria-label={t("a11y.mobileNavigation")}
-          className="mx-auto flex w-full max-w-[1240px] flex-col gap-1 px-5 py-5 sm:px-8"
+          className="mx-auto flex w-full max-w-[1280px] flex-col gap-1 px-5 py-5 sm:px-8"
         >
           {navLinks.map((link) => (
             <Link

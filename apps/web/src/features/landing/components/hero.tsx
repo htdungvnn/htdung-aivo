@@ -221,7 +221,7 @@ export function Hero() {
 
           <div className="relative lg:col-span-6">
             <div className="relative mx-auto max-w-md sm:max-w-lg lg:max-w-none">
-              <div className="relative aspect-4/4.8 overflow-hidden rounded-[var(--radius-panel)] border border-forest-600 shadow-2xl">
+              <div className="relative aspect-[4/4.8] overflow-hidden rounded-[var(--radius-panel)] border border-forest-600 shadow-2xl">
                 {/* The photo is a stock image of a person training. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img

@@ -57,6 +57,13 @@ export function LandingPage() {
 
         <main id="main">
           <Hero />
+
+          {/*
+            The order of the sections is the order of the navigation: a link
+            of the menu bar points at a section, and the section it points at
+            is the next one the visitor reads. The story of the page and the
+            menu therefore never disagree.
+          */}
           <HowItWorks />
           <RealLifeSection />
           <AiCoachSection />
@@ -72,9 +79,9 @@ export function LandingPage() {
             </Container>
           </section>
 
+          <ProgressSection />
           <VietnamFirstSection />
           <PricingSection />
-          <ProgressSection />
           <PersonalizationSection />
           <FinalCta />
         </main>

@@ -114,6 +114,38 @@ describe("LandingPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the sections in the order of the navigation", () => {
+    render(<LandingPage />);
+
+    // The menu bar promises an order. A link of the menu must point at a
+    // section that comes after the section of the previous link, so the page
+    // and the menu never tell the visitor two different stories.
+    const order = [
+      "#how-it-works",
+      "#ai-coach",
+      "#features",
+      "#progress",
+      "#vietnam-food",
+      "#pricing",
+    ];
+
+    const positions = order.map((anchor) => {
+      const section = document.querySelector(anchor);
+
+      expect(section, `${anchor} is missing`).not.toBeNull();
+
+      // The sections are siblings of the same parent, so their order in the
+      // document is the order a visitor reads them in.
+      return Array.from(
+        section!.parentElement!.children,
+      ).indexOf(section!);
+    });
+
+    for (let index = 1; index < positions.length; index += 1) {
+      expect(positions[index]).toBeGreaterThan(positions[index - 1]!);
+    }
+  });
+
   it("links the pricing from the navigation", () => {
     render(<LandingPage />);
 
@@ -210,7 +242,7 @@ describe("LandingPage", () => {
     // The pricing comes after the value sections, and the progress dashboard
     // and the personalization close the page before the call to action.
     expect(pricing).toBeGreaterThan(nutrition);
-    expect(progress).toBeGreaterThan(nutrition);
+    expect(pricing).toBeGreaterThan(progress);
   });
 
   it("offers a skip link to the main content", () => {
