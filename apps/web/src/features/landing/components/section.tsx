@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /**
- * The shared horizontal rhythm of the page.
+ * The shared horizontal rhythm of the landing page.
  *
  * Every section uses the same container so the eye can travel straight down
  * the page without re-learning the layout at each step.

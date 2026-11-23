@@ -24,7 +24,7 @@ vi.mock("@/src/features/billing/api", () => ({
   getBillingPlans: getBillingPlansMock,
 }));
 
-const HEADLINE = /sức khoẻ của bạn\.\s*một kế hoạch\.\s*dành riêng cho bạn\./i;
+const HEADLINE = /sức khỏe của bạn\.\s*tốt hơn\s*mỗi ngày\./i;
 
 describe("LandingPage", () => {
   beforeEach(() => {
@@ -50,7 +50,7 @@ describe("LandingPage", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", {
-        name: /bớt phỏng đoán\. điều chỉnh theo bạn\./i,
+        name: /một kế hoạch\. luôn điều chỉnh theo bạn\./i,
       }),
     ).toBeInTheDocument();
   });
@@ -81,12 +81,12 @@ describe("LandingPage", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: /bớt phỏng đoán\. điều chỉnh theo bạn\./i,
+        name: /một kế hoạch\. luôn điều chỉnh theo bạn\./i,
       }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", {
-        name: /một trợ lý ai hiểu kế hoạch của bạn\./i,
+        name: /không chỉ trả lời\.\s*hiểu kế hoạch của bạn\./i,
       }),
     ).toBeInTheDocument();
     expect(
@@ -99,12 +99,12 @@ describe("LandingPage", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", {
-        name: /không phải kế hoạch cho .* mà là kế hoạch của bạn\./i,
+        name: /không phải kế hoạch cho ai đó\.\s*mà là dành cho bạn\./i,
       }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", {
-        name: /cho cuộc sống thật\. và bữa ăn thật của bạn\./i,
+        name: /món việt bạn thích\.\s*kế hoạch bạn cần\./i,
       }),
     ).toBeInTheDocument();
     expect(
@@ -191,7 +191,7 @@ describe("LandingPage", () => {
     expect(screen.queryByTestId("hero-trial")).not.toBeInTheDocument();
   });
 
-  it("shows the pricing right after the sections that show the value", () => {
+  it("shows the pricing after the sections that show the value", () => {
     render(<LandingPage />);
 
     const headings = screen
@@ -203,8 +203,14 @@ describe("LandingPage", () => {
     const nutrition = headings.findIndex((text) =>
       /ăn và tập, chung một kế hoạch\./i.test(text),
     );
+    const progress = headings.findIndex((text) =>
+      /thấy nhiều hơn con số trên cân\./i.test(text),
+    );
 
-    expect(pricing).toBe(nutrition + 1);
+    // The pricing comes after the value sections, and the progress dashboard
+    // and the personalization close the page before the call to action.
+    expect(pricing).toBeGreaterThan(nutrition);
+    expect(progress).toBeGreaterThan(nutrition);
   });
 
   it("offers a skip link to the main content", () => {

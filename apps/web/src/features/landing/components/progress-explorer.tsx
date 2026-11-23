@@ -6,6 +6,7 @@ import { formatNumber, formatWeight, formatWeightChange } from "@aivo/i18n";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
 
+import { GlassCard } from "./landing-primitives";
 import {
   SAMPLE_CALORIE_TARGET,
   SAMPLE_CONSISTENCY_PERCENT,
@@ -28,6 +29,13 @@ const SIGNAL_LABEL = {
   nutrition: "landing.nutrition",
   training: "landing.training",
   habits: "landing.habits",
+} as const;
+
+const SIGNAL_ICON = {
+  body: "🏃",
+  nutrition: "🥗",
+  training: "🏋",
+  habits: "🌱",
 } as const;
 
 const DAY_KEYS = [
@@ -87,48 +95,46 @@ export function ProgressExplorer() {
   };
 
   return (
-    <article className="rounded-[var(--radius-panel)] border border-line bg-canvas p-6 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="text-[0.9375rem] font-semibold text-brand/70">
-          {t("landing.yourProgress")}
-        </p>
-        <span className="rounded-full border border-line px-3 py-1 text-[0.8125rem] font-medium text-muted">
+    <GlassCard className="border-forest-700 p-6 shadow-2xl sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-forest-700/70 pb-6">
+        <div
+          aria-label={t("landing.explorerLabel")}
+          className="flex items-center gap-2 overflow-x-auto"
+          role="tablist"
+        >
+          {SIGNALS.map((candidate, index) => {
+            const selected = candidate === signal;
+
+            return (
+              <button
+                aria-controls={`explorer-panel-${candidate}`}
+                aria-selected={selected}
+                className={`flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-4 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-400 ${
+                  selected
+                    ? "bg-mint-500 text-forest-900 shadow"
+                    : "bg-forest-800 text-slate-300 hover:bg-forest-700"
+                }`}
+                id={`explorer-tab-${candidate}`}
+                key={candidate}
+                onClick={() => setSignal(candidate)}
+                onKeyDown={(event) => onKeyDown(event, index)}
+                ref={(element) => {
+                  tabRefs.current[index] = element;
+                }}
+                role="tab"
+                tabIndex={selected ? 0 : -1}
+                type="button"
+              >
+                <span aria-hidden="true">{SIGNAL_ICON[candidate]}</span>
+                {t(SIGNAL_LABEL[candidate])}
+              </button>
+            );
+          })}
+        </div>
+
+        <span className="rounded-full border border-forest-700 bg-forest-800/80 px-3 py-1 text-xs font-medium text-slate-400">
           {t("landing.sampleData")}
         </span>
-      </div>
-
-      <div
-        aria-label={t("landing.explorerLabel")}
-        className="mt-5 grid grid-cols-2 gap-1 rounded-[var(--radius-card)] bg-mist p-1 sm:grid-cols-4"
-        role="tablist"
-      >
-        {SIGNALS.map((candidate, index) => {
-          const selected = candidate === signal;
-
-          return (
-            <button
-              aria-controls={`explorer-panel-${candidate}`}
-              aria-selected={selected}
-              className={`min-h-11 rounded-[calc(var(--radius-card)-4px)] px-3 text-[0.9375rem] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-                selected
-                  ? "bg-surface text-ink shadow-[var(--shadow-lift)]"
-                  : "text-muted hover:text-ink"
-              }`}
-              id={`explorer-tab-${candidate}`}
-              key={candidate}
-              onClick={() => setSignal(candidate)}
-              onKeyDown={(event) => onKeyDown(event, index)}
-              ref={(element) => {
-                tabRefs.current[index] = element;
-              }}
-              role="tab"
-              tabIndex={selected ? 0 : -1}
-              type="button"
-            >
-              {t(SIGNAL_LABEL[candidate])}
-            </button>
-          );
-        })}
       </div>
 
       <div
@@ -143,7 +149,7 @@ export function ProgressExplorer() {
         {signal === "training" ? <TrainingPanel /> : null}
         {signal === "habits" ? <HabitsPanel /> : null}
       </div>
-    </article>
+    </GlassCard>
   );
 }
 
@@ -174,15 +180,20 @@ function BodyPanel() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-lg font-bold tracking-[-0.02em] text-ink">
+          <p className="text-lg font-bold tracking-[-0.02em] text-white">
             {t("landing.weightInKg")}{" "}
-            <span className="font-medium text-muted">{t("landing.weightInKgUnit")}</span>
+            <span className="font-medium text-slate-400">
+              {t("landing.weightInKgUnit")}
+            </span>
           </p>
-          <p className="mt-1 flex items-baseline gap-2" data-testid="explorer-change">
-            <span className="text-[2rem] leading-none font-extrabold tracking-[-0.03em] text-brand tabular-nums">
+          <p
+            className="mt-1 flex items-baseline gap-2"
+            data-testid="explorer-change"
+          >
+            <span className="text-[2rem] leading-none font-extrabold tracking-[-0.03em] text-mint-400 tabular-nums">
               {formatWeightChange(locale, period.changeKg)} kg
             </span>
-            <span className="text-[0.9375rem] text-muted">
+            <span className="text-[0.9375rem] text-slate-400">
               {t("landing.changeOver", { weeks })}
             </span>
           </p>
@@ -190,16 +201,16 @@ function BodyPanel() {
 
         <div
           aria-label={t("landing.periodLabel")}
-          className="flex gap-1 rounded-full bg-mist p-1"
+          className="flex gap-1 rounded-[var(--radius-control)] border border-forest-700 bg-forest-800/80 p-1"
           role="group"
         >
           {SAMPLE_PERIODS.map((candidate) => (
             <button
               aria-pressed={candidate.weeks === weeks}
-              className={`min-h-11 rounded-full px-4 text-[0.875rem] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+              className={`min-h-9 rounded-[var(--radius-control)] px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-400 ${
                 candidate.weeks === weeks
-                  ? "bg-brand-surface text-white"
-                  : "text-muted hover:text-ink"
+                  ? "border border-mint-500/40 bg-mint-500/20 text-mint-400"
+                  : "text-slate-400 hover:text-white"
               }`}
               key={candidate.weeks}
               onClick={() => setWeeks(candidate.weeks)}
@@ -213,7 +224,7 @@ function BodyPanel() {
 
       <div className="mt-6">
         <SampleChart
-          color="var(--aivo-chart-body)"
+          color="#10b981"
           kind="line"
           label={t("landing.weightInKg")}
           max={79}
@@ -250,16 +261,16 @@ function NutritionPanel() {
 
   return (
     <div>
-      <p className="text-lg font-bold tracking-[-0.02em] text-ink">
+      <p className="text-lg font-bold tracking-[-0.02em] text-white">
         {t("landing.caloriesPerDay")}
       </p>
-      <p className="mt-1 text-[0.9375rem] text-muted" data-testid="explorer-change">
+      <p className="mt-1 text-[0.9375rem] text-slate-400" data-testid="explorer-change">
         {t("landing.daysOnTarget", { days: SAMPLE_DAYS_ON_TARGET })}
       </p>
 
       <div className="mt-6">
         <SampleChart
-          color="var(--aivo-chart-energy)"
+          color="#10b981"
           kind="bar"
           label={t("landing.caloriesPerDay")}
           max={2400}
@@ -285,7 +296,7 @@ function NutritionPanel() {
  * The minutes of training of every week of the sample.
  */
 function TrainingPanel() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
 
   const points: SamplePoint[] = SAMPLE_TRAINING_MINUTES.map((minutes, index) => {
     const week = index + 1;
@@ -302,16 +313,16 @@ function TrainingPanel() {
 
   return (
     <div>
-      <p className="text-lg font-bold tracking-[-0.02em] text-ink">
+      <p className="text-lg font-bold tracking-[-0.02em] text-white">
         {t("landing.minutesPerWeek")}
       </p>
-      <p className="mt-1 text-[0.9375rem] text-muted" data-testid="explorer-change">
+      <p className="mt-1 text-[0.9375rem] text-slate-400" data-testid="explorer-change">
         {t("landing.sessionsOver", { count: SAMPLE_SESSIONS })}
       </p>
 
       <div className="mt-6">
         <SampleChart
-          color="var(--aivo-chart-workout)"
+          color="#10b981"
           kind="bar"
           label={t("landing.minutesPerWeek")}
           max={240}
@@ -319,7 +330,7 @@ function TrainingPanel() {
           points={points}
           ticks={[0, 60, 120, 180, 240].map((value) => ({
             value,
-            label: String(value),
+            label: formatNumber(locale, value),
           }))}
         />
       </div>
@@ -340,10 +351,10 @@ function HabitsPanel() {
 
   return (
     <div>
-      <p className="text-lg font-bold tracking-[-0.02em] text-ink">
+      <p className="text-lg font-bold tracking-[-0.02em] text-white">
         {t("landing.habitsTitle")}
       </p>
-      <p className="mt-1 text-[0.9375rem] text-muted" data-testid="explorer-change">
+      <p className="mt-1 text-[0.9375rem] text-slate-400" data-testid="explorer-change">
         {t("landing.consistencyOf", { percent: SAMPLE_CONSISTENCY_PERCENT })}
       </p>
 
@@ -359,7 +370,7 @@ function HabitsPanel() {
           {DAY_KEYS.map((key) => (
             <span
               aria-hidden="true"
-              className="pr-2 text-right text-[0.75rem] leading-6 text-muted"
+              className="pr-2 text-right text-[0.75rem] leading-6 text-slate-400"
               key={key}
             >
               {t(key)}
@@ -369,7 +380,7 @@ function HabitsPanel() {
           {SAMPLE_HABITS.map((week, weekIndex) => [
             <span
               aria-hidden="true"
-              className="text-center text-[0.75rem] text-muted"
+              className="text-center text-[0.75rem] text-slate-400"
               key={`label-${weekIndex}`}
             >
               {weekIndex + 1}
@@ -379,8 +390,8 @@ function HabitsPanel() {
                 aria-hidden="true"
                 className={`h-6 w-6 rounded-[6px] ${
                   done === "1"
-                    ? "bg-[var(--aivo-chart-consistency)]"
-                    : "border-2 border-line bg-transparent"
+                    ? "bg-mint-500"
+                    : "border-2 border-forest-600 bg-transparent"
                 }`}
                 key={`${weekIndex}-${dayIndex}`}
                 title={t(done === "1" ? "landing.habitDone" : "landing.habitMissed", {
@@ -393,18 +404,18 @@ function HabitsPanel() {
         </div>
       </div>
 
-      <div className="mt-4 flex items-center gap-5 text-[0.8125rem] text-muted">
+      <div className="mt-4 flex items-center gap-5 text-[0.8125rem] text-slate-400">
         <span className="flex items-center gap-2">
           <span
             aria-hidden="true"
-            className="h-3.5 w-3.5 rounded-[4px] bg-[var(--aivo-chart-consistency)]"
+            className="h-3.5 w-3.5 rounded-[4px] bg-mint-500"
           />
           {t("landing.legendDone")}
         </span>
         <span className="flex items-center gap-2">
           <span
             aria-hidden="true"
-            className="h-3.5 w-3.5 rounded-[4px] border-2 border-line"
+            className="h-3.5 w-3.5 rounded-[4px] border-2 border-forest-600"
           />
           {t("landing.legendMissed")}
         </span>

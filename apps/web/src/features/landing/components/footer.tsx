@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { Logo } from "./logo";
+import { LandingLogo } from "./logo";
 import { Container } from "./section";
 import { LEGAL_LINKS } from "@/src/features/legal/legal-links";
 import { useLocale } from "@/src/features/settings/locale-provider";
@@ -28,101 +28,119 @@ export function Footer({
     { href: `${anchorBase}#how-it-works`, label: t("nav.howItWorks") },
     { href: `${anchorBase}#ai-coach`, label: t("nav.aiCoach") },
     { href: `${anchorBase}#features`, label: t("nav.features") },
-    { href: `${anchorBase}#pricing`, label: t("nav.pricing") },
     { href: `${anchorBase}#progress`, label: t("nav.progress") },
+    { href: `${anchorBase}#vietnam-food`, label: t("nav.vietnamFood") },
+    { href: `${anchorBase}#pricing`, label: t("nav.pricing") },
     { href: "/calo", label: t("landing.footerFoodCalories") },
   ];
 
   return (
-    <footer className="border-t border-line bg-canvas py-14">
+    <footer className="bg-forest-950 py-16 text-xs text-slate-400">
       <Container>
-        <div className="flex flex-col gap-10 lg:flex-row lg:justify-between">
-          <div className="max-w-[30ch]">
-            <Link
-              className="flex items-center gap-2.5 text-[1.0625rem] font-extrabold tracking-[-0.02em] text-brand"
-              href="/"
-            >
-              <Logo />
-              AIVO
+        <div className="mb-12 grid grid-cols-2 gap-8 md:grid-cols-5">
+          <div className="col-span-2 space-y-3">
+            <Link className="flex items-center gap-3" href="/">
+              <LandingLogo />
+              <span className="flex flex-col leading-none">
+                <span className="text-[1.35rem] font-extrabold tracking-[-0.02em] text-white">
+                  AIVO
+                </span>
+                <span className="mt-1 text-[0.5rem] font-semibold tracking-[0.22em] text-mint-400/90 uppercase">
+                  Health Intelligence
+                </span>
+              </span>
             </Link>
-            <p className="mt-4 text-[0.9375rem] leading-[1.7] text-muted">
+            <p className="max-w-sm text-xs leading-relaxed text-slate-400">
               {t("landing.footerYourAiWellnessCompanion")}
             </p>
+            <div className="pt-2 text-[0.6875rem] text-slate-500">
+              © {new Date().getFullYear()} AIVO ·{" "}
+              {t("landing.madeInVietnam")}
+            </div>
           </div>
 
           <nav
             aria-label={t("a11y.footerNavigation")}
-            className="grid grid-cols-2 gap-10 sm:grid-cols-3 sm:gap-16"
+            className="col-span-2 md:col-span-3"
           >
-            <div>
-              <p className="text-[0.6875rem] font-semibold tracking-[0.18em] text-muted uppercase">
-                {t("landing.footerProduct")}
-              </p>
-              <ul className="mt-4 space-y-3">
-                {productLinks.map((link) => (
-                  <li key={link.href}>
+            <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+              <div>
+                <p className="mb-3 text-xs font-bold tracking-wider text-white uppercase">
+                  {t("landing.footerProduct")}
+                </p>
+                <ul className="space-y-2">
+                  {productLinks.map((link) => (
+                    <li key={link.href}>
+                      <Link
+                        className="transition-colors hover:text-mint-400"
+                        href={link.href}
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div>
+                <p className="mb-3 text-xs font-bold tracking-wider text-white uppercase">
+                  {t("landing.footerGetStarted")}
+                </p>
+                <ul className="space-y-2">
+                  <li>
                     <Link
-                      className="text-[0.9375rem] text-ink transition-colors hover:text-brand"
-                      href={link.href}
+                      className="font-medium text-mint-400 transition-colors hover:opacity-70"
+                      href="/login"
                     >
-                      {link.label}
+                      {t("nav.startFree")}
                     </Link>
                   </li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <p className="text-[0.6875rem] font-semibold tracking-[0.18em] text-muted uppercase">
-                {t("landing.footerGetStarted")}
-              </p>
-              <ul className="mt-4 space-y-3">
-                <li>
-                  <Link
-                    className="text-[0.9375rem] font-medium text-brand transition-colors hover:opacity-70"
-                    href="/login"
-                  >
-                    {t("nav.startFree")}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    className="text-[0.9375rem] text-ink transition-colors hover:text-brand"
-                    href="/login"
-                  >
-                    {t("nav.signIn")}
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <p className="text-[0.6875rem] font-semibold tracking-[0.18em] text-muted uppercase">
-                {t("legal.footerHeading")}
-              </p>
-              <ul className="mt-4 space-y-3">
-                {LEGAL_LINKS.map((link) => (
-                  <li key={link.href}>
+                  <li>
                     <Link
-                      className="text-[0.9375rem] text-ink transition-colors hover:text-brand"
-                      href={link.href}
+                      className="transition-colors hover:text-mint-400"
+                      href="/login"
                     >
-                      {t(link.labelKey)}
+                      {t("nav.openApp")}
                     </Link>
                   </li>
-                ))}
-              </ul>
+                  <li>
+                    <Link
+                      className="transition-colors hover:text-mint-400"
+                      href="/login"
+                    >
+                      {t("nav.signIn")}
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <p className="mb-3 text-xs font-bold tracking-wider text-white uppercase">
+                  {t("legal.footerHeading")}
+                </p>
+                <ul className="space-y-2">
+                  {LEGAL_LINKS.map((link) => (
+                    <li key={link.href}>
+                      <Link
+                        className="transition-colors hover:text-mint-400"
+                        href={link.href}
+                      >
+                        {t(link.labelKey)}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           </nav>
         </div>
 
-        <div className="mt-12 flex flex-col gap-2 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[0.8125rem] text-muted">
-            &copy; {new Date().getFullYear()} AIVO
-          </p>
-          <p className="text-[0.8125rem] text-muted">
-            {t("landing.madeInVietnam")}
-          </p>
+        <div className="flex flex-col items-center justify-between gap-4 border-t border-forest-850 pt-8 text-center text-[0.6875rem] text-slate-500 sm:flex-row sm:text-left">
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true">🤍</span>
+            <span>{t("landing.footerDisclaimer")}</span>
+          </div>
+          <div>{t("landing.footerMadeWith")}</div>
         </div>
       </Container>
     </footer>

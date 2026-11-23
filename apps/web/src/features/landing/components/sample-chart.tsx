@@ -109,7 +109,7 @@ export function SampleChart({
   return (
     <figure aria-label={label} className="relative m-0" role="group">
       <div
-        className="relative w-full"
+        className="relative w-full rounded-[var(--radius-card)] border border-forest-800 bg-forest-950/60 p-4"
         style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}
       >
         <svg
@@ -121,7 +121,7 @@ export function SampleChart({
           {ticks.map((tick) => (
             <g key={tick.value}>
               <line
-                stroke="var(--aivo-line)"
+                stroke="rgba(35, 74, 56, 0.7)"
                 strokeWidth="1"
                 x1={PADDING.left}
                 x2={WIDTH - PADDING.right}
@@ -129,7 +129,7 @@ export function SampleChart({
                 y2={yOf(tick.value)}
               />
               <text
-                fill="var(--aivo-muted)"
+                fill="#64748b"
                 fontSize="12"
                 textAnchor="end"
                 x={PADDING.left - 10}
@@ -142,7 +142,7 @@ export function SampleChart({
 
           {target ? (
             <line
-              stroke="var(--aivo-muted)"
+              stroke="#64748b"
               strokeDasharray="5 5"
               strokeWidth="1.5"
               x1={PADDING.left}
@@ -190,7 +190,7 @@ export function SampleChart({
                 <circle
                   cx={xOf(index)}
                   cy={yOf(point.value)}
-                  fill={active === index ? color : "var(--aivo-surface)"}
+                  fill={active === index ? color : "#081610"}
                   key={point.id}
                   r={active === index ? 7 : 5}
                   stroke={color}
@@ -201,7 +201,7 @@ export function SampleChart({
 
           {points.map((point, index) => (
             <text
-              fill="var(--aivo-muted)"
+              fill="#64748b"
               fontSize="12"
               key={point.id}
               textAnchor="middle"
@@ -216,7 +216,7 @@ export function SampleChart({
         {points.map((point, index) => (
           <span
             aria-label={point.accessibleName}
-            className="absolute h-9 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+            className="absolute h-9 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-mint-400 focus-visible:ring-offset-2 focus-visible:ring-offset-forest-950"
             data-testid="sample-point"
             key={point.id}
             onBlur={() => setActive(null)}
@@ -242,7 +242,7 @@ export function SampleChart({
         {shown && active !== null ? (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+14px)] rounded-[var(--radius-control)] bg-ink px-3 py-2 text-[0.8125rem] whitespace-nowrap text-canvas shadow-[var(--shadow-lift)]"
+            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+14px)] rounded-[var(--radius-control)] border border-forest-600 bg-forest-800 px-3 py-2 text-[0.8125rem] whitespace-nowrap text-white shadow-[var(--shadow-lift)]"
             data-testid="sample-tooltip"
             style={{
               left: `${(xOf(active) / WIDTH) * 100}%`,

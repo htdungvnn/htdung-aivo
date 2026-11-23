@@ -113,6 +113,39 @@
   --aivo-chart-consistency: #ff9e7a;
 }
 
+/*
+ * The landing palette.
+ *
+ * The landing page is the marketing surface: it carries a deep green field
+ * with a mint accent, so it reads as one composition from the header to the
+ * footer. The tokens live here, next to the tokens of the product, so the
+ * landing page and the app never drift apart.
+ *
+ * The forest family is the field, from the deepest band to the lightest card.
+ * The mint family is the accent: mint-500 is the solid green of the buttons,
+ * and mint-300 and mint-400 are the readable mint of the labels.
+ */
+:root {
+  --aivo-forest-950: #030b07;
+  --aivo-forest-900: #05130d;
+  --aivo-forest-850: #081610;
+  --aivo-forest-800: #0c2017;
+  --aivo-forest-750: #10271d;
+  --aivo-forest-700: #132b20;
+  --aivo-forest-600: #1b3a2c;
+  --aivo-forest-500: #234a38;
+
+  --aivo-mint-300: #6ee7b7;
+  --aivo-mint-400: #34d399;
+  --aivo-mint-500: #10b981;
+  --aivo-mint-600: #059669;
+
+  /* The field of the landing page and its readable text. */
+  --aivo-landing-canvas: var(--aivo-forest-900);
+  --aivo-landing-ink: #e2e8f0;
+  --aivo-landing-muted: #94a3b8;
+}
+
 @theme {
   --color-canvas: var(--aivo-canvas);
   --color-surface: var(--aivo-surface);
@@ -136,6 +169,26 @@
   --color-lavender: var(--aivo-lavender);
   --color-danger: var(--aivo-danger);
   --color-on-brand-surface: var(--aivo-on-brand-surface);
+
+  /*
+   * The landing palette.
+   *
+   * These tokens are the field of the marketing surface. A landing section
+   * names `forest-900` or `mint-400`, so the composition of the page is
+   * written once and every section reads the same field.
+   */
+  --color-forest-950: var(--aivo-forest-950);
+  --color-forest-900: var(--aivo-forest-900);
+  --color-forest-850: var(--aivo-forest-850);
+  --color-forest-800: var(--aivo-forest-800);
+  --color-forest-750: var(--aivo-forest-750);
+  --color-forest-700: var(--aivo-forest-700);
+  --color-forest-600: var(--aivo-forest-600);
+  --color-forest-500: var(--aivo-forest-500);
+  --color-mint-300: var(--aivo-mint-300);
+  --color-mint-400: var(--aivo-mint-400);
+  --color-mint-500: var(--aivo-mint-500);
+  --color-mint-600: var(--aivo-mint-600);
 
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
@@ -300,4 +353,93 @@ body {
 
 .aivo-copy {
   text-wrap: pretty;
+}
+
+/*
+ * The surfaces of the landing page.
+ *
+ * The landing page sits on a deep green field, so a card is a translucent
+ * white over that field: the card keeps the depth of the field behind it and
+ * the section behind it stays visible through it.
+ */
+.aivo-glass {
+  background: rgb(12 32 23 / 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgb(255 255 255 / 0.08);
+}
+
+/* A card that answers the pointer: the border warms up, the card lifts. */
+.aivo-glass-hover {
+  transition:
+    border-color 0.3s var(--ease-out-soft),
+    transform 0.3s var(--ease-out-soft);
+}
+
+.aivo-glass-hover:hover {
+  border-color: rgb(52 211 153 / 0.35);
+  transform: translateY(-2px);
+}
+
+/* The halo of the surfaces that carry the single most important action. */
+.aivo-glow {
+  box-shadow: 0 0 45px -10px rgb(16 185 129 / 0.28);
+}
+
+/* The label of a live state. */
+.aivo-pill {
+  background: rgb(16 185 129 / 0.12);
+  border: 1px solid rgb(52 211 153 / 0.25);
+}
+
+/*
+ * The data packets of the pipeline.
+ *
+ * The packets drift up by a few pixels, so the strip reads as a live feed
+ * rather than as a static list of badges. The animation is disabled when the
+ * visitor asked for reduced motion.
+ */
+@keyframes aivo-packet {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.aivo-packet {
+  animation: aivo-packet 3s ease-in-out infinite;
+}
+
+/*
+ * The wire of the pipeline.
+ *
+ * The dash of the wire travels from the input to the output, so the diagram
+ * shows the direction of the data.
+ */
+@keyframes aivo-flow {
+  to {
+    stroke-dashoffset: -40;
+  }
+}
+
+.aivo-flow {
+  animation: aivo-flow 1.6s linear infinite;
+}
+
+/* The halo of the engine of the pipeline: it breathes. */
+@keyframes aivo-core {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(52 211 153 / 0);
+  }
+  50% {
+    box-shadow: 0 0 28px 2px rgb(52 211 153 / 0.28);
+  }
+}
+
+.aivo-core {
+  animation: aivo-core 3.2s ease-in-out infinite;
 }

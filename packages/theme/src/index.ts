@@ -27,6 +27,14 @@ export {
 } from "./chart-colors";
 
 export {
+  forestScale,
+  landingGlass,
+  landingGlassBorder,
+  landingMarkGreen,
+  mintScale,
+} from "./landing-colors";
+
+export {
   AIVO_BRAND_NAME,
   AIVO_LETTERFORM_PATH,
   AIVO_MARK_PATH,

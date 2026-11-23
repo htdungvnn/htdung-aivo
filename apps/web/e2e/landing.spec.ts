@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { useVietnamese, waitForHydration } from "./helpers";
+
 /**
  * The landing page is the public entry point of the AIVO web app.
  *
@@ -12,15 +14,16 @@ import { expect, test } from "@playwright/test";
  */
 test.describe("landing page", () => {
   test.beforeEach(async ({ page }) => {
+    await useVietnamese(page);
     await page.goto("/");
   });
 
   test("shows the product promise in a single headline", async ({ page }) => {
     const headline = page.getByRole("heading", { level: 1 });
     await expect(headline).toBeVisible();
-    await expect(headline).toContainText("Sức khoẻ của bạn.");
-    await expect(headline).toContainText("Một kế hoạch.");
-    await expect(headline).toContainText("Dành riêng cho bạn.");
+    await expect(headline).toContainText("Sức khỏe của bạn.");
+    await expect(headline).toContainText("Tốt hơn");
+    await expect(headline).toContainText("mỗi ngày.");
   });
 
   test("sends the primary call to action to the login screen", async ({
@@ -42,7 +45,7 @@ test.describe("landing page", () => {
     await expect(cta).toHaveAttribute("href", "#how-it-works");
   });
 
-  test("keeps the headline on three lines on a phone", async ({ page }) => {
+  test("keeps the headline on two lines on a phone", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
 
@@ -55,7 +58,7 @@ test.describe("landing page", () => {
         ),
       );
 
-    expect(lines).toBe(3);
+    expect(lines).toBe(2);
   });
 
   test("presents every product section", async ({ page }) => {
@@ -71,7 +74,7 @@ test.describe("landing page", () => {
 
     await expect(
       page.getByRole("heading", {
-        name: /một trợ lý ai hiểu kế hoạch của bạn/i,
+        name: /không chỉ trả lời\.\s*hiểu kế hoạch của bạn/i,
       }),
     ).toBeVisible();
     await expect(
@@ -91,12 +94,12 @@ test.describe("landing page", () => {
       page.getByText("Kế hoạch hôm nay", { exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByText("Tiến độ trong tuần", { exact: true }),
+      page.getByText(/Dinh dưỡng hôm nay/),
     ).toBeVisible();
     await expect(
       page.getByText("Thân trên", { exact: true }).first(),
     ).toBeVisible();
-    await expect(page.getByText("1.840 kcal").first()).toBeVisible();
+    await expect(page.getByText("1.840").first()).toBeVisible();
   });
 
   test("makes no unsupported claim", async ({ page }) => {
@@ -124,6 +127,7 @@ test.describe("landing page", () => {
     // one the page is rendered for.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
+    await waitForHydration(page);
 
     const toggle = page.getByRole("button", { name: "Mở menu" });
     await expect(toggle).toBeVisible();
