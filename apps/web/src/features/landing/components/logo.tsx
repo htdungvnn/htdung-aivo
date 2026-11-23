@@ -1,4 +1,11 @@
-import { AIVO_MARK_PATH, AIVO_MARK_VIEW_BOX } from "@aivo/theme";
+import {
+  AIVO_LANDING_MARK_COUNTER,
+  AIVO_LANDING_MARK_PATH,
+  AIVO_LANDING_MARK_RADIUS,
+  AIVO_LANDING_MARK_VIEW_BOX,
+  AIVO_MARK_PATH,
+  AIVO_MARK_VIEW_BOX,
+} from "@aivo/theme";
 
 /**
  * The AIVO mark.
@@ -49,19 +56,110 @@ export function Logo({ className }: { className?: string }) {
 }
 
 /**
+ * The glyph of the landing page, in its squircle badge.
+ *
+ * The badge is a translucent green tile with a hairline green border, and the
+ * glyph is a sharp delta peak with a triangular counter. The counter is
+ * filled with the field of the landing page, so the glyph reads as one shape.
+ *
+ * The gradient of the glyph runs from the light mint to the solid green, the
+ * same direction as the accent of the page.
+ */
+export function LandingMark({
+  size = 36,
+  className,
+}: {
+  size?: number;
+  className?: string;
+}) {
+  const gradientId = "aivo-landing-mark-gradient";
+
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      height={size}
+      viewBox={AIVO_LANDING_MARK_VIEW_BOX}
+      width={size}
+    >
+      <defs>
+        <linearGradient id={gradientId} x1="0%" x2="100%" y1="0%" y2="100%">
+          <stop offset="0%" stopColor="var(--color-mint-300)" />
+          <stop offset="100%" stopColor="var(--color-mint-500)" />
+        </linearGradient>
+      </defs>
+      <rect
+        fill="var(--color-mint-500)"
+        fillOpacity="0.12"
+        height="60"
+        rx={AIVO_LANDING_MARK_RADIUS}
+        stroke="var(--color-mint-500)"
+        strokeOpacity="0.4"
+        strokeWidth="1.5"
+        width="60"
+      />
+      <path d={AIVO_LANDING_MARK_PATH} fill={`url(#${gradientId})`} />
+      <path d={AIVO_LANDING_MARK_COUNTER} fill="var(--color-forest-900)" />
+    </svg>
+  );
+}
+
+/**
  * The logo of AIVO on the field of the landing page.
  *
- * The landing page has its own deep green field, so the mark sits on a
- * translucent green tile instead of the navy tile of the product. The shape
- * of the mark is the same: only the surface behind it changes.
+ * The landing page has its own deep green field, so the logo carries the
+ * squircle badge of the landing mark instead of the navy tile of the
+ * product. The wordmark is drawn next to it by the caller, so the lockup
+ * stays one horizontal line.
  */
-export function LandingLogo({ className }: { className?: string }) {
+export function LandingLogo({
+  size = 36,
+  className,
+}: {
+  size?: number;
+  className?: string;
+}) {
+  return <LandingMark className={className} size={size} />;
+}
+
+/**
+ * The lockup of the brand on the field of the landing page.
+ *
+ * The badge, the wordmark and the tagline sit on one baseline, the way the
+ * brand guidelines draw the horizontal lockup. The wordmark is the only place
+ * that paints the gradient of the letters, so the two clients can never
+ * disagree about it.
+ *
+ * The tagline is optional and never competes with the wordmark: it is the
+ * smallest thing on the line.
+ */
+export function LandingBrandLockup({
+  tagline,
+  className,
+}: {
+  tagline: string;
+  className?: string;
+}) {
   return (
-    <span
-      aria-hidden="true"
-      className={`grid h-10 w-10 shrink-0 place-items-center rounded-[0.9rem] border border-mint-500/40 bg-mint-500/10 text-mint-400 ${className ?? ""}`}
-    >
-      <BrandMark size={22} />
+    <span className={`flex items-center gap-2.5 ${className ?? ""}`}>
+      <LandingMark size={36} />
+      <span className="flex flex-col leading-none">
+        <span className="text-[1.3125rem] font-extrabold tracking-[-0.02em] text-white">
+          AI
+          <span
+            className="bg-clip-text text-transparent"
+            style={{
+              backgroundImage:
+                "linear-gradient(90deg, var(--color-mint-300), var(--color-mint-500))",
+            }}
+          >
+            VO
+          </span>
+        </span>
+        <span className="mt-1 text-[0.5rem] font-semibold tracking-[0.22em] text-mint-400/90 uppercase">
+          {tagline}
+        </span>
+      </span>
     </span>
   );
 }

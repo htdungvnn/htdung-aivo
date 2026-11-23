@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { LandingLogo } from "./logo";
+import { LandingBrandLockup } from "./logo";
 import { Container } from "./section";
 import { LEGAL_LINKS } from "@/src/features/legal/legal-links";
 import { useLocale } from "@/src/features/settings/locale-provider";
@@ -39,16 +39,8 @@ export function Footer({
       <Container>
         <div className="mb-12 grid grid-cols-2 gap-8 md:grid-cols-5">
           <div className="col-span-2 space-y-3">
-            <Link className="flex items-center gap-3" href="/">
-              <LandingLogo />
-              <span className="flex flex-col leading-none">
-                <span className="text-[1.35rem] font-extrabold tracking-[-0.02em] text-white">
-                  AIVO
-                </span>
-                <span className="mt-1 text-[0.5rem] font-semibold tracking-[0.22em] text-mint-400/90 uppercase">
-                  Health Intelligence
-                </span>
-              </span>
+            <Link className="flex items-center" href="/">
+              <LandingBrandLockup tagline={t("landing.brandTagline")} />
             </Link>
             <p className="max-w-sm text-xs leading-relaxed text-slate-400">
               {t("landing.footerYourAiWellnessCompanion")}

@@ -12,6 +12,7 @@
 export const landing = {
   vi: {
     "landing.eyebrow": "Trợ lý sức khỏe AI của bạn",
+    "landing.brandTagline": "AI Health Adaptive",
     "landing.headlineLine1": "Sức khỏe của bạn.",
     "landing.headlineLine2": "Tốt hơn",
     "landing.headlineLine3": "mỗi ngày.",
@@ -462,6 +463,7 @@ export const landing = {
   },
   en: {
     "landing.eyebrow": "Your AI wellness companion",
+    "landing.brandTagline": "AI Health Adaptive",
     "landing.headlineLine1": "Your health.",
     "landing.headlineLine2": "Better",
     "landing.headlineLine3": "every day.",

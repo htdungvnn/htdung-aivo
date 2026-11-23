@@ -32,7 +32,7 @@ describe("the settings of the Web app", () => {
   );
 
   it("does not sit in the header of the home screen", () => {
-    expect(home).not.toContain("SettingsMenu");
+    expect(home).not.toContain("HeaderPreferences");
   });
 
   it("lives in the profile", () => {
@@ -58,6 +58,6 @@ describe("the settings of the Web app", () => {
 
     // A visitor who has not signed in still chooses the theme and the
     // language from the landing page.
-    expect(navbar).toContain("SettingsMenu");
+    expect(navbar).toContain("HeaderPreferences");
   });
 });

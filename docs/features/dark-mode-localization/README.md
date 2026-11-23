@@ -150,7 +150,7 @@ The same rule applies to the authentication errors: the API answers with
 
 | Client | Entry point                        |
 | ------ | ---------------------------------- |
-| Web    | `SettingsMenu` in the navbar of the landing page and in the shell of the signed-in area |
+| Web    | `HeaderPreferences` in the navbar of the landing page and in the shell of the signed-in area |
 | Mobile | `SettingsScreen` in `apps/mobile/src/features/settings/` |
 
 Both offer the same two switches:

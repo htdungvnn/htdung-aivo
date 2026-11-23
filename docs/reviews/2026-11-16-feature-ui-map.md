@@ -220,7 +220,7 @@ lives, where the **Mobile UI** lives, and what is **missing**.
 | | |
 | --- | --- |
 | **Shared** | `packages/i18n` (21 dictionaries, ~2 300 keys), `packages/theme` (two palettes) |
-| **Web UI** | `src/features/settings/{locale-provider.tsx,theme-provider.tsx → theme.ts,use-theme.ts,theme-script.tsx,theme-hydration,locale.ts,use-failure-message.ts,settings-menu.tsx}` |
+| **Web UI** | `src/features/settings/{locale-provider.tsx,theme-provider.tsx → theme.ts,use-theme.ts,theme-script.tsx,theme-hydration,locale.ts,use-failure-message.ts,header-preferences.tsx}` |
 | **Mobile UI** | `src/features/settings/{locale-provider.tsx,theme-provider.tsx,theme.ts,use-theme.ts,locale.ts,storage.ts,use-failure-message.ts,failure-message.ts,settings-screen.tsx}` |
 | **Error policy** | Both clients store a **localized sentence** (`apiErrorMessage` / `useFailureMessage`), never `caught.message`. **Correct by design.** |
 | **DB** | **None.** The theme and the locale live on the device: Web in the local storage, Mobile in the async storage. A server preference would need its own table and it does not exist yet. |

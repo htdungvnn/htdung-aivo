@@ -188,6 +188,29 @@ rasterized from the same geometry by
 `scripts/generate-brand-assets.mjs`. The icon on the home screen of the
 device is therefore the logo of the product, not a second drawing of it.
 
+### 3.1.2 The Mark Of The Landing Page
+
+The landing page is the marketing surface, and it carries its own lockup:
+a **squircle badge** with a geometric "A" glyph, the wordmark and the
+tagline. The geometry of the badge and of the glyph lives in one place:
+
+```text
+packages/theme/src/landing-mark.ts
+```
+
+The badge is a translucent green tile with a hairline green border, and the
+glyph is a sharp delta peak with a triangular counter. The counter is filled
+with the field of the page, so the glyph reads as one shape.
+
+The lockup itself is drawn in
+`apps/web/src/features/landing/components/logo.tsx` (`LandingBrandLockup`).
+The wordmark paints the letters "VO" with the gradient of the accent, and
+the tagline sits under the wordmark, smaller than anything else on the line.
+
+The landing mark is the marketing mark. The mark of the product — the one
+inside the app, the app icon and the favicons — keeps the letterform of
+`mark.ts`. The two are never mixed: a surface shows one or the other.
+
 ## 3.2 The Logo Grid
 
 The logo is composed of a fixed grid:

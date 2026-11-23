@@ -35,6 +35,21 @@ export {
 } from "./landing-colors";
 
 export {
+  AIVO_LANDING_MARK_COUNTER,
+  AIVO_LANDING_MARK_PATH,
+  AIVO_LANDING_MARK_RADIUS,
+  AIVO_LANDING_MARK_SIZE,
+  AIVO_LANDING_MARK_VIEW_BOX,
+} from "./landing-mark";
+
+export {
+  darkHomePalette,
+  homePaletteFor,
+  lightHomePalette,
+  type HomePalette,
+} from "./home-colors";
+
+export {
   AIVO_BRAND_NAME,
   AIVO_LETTERFORM_PATH,
   AIVO_MARK_PATH,

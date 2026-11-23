@@ -19,6 +19,8 @@ This document is split into 2 parts. Every section links to its place.
 - [1. Overview](01-overview.md#1-overview)
 - [2. Brand Identity](01-overview.md#2-brand-identity)
 - [3. Logo](01-overview.md#3-logo)
+  - [3.1.1 The In-Interface Mark](01-overview.md#311-the-in-interface-mark)
+  - [3.1.2 The Mark Of The Landing Page](01-overview.md#312-the-mark-of-the-landing-page)
 - [4. Color Palette](01-overview.md#4-color-palette)
 
 ### [Part 2 — 5. Typography](02-typography.md)
