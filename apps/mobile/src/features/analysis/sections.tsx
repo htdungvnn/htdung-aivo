@@ -442,9 +442,7 @@ export function useStyles() {
       StyleSheet.create({
         section: {
           backgroundColor: colors.surface,
-          borderRadius: AnalysisRadius.xl,
-          borderWidth: 1,
-          borderColor: colors.line,
+          borderRadius: AnalysisRadius.card,
           padding: AnalysisSpacing.lg,
           gap: AnalysisSpacing.md,
         },
@@ -463,7 +461,7 @@ export function useStyles() {
         metric: {
           flexGrow: 1,
           flexBasis: "45%",
-          backgroundColor: colors.mist,
+          backgroundColor: colors.surfaceHigh,
           borderRadius: AnalysisRadius.lg,
           paddingHorizontal: AnalysisSpacing.md,
           paddingVertical: AnalysisSpacing.sm,
@@ -506,7 +504,7 @@ export function useStyles() {
         progressTrack: {
           height: 10,
           borderRadius: AnalysisRadius.pill,
-          backgroundColor: colors.mist,
+          backgroundColor: colors.surfaceLowest,
           overflow: "hidden",
         },
         progressFill: {
@@ -514,10 +512,8 @@ export function useStyles() {
           borderRadius: AnalysisRadius.pill,
         },
         insight: {
-          backgroundColor: colors.mist,
+          backgroundColor: colors.surfaceHigh,
           borderRadius: AnalysisRadius.lg,
-          borderWidth: 1,
-          borderColor: colors.line,
           padding: AnalysisSpacing.md,
           gap: 4,
         },

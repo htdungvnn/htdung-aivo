@@ -27,13 +27,13 @@ describe("the sample messages of the coach", () => {
     const chat = readFileSync(join(process.cwd(), CHAT), "utf8");
 
     expect(chat).toContain("COACH_CHAT_SAMPLES");
-    expect(chat).toContain("ask(t(sample))");
+    expect(chat).toContain("ask(t(sample.key))");
   });
 
   it("has a sentence in both languages", () => {
     for (const sample of COACH_CHAT_SAMPLES) {
-      expect(vi[sample], sample).toBeTruthy();
-      expect(en[sample], sample).toBeTruthy();
+      expect(vi[sample.key], sample.key).toBeTruthy();
+      expect(en[sample.key], sample.key).toBeTruthy();
     }
   });
 });

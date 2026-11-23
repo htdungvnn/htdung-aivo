@@ -33,7 +33,6 @@ const PUSHED_SCREENS = [
   // The workout home left this list: it is the "Tập luyện" tab of the Plan
   // page, which draws the header. `back-button.test.ts` covers every sub page.
   "src/features/coach/screens/exercise-picker-screen.tsx",
-  "src/features/analysis/screens/analysis-screen.tsx",
   "src/features/billing/screens/subscription-screen.tsx",
   "src/features/nutrition/screens/nutrition-home-screen.tsx",
   "src/features/settings/settings-screen.tsx",

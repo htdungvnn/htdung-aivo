@@ -172,6 +172,74 @@ Both clients consume the same `ChartSeries` and `ChartPoint` of
 `packages/types`. The clients pivot the series into the shape their chart
 library reads, but they never calculate a value of their own.
 
+### 4.4 The forest style of the assistant (2026-11-23)
+
+The analysis screen is one of the two peer views of the "Trợ lý AI"
+destination. The other one is the chat. Both were restyled with the deep
+forest palette of the Stitch design, the same tokens the home screen and the
+plan screen already use.
+
+The palette comes from one place:
+
+| Token | Value | Use |
+| ----- | ----- | --- |
+| `canvas` | `#081610` | The background of the screen. |
+| `surface` | `#14231C` | The card of a block. |
+| `surfaceLow` | `#101E18` | The background of a chart. |
+| `surfaceHigh` | `#1E2D26` | The input box, the chip. |
+| `surfaceLowest` | `#04110B` | The well of a chart. |
+| `brand` | `#4EDEA3` | The accent, the active tab. |
+| `brandSurface` | `#10B981` | The button of the input. |
+| `onBrand` | `#003824` | The ink of an accent surface. |
+| `line` | `#3C4A42` | The border of a card. |
+| `ink` | `#D5E7DC` | The text. |
+| `muted` | `#BBCABF` | The secondary text. |
+| `danger` | `#FFB4AB` | The alert. |
+
+The tokens live in `packages/theme/src/home-colors.ts` as the `HomePalette`
+of `@aivo/theme`, and `homePaletteFor` resolves the palette of a theme. The
+mobile client reads them through `useAssistantColors` of
+`apps/mobile/src/features/coach/assistant/theme.ts`.
+
+The screens are thin. Every number of the analysis screen comes from
+`packages/analysis-content/src/report.ts`, a pure function that turns the
+overview of the API into the blocks of the screen:
+
+```text
+packages/analysis-content/src/report.ts
+└── reportOf(locale, overview) → {
+      body: BodyBlock,
+      nutrition: NutritionBlock,
+      workout: WorkoutBlock,
+    }
+```
+
+The rule of the repository holds: **no component calculates a metric.** The
+gauge of the calories, the remaining weight and the formatted difference of
+the body are decided by the view model, not by a screen. The suite
+`apps/mobile/src/features/analysis/analysis-screen.test.ts` pins the
+boundary: the screen reads the report and never formats a number of its own.
+
+The recovery state of the workout block is a state of the user, so the screen
+writes it from the key of the server instead of hard-coding "ready".
+
+The components of the blocks live in
+`apps/mobile/src/features/analysis/components/`:
+
+| Component | Role |
+| --------- | ---- |
+| `report-card.tsx` | The card of a block, with the icon and the badge. |
+| `report-tile.tsx` | A metric of the 2x2 grid. |
+| `report-gauge.tsx` | The dial of the calories, drawn with `react-native-svg`. |
+| `report-chart.tsx` | The well of a chart, with the legend and the target line. |
+| `report-insight.tsx` | An insight, with the border of its kind. |
+
+The header of the destination is `AssistantHeader`
+(`apps/mobile/src/features/coach/assistant/components/assistant-header.tsx`).
+It replaces `CoachSegments` and holds the two tabs of the assistant, with the
+forest palette, and the avatar of the profile. The old `coach-segments.tsx`
+is deleted.
+
 ---
 
 ## 5. The tests
@@ -184,6 +252,9 @@ library reads, but they never calculate a value of their own.
 | Web | `apps/web/src/features/analysis/analysis-dashboard.test.tsx` |
 | Web browser | `apps/web/e2e/analysis.spec.ts` |
 | Mobile | `apps/mobile/src/features/analysis/**/*.test.ts` |
+| The report of the overview | `packages/analysis-content/src/report.test.ts` |
+| The boundary of the screen | `apps/mobile/src/features/analysis/analysis-screen.test.ts` |
+| The relative time of a conversation | `packages/i18n/src/relative-time.test.ts` |
 
 ---
 

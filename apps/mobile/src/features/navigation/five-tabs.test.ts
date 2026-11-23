@@ -48,10 +48,10 @@ describe("the analysis inside the AI assistant", () => {
 
   it("switches between the chat and the analysis at the top of both", () => {
     expect(read("src/features/coach/screens/coach-chat-screen.tsx")).toContain(
-      "CoachSegments",
+      "AssistantHeader",
     );
     expect(read("src/features/analysis/screens/analysis-screen.tsx")).toContain(
-      "CoachSegments",
+      "AssistantHeader",
     );
   });
 
