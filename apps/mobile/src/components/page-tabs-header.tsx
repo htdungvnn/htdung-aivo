@@ -2,7 +2,11 @@ import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { paletteFor } from "@aivo/theme";
 
-import { SegmentedTabs, type SegmentedTab } from "@/components/segmented-tabs";
+import {
+  SegmentedTabs,
+  type SegmentedTab,
+  type SegmentedTabsPalette,
+} from "@/components/segmented-tabs";
 import { MaxContentWidth, Spacing } from "@/constants/theme";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
@@ -21,16 +25,25 @@ export const TABBED_CONTENT_TOP = Spacing.three;
  * assistant) draws its tabs with this header, outside of its scroll view: the
  * tabs never scroll away, and they sit at the same position with the same
  * size on every page, so switching a tab or a destination never moves them.
+ *
+ * A page that carries its own field (the Home) passes the colors of its own
+ * palette, so the tabs never sit on a field they do not belong to.
  */
 export function PageTabsHeader<T extends string>({
   tabs,
   value,
   onChange,
+  palette,
+  background,
   testID,
 }: {
   tabs: readonly SegmentedTab<T>[];
   value: T;
   onChange: (id: T) => void;
+  /** The colors of the tabs. Defaults to the theme of the app. */
+  palette?: SegmentedTabsPalette;
+  /** The background of the bar. Defaults to the canvas of the theme. */
+  background?: string;
   testID?: string;
 }) {
   const insets = useSafeAreaInsets();
@@ -41,11 +54,20 @@ export function PageTabsHeader<T extends string>({
     <View
       style={[
         styles.root,
-        { backgroundColor: colors.canvas, paddingTop: insets.top + Spacing.two },
+        {
+          backgroundColor: background ?? colors.canvas,
+          paddingTop: insets.top + Spacing.two,
+        },
       ]}
     >
       <View style={styles.inner}>
-        <SegmentedTabs onChange={onChange} tabs={tabs} testID={testID} value={value} />
+        <SegmentedTabs
+          onChange={onChange}
+          palette={palette}
+          tabs={tabs}
+          testID={testID}
+          value={value}
+        />
       </View>
     </View>
   );

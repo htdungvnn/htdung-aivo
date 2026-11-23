@@ -4,10 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { AivoText } from "@/components/aivo-text";
 import { ErrorState } from "@/components/error-state";
-import { Panel } from "@/components/panel";
-import { FeatureRadius, FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
-import { paletteFor } from "@aivo/theme";
 import { useScheduleToday } from "@/features/schedule/hooks/use-schedule";
 import {
   itemExplanation,
@@ -16,7 +13,9 @@ import {
   itemTypeKey,
 } from "@/features/schedule/view-model";
 import { useLocale } from "@/features/settings/locale-provider";
-import { useThemeMode } from "@/features/settings/theme-provider";
+
+import { PlanRadius, PlanSpacing } from "../scale";
+import { usePlanColors } from "../theme";
 
 /**
  * The plan of the day.
@@ -30,30 +29,35 @@ import { useThemeMode } from "@/features/settings/theme-provider";
 export function PlanOfDay() {
   const router = useRouter();
   const { t } = useLocale();
-  const { mode } = useThemeMode();
-  const colors = paletteFor(mode);
+  const colors = usePlanColors();
   const { day, isLoading, hasError, reload } = useScheduleToday();
 
   if (isLoading && !day) {
     return (
-      <Panel testID="plan-of-day">
+      <View
+        style={[styles.card, { backgroundColor: colors.surface }]}
+        testID="plan-of-day"
+      >
         <AivoText style={[styles.muted, { color: colors.muted }]}>
           {t("plan.today.loading")}
         </AivoText>
-      </Panel>
+      </View>
     );
   }
 
   if (hasError && !day) {
     return (
-      <Panel testID="plan-of-day">
+      <View
+        style={[styles.card, { backgroundColor: colors.surface }]}
+        testID="plan-of-day"
+      >
         <ErrorState
           onRetry={reload}
           retryLabel={t("common.tryAgain")}
           testID="plan-of-day-error"
           title={t("plan.today.failed")}
         />
-      </Panel>
+      </View>
     );
   }
 
@@ -64,7 +68,10 @@ export function PlanOfDay() {
   const items = day.items.filter((item) => item.status !== "CANCELLED");
 
   return (
-    <Panel testID="plan-of-day">
+    <View
+      style={[styles.card, { backgroundColor: colors.surface }]}
+      testID="plan-of-day"
+    >
       <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
         {t("plan.today.title")}
       </AivoText>
@@ -94,7 +101,8 @@ export function PlanOfDay() {
                   style={[
                     styles.icon,
                     {
-                      backgroundColor: colors.mist,
+                      backgroundColor: colors.surfaceLow,
+                      borderColor: colors.line,
                       opacity: state === "done" ? 0.5 : 1,
                     },
                   ]}
@@ -147,7 +155,7 @@ export function PlanOfDay() {
         </AivoText>
         <Ionicons color={colors.brand} name="chevron-forward" size={16} />
       </Pressable>
-    </Panel>
+    </View>
   );
 }
 
@@ -180,9 +188,13 @@ function iconFor(type: string): keyof typeof Ionicons.glyphMap {
 }
 
 const styles = StyleSheet.create({
+  card: {
+    borderRadius: PlanRadius.card,
+    padding: PlanSpacing.lg,
+    gap: PlanSpacing.md,
+  },
   eyebrow: {
     ...Typography.eyebrow,
-    textTransform: "uppercase",
   },
   subtitle: {
     ...Typography.small,
@@ -193,14 +205,15 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: FeatureSpacing.md,
-    paddingTop: FeatureSpacing.md,
+    gap: PlanSpacing.md,
+    paddingTop: PlanSpacing.md,
     borderTopWidth: 1,
   },
   icon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: PlanRadius.sm,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -223,10 +236,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: FeatureSpacing.xs,
+    gap: PlanSpacing.xs,
     minHeight: 48,
     borderWidth: 1,
-    borderRadius: FeatureRadius.pill,
+    borderRadius: PlanRadius.pill,
   },
   openText: {
     ...Typography.body,

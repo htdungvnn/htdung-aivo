@@ -123,5 +123,13 @@ export const Spacing = {
   six: 64,
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
+/**
+ * The space the navigation of the app takes at the bottom of a screen.
+ *
+ * The navigation is a floating pill that floats over the content, so every
+ * scroll view leaves this much room at the bottom. The pill is about 64
+ * points tall on iOS and a little taller on Android, where the system bar
+ * of the device sits under it.
+ */
+export const BottomTabInset = Platform.select({ ios: 68, android: 88 }) ?? 0;
 export const MaxContentWidth = 800;

@@ -32,13 +32,9 @@ describe("the width of the Home", () => {
   const source = read("features/dashboard/screens/dashboard-screen.tsx");
 
   it("lets the page own the horizontal padding of the dashboard", () => {
-    // The body of `DashboardContent`, up to the helpers that follow it. Its
-    // last `return` renders the dashboard; the earlier ones are the loading
-    // and the error states.
-    const content = source.slice(
-      source.indexOf("export function DashboardContent"),
-      source.indexOf("function hasValues"),
-    );
+    // The body of `DashboardContent`. The last `return` renders the
+    // dashboard; the earlier ones are the loading and the error states.
+    const content = source.slice(source.indexOf("export function DashboardContent"));
     const root = content
       .match(/return \(\s*(?:\/\/[^\n]*\s*)*<View style=\{styles\.(\w+)\}/g)
       ?.at(-1);
@@ -50,8 +46,10 @@ describe("the width of the Home", () => {
     expect(styleBlock(source, rootStyle)).not.toMatch(/padding(Horizontal|Left|Right)?:/);
   });
 
-  it("pads the standalone dashboard once, on its scroll view", () => {
-    expect(styleBlock(source, "content")).toMatch(/paddingHorizontal:/);
+  it("pads the Home once, on the scroll view of the page", () => {
+    const home = read("app/(tabs)/home/index.tsx");
+
+    expect(styleBlock(home, "content")).toMatch(/paddingHorizontal:/);
   });
 
   it("gives the Home the padding and the width of the other tab pages", () => {

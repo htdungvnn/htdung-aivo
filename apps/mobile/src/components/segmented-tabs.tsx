@@ -29,6 +29,24 @@ export type SegmentedTab<T extends string> = {
 };
 
 /**
+ * The colors of the segmented control.
+ *
+ * The control follows the theme of the app by default. A page that carries
+ * its own field (the Home page) passes the colors of its own palette, so the
+ * tabs never sit on a field they do not belong to.
+ */
+export type SegmentedTabsPalette = {
+  /** The surface of the control. */
+  track: string;
+  /** The surface of the selected pill. */
+  pill: string;
+  /** The ink of the selected tab. */
+  selected: string;
+  /** The ink of the tabs that are not selected. */
+  muted: string;
+};
+
+/**
  * The tabs at the top of a page.
  *
  * A page that holds two peer views (the plan and the workout, the dishes
@@ -48,15 +66,24 @@ export function SegmentedTabs<T extends string>({
   tabs,
   value,
   onChange,
+  palette,
   testID,
 }: {
   tabs: readonly SegmentedTab<T>[];
   value: T;
   onChange: (id: T) => void;
+  /** The colors of the control. Defaults to the theme of the app. */
+  palette?: SegmentedTabsPalette;
   testID?: string;
 }) {
   const { mode } = useThemeMode();
-  const colors = paletteFor(mode);
+  const theme = paletteFor(mode);
+  const colors = palette ?? {
+    track: theme.mist,
+    pill: theme.brandSurface,
+    selected: theme.onBrandSurface,
+    muted: theme.muted,
+  };
 
   // Measured once per layout, never per frame.
   const [layouts, setLayouts] = useState<Partial<Record<T, LayoutRectangle>>>({});
@@ -97,13 +124,13 @@ export function SegmentedTabs<T extends string>({
   return (
     <View
       accessibilityRole="tablist"
-      style={[styles.root, { backgroundColor: colors.mist }]}
+      style={[styles.root, { backgroundColor: colors.track }]}
       testID={testID}
     >
       {layouts[value] ? (
         <Animated.View
           pointerEvents="none"
-          style={[styles.pill, { backgroundColor: colors.brandSurface }, pillStyle]}
+          style={[styles.pill, { backgroundColor: colors.pill }, pillStyle]}
           testID={testID ? `${testID}-pill` : undefined}
         />
       ) : null}
@@ -140,7 +167,7 @@ export function SegmentedTabs<T extends string>({
               // Until the pill is measured, the selected tab paints its own
               // background, so the first frame never shows no selection.
               selected && !layouts[value]
-                ? { backgroundColor: colors.brandSurface }
+                ? { backgroundColor: colors.pill }
                 : null,
             ]}
             testID={testID ? `${testID}-${tab.id}` : undefined}
@@ -149,7 +176,7 @@ export function SegmentedTabs<T extends string>({
               numberOfLines={1}
               style={[
                 styles.label,
-                { color: selected ? colors.onBrandSurface : colors.muted },
+                { color: selected ? colors.selected : colors.muted },
               ]}
             >
               {tab.label}

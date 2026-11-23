@@ -13,6 +13,7 @@ import { en, vi } from "@aivo/i18n";
  */
 const HOME = "src/app/(tabs)/home/index.tsx";
 const DASHBOARD = "src/features/dashboard/screens/dashboard-screen.tsx";
+const RINGS = "src/features/dashboard/home/components/today-rings-card.tsx";
 const SWITCH = "src/features/dashboard/components/body-metric-switch.tsx";
 
 describe("the home screen", () => {
@@ -31,10 +32,10 @@ describe("the home screen", () => {
   });
 
   it("shows the weight and the body mass index of the day", () => {
-    const dashboard = readFileSync(join(process.cwd(), DASHBOARD), "utf8");
+    const rings = readFileSync(join(process.cwd(), RINGS), "utf8");
 
-    expect(dashboard).toContain("dashboard.body.metric.weight");
-    expect(dashboard).toContain("dashboard.body.metric.bmi");
+    expect(rings).toContain("dashboard.body.metric.weight");
+    expect(rings).toContain("dashboard.body.metric.bmi");
   });
 
   it("lets the user switch the metric of the body chart", () => {

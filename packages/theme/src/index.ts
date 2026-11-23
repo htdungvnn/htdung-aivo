@@ -45,6 +45,13 @@ export {
 export { renderTabIcon, type TabIconOptions } from "./tab-icon";
 
 export {
+  darkHomePalette,
+  homePaletteFor,
+  lightHomePalette,
+  type HomePalette,
+} from "./home-colors";
+
+export {
   AIVO_BRAND_NAME,
   AIVO_LETTERFORM_PATH,
   AIVO_MARK_PATH,

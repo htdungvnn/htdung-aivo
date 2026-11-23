@@ -186,7 +186,9 @@ apps/mobile/src/app/(tabs)/profile/        the Profile destination
 
 The tab bar of the mobile app is native: `NativeTabs` on iOS and on Android,
 the tabs of Expo Router on the web. The native bar keeps a navigation stack
-per destination, so the state of a destination survives a switch.
+per destination, so the state of a destination survives a switch. On a phone
+the native bar stays hidden and the navigation the user sees is a floating
+pill that hides itself when the screen is quiet.
 
 ---
 
@@ -238,6 +240,51 @@ node scripts/generate-aivo-mark.mjs
 ```
 
 The mark ships at the three scales of the platform: 24, 48 and 72 pixels.
+
+### The Floating Bar
+
+The navigation the user sees on a phone is a floating pill, not the native
+bar. `apps/mobile/src/components/floating-tab-bar.tsx` renders it.
+
+The native bar of `NativeTabs` stays mounted and hidden (`hidden` on the
+`NativeTabs` element), because it owns the navigation stack of every
+destination: the state of a destination survives a switch to another one. The
+floating bar only draws the destinations and moves the user between them.
+
+The pill follows the design of the "Bottom Navigation Component" of the Stitch
+project `htdung-aivo`: a rounded bar of 22 points, a hairline border, and an
+active destination that carries a small emerald pill with a border and a
+brighter icon.
+
+The bar hides itself when the screen is quiet. It disappears 3500 ms after the
+last interaction and comes back on the next touch of the screen, wherever that
+touch lands. A new screen is a new moment: the bar comes back and starts
+counting again, so the user always finds the navigation where they expect it.
+
+| Concern | Where |
+| --- | --- |
+| The animation of the bar | `react-native-reanimated`, on the UI thread, so the bar never stutters |
+| The countdown | A timer of 3500 ms, restarted on every touch |
+| The wake | `onTouchStart` and `onTouchMove` on the area of the layout that holds the screens |
+| The wake on a new screen | `usePathname` of the bar, so a new route restarts the countdown |
+| The pointer events | `useAnimatedReaction` brings the visibility back to React, so a hidden bar catches no touch |
+| The screen that fills the screen | `TabBarContext`, which already hid the native bar, now hides the floating one too |
+
+The bar floats over the content, so every scroll view of the app leaves room
+for it: `BottomTabInset` of `apps/mobile/src/constants/theme.ts` holds that
+room.
+
+A hidden bar stops catching touches. The animation runs on the UI thread, so
+the visibility comes back to React over `runOnJS`: an invisible bar that still
+caught touches would steal the taps of the content behind it and move the
+screen without the user seeing why.
+
+The destinations live in
+`apps/mobile/src/features/navigation/floating-destinations.ts`, apart from the
+component, so a test can read them without rendering anything.
+
+The web build keeps the tabs of Expo Router, which live in the document and
+cannot float over the content, so `floating-tab-bar.web.tsx` renders nothing.
 
 ---
 

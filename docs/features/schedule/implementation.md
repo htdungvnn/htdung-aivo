@@ -251,6 +251,7 @@ deterministic reason of the engine.
 | `apps/mobile/src/features/schedule/hooks/use-schedule.ts` | The loading, the empty and the error states. |
 | `apps/mobile/src/features/schedule/screens/schedule-today-screen.tsx` | The day. |
 | `apps/mobile/src/features/schedule/screens/schedule-week-screen.tsx` | The week. |
+| `apps/mobile/src/app/(tabs)/plan/index.tsx` | The route of the Plan destination. |
 | `apps/mobile/src/app/(tabs)/plan/today/index.tsx` | The route of the day. |
 | `apps/mobile/src/app/(tabs)/plan/week/index.tsx` | The route of the week. |
 
@@ -261,6 +262,41 @@ Neither client places an activity and neither calculates a number: the
 times, the durations, the conflicts and the states all come from the server.
 The copy of an activity lives in `@aivo/i18n`, so the web app and the mobile
 app render the same day in the same way.
+
+### 5.2a The Plan destination (2026-11-23)
+
+The Plan destination was rebuilt on the design of the Stitch project
+`htdung-aivo`. The destination answers one question — "what should I do?" —
+and it answers it in two views that share the page.
+
+The view lives in the URL (`/plan?view=workout`), so a link and the end of a
+session can open the workout view directly.
+
+| View | What it holds |
+| --- | --- |
+| `plan` | The goal of the day, the streak, the menu of the day, the plan of the day and the links to the week and the missions. |
+| `workout` | The state of the body, the one action that starts a session, the history and the suggestions of the coach. |
+
+The page carries the deep forest field of the Home page, so the two pages of
+the app share one visual language. The palette lives in
+`packages/theme/src/home-colors.ts` and the scale lives in
+`apps/mobile/src/constants/forest-scale.ts`.
+
+| Concern | Where |
+| --- | --- |
+| The palette of the field | `@aivo/theme`, through `useForestColors` |
+| The blocks of the plan | `apps/mobile/src/features/plan/components/*` |
+| The view of the workout | `apps/mobile/src/features/coach/screens/coach-home-screen.tsx` |
+| The switch of the two views | `apps/mobile/src/components/page-tabs-header.tsx` |
+| The copy of the new blocks | `packages/i18n/src/dictionaries/plan.ts` |
+
+The workout view renders inside the forest field, so it reads the palette of
+the page and not the palette of the coach screens. The shared `Button` accepts
+a palette for the same reason: the one action of the view wears the solid
+green of the brand.
+
+The navigation of the app is a floating pill that hides itself when the
+screen is quiet. §4 of the note of the navigation.
 
 ### 5.3 The navigation
 
@@ -293,6 +329,7 @@ error rather than a sentence that renders the key itself.
 | API | `apps/api/src/features/schedule/schedule.routes.test.ts` |
 | Web | `apps/web/src/features/schedule/schedule-screen.test.tsx` |
 | Mobile | `apps/mobile/src/features/schedule/api.test.ts`, `apps/mobile/src/features/schedule/view-model.test.ts` |
+| Mobile | `apps/mobile/src/features/plan/plan-destination.test.ts`, `apps/mobile/src/features/plan/goal-of-day.test.ts`, `apps/mobile/src/features/navigation/plan-sections.test.ts`, `apps/mobile/src/features/navigation/floating-tab-bar.test.ts` |
 | OpenAPI | `apps/api/src/openapi/document.test.ts` |
 
 The API suite covers the authentication, the invalid timezone, the plan of
