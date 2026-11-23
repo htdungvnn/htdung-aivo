@@ -417,6 +417,50 @@ session, never the video.
 
 ---
 
+## 4.1 The forest style of the chat (2026-11-23)
+
+The chat and the analysis are the two peer views of the "Trợ lý AI"
+destination. Both were restyled with the deep forest palette of the Stitch
+design, the same tokens the home screen and the plan screen already use.
+
+The header of the destination is `AssistantHeader`
+(`apps/mobile/src/features/coach/assistant/components/assistant-header.tsx`).
+It replaces `CoachSegments`, holds the two tabs of the assistant — the chat
+and the analysis — with the forest palette, and the avatar of the profile. The
+old `coach-segments.tsx` is deleted.
+
+The chat screen (`apps/mobile/src/features/coach/screens/coach-chat-screen.tsx`)
+shows the canvas of the forest, the input box on `surfaceHigh` with the icon of
+the psychology, the circular send button on `brandSurface`, the history of the
+conversations and the chips of the suggested questions.
+
+The sample questions carry an icon and the tag "Đề xuất". The file
+`apps/mobile/src/features/coach/chat-samples.ts` holds them.
+
+### The moment of a conversation
+
+A row of the history shows when the conversation happened. The row never shows
+a raw timestamp: `relativeTimeKey` of `@aivo/i18n`
+(`packages/i18n/src/relative-time.ts`) names the distance between the moment
+and now, and the client writes the words from the dictionary
+(`common.time.*`).
+
+The helper is pure and reads no clock of its own: the caller decides which
+moment is "now", so the same moment always renders the same sentence.
+
+### The theme of the assistant
+
+| File | Role |
+| ---- | ---- |
+| `apps/mobile/src/features/coach/assistant/theme.ts` | `useAssistantColors`, the forest palette of the assistant. |
+| `apps/mobile/src/features/coach/assistant/scale.ts` | `AssistantRadius`, `AssistantSpacing`, the geometry of the assistant. |
+
+The palette and the geometry are the ones of the home screen, so the three
+destinations of the app share one look. See
+[the forest style of the assistant](../analysis/implementation.md#44-the-forest-style-of-the-assistant-2026-11-23).
+
+---
+
 ## 5. The deviations from the specification
 
 | Section | Deviation |
@@ -441,6 +485,9 @@ session, never the video.
 | ----- | ------ |
 | `packages/coach-content/src/*.test.ts` | The geometry, the smoothing, the features, the tracker, the feedback arbitration, the load, the recovery, the quality and the camera facing. |
 | `packages/coach-content/src/programs.test.ts` | The rules of a day of a template, and that every exercise of the catalogue is prescribed. |
+| `packages/analysis-content/src/*.test.ts` | The dimensions of the analysis, the view model of a dimension and the report of the overview. |
+| `apps/mobile/src/features/analysis/analysis-screen.test.ts` | The boundary between the screen and the report: the screen reads the report and calculates no metric of its own. |
+| `packages/i18n/src/relative-time.test.ts` | The distance between a moment and now, in both languages. |
 | `packages/analytics/src/program.test.ts` | The selection of a template, the equipment of the user, and the reachability of every exercise across the goal, the experience, the number of days and the equipment. |
 | `apps/mobile/src/features/coach/tracking/*.test.ts` | The pose engine, the feedback speaker, the recording and the voice preferences. |
 | `apps/mobile/src/features/coach/components/*.test.ts` | The camera switch and the detector overlay. |

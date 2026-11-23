@@ -15,6 +15,7 @@ import { copyKey, copyText, copyTextList } from "./copy-text";
 import { dictionaries, en, vi, type TranslationKey } from "./dictionaries";
 import { apiErrorKey, apiErrorMessage } from "./error-message";
 import { formatDate, formatNumber, formatWeight, formatWeightChange } from "./format";
+import { relativeTimeKey, type RelativeTimeInput } from "./relative-time";
 import { longDateLabel, shortDateLabel } from "./short-date";
 import {
   scheduleDayKey,
@@ -78,6 +79,7 @@ export {
   localeTag,
   longDateLabel,
   missionLevelTitleKey,
+  relativeTimeKey,
   resolveLocale,
   scheduleDayKey,
   scheduleDayShortKey,
@@ -107,7 +109,7 @@ export {
   weeklyTrendKey,
   weeklyUnitKey,
 };
-export type { Locale, SubscriptionCopyKey, TranslationKey, TranslationVars };
+export type { Locale, RelativeTimeInput, SubscriptionCopyKey, TranslationKey, TranslationVars };
 
 /**
  * Translate a key into the given locale.

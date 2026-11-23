@@ -26,6 +26,7 @@ import {
 } from "@/features/schedule/scale";
 
 import { FeatureRadius, FeatureSpacing } from "@/constants/feature-scale";
+import { ForestRadius, ForestSpacing } from "@/constants/forest-scale";
 
 /**
  * The scale of the features is one scale.
@@ -77,11 +78,28 @@ describe("the shared scale of the features", () => {
       NutritionRadius,
       ScheduleRadius,
       OnboardingRadius,
-      AnalysisRadius,
       CoachRadius,
       DashboardRadius,
     ]) {
       expect(radius).toBe(FeatureRadius);
+    }
+  });
+
+  it("gives the analysis the radii of the forest field", () => {
+    // The analysis is the second view of the AI assistant, so it follows the
+    // forest field with the Home page and the Plan page: its cards are a
+    // card of the forest field and its tiles are a step smaller.
+    expect(AnalysisSpacing).toBe(ForestSpacing);
+    expect(AnalysisRadius.card).toBe(ForestRadius.lg);
+    expect(AnalysisRadius.tile).toBe(ForestRadius.md);
+
+    // Every radius of the forest field is still there.
+    for (const [radius, value] of Object.entries(ForestRadius)) {
+      if (radius === "card" || radius === "pill") {
+        continue;
+      }
+
+      expect(AnalysisRadius[radius as keyof typeof AnalysisRadius]).toBe(value);
     }
   });
 });

@@ -13,20 +13,19 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { AivoInput } from "@/components/aivo-input";
 import { AivoText } from "@/components/aivo-text";
-import { ScreenHeader } from "@/components/screen-header";
+import { TABBED_CONTENT_TOP } from "@/components/page-tabs-header";
 import { FeaturePaywall } from "@/features/billing/components/feature-paywall";
 import { usePaywall } from "@/features/billing/hooks/use-paywall";
-import { TABBED_CONTENT_TOP } from "@/components/page-tabs-header";
-import { CoachSegments } from "@/features/coach/components/coach-segments";
-import { FeatureRadius, FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
-import { paletteFor } from "@aivo/theme";
+import { relativeTimeKey } from "@aivo/i18n";
 import { useLocale } from "@/features/settings/locale-provider";
-import { useThemeMode } from "@/features/settings/theme-provider";
 
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useFailureMessage } from "@/features/settings/use-failure-message";
 
+import { AssistantEyebrow, AssistantHeader } from "../assistant/components/assistant-header";
+import { AssistantRadius, AssistantSpacing } from "../assistant/scale";
+import { useAssistantColors } from "../assistant/theme";
 import { askCoach } from "../api";
 import { COACH_CHAT_SAMPLES } from "../chat-samples";
 import { useCoachConversations } from "../hooks/use-coach-chat";
@@ -38,15 +37,18 @@ import { useCoachConversations } from "../hooks/use-coach-chat";
  * the greeting of the coach, the field that takes the question and the
  * sample messages, so a user who does not know what to ask still has
  * something to press.
+ *
+ * The screen carries the deep forest field of the app, the same direction as
+ * the Home page and the Plan page, so the three pages of the app speak one
+ * visual language.
  */
 export function CoachChatScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { locale, t } = useLocale();
-  const { mode } = useThemeMode();
   const { getToken } = useAuth();
   const failureMessage = useFailureMessage();
-  const colors = paletteFor(mode);
+  const colors = useAssistantColors();
   const [question, setQuestion] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -54,6 +56,21 @@ export function CoachChatScreen() {
   const { reason: paywallReason, read: readPaywall } = usePaywall();
 
   const history = useCoachConversations();
+
+  /**
+   * The moment a conversation happened, in the language of the visitor.
+   *
+   * The helper of the shared package names the distance between the moment
+   * and now, so the row never shows a raw timestamp.
+   */
+  const relativeLabel = useCallback(
+    (moment: string) => {
+      const relative = relativeTimeKey(locale, moment);
+
+      return relative.vars ? t(relative.key, relative.vars) : t(relative.key);
+    },
+    [locale, t],
+  );
 
   const ask = useCallback(
     async (text: string) => {
@@ -101,26 +118,43 @@ export function CoachChatScreen() {
       style={[styles.container, { backgroundColor: colors.canvas }]}
     >
       {/* Fixed at the top: the tabs never scroll away. */}
-      <CoachSegments />
+      <AssistantHeader />
 
       <ScrollView
         contentContainerStyle={[
           styles.content,
           {
             paddingTop: TABBED_CONTENT_TOP,
-            paddingBottom: insets.bottom + FeatureSpacing.xxl,
+            paddingBottom: insets.bottom + AssistantSpacing.xxl,
           },
         ]}
         keyboardShouldPersistTaps="handled"
       >
-        <ScreenHeader
-          canGoBack={false}
-          description={t("navigation.question.coach")}
-          eyebrow={t("navigation.coach")}
-          title={t("coach.chat.greeting")}
-        />
+        <View style={styles.hero}>
+          <AssistantEyebrow testID="coach-chat-eyebrow">
+            {t("coach.chat.eyebrow")}
+          </AssistantEyebrow>
 
-        <View style={styles.field}>
+          <AivoText style={[styles.title, { color: colors.ink }]}>
+            {t("coach.chat.greeting")}
+          </AivoText>
+
+          <AivoText style={[styles.subtitle, { color: colors.muted }]}>
+            {t("coach.chat.question")}
+          </AivoText>
+        </View>
+
+        <View
+          style={[
+            styles.field,
+            { backgroundColor: colors.surfaceHigh },
+          ]}
+          testID="coach-chat-field"
+        >
+          <View style={styles.fieldIcon}>
+            <Ionicons color={colors.brand} name="sparkles" size={20} />
+          </View>
+
           <AivoInput
             accessibilityLabel={t("coach.chat.placeholder")}
             editable={!isSending}
@@ -129,15 +163,9 @@ export function CoachChatScreen() {
             placeholder={t("coach.chat.placeholder")}
             placeholderTextColor={colors.muted}
             returnKeyType="send"
-            style={[
-              styles.input,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.line,
-                color: colors.ink,
-              },
-            ]}
+            style={[styles.input, { color: colors.ink }]}
             testID="coach-chat-input"
+            value={question}
           />
 
           <Pressable
@@ -151,7 +179,9 @@ export function CoachChatScreen() {
               styles.send,
               {
                 backgroundColor:
-                  !isSending && question.trim() ? colors.brand : colors.mist,
+                  !isSending && question.trim()
+                    ? colors.brandSurface
+                    : colors.surfaceHighest,
               },
               pressed ? styles.pressed : null,
             ]}
@@ -159,9 +189,7 @@ export function CoachChatScreen() {
           >
             <Ionicons
               color={
-                !isSending && question.trim()
-                  ? colors.onBrandSurface
-                  : colors.muted
+                !isSending && question.trim() ? colors.onBrand : colors.muted
               }
               name="arrow-up"
               size={18}
@@ -186,10 +214,22 @@ export function CoachChatScreen() {
           conversation the user wants to continue.
         */}
         {history.conversations.length > 0 ? (
-          <View style={styles.samples}>
-            <AivoText style={[styles.label, { color: colors.muted }]}>
-              {t("coach.chat.history")}
-            </AivoText>
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <AivoText style={[styles.label, { color: colors.muted }]}>
+                {t("coach.chat.history")}
+              </AivoText>
+
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push("/coach/chat")}
+                testID="coach-chat-view-all"
+              >
+                <AivoText style={[styles.link, { color: colors.brand }]}>
+                  {t("coach.chat.viewAll")}
+                </AivoText>
+              </Pressable>
+            </View>
 
             {history.conversations.map((conversation) => (
               <Pressable
@@ -202,23 +242,39 @@ export function CoachChatScreen() {
                   })
                 }
                 style={({ pressed }) => [
-                  styles.sample,
-                  { backgroundColor: colors.surface, borderColor: colors.line },
+                  styles.row,
+                  { backgroundColor: colors.surfaceLow },
                   pressed ? styles.pressed : null,
                 ]}
                 testID={`coach-chat-conversation-${conversation.id}`}
               >
-                <Ionicons color={colors.brand} name="chatbubbles" size={16} />
+                <View
+                  style={[
+                    styles.rowIcon,
+                    { backgroundColor: colors.surfaceHigh },
+                  ]}
+                >
+                  <Ionicons color={colors.brand} name="chatbubble" size={18} />
+                </View>
 
-                <AivoText style={[styles.sampleText, { color: colors.ink }]}>
-                  {conversation.title ?? t("coach.chat.newConversation")}
-                </AivoText>
+                <View style={styles.rowText}>
+                  <AivoText
+                    numberOfLines={1}
+                    style={[styles.rowTitle, { color: colors.ink }]}
+                  >
+                    {conversation.title ?? t("coach.chat.newConversation")}
+                  </AivoText>
 
-                <AivoText style={[styles.count, { color: colors.muted }]}>
-                  {t("coach.chat.messages", {
-                    count: conversation.messageCount,
-                  })}
-                </AivoText>
+                  <AivoText style={[styles.rowMeta, { color: colors.muted }]}>
+                    {t("coach.chat.messages", {
+                      count: conversation.messageCount,
+                    })}
+                    {" · "}
+                    {relativeLabel(conversation.updatedAt)}
+                  </AivoText>
+                </View>
+
+                <Ionicons color={colors.muted} name="chevron-forward" size={18} />
               </Pressable>
             ))}
           </View>
@@ -229,30 +285,53 @@ export function CoachChatScreen() {
           tap. They are the door into the coach for a user who does not know
           what to write.
         */}
-        <View style={styles.samples}>
-          <AivoText style={[styles.label, { color: colors.muted }]}>
-            {t("coach.chat.samples.title")}
-          </AivoText>
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <AivoText style={[styles.label, { color: colors.muted }]}>
+              {t("coach.chat.samples.title")}
+            </AivoText>
+
+            <Ionicons color={colors.brand} name="flash" size={16} />
+          </View>
 
           {COACH_CHAT_SAMPLES.map((sample) => (
             <Pressable
               accessibilityRole="button"
-              key={sample}
-              onPress={() => void ask(t(sample))}
+              key={sample.key}
+              onPress={() => void ask(t(sample.key))}
               style={({ pressed }) => [
-                styles.sample,
-                { backgroundColor: colors.surface, borderColor: colors.line },
+                styles.row,
+                { backgroundColor: colors.surfaceLow },
                 pressed ? styles.pressed : null,
               ]}
-              testID={`coach-chat-sample-${sample}`}
+              testID={`coach-chat-sample-${sample.key}`}
             >
-              <Ionicons color={colors.brand} name="sparkles" size={16} />
+              <View
+                style={[styles.rowIconRound, { backgroundColor: colors.surface }]}
+              >
+                <Ionicons color={colors.brand} name={sample.icon} size={16} />
+              </View>
 
-              <AivoText style={[styles.sampleText, { color: colors.ink }]}>
-                {t(sample)}
-              </AivoText>
+              <View style={styles.rowText}>
+                <AivoText style={[styles.rowBody, { color: colors.ink }]}>
+                  {t(sample.key)}
+                </AivoText>
 
-              <Ionicons color={colors.muted} name="chevron-forward" size={16} />
+                {sample.suggested ? (
+                  <View
+                    style={[
+                      styles.tag,
+                      { backgroundColor: colors.surfaceHighest },
+                    ]}
+                  >
+                    <AivoText style={[styles.tagText, { color: colors.brand }]}>
+                      {t("coach.chat.suggested")}
+                    </AivoText>
+                  </View>
+                ) : null}
+              </View>
+
+              <Ionicons color={colors.muted} name="arrow-forward" size={16} />
             </Pressable>
           ))}
         </View>
@@ -267,53 +346,105 @@ const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
-    paddingHorizontal: FeatureSpacing.lg,
-    gap: FeatureSpacing.xl,
+    paddingHorizontal: AssistantSpacing.lg,
+    gap: AssistantSpacing.xl,
+  },
+  hero: {
+    gap: AssistantSpacing.xs,
+  },
+  title: {
+    ...Typography.heading,
+  },
+  subtitle: {
+    ...Typography.small,
   },
   field: {
     flexDirection: "row",
     alignItems: "center",
-    gap: FeatureSpacing.sm,
+    gap: AssistantSpacing.sm,
+    borderRadius: AssistantRadius.lg,
+    paddingHorizontal: AssistantSpacing.md,
+    paddingVertical: AssistantSpacing.xs,
+  },
+  fieldIcon: {
+    paddingLeft: AssistantSpacing.xs,
   },
   input: {
     ...Typography.body,
     flex: 1,
-    minHeight: 48,
-    borderRadius: FeatureRadius.pill,
-    borderWidth: 1,
-    paddingHorizontal: FeatureSpacing.lg,
-    paddingVertical: FeatureSpacing.sm,
+    minHeight: 44,
+    paddingVertical: AssistantSpacing.sm,
   },
   send: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
   },
-  samples: {
-    gap: FeatureSpacing.sm,
+  section: {
+    gap: AssistantSpacing.sm,
   },
-  sample: {
+  sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: FeatureSpacing.sm,
-    minHeight: 48,
-    borderRadius: FeatureRadius.lg,
-    borderWidth: 1,
-    paddingHorizontal: FeatureSpacing.lg,
-    paddingVertical: FeatureSpacing.sm,
-  },
-  sampleText: {
-    ...Typography.body,
-    flex: 1,
+    justifyContent: "space-between",
+    gap: AssistantSpacing.sm,
   },
   label: {
     ...Typography.eyebrow,
-    textTransform: "uppercase",
   },
-  count: {
+  link: {
     ...Typography.caption,
+    fontWeight: "700",
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: AssistantSpacing.md,
+    minHeight: 56,
+    borderRadius: AssistantRadius.lg,
+    paddingHorizontal: AssistantSpacing.md,
+    paddingVertical: AssistantSpacing.sm,
+  },
+  rowIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: AssistantRadius.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  rowIconRound: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  rowText: {
+    flex: 1,
+    gap: 2,
+  },
+  rowTitle: {
+    ...Typography.body,
+    fontWeight: "600",
+  },
+  rowBody: {
+    ...Typography.small,
+    fontWeight: "500",
+  },
+  rowMeta: {
+    ...Typography.caption,
+  },
+  tag: {
+    alignSelf: "flex-start",
+    borderRadius: AssistantRadius.pill,
+    paddingHorizontal: AssistantSpacing.sm,
+    paddingVertical: 2,
+  },
+  tagText: {
+    ...Typography.caption,
+    fontWeight: "700",
   },
   error: {
     ...Typography.caption,

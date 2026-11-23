@@ -11,19 +11,18 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
 import type { CoachChatMessage } from "@aivo/types";
-import { paletteFor } from "@aivo/theme";
 
 import { AivoInput } from "@/components/aivo-input";
 import { AivoText } from "@/components/aivo-text";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { ScreenHeader } from "@/components/screen-header";
-import { FeatureRadius, FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
 import { FeaturePaywall } from "@/features/billing/components/feature-paywall";
 import { useLocale } from "@/features/settings/locale-provider";
-import { useThemeMode } from "@/features/settings/theme-provider";
 
+import { AssistantRadius, AssistantSpacing } from "../assistant/scale";
+import { useAssistantColors } from "../assistant/theme";
 import { useCoachConversation } from "../hooks/use-coach-chat";
 
 /**
@@ -40,8 +39,7 @@ export function CoachConversationScreen({
 }) {
   const insets = useSafeAreaInsets();
   const { t } = useLocale();
-  const { mode } = useThemeMode();
-  const colors = paletteFor(mode);
+  const colors = useAssistantColors();
 
   const conversation = useCoachConversation(conversationId);
   const [question, setQuestion] = useState("");
@@ -70,7 +68,7 @@ export function CoachConversationScreen({
       <View
         style={[
           styles.header,
-          { paddingTop: insets.top + FeatureSpacing.lg },
+          { paddingTop: insets.top + AssistantSpacing.lg },
         ]}
       >
         <ScreenHeader
@@ -152,7 +150,7 @@ export function CoachConversationScreen({
           styles.field,
           {
             backgroundColor: colors.canvas,
-            paddingBottom: insets.bottom + FeatureSpacing.md,
+            paddingBottom: insets.bottom + AssistantSpacing.md,
           },
         ]}
       >
@@ -167,7 +165,7 @@ export function CoachConversationScreen({
           style={[
             styles.input,
             {
-              backgroundColor: colors.surface,
+              backgroundColor: colors.surfaceHigh,
               borderColor: colors.line,
               color: colors.ink,
             },
@@ -190,8 +188,8 @@ export function CoachConversationScreen({
             {
               backgroundColor:
                 !conversation.isSending && question.trim().length > 0
-                  ? colors.brand
-                  : colors.mist,
+                  ? colors.brandSurface
+                  : colors.surfaceHighest,
             },
             pressed ? styles.pressed : null,
           ]}
@@ -204,7 +202,7 @@ export function CoachConversationScreen({
           ) : (
             <Ionicons
               color={
-                question.trim().length > 0 ? colors.onBrandSurface : colors.muted
+                question.trim().length > 0 ? colors.onBrand : colors.muted
               }
               name="arrow-up"
               size={18}
@@ -223,9 +221,8 @@ export function CoachConversationScreen({
  * the user reads their own message, the coach reads the answer.
  */
 function MessageBubble({ message }: { message: CoachChatMessage }) {
-  const { mode } = useThemeMode();
   const { t } = useLocale();
-  const colors = paletteFor(mode);
+  const colors = useAssistantColors();
 
   const isUser = message.role === "user";
 
@@ -242,7 +239,7 @@ function MessageBubble({ message }: { message: CoachChatMessage }) {
         style={[
           styles.bubble,
           isUser
-            ? { backgroundColor: colors.mist }
+            ? { backgroundColor: colors.surfaceHigh }
             : { backgroundColor: colors.surface, borderColor: colors.line },
         ]}
       >
@@ -259,20 +256,20 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    paddingHorizontal: FeatureSpacing.lg,
-    paddingBottom: FeatureSpacing.md,
+    paddingHorizontal: AssistantSpacing.lg,
+    paddingBottom: AssistantSpacing.md,
   },
   state: {
-    paddingHorizontal: FeatureSpacing.lg,
-    paddingVertical: FeatureSpacing.lg,
+    paddingHorizontal: AssistantSpacing.lg,
+    paddingVertical: AssistantSpacing.lg,
   },
   messages: {
-    gap: FeatureSpacing.md,
-    paddingHorizontal: FeatureSpacing.lg,
-    paddingBottom: FeatureSpacing.md,
+    gap: AssistantSpacing.md,
+    paddingHorizontal: AssistantSpacing.lg,
+    paddingBottom: AssistantSpacing.md,
   },
   message: {
-    gap: FeatureSpacing.xs,
+    gap: AssistantSpacing.xs,
   },
   messageUser: {
     alignItems: "flex-end",
@@ -282,39 +279,39 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   bubble: {
-    borderRadius: FeatureRadius.lg,
+    borderRadius: AssistantRadius.lg,
     borderWidth: 1,
     maxWidth: "88%",
-    paddingHorizontal: FeatureSpacing.lg,
-    paddingVertical: FeatureSpacing.md,
+    paddingHorizontal: AssistantSpacing.lg,
+    paddingVertical: AssistantSpacing.md,
   },
   content: {
     ...Typography.body,
   },
   notice: {
     ...Typography.caption,
-    paddingTop: FeatureSpacing.md,
+    paddingTop: AssistantSpacing.md,
   },
   error: {
     ...Typography.caption,
-    paddingHorizontal: FeatureSpacing.lg,
-    paddingBottom: FeatureSpacing.sm,
+    paddingHorizontal: AssistantSpacing.lg,
+    paddingBottom: AssistantSpacing.sm,
   },
   field: {
     flexDirection: "row",
     alignItems: "center",
-    gap: FeatureSpacing.sm,
-    paddingHorizontal: FeatureSpacing.lg,
-    paddingTop: FeatureSpacing.md,
+    gap: AssistantSpacing.sm,
+    paddingHorizontal: AssistantSpacing.lg,
+    paddingTop: AssistantSpacing.md,
   },
   input: {
     ...Typography.body,
     flex: 1,
     minHeight: 48,
-    borderRadius: FeatureRadius.pill,
+    borderRadius: AssistantRadius.pill,
     borderWidth: 1,
-    paddingHorizontal: FeatureSpacing.lg,
-    paddingVertical: FeatureSpacing.sm,
+    paddingHorizontal: AssistantSpacing.lg,
+    paddingVertical: AssistantSpacing.sm,
   },
   send: {
     minWidth: 44,
@@ -322,7 +319,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: FeatureSpacing.sm,
+    paddingHorizontal: AssistantSpacing.sm,
   },
   sending: {
     ...Typography.caption,

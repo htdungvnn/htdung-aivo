@@ -16,8 +16,8 @@ const PAGES = [
   ["src/app/(tabs)/home/index.tsx", "<PageTabsHeader"],
   ["src/app/(tabs)/plan/index.tsx", "<PageTabsHeader"],
   ["src/app/(tabs)/meals/index.tsx", "<PageTabsHeader"],
-  ["src/features/coach/screens/coach-chat-screen.tsx", "<CoachSegments"],
-  ["src/features/analysis/screens/analysis-screen.tsx", "<CoachSegments"],
+  ["src/features/coach/screens/coach-chat-screen.tsx", "<AssistantHeader"],
+  ["src/features/analysis/screens/analysis-screen.tsx", "<AssistantHeader"],
 ] as const;
 
 describe("the tabs of a page", () => {
@@ -33,8 +33,8 @@ describe("the tabs of a page", () => {
   });
 
   it("is the one header of every page with tabs", () => {
-    expect(read("src/features/coach/components/coach-segments.tsx")).toContain(
-      "<PageTabsHeader",
-    );
+    expect(
+      read("src/features/coach/assistant/components/assistant-header.tsx"),
+    ).toContain("<PageTabsHeader");
   });
 });

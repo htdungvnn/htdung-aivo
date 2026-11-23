@@ -28,6 +28,10 @@ export const common = {
     "common.minutesShort": "{minutes} phút",
     "common.daysShort": "{days} ngày",
     "common.view": "Xem",
+    "common.time.now": "Vừa xong",
+    "common.time.minutesAgo": "{minutes} phút trước",
+    "common.time.hoursAgo": "{hours} giờ trước",
+    "common.time.daysAgo": "{days} ngày trước",
   },
   en: {
     "common.loading": "Loading...",
@@ -51,5 +55,9 @@ export const common = {
     "common.minutesShort": "{minutes} min",
     "common.daysShort": "{days} days",
     "common.view": "View",
+    "common.time.now": "Just now",
+    "common.time.minutesAgo": "{minutes} min ago",
+    "common.time.hoursAgo": "{hours} h ago",
+    "common.time.daysAgo": "{days} d ago",
   },
 } as const;

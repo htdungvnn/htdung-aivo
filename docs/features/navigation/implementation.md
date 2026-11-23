@@ -441,7 +441,7 @@ owner the Mobile app now carries five tabs.
 | Profile tab, person icon | "Cài đặt" tab, gear icon |
 
 - The assistant opens with a switch between "Trò chuyện" and "Phân tích"
-  (`apps/mobile/src/features/coach/components/coach-segments.tsx`).
+  (`apps/mobile/src/features/coach/assistant/components/assistant-header.tsx`).
 - Every `/progress/...` address still works: `apps/mobile/src/app/progress/`
   redirects to the new routes, so the link of the weekly report email opens
   the report.

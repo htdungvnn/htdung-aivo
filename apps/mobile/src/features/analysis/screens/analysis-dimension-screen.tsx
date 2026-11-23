@@ -216,10 +216,10 @@ function useStyles() {
           justifyContent: "center",
           paddingHorizontal: AnalysisSpacing.lg,
           borderRadius: AnalysisRadius.pill,
-          backgroundColor: colors.mist,
+          backgroundColor: colors.surfaceHigh,
         },
         periodButtonActive: {
-          backgroundColor: colors.brandSurface,
+          backgroundColor: colors.brand,
         },
         periodButtonText: {
           ...Typography.caption,
@@ -230,7 +230,7 @@ function useStyles() {
           color: colors.onBrand,
         },
         notice: {
-          backgroundColor: colors.mist,
+          backgroundColor: colors.surfaceHigh,
           borderRadius: AnalysisRadius.lg,
           borderWidth: 1,
           borderColor: colors.line,
@@ -246,10 +246,10 @@ function useStyles() {
           justifyContent: "center",
           paddingHorizontal: AnalysisSpacing.xl,
           borderRadius: AnalysisRadius.pill,
-          backgroundColor: colors.accent,
+          backgroundColor: colors.brandSurface,
         },
         retryButtonText: {
-          color: colors.accentInk,
+          color: colors.onBrand,
           fontSize: 15,
           fontWeight: "700",
         },
