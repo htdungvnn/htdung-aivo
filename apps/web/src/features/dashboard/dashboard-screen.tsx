@@ -19,6 +19,7 @@ import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
 import { DASHBOARD_PERIODS, getDashboard } from "./api";
 import { BodyMetricSwitch } from "./components/body-metric-switch";
+import { NextActionCard } from "./components/next-action-card";
 import { briefKey, briefValues, periodKey } from "./view-model";
 import { AivoBarChart } from "@/src/features/analysis/charts/aivo-bar-chart";
 import { AivoLineChart } from "@/src/features/analysis/charts/aivo-line-chart";
@@ -206,6 +207,13 @@ export function Dashboard({ view = "today" }: { view?: DashboardView } = {}) {
         {view === "today" ? (
           <>
             <TrialChip />
+
+            {/*
+              The next action comes first: it is the answer to the question
+              the user opened the app for, so it must not be pushed down by
+              the report of the day.
+            */}
+            <NextActionCard action={dashboard.nextAction} />
 
             {/*
               The daily missions come first: the streak and the goal of the

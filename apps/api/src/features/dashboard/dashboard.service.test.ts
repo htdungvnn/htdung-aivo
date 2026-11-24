@@ -4,8 +4,10 @@ import type { MealRow, WorkoutExerciseRow, WorkoutSessionRow } from "../../db/ty
 import {
   createMemoryBodyRepository,
   createMemoryCoachRepository,
+  createMemoryMissionRepository,
   createMemoryNutritionRepository,
   createMemoryOnboardingRepository,
+  createMemoryScheduleRepository,
 } from "../../../test/fakes/memory";
 
 import { resolveDashboardConfig } from "./dashboard.config";
@@ -27,12 +29,16 @@ function createService() {
   const onboardingRepository = createMemoryOnboardingRepository();
   const nutritionRepository = createMemoryNutritionRepository();
   const coachRepository = createMemoryCoachRepository();
+  const missionRepository = createMemoryMissionRepository();
+  const scheduleRepository = createMemoryScheduleRepository();
 
   const service = new DashboardService({
     bodyRepository,
     onboardingRepository,
     nutritionRepository,
     coachRepository,
+    missionRepository,
+    scheduleRepository,
     config: resolveDashboardConfig({}),
     now: () => NOW,
   });
@@ -43,6 +49,8 @@ function createService() {
     onboardingRepository,
     nutritionRepository,
     coachRepository,
+    missionRepository,
+    scheduleRepository,
   };
 }
 
@@ -334,6 +342,52 @@ describe("the dashboard service", () => {
     expect(
       dashboard.recommendations.some((action) => action.kind === "ask_coach"),
     ).toBe(true);
+  });
+
+  it("proposes nothing when the day carries no plan at all", async () => {
+    const { service } = createService();
+
+    const dashboard = await service.getDashboard("user-1", request());
+
+    // An account with no mission and no activity has nothing to propose.
+    // The engine says so instead of inventing a task, and the screen
+    // shows that the day carries no plan.
+    expect(dashboard.nextAction).toBeNull();
+  });
+
+  it("proposes a meal when the day carries an activity but no meal", async () => {
+    const { service, scheduleRepository } = createService();
+
+    await scheduleRepository.saveItems([
+      {
+        id: "item-1",
+        userId: "user-1",
+        date: "2026-11-14",
+        type: "WALK",
+        titleKey: null,
+        title: "Walk",
+        description: null,
+        startTime: "18:00",
+        endTime: "18:30",
+        durationMinutes: 30,
+        priority: "NORMAL",
+        status: "COMPLETED",
+        source: "USER",
+        relatedEntityId: null,
+        isLocked: false,
+        reason: null,
+        explanation: null,
+        metadata: null,
+        now: NOW.toISOString(),
+      },
+    ]);
+
+    const dashboard = await service.getDashboard("user-1", request());
+
+    // The day carries an activity but no meal at all: the food is what
+    // the user still has to do.
+    expect(dashboard.nextAction?.kind).toBe("log_meal");
+    expect(dashboard.nextAction?.href).toBe("/plan/nutrition");
   });
 
   it("keeps the dashboard of two users apart", async () => {

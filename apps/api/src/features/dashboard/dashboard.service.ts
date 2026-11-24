@@ -1,6 +1,7 @@
 import {
   buildDashboard,
   buildInsights,
+  buildNextAction,
   buildWeightTrend,
   calculateBodyAnalytics,
   calculateGoalAnalytics,
@@ -28,9 +29,11 @@ import {
 import type {
   AnalysisInsight,
   ChartSeries,
+  DailyMission,
   DashboardBodyMetric,
   DashboardResponse,
   Goal,
+  ScheduleItem,
 } from "@aivo/types";
 import {
   DEFAULT_DASHBOARD_PERIOD,
@@ -41,10 +44,14 @@ import {
 import type {
   BodyRepository,
   CoachRepository,
+  DailyMissionRow,
   InitialPlanRow,
   MealRow,
+  MissionRepository,
   NutritionRepository,
   OnboardingRepository,
+  ScheduleItemRow,
+  ScheduleRepository,
   WorkoutExerciseRow,
   WorkoutSessionRow,
 } from "../../db/types";
@@ -63,6 +70,10 @@ export type DashboardServiceDependencies = {
   onboardingRepository: OnboardingRepository;
   nutritionRepository: NutritionRepository;
   coachRepository: CoachRepository;
+  /** The missions of the day, used to propose the next action. */
+  missionRepository: MissionRepository;
+  /** The activities of the day, used to propose the next action. */
+  scheduleRepository: ScheduleRepository;
   config: DashboardConfig;
   /** The moment the service considers to be now. */
   now: () => Date;
@@ -99,6 +110,8 @@ export class DashboardService {
   private readonly onboardingRepository: OnboardingRepository;
   private readonly nutritionRepository: NutritionRepository;
   private readonly coachRepository: CoachRepository;
+  private readonly missionRepository: MissionRepository;
+  private readonly scheduleRepository: ScheduleRepository;
   private readonly config: DashboardConfig;
   private readonly now: () => Date;
 
@@ -107,6 +120,8 @@ export class DashboardService {
     this.onboardingRepository = dependencies.onboardingRepository;
     this.nutritionRepository = dependencies.nutritionRepository;
     this.coachRepository = dependencies.coachRepository;
+    this.missionRepository = dependencies.missionRepository;
+    this.scheduleRepository = dependencies.scheduleRepository;
     this.config = dependencies.config;
     this.now = dependencies.now;
   }
@@ -307,6 +322,14 @@ export class DashboardService {
 
     const dashboard = buildDashboard(input);
 
+    const nextAction = await this.resolveNextAction({
+      userId,
+      date: today,
+      timeZone,
+      meals,
+      proteinTarget: nutritionPlan?.proteinGrams ?? null,
+    });
+
     return {
       date: today,
       period: request.period,
@@ -323,9 +346,108 @@ export class DashboardService {
       brief: dashboard.brief,
       insights,
       recommendations: dashboard.recommendations,
+      nextAction,
       score: dashboard.score,
       recoveryState: recovery.state,
       updatedAt: now.toISOString(),
+    };
+  }
+
+  /**
+   * The single thing the user should do next.
+   *
+   * The engine needs the missions of the day and the activities of the
+   * schedule. Both are read here, and both are read in parallel, because the
+   * screen waits for them.
+   */
+  private async resolveNextAction(context: {
+    userId: string;
+    date: string;
+    timeZone: string;
+    meals: MealRow[];
+    proteinTarget: number | null;
+  }): Promise<DashboardResponse["nextAction"]> {
+    const [missionRows, scheduleRows] = await Promise.all([
+      this.missionRepository.listMissions(context.userId, context.date),
+      this.scheduleRepository.listItems(context.userId, context.date),
+    ]);
+
+    const missions = missionRows.map((row) => this.toMission(row));
+    const scheduleItems = scheduleRows.map((row) => this.toScheduleItem(row));
+
+    const mealsOfToday = context.meals.filter((meal) => {
+      const moment = new Date(meal.consumedAt);
+
+      return (
+        !Number.isNaN(moment.getTime()) &&
+        toLocalDateKey(moment, context.timeZone) === context.date
+      );
+    });
+
+    const proteinToday = mealsOfToday.reduce(
+      (total, meal) => total + meal.nutrition.protein,
+      0,
+    );
+
+    const proteinRemaining =
+      context.proteinTarget !== null
+        ? context.proteinTarget - proteinToday
+        : null;
+
+    return buildNextAction({
+      missions,
+      scheduleItems,
+      loggedMealCount: mealsOfToday.length,
+      proteinRemainingGrams: proteinRemaining,
+    });
+  }
+
+  /**
+   * A mission of the day, as the engine of the next action reads it.
+   */
+  private toMission(row: DailyMissionRow): DailyMission {
+    return {
+      id: row.id,
+      date: row.date,
+      kind: row.kind,
+      type: row.type,
+      target: row.target,
+      currentValue: row.currentValue,
+      unit: row.unit,
+      difficulty: row.difficulty,
+      xpReward: row.xpReward,
+      status: row.status,
+      source: row.source,
+      manual: row.manual,
+      completedAt: row.completedAt,
+    };
+  }
+
+  /**
+   * An activity of the day, as the engine of the next action reads it.
+   */
+  private toScheduleItem(row: ScheduleItemRow): ScheduleItem {
+    return {
+      id: row.id,
+      userId: row.userId,
+      date: row.date,
+      type: row.type,
+      titleKey: row.titleKey,
+      title: row.title,
+      description: row.description,
+      startTime: row.startTime,
+      endTime: row.endTime,
+      durationMinutes: row.durationMinutes,
+      priority: row.priority,
+      status: row.status,
+      source: row.source,
+      relatedEntityId: row.relatedEntityId,
+      isLocked: row.isLocked,
+      reason: row.reason,
+      explanation: row.explanation,
+      metadata: row.metadata,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
     };
   }
 

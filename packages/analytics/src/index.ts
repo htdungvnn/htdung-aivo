@@ -227,6 +227,12 @@ export {
 } from "./charts";
 
 export {
+  buildNextAction,
+  NEXT_ACTION_PATHS,
+  type NextActionInput,
+} from "./next-action";
+
+export {
   buildActivity,
   buildActivityCard,
   buildBody,

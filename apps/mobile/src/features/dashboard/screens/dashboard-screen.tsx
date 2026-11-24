@@ -22,6 +22,7 @@ import { HomeCard } from "../home/components/home-card";
 import { HomeHeader } from "../home/components/home-header";
 import { TodayCopilotCard } from "../home/components/today-copilot-card";
 import { TodayMissionsCard } from "../home/components/today-missions-card";
+import { TodayNextActionCard } from "../home/components/today-next-action-card";
 import { TodayNutritionCard } from "../home/components/today-nutrition-card";
 import { TodayRingsCard } from "../home/components/today-rings-card";
 import { TodayWorkoutCard } from "../home/components/today-workout-card";
@@ -254,6 +255,17 @@ export function DashboardContent({
             subtitle={todayTitle}
             testID="home-header"
             title={t("dashboard.title")}
+          />
+
+          {/*
+            The next action comes first: it is the answer to the question
+            the user opened the app for, so it must not be pushed down by
+            the report of the day.
+          */}
+          <TodayNextActionCard
+            action={dashboard.nextAction}
+            onPress={(href) => router.push(href as never)}
+            testID="home-next-action"
           />
 
           <TodayRingsCard

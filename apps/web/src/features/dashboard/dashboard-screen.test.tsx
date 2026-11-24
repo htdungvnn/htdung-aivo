@@ -222,6 +222,12 @@ const dashboard: DashboardResponse = {
       values: {},
     },
   ],
+  nextAction: {
+    kind: "start_workout",
+    href: "/plan/workout",
+    values: { current: 45, unit: "minutes" },
+    targetId: "session-1",
+  },
   score: {
     score: 72,
     components: [
