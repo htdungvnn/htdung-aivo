@@ -46,7 +46,7 @@ export function TrialChip() {
     <Link
       className={`flex min-h-11 w-fit items-center rounded-full px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
         urgent
-          ? "bg-brand-surface text-white"
+          ? "bg-brand-surface text-on-brand-surface"
           : "border border-brand/30 bg-brand/10 text-brand"
       }`}
       data-testid="trial-chip"

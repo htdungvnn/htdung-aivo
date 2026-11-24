@@ -73,3 +73,8 @@ packages/theme/src/.mark-geometry.json
 .kiro
 
 .aivo-runner/
+
+# The downloaded mockups of the design tool. They are the reference of a
+# redesign, not the product: the screens are built from them, the images
+# themselves are never shipped.
+.stitch/

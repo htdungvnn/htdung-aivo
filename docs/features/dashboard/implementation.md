@@ -279,6 +279,92 @@ Web client now follows the Mobile client:
   of the Mobile ones; only the renderer differs (SVG and DOM instead of Skia).
   A meter row past its target keeps its color and gets an outline.
 
+### 5.10 The Web dashboard follows the Stitch desktop design (2026-11-24)
+
+The Web client was rebuilt on the Stitch desktop design of the brand: "AIVO -
+Đăng nhập (Web Desktop)", "Bảng điều khiển - Hôm nay (Web Desktop)" and
+"Bảng điều khiển - Lịch sử theo tuần (Web Desktop)". The Mobile client already
+carried the same design (5.8), so the two clients now show one product.
+
+| Piece | Where |
+| ----- | ----- |
+| The forest field of the signed-in area | `apps/web/app/globals.css` (`.aivo-field`, the `--aivo-field-*` tokens). |
+| The palette of the field | `packages/theme/src/home-colors.ts` (`darkHomePalette`, `lightHomePalette`, `homePaletteFor`). |
+| The shell of the signed-in area | `apps/web/src/features/navigation/app-shell.tsx`. |
+| The primitives of the field | `apps/web/src/features/dashboard/components/field-card.tsx`. |
+| The cards of Today | `apps/web/src/features/dashboard/components/today-cards.tsx`. |
+| The cards of the weekly history | `apps/web/src/features/dashboard/components/week-cards.tsx`. |
+| The screen that assembles them | `apps/web/src/features/dashboard/dashboard-screen.tsx`. |
+| The copy of the shell and of the screens | `packages/i18n/src/dictionaries/web-dashboard.ts`. |
+
+#### The forest field is scoped, not global
+
+The signed-in area sits on the deep forest field of the brand, while the
+product palette of the other destinations is the navy one. The two therefore
+cannot share one set of tokens.
+
+`.aivo-field` remaps the **Tailwind theme variables** (`--color-canvas`,
+`--color-surface`, `--color-brand`, ...) and the raw chart variables
+(`--aivo-mist`, `--aivo-line`, `--aivo-ink`, `--aivo-muted`, `--aivo-brand`)
+onto the forest ones. Every descendant inherits the remapping, so the shared
+primitives of `packages/ui` and the charts of the product read the field
+without being rewritten one class at a time.
+
+The Tailwind variables are remapped and not only the raw ones, because a
+utility such as `bg-surface` reads `var(--color-surface)`. A raw variable
+alone would be substituted on the root element, before the field ever reaches
+it.
+
+The forest tokens follow the theme of the visitor, so the field of the light
+theme is the light field of `home-colors.ts` and the field of the dark theme
+is the deep one.
+
+#### The design draws only what the data supports
+
+The Stitch design is a mockup: it shows a step count, a sleep graph and a
+version string that AIVO does not have. The screen never repeats them.
+
+- **No steps.** AIVO has no step source (5.1). The rings are calories,
+  nutrition and workout, and the activity tile of the biometric card is not
+  rendered.
+- **No sleep.** The API has no sleep data, so no sleep graph is drawn.
+- **No version string.** The header does not claim a version of the product.
+- **No compliance claim.** The login screen does not claim HIPAA compliance.
+  The privacy notice states what AIVO actually does with the data of the
+  user.
+- **Only the providers AIVO supports.** The login screen offers Google,
+  Facebook and the email OTP. There is no Apple button and no password
+  field, as `docs/features/auth/04-suggested-web-structure.md` requires.
+
+#### The shell
+
+The sidebar of the desktop shell is sticky and carries the mark, the plan of
+the subscription, the quick actions, the destinations and the user. The top
+bar carries the date of the day. The shell still declares exactly **one**
+`<main id="main">`, as `apps/web/src/features/navigation/landmarks.test.ts`
+requires, so the screens inside it never declare a `<main>` of their own.
+
+The surfaces name their radius with the tokens of the design system
+(`--radius-panel`, `--radius-card`, `--radius-control`) instead of a raw
+class, as `apps/web/src/features/surfaces-radius.test.tsx` requires.
+
+#### The copy
+
+The copy of the Web shell, of the sign-in and of the two views lives in
+`packages/i18n/src/dictionaries/web-dashboard.ts`, in `vi` and `en`. It holds
+only the words of the **desktop** layout: the words of the Mobile layout stay
+where they are, so neither of them drifts away from the other.
+
+A sentence that already exists is never written twice. The sign-in screen
+reads `auth.yourAiHealthCoach` and not a new key of its own, so the phrase
+about the AI health coach stays one phrase in the product.
+
+#### The contrast of the mint
+
+The mint `#10B981` is the background of a solid action, so the ink on top of
+it is `#003824` (`--color-on-brand-surface`) and not white. White on the mint
+is a contrast of about 2.5:1, which fails WCAG AA.
+
 ---
 
 ## 6. The copy
@@ -356,6 +442,8 @@ visitor can still read the landing page.
 | `packages/theme/src/home-colors.test.ts` | The tokens of the Home and their contrast against WCAG 2.1. |
 | `apps/web/e2e/dashboard.spec.ts` | The cards, the score, the brief, the recommendations and the error state in a browser. |
 | `apps/web/e2e/sign-in.spec.ts` | The journey of a sign-in: the landing page, the dashboard and the onboarding gate. |
+| `apps/web/e2e/login.spec.ts` | The three sign-in methods of the login screen and the absence of a password field. |
+| `apps/web/e2e/navigation.spec.ts` | The six destinations, the active state and the redirect of the old paths. |
 
 ---
 
@@ -367,3 +455,10 @@ pnpm lint
 pnpm test
 pnpm --filter web test:e2e
 ```
+
+The e2e suite needs a build first: `vite preview` serves the build output, so
+a run against a stale build reports failures that the source does not have.
+
+Three tests of `apps/web/e2e/appearance.spec.ts` fail on `main` as well: the
+button that switches the theme is not found once the language changed. They
+are unrelated to the redesign and are reported, not fixed here.

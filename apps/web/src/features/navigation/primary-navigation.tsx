@@ -40,7 +40,7 @@ const ICONS: Record<Exclude<PrimaryDestination, "coach">, LucideIcon> = {
 /**
  * The primary navigation of the web app.
  *
- * The navigation lists the five destinations. The active destination is marked
+ * The navigation lists the six destinations. The active destination is marked
  * by `aria-current`, by the brand colour and by a stronger icon stroke, so
  * the state never depends on the colour alone.
  */
@@ -87,8 +87,8 @@ export function PrimaryNavigation({
                 ? "min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5 px-0.5 py-1.5 text-[0.625rem] leading-tight min-[400px]:text-[0.6875rem] md:text-xs"
                 : "gap-3 px-3 py-2.5 text-sm max-lg:justify-center",
               isActive
-                ? "bg-mist text-brand"
-                : "text-muted hover:bg-mist/50 hover:text-ink",
+                ? "bg-surface-alt text-brand"
+                : "text-muted hover:bg-surface-alt/60 hover:text-ink",
             ].join(" ")}
             data-testid={`${testIdPrefix}-${destination}`}
             href={metadata.href}

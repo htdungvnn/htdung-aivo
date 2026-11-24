@@ -23,7 +23,7 @@ import { PageTabs } from "@/src/features/navigation/page-tabs";
  */
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-canvas">
+    <div className="aivo-field min-h-screen bg-canvas">
       <Suspense fallback={null}>
         <HomeContent />
       </Suspense>
@@ -38,10 +38,8 @@ function HomeContent() {
     searchParams.get("view") === "history" ? "history" : "today";
 
   return (
-    <div className="px-6 pt-10">
-      <h1 className="mx-auto max-w-4xl text-[2.25rem] leading-[1.1] font-extrabold tracking-[-0.035em] text-ink">
-        {t("dashboard.title")}
-      </h1>
+    <div className="px-6 pt-8">
+      <h1 className="sr-only">{t("dashboard.title")}</h1>
 
       <PageTabs
         label={t("dashboard.title")}
