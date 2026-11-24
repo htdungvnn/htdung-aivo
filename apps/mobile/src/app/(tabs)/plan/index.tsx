@@ -50,7 +50,6 @@ export default function PlanScreen() {
       {/* Fixed at the top: the tabs never scroll away. */}
       <PageTabsHeader
         background={colors.canvas}
-        leading={<UserInfoButton />}
         onChange={(next) => router.setParams({ view: next })}
         palette={{
           track: colors.surfaceLow,
@@ -63,6 +62,7 @@ export default function PlanScreen() {
           { id: "workout", label: t("dashboard.card.workout") },
         ]}
         testID="plan-view"
+        trailing={<UserInfoButton />}
         value={view}
       />
 

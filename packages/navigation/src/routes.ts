@@ -150,7 +150,7 @@ export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
   // The information of the user.
   //
   // The page holds everything about the body and the health of the user. It
-  // opens from the button at the top left of every page that carries a row
+  // opens from the button at the top right of every page that carries a row
   // of tabs, so it belongs to no single destination: the destination of the
   // route is the profile, because the data it shows is the data of the
   // profile.
