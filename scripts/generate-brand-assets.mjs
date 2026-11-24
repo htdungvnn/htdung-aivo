@@ -3,13 +3,14 @@
  * Generate the AIVO app assets from the brand mark.
  *
  * The app icon, the splash icon and the adaptive icons are all the same
- * mark: the rising arc of the interface. The geometry comes from
- * `@aivo/theme`, the same source the Web app and the Mobile app draw the
- * mark from, so the icon of the home screen is the logo of the product and
- * never drifts away from it.
+ * badge of the brand with the geometric mark inside it. The geometry comes
+ * from `@aivo/theme`, the same source the Web app and the Mobile app draw
+ * the mark from, so the icon of the home screen is the logo of the product
+ * and never drifts away from it.
  *
- * The icons of the browser tab are a different mark — the badge of the
- * landing page — and they are written by `scripts/generate-tab-icons.mjs`.
+ * The icons of the browser tab are the same badge on the deep green field
+ * of the landing page, and they are written by
+ * `scripts/generate-tab-icons.mjs`.
  *
  * The script has no third-party dependency: it renders the mark itself and
  * writes the PNG with the compression of Node, so the assets never depend on
@@ -20,12 +21,18 @@
  *     node scripts/generate-brand-assets.mjs
  */
 import { mkdir, writeFile } from "node:fs/promises";
+import { register } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { AIVO_MARK_PATH, AIVO_MARK_SIZE } from "../packages/theme/src/mark.ts";
-import { encodePng } from "../packages/theme/src/png.ts";
-import { renderMark } from "../packages/theme/src/mark-render.ts";
+// The packages of AIVO import each other without the extension of the file,
+// so the hook resolves them for Node.
+register("./lib/typescript-resolver.mjs", import.meta.url);
+
+const { renderBrandLockup } = await import(
+  "../packages/theme/src/brand-mark-render.ts"
+);
+const { encodePng } = await import("../packages/theme/src/png.ts");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const workspace = resolve(here, "..");
@@ -33,14 +40,12 @@ const workspace = resolve(here, "..");
 const MOBILE_IMAGES = resolve(workspace, "apps/mobile/assets/images");
 
 /**
- * The navy of the mark, the `brandDeep` token of the palette.
+ * The deep green of the field of the landing page.
+ *
+ * It is the `forest-900` token of the landing palette, and it is the field
+ * the badge of the brand sits on.
  */
-const NAVY = [12, 33, 54];
-
-/**
- * The green of the mark, the `mark` token of the palette.
- */
-const GREEN = [24, 252, 3];
+const FOREST_900 = [5, 19, 13];
 
 /**
  * The white of a light icon.
@@ -48,33 +53,18 @@ const GREEN = [24, 252, 3];
 const WHITE = [255, 255, 255];
 
 /**
- * The grey of a tinted icon: the system recolors the tinted variant itself.
- */
-const TINTED = [51, 51, 51];
-
-/**
- * Render the mark and write it as a PNG.
+ * Render the badge of the brand and write it as a PNG.
  *
  * @param path The path of the file to write.
  * @param size The size of the image, in pixels.
- * @param ratio The share of the image the mark covers.
- * @param color The color of the mark.
- * @param background The color behind the mark, or `null` for a transparent
+ * @param ratio The share of the image the badge covers.
+ * @param background The color behind the badge, or `null` for a transparent
  * image.
  */
-async function writeMark(
-  path,
-  size,
-  ratio,
-  color,
-  background,
-) {
-  const pixels = renderMark({
-    path: AIVO_MARK_PATH,
-    viewBox: AIVO_MARK_SIZE,
+async function writeBadge(path, size, ratio, background) {
+  const pixels = renderBrandLockup({
     size,
     ratio,
-    color,
     background: background ?? null,
   });
 
@@ -83,35 +73,32 @@ async function writeMark(
   console.log(`wrote ${path.slice(workspace.length + 1)}`);
 }
 
-// The app icon: the mark on the navy field, full bleed.
-await writeMark(resolve(MOBILE_IMAGES, "icon.png"), 1024, 0.62, GREEN, NAVY);
+// The app icon: the badge of the brand on the deep green field, full bleed.
+await writeBadge(resolve(MOBILE_IMAGES, "icon.png"), 1024, 1, FOREST_900);
 
-// The splash icon: the mark alone. The splash screen paints the navy.
-await writeMark(resolve(MOBILE_IMAGES, "splash-icon.png"), 512, 0.78, GREEN, null);
+// The splash icon: the badge alone, so the splash screen paints the field.
+await writeBadge(resolve(MOBILE_IMAGES, "splash-icon.png"), 512, 1, null);
 
-// The Android adaptive icon. The foreground keeps the mark inside the safe
+// The Android adaptive icon. The foreground keeps the badge inside the safe
 // zone so no launcher mask can clip it.
-await writeMark(
+await writeBadge(
   resolve(MOBILE_IMAGES, "android-icon-foreground.png"),
   1024,
-  0.48,
-  GREEN,
+  0.72,
   null,
 );
 
-await writeMark(
+await writeBadge(
   resolve(MOBILE_IMAGES, "android-icon-background.png"),
   1024,
   1,
-  NAVY,
-  NAVY,
+  FOREST_900,
 );
 
-await writeMark(
+await writeBadge(
   resolve(MOBILE_IMAGES, "android-icon-monochrome.png"),
   1024,
-  0.48,
-  WHITE,
+  0.72,
   null,
 );
 
@@ -122,16 +109,27 @@ await writeMark(
 // The iOS icon variants. The system asks for a light, a dark and a tinted
 // variant, so the mark has to survive every one of them.
 //
-// The light variant keeps the navy field: the green of the mark is a bright
-// lime, so a white field would swallow it. The tinted variant is recolored
-// by the system, so it only needs a field and a silhouette.
-await writeMark(resolve(MOBILE_IMAGES, "ios-icon-dark.png"), 1024, 0.62, GREEN, NAVY);
-await writeMark(resolve(MOBILE_IMAGES, "ios-icon-light.png"), 1024, 0.62, GREEN, NAVY);
-await writeMark(
+// The tinted variant is recolored by the system, so it only needs a field
+// and a silhouette: the badge is drawn with the white of the paper and the
+// mark with the ink of the system.
+await writeBadge(
+  resolve(MOBILE_IMAGES, "ios-icon-dark.png"),
+  1024,
+  1,
+  FOREST_900,
+);
+
+await writeBadge(
+  resolve(MOBILE_IMAGES, "ios-icon-light.png"),
+  1024,
+  1,
+  FOREST_900,
+);
+
+await writeBadge(
   resolve(MOBILE_IMAGES, "ios-icon-tinted.png"),
   1024,
-  0.62,
-  TINTED,
+  1,
   WHITE,
 );
 

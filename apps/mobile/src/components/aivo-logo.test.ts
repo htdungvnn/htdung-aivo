@@ -31,7 +31,7 @@ describe("the logo of AIVO", () => {
   });
 
   it("keeps the same shape in the two clients", () => {
-    expect(AIVO_MARK_VIEW_BOX).toBe("0 0 18 18");
+    expect(AIVO_MARK_VIEW_BOX).toBe("0 0 60 60");
     expect(AIVO_MARK_PATH.length).toBeGreaterThan(100);
   });
 });

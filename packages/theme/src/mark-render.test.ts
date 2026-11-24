@@ -13,7 +13,7 @@ import {
  * The app icon and the other derived assets are rendered from the shared
  * geometry, so they show the very same shape as the interface. These tests
  * hold the renderer to that: the mark must land where the geometry says, and
- * the shape must be the letterform of the master file.
+ * the shape must be the geometry of the brand.
  */
 const NAVY: [number, number, number] = [12, 33, 54];
 const GREEN: [number, number, number] = [5, 135, 75];
@@ -103,12 +103,12 @@ function area(loop: { x: number; y: number }[]) {
 }
 
 describe("the rasterizer of the mark", () => {
-  it("reads the outline of the letterform and its counter", () => {
+  it("reads the outline of the mark", () => {
     const loops = readLoops(AIVO_MARK_PATH);
 
-    expect(loops).toHaveLength(2);
+    // The mark of the brand is a solid silhouette, so it is a single loop.
+    expect(loops).toHaveLength(1);
     expect(loops[0]?.length).toBeGreaterThan(10);
-    expect(loops[1]?.length).toBeGreaterThan(5);
   });
 
   it("draws the mark on the background it is given", () => {
@@ -133,7 +133,7 @@ describe("the rasterizer of the mark", () => {
     const offsetX = (size - AIVO_MARK_SIZE[0] * scale) / 2;
     const offsetY = (size - AIVO_MARK_SIZE[1] * scale) / 2;
 
-    // A point of the outline of the letterform is green.
+    // A point of the outline of the mark is green.
     const outline = readLoops(AIVO_MARK_PATH)[0] ?? [];
     const point = outline[0];
 
@@ -152,23 +152,18 @@ describe("the rasterizer of the mark", () => {
     expect(pixel.green).toBeGreaterThan(pixel.blue);
   });
 
-  it("keeps the counter of the letterform empty", () => {
+  it("covers the whole outline of the mark", () => {
     const size = 256;
     const ratio = 0.62;
     const pixels = render(size, ratio, NAVY);
 
     const loops = readLoops(AIVO_MARK_PATH);
     const outline = area(loops[0] ?? []);
-    const counter = area(loops[1] ?? []);
 
-    // The counter is a real hole, so it has an area of its own.
-    expect(counter).toBeGreaterThan(0);
-    expect(counter).toBeLessThan(outline);
-
-    // The rendered mark covers the outline without the counter, so the
-    // counter is really punched out of the shape.
+    // The mark is a solid silhouette, so the rendered mark covers the whole
+    // outline of the geometry.
     const scale = (size * ratio) / AIVO_MARK_SIZE[0];
-    const expected = ((outline - counter) * scale * scale) / (size * size);
+    const expected = (outline * scale * scale) / (size * size);
 
     expect(greenShare(pixels, size)).toBeCloseTo(expected, 1);
   });
@@ -196,7 +191,7 @@ describe("the rasterizer of the mark", () => {
     const size = 256;
     const pixels = render(size, 0.62, NAVY);
 
-    // The letterform covers a small share of the icon, so the mark stays a
+    // The mark covers a small share of the icon, so the mark stays a
     // mark and never turns into a block.
     const share = greenShare(pixels, size);
 

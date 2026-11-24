@@ -1,21 +1,23 @@
 import {
-  AIVO_LANDING_MARK_COUNTER,
-  AIVO_LANDING_MARK_PATH,
-  AIVO_LANDING_MARK_RADIUS,
-  AIVO_LANDING_MARK_VIEW_BOX,
+  AIVO_BADGE_RADIUS,
+  AIVO_BADGE_STROKE,
   AIVO_MARK_PATH,
+  AIVO_MARK_TIGHT_VIEW_BOX,
   AIVO_MARK_VIEW_BOX,
 } from "@aivo/theme";
 
 /**
  * The AIVO mark.
  *
- * The green letterform of the logo: a rising "A" that turns signals into an
- * upward trend. The mark carries no text, so it never duplicates the word
+ * The geometric "A" of the brand: a sharp delta peak that falls into a
+ * clean arch. The mark carries no text, so it never duplicates the word
  * next to it.
  *
  * The geometry of the mark comes from `@aivo/theme`, so the Mobile app draws
  * the same shape with its own renderer. The two clients never drift apart.
+ *
+ * The mark is drawn with the tight view box, so it fills the square of the
+ * icon it sits in and never looks smaller than the icon next to it.
  */
 export function BrandMark({
   size = 18,
@@ -30,40 +32,34 @@ export function BrandMark({
       className={className}
       fill="currentColor"
       height={size}
-      viewBox={AIVO_MARK_VIEW_BOX}
+      viewBox={AIVO_MARK_TIGHT_VIEW_BOX}
       width={size}
     >
-      <path d={AIVO_MARK_PATH} fillRule="evenodd" />
+      <path d={AIVO_MARK_PATH} />
     </svg>
   );
 }
 
 /**
- * The logo of AIVO: the mark on the navy field.
+ * The logo of AIVO: the badge of the brand.
  *
- * The tile carries the mark green, so the logo never changes with the
- * theme.
+ * The badge is a translucent green tile with a hairline green border and the
+ * mark inside it. It is the same lockup the landing page and the icon of
+ * the browser tab use, so the logo of AIVO never changes shape between the
+ * surfaces of the product.
  */
 export function Logo({ className }: { className?: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`grid h-8 w-8 shrink-0 place-items-center rounded-[var(--radius-control)] bg-brand-deep text-[var(--color-mark)] ${className ?? ""}`}
-    >
-      <BrandMark />
-    </span>
-  );
+  return <LandingMark className={className} size={32} />;
 }
 
 /**
- * The glyph of the landing page, in its squircle badge.
+ * The mark of AIVO in its badge.
  *
  * The badge is a translucent green tile with a hairline green border, and the
- * glyph is a sharp delta peak with a triangular counter. The counter is
- * filled with the field of the landing page, so the glyph reads as one shape.
+ * mark inside it is a sharp delta peak with a clean arch.
  *
- * The gradient of the glyph runs from the light mint to the solid green, the
- * same direction as the accent of the page.
+ * The gradient of the mark runs from the light mint to the solid green, the
+ * same direction as the accent of the landing page.
  */
 export function LandingMark({
   size = 36,
@@ -72,14 +68,14 @@ export function LandingMark({
   size?: number;
   className?: string;
 }) {
-  const gradientId = "aivo-landing-mark-gradient";
+  const gradientId = "aivo-brand-mark-gradient";
 
   return (
     <svg
       aria-hidden="true"
       className={className}
       height={size}
-      viewBox={AIVO_LANDING_MARK_VIEW_BOX}
+      viewBox={AIVO_MARK_VIEW_BOX}
       width={size}
     >
       <defs>
@@ -92,14 +88,13 @@ export function LandingMark({
         fill="var(--color-mint-500)"
         fillOpacity="0.12"
         height="60"
-        rx={AIVO_LANDING_MARK_RADIUS}
+        rx={AIVO_BADGE_RADIUS}
         stroke="var(--color-mint-500)"
         strokeOpacity="0.4"
-        strokeWidth="1.5"
+        strokeWidth={AIVO_BADGE_STROKE}
         width="60"
       />
-      <path d={AIVO_LANDING_MARK_PATH} fill={`url(#${gradientId})`} />
-      <path d={AIVO_LANDING_MARK_COUNTER} fill="var(--color-forest-900)" />
+      <path d={AIVO_MARK_PATH} fill={`url(#${gradientId})`} />
     </svg>
   );
 }
@@ -108,9 +103,9 @@ export function LandingMark({
  * The logo of AIVO on the field of the landing page.
  *
  * The landing page has its own deep green field, so the logo carries the
- * squircle badge of the landing mark instead of the navy tile of the
- * product. The wordmark is drawn next to it by the caller, so the lockup
- * stays one horizontal line.
+ * badge of the brand instead of the navy tile of the product. The wordmark
+ * is drawn next to it by the caller, so the lockup stays one horizontal
+ * line.
  */
 export function LandingLogo({
   size = 36,
