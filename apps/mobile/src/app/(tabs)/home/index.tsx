@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FocusFade } from "@/components/motion";
 import { PageTabsHeader, TABBED_CONTENT_TOP } from "@/components/page-tabs-header";
+import { UserInfoButton } from "@/components/user-info-button";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { DashboardContent } from "@/features/dashboard/screens/dashboard-screen";
 import { FinishSetupPrompt } from "@/features/onboarding/components/finish-setup-prompt";
@@ -45,6 +46,7 @@ export default function HomeScreen() {
       {/* Fixed at the top: the tabs never scroll away. */}
       <PageTabsHeader
         background={colors.canvas}
+        leading={<UserInfoButton />}
         onChange={(next) => router.setParams({ view: next })}
         palette={{
           track: colors.surfaceLow,

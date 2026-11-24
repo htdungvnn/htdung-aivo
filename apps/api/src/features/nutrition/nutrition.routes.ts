@@ -26,7 +26,11 @@ import { resolver } from "hono-openapi";
 
 import { currentMealSlot, hourInTimeZone } from "@aivo/analytics";
 
-import type { NutritionRepository, OnboardingRepository } from "../../db/types";
+import type {
+  CatalogRepository,
+  NutritionRepository,
+  OnboardingRepository,
+} from "../../db/types";
 import { getAuthContext, requireAuth } from "../../middleware/auth.middleware";
 import type { AuthVariables } from "../../middleware/auth.middleware";
 import { errorResponse } from "../../middleware/error.middleware";
@@ -88,6 +92,14 @@ export type NutritionRoutesOptions = {
    * The store of the photos of the meals. Optional.
    */
   photoStore?: MealPhotoStore | null;
+  /**
+   * The catalog of the common data of the product.
+   *
+   * The catalog holds the images of the dishes of the curated library. It is
+   * optional so that the routes stay usable without it: a dish without a
+   * picture is still a valid recommendation.
+   */
+  catalogRepository?: CatalogRepository | null;
   /** The largest accepted image, in bytes. */
   maxImageBytes: number;
   /** The confidence below which the analysis needs a review. */
@@ -1144,6 +1156,7 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
       targetService,
       mealService,
       now: options.now,
+      catalogRepository: options.catalogRepository ?? null,
       guard: options.guard ?? null,
     }),
     planService,

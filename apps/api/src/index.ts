@@ -300,6 +300,8 @@ function buildNutritionRoutes(env: CloudflareBindings) {
     photoStore: env.FOOD_IMAGES
       ? new R2MealPhotoStore(env.FOOD_IMAGES)
       : null,
+    // The catalog holds the images of the dishes of the curated library.
+    catalogRepository: createD1CatalogRepository(env.DB),
     maxImageBytes: nutritionConfig.maxImageBytes,
     confidenceThreshold: nutritionConfig.visionConfidenceThreshold,
     now: () => new Date(),

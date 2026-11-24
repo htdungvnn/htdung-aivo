@@ -5,6 +5,7 @@ import {
   PRIVACY_DATA_CATEGORIES,
   PROFILE_SECTIONS,
   signInProviderLabelKey,
+  USER_INFO_FIELDS,
 } from "./index";
 
 /**
@@ -16,9 +17,6 @@ import {
 describe("the sections of the profile", () => {
   it("carries every section of the profile", () => {
     expect(PROFILE_SECTIONS.map((section) => section.id)).toEqual([
-      "personal",
-      "body",
-      "goals",
       "preferences",
       "notifications",
       "privacy",
@@ -45,6 +43,40 @@ describe("the sections of the profile", () => {
   it("never carries an empty label", () => {
     for (const section of PROFILE_SECTIONS) {
       expect(section.labelKey.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+/**
+ * The rows of the information of the user.
+ */
+describe("the rows of the information of the user", () => {
+  it("shows every piece of information the user can change", () => {
+    expect(USER_INFO_FIELDS.map((field) => field.id)).toEqual([
+      "goal",
+      "targetWeight",
+      "age",
+      "physiologicalProfile",
+      "height",
+      "weight",
+    ]);
+  });
+
+  it("never carries the same row twice", () => {
+    const ids = USER_INFO_FIELDS.map((field) => field.id);
+
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("points every row at a screen that exists", () => {
+    for (const field of USER_INFO_FIELDS) {
+      expect(field.href.startsWith("/profile/")).toBe(true);
+    }
+  });
+
+  it("never carries an empty label", () => {
+    for (const field of USER_INFO_FIELDS) {
+      expect(field.labelKey.length).toBeGreaterThan(0);
     }
   });
 });

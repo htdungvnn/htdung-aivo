@@ -130,6 +130,7 @@ export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
   // Profile.
   { pattern: "/profile", destination: "profile", placeholder: false },
   { pattern: "/profile/personal", destination: "profile", placeholder: false },
+  { pattern: "/profile/body", destination: "profile", placeholder: false },
   { pattern: "/profile/goals", destination: "profile", placeholder: false },
   { pattern: "/profile/preferences", destination: "profile", placeholder: false },
   { pattern: "/profile/integrations", destination: "profile", placeholder: false },
@@ -145,6 +146,15 @@ export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
   { pattern: "/profile/privacy", destination: "profile", placeholder: false },
   { pattern: "/profile/support", destination: "profile", placeholder: true },
   { pattern: "/profile/subscription", destination: "profile", placeholder: false },
+
+  // The information of the user.
+  //
+  // The page holds everything about the body and the health of the user. It
+  // opens from the button at the top left of every page that carries a row
+  // of tabs, so it belongs to no single destination: the destination of the
+  // route is the profile, because the data it shows is the data of the
+  // profile.
+  { pattern: "/user-info", destination: "profile", placeholder: false },
 ] as const;
 
 /**

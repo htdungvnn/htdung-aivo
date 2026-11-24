@@ -12,9 +12,6 @@ export const PROFILE_ICONS: Record<
   ProfileSectionId,
   keyof typeof Ionicons.glyphMap
 > = {
-  personal: "body-outline",
-  body: "fitness-outline",
-  goals: "flag-outline",
   preferences: "restaurant-outline",
   notifications: "notifications-outline",
   privacy: "shield-checkmark-outline",

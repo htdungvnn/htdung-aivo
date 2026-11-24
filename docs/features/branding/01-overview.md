@@ -182,6 +182,32 @@ of `AIVO_MARK_TIGHT_VIEW_BOX`, which is a square crop of the shape. The
 mark then fills its own square and never looks smaller than the icon next to
 it.
 
+The tight box is **square** on purpose. The rasterizer of the brand scales a
+shape by the width of its box and centres it, so a box that is taller than
+it is wide would push the shape out of the image. The square keeps the
+proportions of the mark: a renderer that scales it never stretches it.
+
+### 3.1.0 The New Mark (2026-11-24)
+
+The mark of the brand was replaced by a new one: a **taller and narrower
+delta**, whose two legs fall further apart and whose tips are cut at a
+sharper angle than the mark they replace. The apex sits at `y = 10.74` and
+the legs reach `y = 43.94`, so the shape is taller than it is wide.
+
+Only the geometry changed. The color of the mark, the gradient of the brand,
+the badge and the whole pipeline that draws the assets are untouched: the
+path in `packages/theme/src/mark.ts` is the source of every asset, so the
+derived files were regenerated with the same scripts as before.
+
+```bash
+node scripts/generate-aivo-mark.mjs
+node scripts/generate-brand-assets.mjs
+node scripts/generate-tab-icons.mjs
+```
+
+The tight box of the new mark is `13.395 10.74 33.21 33.21`: it holds the
+whole shape and it is square, so the rasterizer never overflows it.
+
 ### 3.1.1 The In-Interface Mark
 
 The Web app draws the mark as an inline SVG in

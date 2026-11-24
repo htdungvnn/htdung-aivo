@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { AivoText } from "@/components/aivo-text";
 import { PageTabsHeader } from "@/components/page-tabs-header";
+import { UserInfoButton } from "@/components/user-info-button";
 import { Typography } from "@/constants/typography";
 import { useLocale } from "@/features/settings/locale-provider";
 
@@ -14,9 +15,9 @@ import { useAssistantColors } from "../theme";
  * The header of the AI assistant.
  *
  * The header carries the two views of the destination, the chat and the
- * analysis, and the avatar of the user. The views are peers, so switching
- * between them replaces one by the other instead of stacking them, and the
- * header sits at the same place on both.
+ * analysis, and the button of the information of the user at its left. The
+ * views are peers, so switching between them replaces one by the other
+ * instead of stacking them, and the header sits at the same place on both.
  *
  * The header paints the forest field of the app, so the two views of the
  * destination never sit on a field they do not belong to.
@@ -34,34 +35,25 @@ export function AssistantHeader() {
       style={[styles.root, { backgroundColor: colors.canvas }]}
       testID="assistant-header"
     >
-      <View style={styles.tabs}>
-        <PageTabsHeader
-          background={colors.canvas}
-          onChange={(id) =>
-            router.replace(id === "analysis" ? "/coach/analysis" : "/coach")
-          }
-          palette={{
-            track: colors.surfaceHigh,
-            pill: colors.brand,
-            selected: colors.onBrand,
-            muted: colors.muted,
-          }}
-          tabs={[
-            { id: "chat", label: t("coach.segment.chat") },
-            { id: "analysis", label: t("analysis.title") },
-          ]}
-          testID="coach-segment"
-          value={isAnalysis ? "analysis" : "chat"}
-        />
-      </View>
-
-      {/* The avatar of the user, at the end of the bar of the tabs. */}
-      <View
-        style={[styles.avatar, { backgroundColor: colors.brand }]}
-        testID="assistant-avatar"
-      >
-        <Ionicons color={colors.onBrand} name="person" size={16} />
-      </View>
+      <PageTabsHeader
+        background={colors.canvas}
+        leading={<UserInfoButton />}
+        onChange={(id) =>
+          router.replace(id === "analysis" ? "/coach/analysis" : "/coach")
+        }
+        palette={{
+          track: colors.surfaceHigh,
+          pill: colors.brand,
+          selected: colors.onBrand,
+          muted: colors.muted,
+        }}
+        tabs={[
+          { id: "chat", label: t("coach.segment.chat") },
+          { id: "analysis", label: t("analysis.title") },
+        ]}
+        testID="coach-segment"
+        value={isAnalysis ? "analysis" : "chat"}
+      />
     </View>
   );
 }
@@ -98,17 +90,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: AssistantSpacing.md,
-    paddingRight: AssistantSpacing.lg,
-  },
-  tabs: {
-    flex: 1,
-  },
-  avatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
   },
   eyebrowRow: {
     flexDirection: "row",

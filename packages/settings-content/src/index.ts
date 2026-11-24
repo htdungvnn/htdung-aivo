@@ -13,6 +13,12 @@
 
 import type { TranslationKey } from "@aivo/i18n";
 
+export {
+  USER_INFO_FIELDS,
+  type UserInfoField,
+  type UserInfoSectionId,
+} from "./user-info";
+
 /**
  * The sections of the profile.
  *
@@ -20,9 +26,6 @@ import type { TranslationKey } from "@aivo/i18n";
  * user first, then the preferences, then the account.
  */
 export type ProfileSectionId =
-  | "personal"
-  | "body"
-  | "goals"
   | "preferences"
   | "notifications"
   | "privacy"
@@ -48,13 +51,13 @@ export type ProfileSection = {
  * The list is the single source of truth for both clients: the Web profile
  * and the Mobile profile render the same sections, so a feature never exists
  * on one platform and not on the other.
+ *
+ * The data of the body and of the goals of the user do not live here any
+ * more: they live in the page of the information of the user, which the
+ * button of the top left of every page opens. The tab of the profile is the
+ * settings of the app and of the account.
  */
 export const PROFILE_SECTIONS: readonly ProfileSection[] = [
-  { id: "personal", href: "/profile/personal", labelKey: "body.title" },
-  // The inputs of the nutrition target: a user who finished the onboarding
-  // edits them here, and the target follows.
-  { id: "body", href: "/profile/body", labelKey: "settings.body.title" },
-  { id: "goals", href: "/profile/goals", labelKey: "settings.goals.title" },
   {
     id: "preferences",
     href: "/profile/preferences",

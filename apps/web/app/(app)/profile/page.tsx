@@ -59,6 +59,27 @@ export default function ProfilePage() {
 
       <nav aria-label={t("navigation.profile")}>
         <ul className="flex flex-col gap-3">
+          {/*
+            The information of the user lives on a page of its own, which the
+            button of the top left of every page opens. This row is the other
+            way to it, so the data of the user is one press away from the
+            settings of the app too.
+          */}
+          <li>
+            <Link
+              className="flex items-center justify-between rounded-[var(--radius-panel)] border border-line bg-surface px-6 py-5 transition-colors hover:bg-mist"
+              data-testid="profile-user-info-link"
+              href="/user-info"
+            >
+              <span className="text-[1.0625rem] font-semibold text-ink">
+                {t("userInfo.title")}
+              </span>
+              <span aria-hidden="true" className="text-muted">
+                &rarr;
+              </span>
+            </Link>
+          </li>
+
           {PROFILE_SECTIONS.map((section) => (
             <li key={section.id}>
               <Link

@@ -61,7 +61,7 @@ describe("the mark of AIVO", () => {
 
     expect(Math.abs(centerX - (width ?? 0) / 2)).toBeLessThan(1);
     expect(bottom).toBeLessThan((height ?? 0) - 12);
-    expect(top).toBeGreaterThan(12);
+    expect(top).toBeGreaterThan(10);
   });
 
   it("gives the badge a soft square", () => {

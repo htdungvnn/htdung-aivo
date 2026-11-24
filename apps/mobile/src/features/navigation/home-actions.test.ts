@@ -38,16 +38,16 @@ describe("the home screen", () => {
  * the Mobile app show the same sections in the same order.
  */
 describe("the sections of the profile", () => {
-  it("carries the weight of the user", () => {
-    const personal = PROFILE_SECTIONS.find((section) => section.id === "personal");
+  it("leaves the body and the goals to the information of the user", () => {
+    // The body of the user and the goal of the user live on the page of the
+    // information of the user, which the button at the top left of every
+    // page opens. The tab of the profile holds the settings of the app and
+    // of the account.
+    const ids = PROFILE_SECTIONS.map((section) => section.id);
 
-    expect(personal?.href).toBe("/profile/personal");
-  });
-
-  it("carries the goals of the user", () => {
-    const goals = PROFILE_SECTIONS.find((section) => section.id === "goals");
-
-    expect(goals?.href).toBe("/profile/goals");
+    expect(ids).not.toContain("personal");
+    expect(ids).not.toContain("body");
+    expect(ids).not.toContain("goals");
   });
 
   it("never carries a route twice", () => {

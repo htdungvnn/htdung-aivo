@@ -39,9 +39,13 @@ export const AIVO_MARK_SIZE: [number, number] = [60, 60];
  * A sharp delta peak that falls into a clean arch. The path holds the outer
  * outline of the shape only: the mark is a solid silhouette, so it has no
  * counter and it is filled with the plain rule.
+ *
+ * The shape is the mark of the new logo of AIVO: a taller and narrower
+ * delta, whose two legs fall further apart and whose tips are cut at a
+ * sharper angle than the mark they replace.
  */
 export const AIVO_MARK_PATH =
-  "M30 14 C31.1 14 32.1 14.7 32.5 15.7 L45 44 C45.5 45.1 44.8 46.5 43.6 46.7 C43.2 46.8 42.8 46.7 42.5 46.5 L34.5 41.5 C31.7 39.8 28.3 39.8 25.5 41.5 L17.5 46.5 C16.4 47.2 14.9 46.5 14.7 45.2 C14.6 44.8 14.7 44.4 14.9 44 L27.5 15.7 C27.9 14.7 28.9 14 30 14 Z";
+  "M 30 10.74 C 29.68 12.78 30.36 13.004 31.73 12.872 L 45.37 42.901 C 42.656 41.452 43.093 43.941 44.166 43.941 L 34.847 38.278 C 32.92 36.804 32.4 37.18 30 36.653 C 27.6 37.18 27.08 36.804 25.153 38.278 L 15.834 43.941 C 16.907 43.941 17.344 41.452 14.63 42.901 L 28.27 12.872 C 29.64 13.004 30.32 12.78 30 10.74 Z";
 
 /**
  * The corner radius of the badge of the lockup.
@@ -101,7 +105,7 @@ export const AIVO_MARK_GRADIENT_TO = "#10B981";
  * The box is square and the shape sits in the middle of it, so the mark
  * keeps its proportions: a renderer that scales it never stretches it.
  */
-export const AIVO_MARK_TIGHT_VIEW_BOX = "13.52 14 32.78 32.78";
+export const AIVO_MARK_TIGHT_VIEW_BOX = "13.395 10.74 33.21 33.21";
 
 /**
  * The tight box of the mark, as its four numbers.
@@ -110,7 +114,7 @@ export const AIVO_MARK_TIGHT_VIEW_BOX = "13.52 14 32.78 32.78";
  * rasterizer.
  */
 export const AIVO_MARK_TIGHT_BOX: [number, number, number, number] = [
-  13.52, 14, 32.78, 32.78,
+  13.395, 10.74, 33.21, 33.21,
 ];
 
 /**

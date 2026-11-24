@@ -8,6 +8,7 @@ import type {
   Meal,
   MealPlan,
   MealPlanDaySummary,
+  MealImage,
   MealRecommendation,
   NutritionDiary,
   NutritionTarget,
@@ -293,6 +294,19 @@ export const foodOptionSchema: z.ZodType<FoodOption> = z.object({
   price: priceInfoSchema.nullable(),
 });
 
+/**
+ * The image of a dish.
+ *
+ * The image is `null` while the library has no picture for the dish, so a
+ * client draws a placeholder instead of a broken picture.
+ */
+export const mealImageSchema: z.ZodType<MealImage> = z.object({
+  url: z.string(),
+  mediaType: z.string(),
+  width: z.number().nullable(),
+  height: z.number().nullable(),
+});
+
 /** A ranked meal recommendation. */
 export const mealRecommendationSchema: z.ZodType<MealRecommendation> = z.object(
   {
@@ -313,6 +327,7 @@ export const mealRecommendationSchema: z.ZodType<MealRecommendation> = z.object(
       ]),
     ),
     score: z.number(),
+    image: mealImageSchema.nullable(),
   },
 );
 

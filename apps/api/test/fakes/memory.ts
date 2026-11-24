@@ -40,6 +40,7 @@ import type {
   HealthRepository,
   HealthSnapshotRow,
   CatalogRepository,
+  MealImageRow,
   PriceObservationRow,
   ProgramTemplateRow,
   IdentityRow,
@@ -1775,10 +1776,12 @@ export function createMemoryHealthRepository(): HealthRepository {
 export function createMemoryCatalogRepository(
   seed: {
     prices?: PriceObservationRow[];
+    images?: MealImageRow[];
     templates?: ProgramTemplateRow[];
   } = {},
 ): CatalogRepository {
   const prices = [...(seed.prices ?? [])];
+  const images = [...(seed.images ?? [])];
   const templates = [...(seed.templates ?? [])];
 
   return {
@@ -1791,6 +1794,9 @@ export function createMemoryCatalogRepository(
       return prices
         .filter((row) => foodIds.includes(row.foodId))
         .sort((left, right) => right.observedAt.localeCompare(left.observedAt));
+    },
+    async listMealImages(mealIds: string[]) {
+      return images.filter((row) => mealIds.includes(row.mealId));
     },
     async listProgramTemplates() {
       return templates;

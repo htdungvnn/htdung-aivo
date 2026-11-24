@@ -126,8 +126,62 @@ Coach assistant, so the four destinations read as one product.
   shortcuts of the card of the day lead to the recommendations, to the plan,
   to the food library and to the meal history. The plan never grows a
   destination of its own.
-- **No dish photo.** The cards of the dishes are driven by data, so no
-  thumbnail is downloaded and no layout waits for an image.
+- **The picture of a dish is an asset, not a measurement.** The bytes live in
+  R2 and D1 keeps only the address of the object, so the library of the
+  dishes stays a small table of rows. A dish without a picture is still a
+  valid suggestion: the client draws a placeholder instead of a broken
+  image, and the layout never waits for the picture to arrive.
+
+## The pictures of the dishes (2026-11-24)
+
+The suggested dishes are easier to choose when the user can see them, so
+every dish of the curated library can carry a picture.
+
+The bytes live in **R2**, not in D1: the picture of a dish is an asset of the
+product and not a measurement of the user. The table of the catalog keeps the
+address of the object and nothing else:
+
+```text
+apps/api/migrations/0024_aivo_meal_image.sql
+```
+
+| Column       | Meaning                                              |
+| ------------ | ---------------------------------------------------- |
+| `meal_id`    | The dish of the curated library, the primary key      |
+| `object_key` | The name of the object inside the bucket of the media  |
+| `public_url` | The public address the clients load                    |
+| `media_type` | The media type of the picture, such as `image/webp`    |
+| `width`      | The width of the picture, when it is known             |
+| `height`     | The height of the picture, when it is known            |
+| `created_at` | The day the picture was added to the catalog           |
+
+The table is seeded by hand, one row per dish. The address is public and
+carries no secret and no identifier of the user: a dish of the library is the
+same picture for every user, so the picture never sits behind the session of
+the API.
+
+The service reads the pictures only for the dishes it actually shows, so a
+request never loads the whole catalog:
+
+```text
+apps/api/src/features/nutrition/recommendation/recommendation.service.ts
+```
+
+The contract of the API carries the picture as a structured object, so the
+clients never parse an address:
+
+```text
+packages/types/src/nutrition.ts   the type `MealImage`
+packages/validation/src/responses.ts   the schema of the answer
+```
+
+Both clients draw the picture, and both fall back to a placeholder when the
+dish has none:
+
+```text
+apps/mobile/src/features/nutrition/meals/components/meal-image.tsx
+apps/web/src/features/nutrition/components/recommendation-card.tsx
+```
 
 ## The food scan
 
