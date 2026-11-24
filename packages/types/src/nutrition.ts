@@ -161,6 +161,88 @@ export type DailyNutrition = {
   remaining: NutritionSummary | null;
 };
 
+/**
+ * The state of the meal plan of a day.
+ *
+ * The user learns that he has a plan from a screen he has to open. The
+ * nutrition home answers that in one line, so the summary lives with the
+ * nutrition of the day.
+ */
+export type MealPlanDaySummary = {
+  /** The dishes the day proposes. */
+  total: number;
+  /** The dishes the user already ate. */
+  eaten: number;
+  /** True when the day carries no plan. */
+  isEmpty: boolean;
+  /** True when every dish of the day is eaten. */
+  isComplete: boolean;
+};
+
+/**
+ * One food the user ate recently.
+ *
+ * The manual entry of a meal starts with an empty search field. The dish the
+ * user ate yesterday is the dish he will type today, so the screen offers it
+ * in one tap.
+ */
+export type RecentFood = {
+  /**
+   * The id of the curated food, when the food comes from the curated
+   * library.
+   *
+   * The id is sent back with the one-tap log, so the diary takes the
+   * nutrition of the food from the library instead of from the client.
+   */
+  foodId: string | null;
+  /** The name of the food, as the user saw it. */
+  name: string;
+  /** The English name of the food, when the food carries one. */
+  nameEn: string | null;
+  /** The portion the user ate, in grams. */
+  grams: number;
+  /** The slot the user ate it in. */
+  mealType: MealType;
+  /** The moment the user ate it. */
+  consumedAt: string;
+};
+
+/**
+ * The state of the nutrition of the day.
+ *
+ * The endpoint answers with everything the nutrition home needs in one read:
+ * the nutrition of the day, the meals of the day, the slot the day expects
+ * right now, the state of the meal plan and the foods the user ate
+ * recently.
+ *
+ * The clients render it and never add a number of their own.
+ */
+export type NutritionDiary = {
+  /** The day, as `YYYY-MM-DD`. */
+  date: string;
+  /** What the user ate. */
+  consumed: NutritionSummary;
+  /** The target of the day. */
+  target: NutritionTarget | null;
+  /** What is left of the target of the day. */
+  remaining: NutritionSummary | null;
+  /** The meals of the day. */
+  meals: Meal[];
+  /**
+   * The slot the day expects right now.
+   *
+   * It is `null` when the hour of the day falls outside every slot: the
+   * screen then offers the manual entry and the snack.
+   */
+  expectedSlot: MealType | null;
+  /** The slots of the day that are still to come. */
+  remainingSlots: MealType[];
+  /** The state of the meal plan of the day, or `null` when there is no plan. */
+  plan: MealPlanDaySummary | null;
+  /** The foods the user ate recently. */
+  recentFoods: RecentFood[];
+};
+
 /** A food the AI identified in the photo. */
 export type FoodScanCandidate = {
   id: string;

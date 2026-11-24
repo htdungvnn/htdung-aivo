@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   Pressable,
   ScrollView,
@@ -62,10 +62,10 @@ export function NutritionScanScreen() {
     analyze,
     changeGrams,
     removeCandidate,
+    setMealType,
+    mealType,
     confirm,
   } = useFoodScan();
-
-  const [mealType, setMealType] = useState<MealType>("LUNCH");
 
   const mealTypes = mealTypeLabels(locale);
   const confidence = confidenceLabels(locale);
@@ -87,36 +87,6 @@ export function NutritionScanScreen() {
 
       {step === "capture" ? (
         <>
-          <View style={styles.card}>
-            <NutritionLabel>
-              {t("nutrition.whichMealIsThis").toUpperCase()}
-            </NutritionLabel>
-            <View style={styles.chipRow}>
-              {MEAL_SLOTS.map((slot) => {
-                const selected = mealType === slot;
-                return (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    key={slot}
-                    onPress={() => setMealType(slot)}
-                    style={[styles.chip, selected && styles.chipSelected]}
-                    testID={`nutrition-meal-slot-${slot.toLowerCase()}`}
-                  >
-                    <AivoText
-                      style={[
-                        styles.chipText,
-                        selected && styles.chipTextSelected,
-                      ]}
-                    >
-                      {mealTypes[slot]}
-                    </AivoText>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-
           {photoUri ? (
             <Image
               accessibilityLabel={t("a11y.photoPreview")}
@@ -172,7 +142,7 @@ export function NutritionScanScreen() {
           <Pressable
             accessibilityRole="button"
             disabled={!photoUri || isAnalyzing}
-            onPress={() => void analyze(mealType)}
+            onPress={() => void analyze()}
             style={({ pressed }) => [
               styles.primaryButton,
               (!photoUri || isAnalyzing) && styles.disabled,
@@ -191,6 +161,44 @@ export function NutritionScanScreen() {
         </>
       ) : (
         <>
+          {/*
+            The slot of the meal.
+
+            The user photographs the dish before he knows when he will eat
+            it, so the slot is chosen after the analysis and not before the
+            photo. The picker is the first thing on the confirmation, because
+            the slot decides where the meal lands in the diary.
+          */}
+          <View style={styles.card}>
+            <NutritionLabel>
+              {t("nutrition.whichMealIsThis").toUpperCase()}
+            </NutritionLabel>
+            <View style={styles.chipRow}>
+              {MEAL_SLOTS.map((slot) => {
+                const selected = mealType === slot;
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    key={slot}
+                    onPress={() => setMealType(slot)}
+                    style={[styles.chip, selected && styles.chipSelected]}
+                    testID={`nutrition-meal-slot-${slot.toLowerCase()}`}
+                  >
+                    <AivoText
+                      style={[
+                        styles.chipText,
+                        selected && styles.chipTextSelected,
+                      ]}
+                    >
+                      {mealTypes[slot]}
+                    </AivoText>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
           {scan && scan.confidence !== "HIGH" ? (
             <View style={styles.notice} testID="nutrition-review-notice">
               <AivoText style={styles.noticeTitle}>

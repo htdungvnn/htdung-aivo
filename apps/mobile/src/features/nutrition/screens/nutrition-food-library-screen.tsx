@@ -58,6 +58,7 @@ export function FoodLibraryScreen() {
   const {
     foods,
     picked,
+    recentFoods,
     isSearching,
     isSaving,
     hasFailed,
@@ -67,6 +68,7 @@ export function FoodLibraryScreen() {
     changePortion,
     remove,
     submit,
+    logRecent,
   } = useFoodLibrary();
 
   const mealTypes = mealTypeLabels(locale);
@@ -155,6 +157,47 @@ export function FoodLibraryScreen() {
 
       {hasFailed ? (
         <NutritionError>{errorMessage ?? t("nutrition.library.failed")}</NutritionError>
+      ) : null}
+
+      {/*
+        The foods the user ate recently.
+
+        The library is empty until the user types, so the dish the user ate
+        yesterday is the shortcut they need. The section sits above the
+        search results, because it is the faster path.
+      */}
+      {recentFoods.length > 0 ? (
+        <Panel testID="nutrition-recent-foods">
+          <NutritionLabel>
+            {t("nutrition.recentFoods").toUpperCase()}
+          </NutritionLabel>
+          <AivoText style={styles.foodMeta}>
+            {t("nutrition.recentFoodsHint")}
+          </AivoText>
+
+          <View style={styles.chipRow}>
+            {recentFoods.map((food) => (
+              <Pressable
+                accessibilityRole="button"
+                disabled={isSaving}
+                key={`${food.name}-${food.consumedAt}`}
+                onPress={() => {
+                  void logRecent(food, mealType).then((logged) => {
+                    if (logged) {
+                      router.dismissTo("/plan/nutrition");
+                    }
+                  });
+                }}
+                style={[styles.chip, styles.recentChip]}
+                testID={`nutrition-recent-food-${food.name}`}
+              >
+                <AivoText style={styles.recentChipText}>
+                  {t("nutrition.addRecentFood", { name: food.name })}
+                </AivoText>
+              </Pressable>
+            ))}
+          </View>
+        </Panel>
       ) : null}
 
       {foods.length > 0 ? (
@@ -329,6 +372,15 @@ function useStyles() {
         },
         chipTextSelected: {
           color: colors.brand,
+        },
+        recentChip: {
+          backgroundColor: colors.mist,
+          borderColor: colors.brand,
+        },
+        recentChipText: {
+          color: colors.brand,
+          fontSize: 15,
+          fontWeight: "700",
         },
         searchInput: {
           minHeight: MIN_TOUCH_TARGET,

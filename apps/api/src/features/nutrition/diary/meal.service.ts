@@ -87,8 +87,16 @@ export type MealFoodInput = {
   name: string;
   amount: PortionAmount;
   grams: number;
-  source?: NutritionSource;
+    source?: NutritionSource;
 };
+
+/**
+ * The size of the window of the recent meals, in days.
+ *
+ * The window is wide enough to hold a dish the user ate a few days ago and
+ * narrow enough to keep the read cheap.
+ */
+export const RECENT_MEAL_WINDOW_DAYS = 14;
 
 /** The request of a meal. */
 export type MealRequest = {
@@ -124,11 +132,18 @@ export class MealService {
    * The photo of the scan becomes the photo of the meal, and the AI
    * recalculates the nutrition from it. The recalculation runs exactly once
    * here, because a meal is created exactly once.
+   *
+   * @param userId The owner of the scan.
+   * @param scanId The scan the meal comes from.
+   * @param foods The foods the user confirmed.
+   * @param type The slot of the meal, when the user moved it to another slot
+   * after the analysis. Without it the slot of the scan is kept.
    */
   async confirmScan(
     userId: string,
     scanId: string,
     foods: MealFoodInput[],
+    type?: MealType,
   ): Promise<Meal> {
     const scan = await this.ctx.repository.findScanById(userId, scanId);
     if (!scan) {
@@ -146,7 +161,7 @@ export class MealService {
 
     const meal = await this.save(userId, {
       id: mealId,
-      type: scan.mealType,
+      type: type ?? scan.mealType,
       foods,
       scanId,
       source: "SCAN",
@@ -232,12 +247,21 @@ export class MealService {
    *
    * The meals are grouped by the local date of the user, so a meal that was
    * eaten at 23:30 belongs to that day and not to the next one.
+   *
+   * @param userId The owner of the diary.
+   * @param date The day, as `YYYY-MM-DD`.
+   * @param timeZone The time zone of the user, as an IANA name. Without it
+   * the day is read in the time zone of the server.
    */
-  async getToday(userId: string, date: string): Promise<DailyNutrition> {
+  async getToday(
+    userId: string,
+    date: string,
+    timeZone?: string,
+  ): Promise<DailyNutrition> {
     const meals = await this.ctx.repository.listMealsByUser(userId);
     const consumed = sumNutrition(
       meals
-        .filter((meal) => localDate(meal.consumedAt) === date)
+        .filter((meal) => localDate(meal.consumedAt, timeZone) === date)
         .map((meal) => meal.nutrition),
     );
 
@@ -263,6 +287,52 @@ export class MealService {
     });
 
     return Promise.all(inRange.map((meal) => this.toMeal(meal, undefined)));
+  }
+
+  /**
+   * The meals of one day of the calendar of the user.
+   *
+   * The day belongs to the user and not to the server: the meals are placed
+   * in the time zone of the user before they are grouped.
+   *
+   * @param userId The owner of the meals.
+   * @param date The day, as `YYYY-MM-DD`.
+   * @param timeZone The time zone of the user, as an IANA name.
+   */
+  async listMealsOfDay(
+    userId: string,
+    date: string,
+    timeZone?: string,
+  ): Promise<Meal[]> {
+    const meals = await this.ctx.repository.listMealsByUser(userId);
+
+    const ofDay = meals.filter(
+      (meal) => localDate(meal.consumedAt, timeZone) === date,
+    );
+
+    return Promise.all(ofDay.map((meal) => this.toMeal(meal, undefined)));
+  }
+
+  /**
+   * The most recent meals of the user.
+   *
+   * The manual entry of a meal offers the foods the user ate recently, so
+   * the diary reads a window of the history instead of the whole history.
+   *
+   * @param userId The owner of the meals.
+   * @param days The size of the window, in days.
+   */
+  async listRecentMeals(userId: string, days = RECENT_MEAL_WINDOW_DAYS): Promise<Meal[]> {
+    const to = this.ctx.now();
+    const from = new Date(to.getTime() - days * 24 * 60 * 60 * 1000);
+
+    const rows = await this.ctx.repository.listMealsBetween(
+      userId,
+      from.toISOString(),
+      to.toISOString(),
+    );
+
+    return Promise.all(rows.map((row) => this.toMeal(row, undefined)));
   }
 
   /**

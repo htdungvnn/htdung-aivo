@@ -15,10 +15,12 @@ vi.mock("next/navigation", () => ({
 
 const searchFoods = vi.fn();
 const createMeal = vi.fn();
+const getDiary = vi.fn();
 
 vi.mock("./api", () => ({
   searchFoods: (query: string) => searchFoods(query),
   createMeal: (input: unknown) => createMeal(input),
+  getDiary: () => getDiary(),
   ApiError: class ApiError extends Error {
     readonly code: string;
 
@@ -65,7 +67,19 @@ describe("FoodLibraryScreen", () => {
     replace.mockReset();
     searchFoods.mockReset();
     createMeal.mockReset();
+    getDiary.mockReset();
     searchFoods.mockResolvedValue([rice]);
+    getDiary.mockResolvedValue({
+      date: "2026-11-12",
+      consumed: { calories: 0, protein: 0, carbohydrates: 0, fat: 0, fiber: 0 },
+      target: null,
+      remaining: null,
+      meals: [],
+      expectedSlot: "LUNCH",
+      remainingSlots: ["LUNCH", "DINNER"],
+      plan: null,
+      recentFoods: [],
+    });
   });
 
   it("opens on the invitation to search, without a request", async () => {
@@ -211,8 +225,52 @@ describe("FoodLibraryScreen", () => {
     });
   });
 
-  it("keeps the meal slot the user chose", async () => {
+  it("logs a food the user ate recently, in one tap", async () => {
+    getDiary.mockResolvedValue({
+      date: "2026-11-12",
+      consumed: { calories: 0, protein: 0, carbohydrates: 0, fat: 0, fiber: 0 },
+      target: null,
+      remaining: null,
+      meals: [],
+      expectedSlot: "LUNCH",
+      remainingSlots: ["LUNCH", "DINNER"],
+      plan: null,
+      recentFoods: [
+        {
+          foodId: "rice-white-cooked",
+          name: "Cơm trắng",
+          nameEn: "Steamed rice",
+          grams: 180,
+          mealType: "LUNCH",
+          consumedAt: "2026-11-11T04:00:00.000Z",
+        },
+      ],
+    });
     createMeal.mockResolvedValue({ id: "meal-1" });
+    const user = userEvent.setup();
+    render(<FoodLibraryScreen />);
+
+    await user.click(
+      await screen.findByTestId("nutrition-recent-food-Cơm trắng"),
+    );
+
+    await waitFor(() => {
+      expect(createMeal).toHaveBeenCalledWith({
+        type: "LUNCH",
+        foods: [
+          {
+            foodId: "rice-white-cooked",
+            name: "Cơm trắng",
+            amount: { value: 180, unit: "GRAM" },
+            grams: 180,
+          },
+        ],
+      });
+    });
+    expect(push).toHaveBeenCalledWith("/plan/nutrition");
+  });
+
+  it("keeps the meal slot the user chose", async () => {
     const user = userEvent.setup();
     render(<FoodLibraryScreen />);
 

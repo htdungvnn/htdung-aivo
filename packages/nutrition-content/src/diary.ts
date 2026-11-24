@@ -1,5 +1,5 @@
 import { DEFAULT_LOCALE, type Locale } from "@aivo/i18n";
-import type { FoodOption, Meal, NutritionSummary } from "@aivo/types";
+import type { FoodOption, Meal, NutritionSummary, RecentFood } from "@aivo/types";
 import { sumNutrition, scaleToGrams } from "./calculate";
 
 /**
@@ -233,6 +233,27 @@ export function mealFoodInputs(
     amount: { value: food.grams, unit: "GRAM" as const },
     grams: food.grams,
   }));
+}
+
+/**
+ * A food the user ate recently, as the diary accepts it.
+ *
+ * The one-tap log of a recent food sends the id of the curated food when
+ * there is one, so the diary takes the nutrition of the food from the
+ * library of the server and never from the client.
+ */
+export function recentFoodInput(food: RecentFood): {
+  foodId?: string;
+  name: string;
+  amount: { value: number; unit: "GRAM" };
+  grams: number;
+} {
+  return {
+    ...(food.foodId ? { foodId: food.foodId } : {}),
+    name: food.name,
+    amount: { value: food.grams, unit: "GRAM" as const },
+    grams: food.grams,
+  };
 }
 
 /**

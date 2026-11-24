@@ -38,6 +38,28 @@ export const MAX_MEAL_FOODS = 30;
 /** The largest number of days a meal plan may cover. */
 export const MAX_PLAN_DAYS = 7;
 
+/**
+ * The time zone of the user.
+ *
+ * A day belongs to the user and not to the server, so the client sends the
+ * time zone it reads and the server resolves the hour of the day with it.
+ * The value must be a known IANA name, because `Intl` throws on an unknown
+ * one.
+ */
+export const timeZoneSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .refine((value) => {
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: value });
+      return true;
+    } catch {
+      return false;
+    }
+  }, "The timezone must be a known IANA timezone name.");
+
 /** The largest preparation time a plan may require, in minutes. */
 export const MAX_PREPARATION_MINUTES = 240;
 
@@ -79,9 +101,17 @@ export const mealFoodInputSchema = z.object({
   source: nutritionSourceSchema.optional(),
 });
 
-/** The body of `POST /nutrition/scans`. */
+/**
+ * The body of `POST /nutrition/scans`.
+ *
+ * The slot of the meal is optional: the user photographs the dish before he
+ * knows when he will eat it, so the confirmation is where the slot is
+ * chosen. Without a slot the server uses the slot the day expects right now,
+ * in the time zone of the user.
+ */
 export const nutritionScanRequestSchema = z.object({
-  mealType: mealTypeSchema,
+  mealType: mealTypeSchema.optional(),
+  tz: timeZoneSchema.optional(),
 });
 
 /** The body of `POST /nutrition/meals`. */
@@ -170,6 +200,20 @@ export const dailyNutritionQuerySchema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "The date must be in the YYYY-MM-DD format.")
     .optional(),
+});
+
+/**
+ * The query of `GET /nutrition/diary`.
+ *
+ * The timezone matters: the day of the diary is a day of the user and not a
+ * day of the server, so the slot of the day is the hour of the user.
+ */
+export const nutritionDiaryQuerySchema = z.object({
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "The date must be in the YYYY-MM-DD format.")
+    .optional(),
+  tz: timeZoneSchema.optional(),
 });
 
 /** The query of `GET /nutrition/history`. */

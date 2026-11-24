@@ -22,16 +22,16 @@ import { useLocale } from "@/src/features/settings/locale-provider";
 export const MEAL_SLOTS: MealType[] = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"];
 
 /**
- * The photo picker and the meal slot.
+ * The photo picker of the capture step.
+ *
+ * The slot of the meal is not asked here: the user photographs the dish
+ * before he knows when he will eat it, so the slot is chosen at the
+ * confirmation.
  */
 export function CaptureStep({
-  mealType,
-  onMealTypeChange,
   onSubmit,
   isAnalyzing,
 }: {
-  mealType: MealType;
-  onMealTypeChange: (mealType: MealType) => void;
   onSubmit: (file: File) => void;
   isAnalyzing: boolean;
 }) {
@@ -82,34 +82,8 @@ export function CaptureStep({
     };
   }, [choose]);
 
-  const mealLabels = mealTypeLabels(locale);
-
   return (
     <div>
-      <fieldset>
-        <legend className="text-sm font-semibold text-muted">
-          {t("nutrition.whichMealIsThis")}
-        </legend>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {MEAL_SLOTS.map((slot) => (
-            <button
-              aria-pressed={mealType === slot}
-              className={`min-h-12 rounded-[var(--radius-control)] border px-5 text-[0.9375rem] font-semibold transition-colors ${
-                mealType === slot
-                  ? "border-brand bg-mist text-brand"
-                  : "border-line bg-surface text-muted hover:border-brand/40"
-              }`}
-              data-testid={`nutrition-meal-slot-${slot.toLowerCase()}`}
-              key={slot}
-              onClick={() => onMealTypeChange(slot)}
-              type="button"
-            >
-              {mealLabels[slot]}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
       <div className="mt-8">
         <label
           className="flex min-h-48 cursor-pointer flex-col items-center justify-center gap-3 rounded-[var(--radius-card)] border-2 border-dashed border-line bg-surface p-8 text-center transition-colors hover:border-brand/40"
@@ -268,6 +242,8 @@ function GramsInput({
 export function ConfirmStep({
   scan,
   candidates,
+  mealType,
+  onMealTypeChange,
   onGramsChange,
   onRemove,
   onConfirm,
@@ -275,6 +251,9 @@ export function ConfirmStep({
 }: {
   scan: FoodScan;
   candidates: EditableCandidate[];
+  /** The slot the meal will be logged in. */
+  mealType: MealType;
+  onMealTypeChange: (mealType: MealType) => void;
   onGramsChange: (id: string, grams: number) => void;
   onRemove: (id: string) => void;
   onConfirm: () => void;
@@ -283,9 +262,42 @@ export function ConfirmStep({
   const { locale, t } = useLocale();
   const needsReview = scan.confidence !== "HIGH";
   const confidence = confidenceLabels(locale);
+  const mealLabels = mealTypeLabels(locale);
 
   return (
     <div>
+      {/*
+        The slot of the meal.
+
+        The user photographs the dish before he knows when he will eat it, so
+        the slot is chosen after the analysis and not before the photo. The
+        picker is the first thing on the confirmation, because the slot
+        decides where the meal lands in the diary.
+      */}
+      <fieldset>
+        <legend className="text-sm font-semibold text-muted">
+          {t("nutrition.whichMealIsThis")}
+        </legend>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {MEAL_SLOTS.map((slot) => (
+            <button
+              aria-pressed={mealType === slot}
+              className={`min-h-12 rounded-[var(--radius-control)] border px-5 text-[0.9375rem] font-semibold transition-colors ${
+                mealType === slot
+                  ? "border-brand bg-mist text-brand"
+                  : "border-line bg-surface text-muted hover:border-brand/40"
+              }`}
+              data-testid={`nutrition-meal-slot-${slot.toLowerCase()}`}
+              key={slot}
+              onClick={() => onMealTypeChange(slot)}
+              type="button"
+            >
+              {mealLabels[slot]}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
       {needsReview ? (
         <div
           className="rounded-[var(--radius-card)] border border-line bg-mist p-5"

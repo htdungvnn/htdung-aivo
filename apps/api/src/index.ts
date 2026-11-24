@@ -303,6 +303,9 @@ function buildNutritionRoutes(env: CloudflareBindings) {
     maxImageBytes: nutritionConfig.maxImageBytes,
     confidenceThreshold: nutritionConfig.visionConfidenceThreshold,
     now: () => new Date(),
+    timeZone: resolveScheduleConfig(
+      env as unknown as Record<string, unknown>,
+    ).defaultTimeZone,
     guard: buildFeatureGuard(env),
   });
 }

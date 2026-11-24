@@ -7,12 +7,15 @@ import type {
   InitialPlan,
   Meal,
   MealPlan,
+  MealPlanDaySummary,
   MealRecommendation,
+  NutritionDiary,
   NutritionTarget,
   OnboardingProfile,
   OnboardingStateResponse,
   PlanSummary,
   PriceInfo,
+  RecentFood,
   RecommendationResponse,
 } from "@aivo/types";
 import { z } from "zod";
@@ -153,21 +156,66 @@ export const mealSchema: z.ZodType<Meal> = z.object({  id: z.string(),
   createdAt: z.string(),
 });
 
+/**
+ * The nutrition target of a day.
+ */
+const nutritionTargetSchema = z
+  .object({
+    calories: z.number(),
+    proteinGrams: z.number(),
+    carbohydrateGrams: z.number(),
+    fatGrams: z.number(),
+    fiberGrams: z.number(),
+    effectiveDate: z.string(),
+  })
+  .nullable() as z.ZodType<NutritionTarget | null>;
+
 /** The nutrition of a day. */
 export const dailyNutritionSchema: z.ZodType<DailyNutrition> = z.object({
   date: z.string(),
   consumed: nutritionSummarySchema,
-  target: z
-    .object({
-      calories: z.number(),
-      proteinGrams: z.number(),
-      carbohydrateGrams: z.number(),
-      fatGrams: z.number(),
-      fiberGrams: z.number(),
-      effectiveDate: z.string(),
-    })
-    .nullable() as z.ZodType<NutritionTarget | null>,
+  target: nutritionTargetSchema,
   remaining: nutritionSummarySchema.nullable(),
+});
+
+/**
+ * The state of the meal plan of a day.
+ */
+export const mealPlanDaySummarySchema: z.ZodType<MealPlanDaySummary> = z.object({
+  total: z.number(),
+  eaten: z.number(),
+  isEmpty: z.boolean(),
+  isComplete: z.boolean(),
+});
+
+/**
+ * One food the user ate recently.
+ */
+export const recentFoodSchema: z.ZodType<RecentFood> = z.object({
+  foodId: z.string().nullable(),
+  name: z.string(),
+  nameEn: z.string().nullable(),
+  grams: z.number(),
+  mealType: z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK"]),
+  consumedAt: z.string(),
+});
+
+/**
+ * The state of the nutrition of the day.
+ *
+ * The endpoint answers with everything the nutrition home needs in one read,
+ * so the client never computes a number of its own.
+ */
+export const nutritionDiarySchema: z.ZodType<NutritionDiary> = z.object({
+  date: z.string(),
+  consumed: nutritionSummarySchema,
+  target: nutritionTargetSchema,
+  remaining: nutritionSummarySchema.nullable(),
+  meals: z.array(mealSchema),
+  expectedSlot: z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK"]).nullable(),
+  remainingSlots: z.array(z.enum(["BREAKFAST", "LUNCH", "DINNER", "SNACK"])),
+  plan: mealPlanDaySummarySchema.nullable(),
+  recentFoods: z.array(recentFoodSchema),
 });
 
 /** A food the AI identified in the photo. */

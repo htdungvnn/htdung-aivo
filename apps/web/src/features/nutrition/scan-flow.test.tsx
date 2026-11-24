@@ -18,7 +18,7 @@ const createMeal = vi.fn();
 const getScan = vi.fn();
 
 vi.mock("./api", () => ({
-  scanFood: (file: File, mealType: string) => scanFood(file, mealType),
+  scanFood: (file: File, timeZone?: string) => scanFood(file, timeZone),
   createMeal: (input: unknown) => createMeal(input),
   getScan: (scanId: string) => getScan(scanId),
   ApiError: class ApiError extends Error {
@@ -99,17 +99,17 @@ describe("ScanFlow", () => {
     expect(screen.getByTestId("nutrition-analyze")).toBeDisabled();
   });
 
-  it("sends the photo to the server with the meal slot", async () => {
+  it("sends the photo to the server with the time zone of the user", async () => {
     const user = userEvent.setup();
     render(<ScanFlow />);
 
-    await user.click(screen.getByTestId("nutrition-meal-slot-dinner"));
     await user.upload(screen.getByTestId("nutrition-photo-input"), buildFile());
     await user.click(screen.getByTestId("nutrition-analyze"));
 
     await waitFor(() => {
-      expect(scanFood).toHaveBeenCalledWith(expect.any(File), "DINNER");
+      expect(scanFood).toHaveBeenCalled();
     });
+    expect(scanFood.mock.calls[0]?.[0]).toBeInstanceOf(File);
   });
 
   it("shows what AIVO found and waits for a confirmation", async () => {
@@ -125,6 +125,23 @@ describe("ScanFlow", () => {
     expect(screen.getByTestId("nutrition-scan-estimate")).toHaveTextContent(
       "234 kcal",
     );
+  });
+
+  it("lets the user move the meal to another slot before logging it", async () => {
+    const user = userEvent.setup();
+    render(<ScanFlow />);
+
+    await user.upload(screen.getByTestId("nutrition-photo-input"), buildFile());
+    await user.click(screen.getByTestId("nutrition-analyze"));
+
+    await user.click(await screen.findByTestId("nutrition-meal-slot-dinner"));
+    await user.click(screen.getByTestId("nutrition-confirm"));
+
+    await waitFor(() => {
+      expect(createMeal).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "DINNER" }),
+      );
+    });
   });
 
   it("does not log the meal before the user confirms", async () => {

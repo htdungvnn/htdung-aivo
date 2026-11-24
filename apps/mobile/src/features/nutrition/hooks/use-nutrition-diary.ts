@@ -1,17 +1,17 @@
-import type { DailyNutrition, Meal } from "@aivo/types";
+import type { Meal, NutritionDiary } from "@aivo/types";
 import { useCallback, useEffect, useState } from "react";
 
 import { useFailureMessage } from "@/features/settings/use-failure-message";
 
 import { useAuth } from "../../auth/hooks/use-auth";
-import { deleteMeal, getHistory, getToday } from "../api";
+import { deleteMeal, getDiary } from "../api";
 
 /**
  * The state of the nutrition diary.
  */
 export type NutritionDiaryState = {
   loadState: "loading" | "ready" | "error";
-  today: DailyNutrition | null;
+  diary: NutritionDiary | null;
   meals: Meal[];
   errorMessage: string | null;
   removeMeal: (mealId: string) => Promise<void>;
@@ -19,7 +19,7 @@ export type NutritionDiaryState = {
 };
 
 /**
- * The nutrition of the day and the meals of the day.
+ * The diary of the day.
  *
  * The hook owns the loading, the error and the refresh. The screen only
  * renders what the hook provides.
@@ -31,8 +31,7 @@ export function useNutritionDiary(): NutritionDiaryState {
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">(
     "loading",
   );
-  const [today, setToday] = useState<DailyNutrition | null>(null);
-  const [meals, setMeals] = useState<Meal[]>([]);
+  const [diary, setDiary] = useState<NutritionDiary | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
 
@@ -46,17 +45,12 @@ export function useNutritionDiary(): NutritionDiaryState {
       }
 
       try {
-        const date = new Date().toISOString().slice(0, 10);
-        const [daily, history] = await Promise.all([
-          getToday(token),
-          getHistory(token, date, date),
-        ]);
+        const result = await getDiary(token);
 
         if (!active) {
           return;
         }
-        setToday(daily);
-        setMeals(history.meals);
+        setDiary(result);
         setLoadState("ready");
       } catch (caught) {
         if (!active) {
@@ -95,5 +89,12 @@ export function useNutritionDiary(): NutritionDiaryState {
     setNonce((current) => current + 1);
   }, []);
 
-  return { loadState, today, meals, errorMessage, removeMeal, refresh };
+  return {
+    loadState,
+    diary,
+    meals: diary?.meals ?? [],
+    errorMessage,
+    removeMeal,
+    refresh,
+  };
 }

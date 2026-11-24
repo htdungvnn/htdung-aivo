@@ -53,17 +53,26 @@ export function NutritionError({ children }: { children: string }) {
 
 /**
  * A progress bar toward a target.
+ *
+ * A day with no meal in it shows a dash instead of a zero, so the user does
+ * not read an empty day as a failure.
  */
 export function NutritionBar({
   label,
   current,
+  isEmpty = false,
   target,
   unit,
+  emptyLabel = "—",
 }: {
   label: string;
   current: number;
+  /** True when the user logged nothing at all today. */
+  isEmpty?: boolean;
   target: number;
   unit: string;
+  /** The dash shown instead of a value on an empty day. */
+  emptyLabel?: string;
 }) {
   const styles = useStyles();
   const colors = useNutritionColors();
@@ -80,8 +89,8 @@ export function NutritionBar({
       <View style={styles.barLabelRow}>
         <AivoText style={styles.barLabel}>{label}</AivoText>
         <AivoText style={styles.barValue}>
-          {Math.round(current)} / {Math.round(target)}
-          {unit}
+          {isEmpty ? emptyLabel : `${Math.round(current)} / ${Math.round(target)}`}
+          {isEmpty ? "" : unit}
         </AivoText>
       </View>
       <View style={styles.barTrack}>
