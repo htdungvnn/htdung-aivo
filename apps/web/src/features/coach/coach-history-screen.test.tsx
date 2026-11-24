@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SessionHistoryScreen } from "./session-history-screen";
+import { CoachHistoryScreen } from "./coach-history-screen";
 
 const replace = vi.fn();
 
@@ -9,6 +9,7 @@ const router = { replace, push: vi.fn() };
 
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
+  usePathname: () => "/coach/history",
 }));
 
 const getWorkoutSessions = vi.fn();
@@ -35,7 +36,18 @@ const session = {
   perceivedExertion: 7,
   processingMode: "offline_mediapipe",
   devicePlatform: "ios",
-  exercises: [],
+  exercises: [
+    {
+      exerciseId: "SQUAT",
+      sets: 4,
+      targetReps: 10,
+      detectedReps: 10,
+      validReps: 9,
+      averageRepDurationMs: 2000,
+      averageRangeOfMotion: { minimumAngle: 100, maximumAngle: 160 },
+      formIssues: [{ ruleId: "squat_knee_alignment", count: 2 }],
+    },
+  ],
   summary: {
     totalReps: 34,
     validReps: 31,
@@ -46,15 +58,47 @@ const session = {
   createdAt: "2026-11-13T02:31:00.000Z",
 };
 
-describe("SessionHistoryScreen", () => {
+describe("the log of the sessions", () => {
   beforeEach(() => {
     replace.mockReset();
     getWorkoutSessions.mockReset();
     getWorkoutSessions.mockResolvedValue([session]);
   });
 
+  it("shows the totals of the sessions", async () => {
+    render(<CoachHistoryScreen />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("coach-history-sessions")).toHaveTextContent("1");
+    });
+
+    expect(screen.getByTestId("coach-history-minutes")).toHaveTextContent(
+      "30 phút",
+    );
+    expect(screen.getByTestId("coach-history-valid-rate")).toHaveTextContent(
+      "91%",
+    );
+    expect(screen.getByTestId("coach-history-form-issues")).toHaveTextContent(
+      "2",
+    );
+  });
+
+  it("shows the exercises the user trained", async () => {
+    render(<CoachHistoryScreen />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("coach-history-exercises")).toHaveTextContent(
+        "Squat",
+      );
+    });
+
+    expect(screen.getByTestId("coach-history-exercises")).toHaveTextContent(
+      "1 buổi",
+    );
+  });
+
   it("shows the sessions of the user", async () => {
-    render(<SessionHistoryScreen />);
+    render(<CoachHistoryScreen />);
 
     expect(
       await screen.findByTestId("coach-session-row-session-1"),
@@ -62,7 +106,7 @@ describe("SessionHistoryScreen", () => {
   });
 
   it("shows the duration of a session", async () => {
-    render(<SessionHistoryScreen />);
+    render(<CoachHistoryScreen />);
 
     expect(
       await screen.findByTestId("coach-session-row-session-1"),
@@ -70,7 +114,7 @@ describe("SessionHistoryScreen", () => {
   });
 
   it("links every session to its detail", async () => {
-    render(<SessionHistoryScreen />);
+    render(<CoachHistoryScreen />);
 
     const link = await screen.findByTestId("coach-session-row-session-1");
     expect(link).toHaveAttribute(
@@ -81,7 +125,8 @@ describe("SessionHistoryScreen", () => {
 
   it("shows an empty state when the user never trained", async () => {
     getWorkoutSessions.mockResolvedValue([]);
-    render(<SessionHistoryScreen />);
+
+    render(<CoachHistoryScreen />);
 
     expect(
       await screen.findByText("Bạn chưa có buổi tập nào."),
@@ -92,7 +137,8 @@ describe("SessionHistoryScreen", () => {
     getWorkoutSessions.mockRejectedValue(
       new Error("We couldn't load your training data."),
     );
-    render(<SessionHistoryScreen />);
+
+    render(<CoachHistoryScreen />);
 
     expect(
       await screen.findByRole("heading", { level: 2 }),
@@ -101,10 +147,12 @@ describe("SessionHistoryScreen", () => {
 
   it("sends an unauthenticated visitor to the login screen", async () => {
     const { ApiError } = await import("./api");
+
     getWorkoutSessions.mockRejectedValue(
       new ApiError("SESSION_INVALID", "Session invalid"),
     );
-    render(<SessionHistoryScreen />);
+
+    render(<CoachHistoryScreen />);
 
     await waitFor(() => {
       expect(replace).toHaveBeenCalledWith("/login");

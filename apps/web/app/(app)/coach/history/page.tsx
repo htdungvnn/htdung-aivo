@@ -1,11 +1,16 @@
-import { SessionHistoryScreen } from "@/src/features/coach/session-history-screen";
+import { CoachWorkspace } from "@/src/features/coach/coach-workspace";
+import { CoachHistoryScreen } from "@/src/features/coach/coach-history-screen";
 
 /**
- * The history of the workout sessions.
+ * The log of the sessions.
  *
  * The route lives under the Coach destination, because a past session is a
  * question the user asks the coach about their own training.
  */
 export default function CoachSessionHistoryPage() {
-  return <SessionHistoryScreen />;
+  return (
+    <CoachWorkspace>
+      <CoachHistoryScreen />
+    </CoachWorkspace>
+  );
 }

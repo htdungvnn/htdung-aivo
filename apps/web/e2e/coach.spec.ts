@@ -4,12 +4,12 @@ import { expect, test } from "@playwright/test";
 import { signIn } from "./helpers";
 
 /**
- * The coach dashboard.
+ * The Coach workspace.
  *
  * The API is not running during the end-to-end suite, so the coach requests
  * are intercepted and answered with a small in-memory model. The tests
- * therefore verify the dashboard itself: the state of the body, the
- * recommendations and the history of the sessions.
+ * therefore verify the workspace itself: the state of the body, the
+ * suggestions, the guide of the camera and the log of the sessions.
  */
 
 const bodyState = {
@@ -29,7 +29,7 @@ const bodyState = {
       readiness: 80,
     },
   ],
-  nutrition: { remainingCalories: 300, remainingProteinGrams: 0 },
+  nutrition: { remainingCalories: 300, remainingProteinGrams: 98 },
   confidence: 0.8,
   missingInputs: [],
 };
@@ -88,7 +88,8 @@ async function mockCoach(
     aiUnavailable?: boolean;
   } = {},
 ) {
-  const state = overrides.bodyState === undefined ? bodyState : overrides.bodyState;
+  const state =
+    overrides.bodyState === undefined ? bodyState : overrides.bodyState;
   const sessions = overrides.sessions ?? [session];
   const recommendations = overrides.recommendations ?? [
     {
@@ -98,7 +99,7 @@ async function mockCoach(
       // sentence applies, and the client writes the words of its locale.
       title: { key: "coach.exercise.SQUAT.name" },
       reason: { key: "engineCopy.coach.reason.balance" },
-      payload: null,
+      payload: { exerciseId: "SQUAT", intensity: 2, durationMinutes: 12 },
       createdAt: "2026-11-13T03:00:00.000Z",
     },
   ];
@@ -129,7 +130,7 @@ async function mockCoach(
   );
 }
 
-test.describe("the coach dashboard", () => {
+test.describe("the coach workspace", () => {
   test.beforeEach(async ({ page }) => {
     await signIn(page);
   });
@@ -163,8 +164,8 @@ test.describe("the coach dashboard", () => {
 
     await page.goto("/coach");
 
-    await expect(page.getByTestId("coach-recommendation")).toContainText("Squat");
-    await expect(page.getByTestId("coach-recommendation")).toContainText(
+    await expect(page.getByTestId("coach-overview")).toContainText("Squat");
+    await expect(page.getByTestId("coach-overview")).toContainText(
       "Bài này bổ sung cho nhóm cơ bạn vừa tập",
     );
   });
@@ -180,7 +181,11 @@ test.describe("the coach dashboard", () => {
   });
 
   test("says when there is nothing yet", async ({ page }) => {
-    await mockCoach(page, { bodyState: null, sessions: [], recommendations: [] });
+    await mockCoach(page, {
+      bodyState: null,
+      sessions: [],
+      recommendations: [],
+    });
 
     await page.goto("/coach");
 
@@ -196,5 +201,42 @@ test.describe("the coach dashboard", () => {
     await page.goto("/coach");
 
     await expect(page.getByText("Trợ lý AI đang bận.")).toBeVisible();
+  });
+
+  test("shows the guide of the camera", async ({ page }) => {
+    await mockCoach(page);
+
+    await page.goto("/coach/guide");
+
+    await expect(page.getByTestId("coach-guide")).toBeVisible();
+    await expect(page.getByTestId("coach-guide-preferred-view")).toContainText(
+      "Bên trái",
+    );
+  });
+
+  test("shows the log of the sessions", async ({ page }) => {
+    await mockCoach(page);
+
+    await page.goto("/coach/history");
+
+    await expect(page.getByTestId("coach-history")).toBeVisible();
+    await expect(
+      page.getByTestId("coach-session-row-session-1"),
+    ).toContainText("34 reps · 31 đạt chuẩn");
+  });
+
+  test("moves between the three views of the workspace", async ({ page }) => {
+    await mockCoach(page);
+
+    await page.goto("/coach");
+
+    await page.getByTestId("coach-tab-guide").click();
+    await expect(page).toHaveURL(/\/coach\/guide$/);
+
+    await page.getByTestId("coach-tab-history").click();
+    await expect(page).toHaveURL(/\/coach\/history$/);
+
+    await page.getByTestId("coach-tab-overview").click();
+    await expect(page).toHaveURL(/\/coach$/);
   });
 });

@@ -81,6 +81,18 @@ export {
 } from "./camera";
 
 export {
+  bodyStateView,
+  type BodyStateTile,
+  type BodyStateView,
+} from "./body-state";
+
+export {
+  cameraSetupOf,
+  CAMERA_VIEWS,
+  type CameraSetup,
+} from "./camera-setup";
+
+export {
   CAMERA_SETUP_STEPS,
   EXERCISE_GUIDES,
   guideOf,
@@ -129,6 +141,13 @@ export {
   type SessionExerciseView,
   type SessionView,
 } from "./session";
+
+export {
+  sessionQualityTrend,
+  sessionsByExercise,
+  sessionTotals,
+  type SessionTotals,
+} from "./session-totals";
 
 export {
   estimateRecovery,
