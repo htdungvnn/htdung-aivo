@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  AIVO_LANDING_MARK_COUNTER,
-  AIVO_LANDING_MARK_PATH,
-  AIVO_LANDING_MARK_SIZE,
-} from "./landing-mark";
+import { AIVO_MARK_PATH, AIVO_MARK_SIZE } from "./mark";
 import { readLoops, scaleLoops } from "./mark-render";
 import { renderTabIcon } from "./tab-icon";
 
@@ -12,8 +8,8 @@ import { renderTabIcon } from "./tab-icon";
  * The icon of the browser tab.
  *
  * The tab of a browser is the first thing a visitor sees of a site, so the
- * icon has to be the logo of the brand: the badge of the landing page with
- * the geometric glyph inside it.
+ * icon has to be the logo of the brand: the badge of the brand with the
+ * geometric mark inside it.
  */
 describe("the icon of the browser tab", () => {
   /**
@@ -21,7 +17,7 @@ describe("the icon of the browser tab", () => {
    */
   const FOREST_900 = [5, 19, 13] as const;
 
-  it("draws the badge of the landing mark", () => {
+  it("draws the badge of the brand", () => {
     const pixels = renderTabIcon({ size: 64 });
 
     // The image is a square of RGBA bytes.
@@ -61,11 +57,11 @@ describe("the icon of the browser tab", () => {
     }
   });
 
-  it("paints the glyph of the badge in the green of the brand", () => {
+  it("paints the mark of the badge in the green of the brand", () => {
     const size = 128;
     const pixels = renderTabIcon({ size });
 
-    // The middle of the top of the glyph is the light green of the gradient.
+    // The middle of the top of the mark is the light green of the gradient.
     const index = (Math.round(size * 0.28) * size + Math.round(size * 0.5)) * 4;
 
     const red = pixels[index] ?? 0;
@@ -76,20 +72,20 @@ describe("the icon of the browser tab", () => {
     expect(green).toBeGreaterThan(blue);
   });
 
-  it("keeps the counter of the glyph empty", () => {
+  it("draws the mark as a solid silhouette", () => {
     const size = 128;
     const pixels = renderTabIcon({ size });
 
-    // The counter is a hole in the glyph, so it shows the field of the
-    // badge instead of the green of the glyph.
-    const index = (Math.round(size * 0.6) * size + Math.round(size * 0.5)) * 4;
+    // The mark of the brand is a solid shape, so the middle of it is the
+    // green of the mark and never the field of the badge.
+    const index = (Math.round(size * 0.35) * size + Math.round(size * 0.5)) * 4;
 
     const red = pixels[index] ?? 0;
     const green = pixels[index + 1] ?? 0;
     const blue = pixels[index + 2] ?? 0;
 
-    expect(green).toBeLessThan(red + 40);
-    expect(green).toBeLessThan(blue + 40);
+    expect(green).toBeGreaterThan(red);
+    expect(green).toBeGreaterThan(blue);
   });
 
   it("shows the badge at every size the browser asks for", () => {
@@ -116,51 +112,37 @@ describe("the icon of the browser tab", () => {
     }
   });
 
-  it("keeps the badge and the glyph in the same space", () => {
+  it("keeps the badge and the mark in the same space", () => {
     const size = 64;
     const ratio = 1;
 
     const badge = scaleLoops(
       readLoops(
-        `M 0 0 L ${AIVO_LANDING_MARK_SIZE[0]} 0 L ${AIVO_LANDING_MARK_SIZE[0]} ${AIVO_LANDING_MARK_SIZE[1]} L 0 ${AIVO_LANDING_MARK_SIZE[1]} Z`,
+        `M 0 0 L ${AIVO_MARK_SIZE[0]} 0 L ${AIVO_MARK_SIZE[0]} ${AIVO_MARK_SIZE[1]} L 0 ${AIVO_MARK_SIZE[1]} Z`,
       ),
-      AIVO_LANDING_MARK_SIZE,
+      AIVO_MARK_SIZE,
       size,
       ratio,
     );
 
-    const glyph = scaleLoops(
-      readLoops(AIVO_LANDING_MARK_PATH),
-      AIVO_LANDING_MARK_SIZE,
+    const mark = scaleLoops(
+      readLoops(AIVO_MARK_PATH),
+      AIVO_MARK_SIZE,
       size,
       ratio,
     );
 
-    const counter = scaleLoops(
-      readLoops(AIVO_LANDING_MARK_COUNTER),
-      AIVO_LANDING_MARK_SIZE,
-      size,
-      ratio,
-    );
-
-    // The glyph sits inside the badge.
+    // The mark sits inside the badge.
     const badgeRight = Math.max(
       ...(badge[0] ?? []).map((point) => point.x),
     );
-    const glyphRight = Math.max(
-      ...(glyph[0] ?? []).map((point) => point.x),
+    const markRight = Math.max(
+      ...(mark[0] ?? []).map((point) => point.x),
     );
 
-    expect(glyphRight).toBeLessThan(badgeRight);
+    expect(markRight).toBeLessThan(badgeRight);
 
-    // And the counter sits inside the glyph.
-    const glyphLeft = Math.min(
-      ...(glyph[0] ?? []).map((point) => point.x),
-    );
-    const counterLeft = Math.min(
-      ...(counter[0] ?? []).map((point) => point.x),
-    );
-
-    expect(counterLeft).toBeGreaterThan(glyphLeft);
+    // And the mark is a single loop, so it is a solid silhouette.
+    expect(mark).toHaveLength(1);
   });
 });

@@ -8,7 +8,7 @@
  *
  * The renderer has no third-party dependency. It reads a path as a set of
  * loops and fills it with the scanline algorithm, so the counter of a
- * letterform stays a counter. Every pixel row is sampled several times, so
+ * shape stays a shape. Every pixel row is sampled several times, so
  * the edges of the shape are anti-aliased.
  *
  * The module imports nothing, so the generator scripts can load it with the
@@ -164,7 +164,7 @@ function flattenQuadratic({ from, control, to }: Quadratic): Point[] {
  *
  * The path holds the move, the line, the curve and the close commands. Every
  * close command ends a loop, so the outline of the shape and the counter of
- * the letterform come back as two loops.
+ * the shape come back as two loops.
  *
  * The curves are flattened into straight segments, so the loops can be filled
  * with the scanline algorithm.
@@ -369,20 +369,34 @@ export function readLoops(path: string): Point[][] {
 }
 
 /**
+ * The box of the space of a shape.
+ *
+ * It is either the size of the space, as `[width, height]`, or the full box
+ * of the space, as `[x, y, width, height]`. The full box carries an origin,
+ * so a renderer can draw the shape in a tight crop of a larger space.
+ */
+export type ViewBox =
+  | [number, number]
+  | [number, number, number, number];
+
+/**
  * Scale a list of loops into the pixel space of an image.
  *
  * @param loops The loops of the shape.
- * @param viewBox The size of the space of the shape.
+ * @param viewBox The box of the space of the shape.
  * @param size The size of the image, in pixels.
  * @param ratio The share of the image the shape covers, from 0 to 1.
  */
 export function scaleLoops(
   loops: Point[][],
-  viewBox: [number, number],
+  viewBox: ViewBox,
   size: number,
   ratio: number,
 ): Point[][] {
-  const [viewWidth, viewHeight] = viewBox;
+  const [originX, originY, viewWidth, viewHeight] =
+    viewBox.length === 4
+      ? viewBox
+      : [0, 0, viewBox[0] ?? 0, viewBox[1] ?? 0];
 
   const scale = (size * ratio) / viewWidth;
 
@@ -393,8 +407,8 @@ export function scaleLoops(
 
   return loops.map((loop) =>
     loop.map((point) => ({
-      x: point.x * scale + offsetX,
-      y: point.y * scale + offsetY,
+      x: (point.x - originX) * scale + offsetX,
+      y: (point.y - originY) * scale + offsetY,
     })),
   );
 }
@@ -466,7 +480,7 @@ export function rasterizeLoops(
       crossings.sort((a, b) => a - b);
 
       // The even-odd rule: the shape is filled between every second
-      // crossing, so the counter of the letterform stays empty.
+      // crossing, so the counter of a shape stays empty.
       for (let index = 0; index + 1 < crossings.length; index += 2) {
         const start = crossings[index] ?? 0;
         const end = crossings[index + 1] ?? 0;

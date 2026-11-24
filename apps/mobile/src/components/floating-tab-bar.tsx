@@ -13,7 +13,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
-import { AIVO_MARK_PATH, AIVO_MARK_VIEW_BOX } from "@aivo/theme";
+import { AIVO_MARK_PATH, AIVO_MARK_TIGHT_VIEW_BOX } from "@aivo/theme";
 
 import { AivoText } from "@/components/aivo-text";
 import { Typography } from "@/constants/typography";
@@ -262,11 +262,10 @@ function CoachMark({ active }: { active: boolean }) {
 
   return (
     <View style={styles.mark}>
-      <Svg height={20} viewBox={AIVO_MARK_VIEW_BOX} width={20}>
+      <Svg height={20} viewBox={AIVO_MARK_TIGHT_VIEW_BOX} width={20}>
         <Path
           d={AIVO_MARK_PATH}
           fill={active ? colors.brand : colors.muted}
-          fillRule="evenodd"
         />
       </Svg>
     </View>

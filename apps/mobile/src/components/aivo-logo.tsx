@@ -1,6 +1,9 @@
+import { useId } from "react";
 import { StyleSheet, View } from "react-native";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import {
+  AIVO_BADGE_RADIUS,
+  AIVO_BADGE_STROKE,
   AIVO_BRAND_NAME,
   AIVO_MARK_PATH,
   AIVO_MARK_VIEW_BOX,
@@ -10,10 +13,8 @@ import { AivoText } from "@/components/aivo-text";
 import { useTheme } from "@/hooks/use-theme";
 
 export type AivoLogoProps = {
-  /** The size of the tile of the mark, in points. */
+  /** The size of the badge of the mark, in points. */
   size?: number;
-  /** The size of the mark inside the tile, in points. */
-  markSize?: number;
   /** Shows the name of the brand next to the mark. */
   withName?: boolean;
   testID?: string;
@@ -22,22 +23,25 @@ export type AivoLogoProps = {
 /**
  * The logo of AIVO.
  *
- * The mark is the same shape the Web app draws: the green letterform inside
- * the navy tile. The geometry comes from `@aivo/theme`, so the two clients
- * never drift apart. Only the renderer differs: the Web app draws an inline
- * SVG, this component draws with `react-native-svg`.
+ * The logo is the badge of the brand with the geometric mark inside it: a
+ * translucent green tile with a hairline green border, and the sharp delta
+ * peak painted with the gradient of the brand. It is the same badge the
+ * landing page and the icon of the browser tab use.
+ *
+ * The geometry comes from `@aivo/theme`, so the two clients never drift
+ * apart. Only the renderer differs: the Web app draws an inline SVG, this
+ * component draws with `react-native-svg`.
  *
  * The name of the brand is never part of the mark: when the name is shown,
- * it is a text next to the tile, so a screen reader reads it.
+ * it is a text next to the badge, so a screen reader reads it.
  */
 export function AivoLogo({
   size = 32,
-  markSize,
   withName = false,
   testID,
 }: AivoLogoProps) {
   const colors = useTheme();
-  const mark = markSize ?? Math.round(size * 0.6875);
+  const gradientId = useId();
 
   return (
     <View
@@ -46,19 +50,31 @@ export function AivoLogo({
       style={[styles.container, { gap: size * 0.375 }]}
       testID={testID}
     >
-      <View
-        style={[
-          styles.tile,
-          {
-            backgroundColor: colors.brandDeep,
-            borderRadius: Math.round(size * 0.25),
-            height: size,
-            width: size,
-          },
-        ]}
-      >
-        <Svg height={mark} viewBox={AIVO_MARK_VIEW_BOX} width={mark}>
-          <Path d={AIVO_MARK_PATH} fill={colors.mark} fillRule="evenodd" />
+      <View style={{ height: size, width: size }}>
+        <Svg height={size} viewBox={AIVO_MARK_VIEW_BOX} width={size}>
+          <Defs>
+            <LinearGradient
+              id={gradientId}
+              x1="0%"
+              x2="100%"
+              y1="0%"
+              y2="100%"
+            >
+              <Stop offset="0%" stopColor={colors.brand} />
+              <Stop offset="100%" stopColor={colors.brandSurface} />
+            </LinearGradient>
+          </Defs>
+          <Rect
+            fill={colors.brand}
+            fillOpacity={0.12}
+            height={60}
+            rx={AIVO_BADGE_RADIUS}
+            stroke={colors.brand}
+            strokeOpacity={0.4}
+            strokeWidth={AIVO_BADGE_STROKE}
+            width={60}
+          />
+          <Path d={AIVO_MARK_PATH} fill={`url(#${gradientId})`} />
         </Svg>
       </View>
 
@@ -75,10 +91,6 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
     alignItems: "center",
-  },
-  tile: {
-    alignItems: "center",
-    justifyContent: "center",
   },
   name: {
     fontSize: 24,

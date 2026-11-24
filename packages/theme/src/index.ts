@@ -8,10 +8,17 @@
 
 import { darkPalette, lightPalette, type ThemePalette } from "./colors";
 import {
+  AIVO_BADGE_FILL_OPACITY,
+  AIVO_BADGE_RADIUS,
+  AIVO_BADGE_STROKE,
+  AIVO_BADGE_STROKE_OPACITY,
   AIVO_BRAND_NAME,
-  AIVO_LETTERFORM_PATH,
+  AIVO_MARK_GRADIENT_FROM,
+  AIVO_MARK_GRADIENT_TO,
   AIVO_MARK_PATH,
   AIVO_MARK_SIZE,
+  AIVO_MARK_TIGHT_BOX,
+  AIVO_MARK_TIGHT_VIEW_BOX,
   AIVO_MARK_VIEW_BOX,
 } from "./mark";
 
@@ -35,12 +42,11 @@ export {
 } from "./landing-colors";
 
 export {
-  AIVO_LANDING_MARK_COUNTER,
-  AIVO_LANDING_MARK_PATH,
-  AIVO_LANDING_MARK_RADIUS,
-  AIVO_LANDING_MARK_SIZE,
-  AIVO_LANDING_MARK_VIEW_BOX,
-} from "./landing-mark";
+  renderBrandLockup,
+  renderBrandMark,
+  type BrandLockupRenderOptions,
+  type BrandMarkRenderOptions,
+} from "./brand-mark-render";
 
 export { renderTabIcon, type TabIconOptions } from "./tab-icon";
 
@@ -52,10 +58,17 @@ export {
 } from "./home-colors";
 
 export {
+  AIVO_BADGE_FILL_OPACITY,
+  AIVO_BADGE_RADIUS,
+  AIVO_BADGE_STROKE,
+  AIVO_BADGE_STROKE_OPACITY,
   AIVO_BRAND_NAME,
-  AIVO_LETTERFORM_PATH,
+  AIVO_MARK_GRADIENT_FROM,
+  AIVO_MARK_GRADIENT_TO,
   AIVO_MARK_PATH,
   AIVO_MARK_SIZE,
+  AIVO_MARK_TIGHT_BOX,
+  AIVO_MARK_TIGHT_VIEW_BOX,
   AIVO_MARK_VIEW_BOX,
 };
 

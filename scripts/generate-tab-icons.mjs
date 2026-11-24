@@ -3,9 +3,9 @@
  * Generate the tab icons of AIVO.
  *
  * The browser tab, the Apple touch icon and the icon of the web manifest
- * all show the same badge of the landing page with the geometric "A" glyph
- * inside it, so the tab of the browser and the navbar of the landing page
- * carry the same logo.
+ * all show the same badge of the brand with the geometric mark inside it, so
+ * the tab of the browser and the navbar of the landing page carry the same
+ * logo.
  *
  * The geometry comes from `@aivo/theme`, the same source the Web app and
  * the Mobile app draw the mark from, so the icon of the tab is the logo of
@@ -28,12 +28,8 @@ import { fileURLToPath } from "node:url";
 // so the hook resolves them for Node.
 register("./lib/typescript-resolver.mjs", import.meta.url);
 
-const {
-  AIVO_LANDING_MARK_COUNTER,
-  AIVO_LANDING_MARK_PATH,
-  AIVO_LANDING_MARK_RADIUS,
-  AIVO_LANDING_MARK_SIZE,
-} = await import("../packages/theme/src/landing-mark.ts");
+const { AIVO_BADGE_RADIUS, AIVO_BADGE_STROKE, AIVO_MARK_PATH, AIVO_MARK_SIZE } =
+  await import("../packages/theme/src/mark.ts");
 const { encodeIco } = await import("../packages/theme/src/ico.ts");
 const { encodePng } = await import("../packages/theme/src/png.ts");
 const { renderTabIcon } = await import("../packages/theme/src/tab-icon.ts");
@@ -78,7 +74,7 @@ const MOBILE_FAVICON_SIZE = 48;
  * The colors of the badge.
  *
  * They are the tokens of the landing palette: the solid green of the badge,
- * the light green of the gradient of the glyph and the deep green of the
+ * the light green of the gradient of the mark and the deep green of the
  * field.
  */
 const MINT_500 = "#10B981";
@@ -108,7 +104,7 @@ async function writeIcon(path, size) {
  * @param path The path of the file to write.
  */
 async function writeSvg(path) {
-  const [width, height] = AIVO_LANDING_MARK_SIZE;
+  const [width, height] = AIVO_MARK_SIZE;
 
   const svg = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" fill="none">`,
@@ -118,9 +114,8 @@ async function writeSvg(path) {
     `      <stop offset="100%" stop-color="${MINT_500}" />`,
     "    </linearGradient>",
     "  </defs>",
-    `  <rect width="${width}" height="${height}" rx="${AIVO_LANDING_MARK_RADIUS}" fill="${MINT_500}" fill-opacity="0.12" stroke="${MINT_500}" stroke-opacity="0.4" stroke-width="1.5" />`,
-    `  <path d="${AIVO_LANDING_MARK_PATH}" fill="url(#aivo-tab-mark)" />`,
-    `  <path d="${AIVO_LANDING_MARK_COUNTER}" fill="${FOREST_900}" />`,
+    `  <rect width="${width}" height="${height}" rx="${AIVO_BADGE_RADIUS}" fill="${MINT_500}" fill-opacity="0.12" stroke="${MINT_500}" stroke-opacity="0.4" stroke-width="${AIVO_BADGE_STROKE}" />`,
+    `  <path d="${AIVO_MARK_PATH}" fill="url(#aivo-tab-mark)" />`,
     "</svg>",
     "",
   ].join("\n");

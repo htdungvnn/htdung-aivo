@@ -21,7 +21,9 @@
  *   and the accent fills. It carries `accentInk`.
  * - `accentSoft` is the light green, used for a label on a navy band.
  * - `accentSoftInk` is the ink on top of the `accentSoft` surface.
- * - `mark` is the logo green, the color of the mark on the navy field.
+ * - `mark` is the logo green, the color of the mark on the navy field. It
+ *   is the `mint-500` of the brand, the same green the Stitch design of the
+ *   logo uses.
  * - `series` is the second series of a chart. It comes from the navy family
  *   so it never collides with the brand green.
  *
@@ -97,7 +99,7 @@ export const darkPalette: ThemePalette = {
   accentSoft: "#9BE9B8",
   accentSoftInk: "#06281D",
   accentInk: "#06281D",
-  mark: "#18FC03",
+  mark: "#10B981",
   series: "#6FA5CE",
   ink: "#E6EDF2",
   muted: "#A8BCC6",
@@ -128,7 +130,7 @@ export const lightPalette: ThemePalette = {
   accentSoft: "#9BE9B8",
   accentSoftInk: "#06281D",
   accentInk: "#06281D",
-  mark: "#18FC03",
+  mark: "#10B981",
   series: "#35607C",
   ink: "#0F1D28",
   muted: "#5A6B76",

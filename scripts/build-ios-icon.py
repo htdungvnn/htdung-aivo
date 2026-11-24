@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Turn the traced AIVO mark into the Apple Icon Composer source of the app.
+Turn the AIVO brand mark into the Apple Icon Composer source of the app.
 
 Apple Icon Composer builds the icon of the app on the device, so the source
 lives in `apps/mobile/ios/mobile/expo.icon/`. The folder holds:
@@ -8,9 +8,9 @@ lives in `apps/mobile/ios/mobile/expo.icon/`. The folder holds:
 - `icon.json`: the layers of the icon, their fill and their position.
 - `Assets/<name>.svg`: a vector layer.
 
-The mark of AIVO is a filled letterform, so it is written as a vector layer
-in the `18 x 18` space of the view box of the mark, scaled and centered on
-the canvas of the icon. The background is the navy of the brand.
+The mark of AIVO is a filled shape, so it is written as a vector layer in
+the `60 x 60` space of the view box of the mark, scaled and centered on the
+canvas of the icon. The background is the deep green field of the brand.
 
     Usage:
 
@@ -29,20 +29,23 @@ ASSETS = os.path.join(TARGET, "Assets")
 # The name of the vector layer of the mark.
 MARK_LAYER = "aivo-mark"
 
-# The navy of the mark, the `brandDeep` token of the palette.
+# The deep green of the field of the brand, the `forest-900` token.
 #
 # The icon composer wants the color as an `srgb` component list, not as a
 # hex string.
-NAVY = "srgb:0.04706,0.12941,0.21176,1.00000"
+FOREST_900 = "srgb:0.01961,0.07451,0.05098,1.00000"
 
-# The green of the mark, the `mark` token of the palette.
-GREEN = "#18FC03"
+# The green of the mark, the `mint-500` token of the landing palette.
+GREEN = "#10B981"
 
 # The canvas of the icon composer, in points.
 CANVAS = 1024
 
 # The share of the canvas the mark covers.
 RATIO = 0.62
+
+# The size of the view box of the mark.
+VIEW_BOX = 60
 
 
 def read_path():
@@ -51,7 +54,7 @@ def read_path():
         source = handle.read()
 
     match = re.search(
-        r"export const AIVO_LETTERFORM_PATH =\s*\"([^\"]+)\";",
+        r"export const AIVO_MARK_PATH =\s*\"([^\"]+)\";",
         source,
     )
 
@@ -67,8 +70,8 @@ def to_svg(path):
     offset = (CANVAS - size) / 2
 
     return f"""<svg width="{CANVAS}" height="{CANVAS}" viewBox="0 0 {CANVAS} {CANVAS}" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g transform="translate({offset:.4f} {offset:.4f}) scale({size / 18:.4f})">
-<path d="{path}" fill="{GREEN}" fill-rule="evenodd"/>
+<g transform="translate({offset:.4f} {offset:.4f}) scale({size / VIEW_BOX:.4f})">
+<path d="{path}" fill="{GREEN}"/>
 </g>
 </svg>
 """
@@ -85,12 +88,12 @@ def main():
     with open(layer, "w") as handle:
         handle.write(to_svg(path))
 
-    # The definition of the icon: the mark over the navy of the brand.
+    # The definition of the icon: the mark over the field of the brand.
     #
     # The composer expects the fill as a gradient, the position of every
     # layer and the shadow and the translucency of every group.
     definition = {
-        "fill": {"automatic-gradient": NAVY},
+        "fill": {"automatic-gradient": FOREST_900},
         "groups": [
             {
                 "layers": [
