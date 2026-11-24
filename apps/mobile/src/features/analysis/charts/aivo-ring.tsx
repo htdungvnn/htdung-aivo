@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
-import { Canvas, Path, Skia } from "@shopify/react-native-skia";
+import { Canvas, Path, Skia } from "react-native-skia";
 import { paletteFor, type ThemeMode } from "@aivo/theme";
 
 import { AivoText } from "@/components/aivo-text";

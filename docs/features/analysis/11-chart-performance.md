@@ -210,7 +210,7 @@ The clients never calculate a metric, a trend or a moving average.
    own timezone.
 4. **The charts live next to the feature that uses them.** The specification
    suggests a `packages/ui-mobile/charts` folder, but the charts of the mobile
-   app depend on `victory-native` and on `@shopify/react-native-skia`, which are
+   app depend on `victory-native` and on `react-native-skia`, which are
    native dependencies of the app. A shared package would force the web app to
    install them as well. Both clients keep their own wrapper, so the feature
    screens still never see a library type.

@@ -1,4 +1,4 @@
-import { matchFont, type SkFont } from "@shopify/react-native-skia";
+import { matchFont, type SkFont } from "react-native-skia";
 
 /**
  * The font the axis of a chart uses.

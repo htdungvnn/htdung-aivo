@@ -286,7 +286,7 @@ because the server cannot know the calendar of the user.
 ### 6.4 The charts live in the feature folders, not in a shared package
 
 The specification suggests a `packages/ui-mobile/charts` folder. The charts
-of the mobile app depend on `victory-native` and on `@shopify/react-native-skia`,
+of the mobile app depend on `victory-native` and on `react-native-skia`,
 which are native dependencies of the app. A shared package would force the
 web app to install them as well. The charts therefore live next to the
 feature that uses them, and both clients keep their own wrapper, so the
@@ -298,6 +298,32 @@ Victory Native infers the keys of the axes from the shape of the data, so the
 rows of a chart carry a fixed set of columns (`s0` to `s3`) instead of the id
 of the series. `apps/mobile/src/features/analysis/charts/chart-data.ts` maps
 the series onto the slots and keeps the id of every series next to its slot.
+
+### 6.5a The app installs one Skia, never two
+
+The app depends on `react-native-skia` and on `victory-native`, and Victory
+Native 43 depends on `react-native-skia` itself. The app must therefore
+import the unscoped `react-native-skia` and must not add
+`@shopify/react-native-skia` back.
+
+The scoped and the unscoped packages are two copies of the same library, and
+both register the native view `SkiaPictureView` through the codegen of React
+Native. With both installed, the generated
+`RCTThirdPartyComponentsProvider` holds the same key twice, the dictionary of
+the components cannot be built, and the app dies on launch with
+`attempt to insert nil object from objects[7]`.
+
+Two guards keep this out:
+
+1. `apps/mobile/package.json` lists `react-native-skia` and never lists
+   `@shopify/react-native-skia`.
+2. The lockfile must resolve one Skia. `pnpm why @shopify/react-native-skia`
+   must print nothing.
+
+After any change to these dependencies, reinstall the CocoaPods of the app and
+check that the pod lock of the app holds a single `react-native-skia` pod, then
+check that the generated `RCTThirdPartyComponentsProvider` of the app lists
+`SkiaPictureView` exactly once.
 
 ### 6.6 The goal progress uses the weight of the onboarding
 
