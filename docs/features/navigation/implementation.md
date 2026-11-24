@@ -87,6 +87,7 @@ A route outside the app belongs to no destination.
 /coach/chat/new
 /coach/chat/:conversationId
 /coach/history
+/coach/guide
 /coach/analysis
 /coach/analysis/:dimension
 /coach/reports

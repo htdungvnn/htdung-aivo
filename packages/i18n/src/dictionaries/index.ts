@@ -24,6 +24,7 @@ import { schedule } from "./schedule";
 import { settings } from "./settings";
 import { subscription } from "./subscription";
 import { userInfo } from "./user-info";
+import { webCoach } from "./web-coach";
 import { webDashboard } from "./web-dashboard";
 import { webPlan } from "./web-plan";
 import { weeklyReport } from "./weekly-report";
@@ -62,6 +63,7 @@ export const vi = {
   ...legal.vi,
   ...referral.vi,
   ...userInfo.vi,
+  ...webCoach.vi,
   ...webDashboard.vi,
   ...webPlan.vi,
 };
@@ -104,6 +106,7 @@ export const en: Record<TranslationKey, string> = {
   ...legal.en,
   ...referral.en,
   ...userInfo.en,
+  ...webCoach.en,
   ...webDashboard.en,
   ...webPlan.en,
 };

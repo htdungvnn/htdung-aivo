@@ -37,7 +37,7 @@ apps/web ────┘         │                  │
 | Engine | `packages/coach-content/src/*` | The pure geometry, the tracker, the form rules, the load, the recovery and the quality. |
 | API | `apps/api/src/features/coach/*` | The endpoints, the body state and the recommendation services. |
 | Mobile | `apps/mobile/src/features/coach/*` | The realtime loop, the camera, the recording and the screens. |
-| Web | `apps/web/src/features/coach/*` | The coach dashboard and the history of the sessions. |
+| Web | `apps/web/src/features/coach/*` | The three views of the coach workspace: the overview, the guide of the camera and the log of the sessions. |
 
 ---
 
@@ -484,6 +484,89 @@ destinations of the app share one look. See
 
 ---
 
+## 4.2 The workspace of the Web client (2026-11-24)
+
+The Web client had a single Coach screen, a dashboard. The Stitch design of
+the project `htdung-aivo` (`15267765262943648802`) splits the destination
+into three views, and the Web app follows it: the destination is now a
+workspace of three tabs.
+
+| View | Route | Screen |
+| ---- | ----- | ------ |
+| Tổng quan & gợi ý hôm nay | `/coach` | `coach-overview-screen.tsx` |
+| Hướng dẫn setup góc quay | `/coach/guide` | `coach-guide-screen.tsx` |
+| Nhật ký & lịch sử buổi tập | `/coach/history` | `coach-history-screen.tsx` |
+
+`coach-workspace.tsx` is the shell of the three views: the header, the title
+and the description are shared, so the three screens differ only by their
+content. `coach-tabs.tsx` is the bar of the views. Every tab is a `Link`, so
+the view is an address: a reload, a bookmark and the back button land on the
+same view, and the active tab is marked by `aria-current="page"` and never by
+the colour alone.
+
+### The data of the three views
+
+The three views read the same three endpoints of the server, and they never
+calculate a metric of their own.
+
+| View | Endpoints |
+| ---- | --------- |
+| Overview | `GET /coach/body-state`, `GET /coach/workout-sessions`, `GET /coach/recommendations` |
+| Guide | none: the guide reads the catalogue of `@aivo/coach-content` |
+| History | `GET /coach/workout-sessions` |
+
+The metrics that the overview and the history show are computed by the pure
+helpers of `@aivo/coach-content`, never inside a component:
+
+| Helper | Computes |
+| ------ | -------- |
+| `bodyStateView` | The share of the readiness, and the four tiles of the state, as shares between 0 and 1. The fatigue is inverted, so every tile is a state the user can improve. |
+| `sessionTotals` | The totals of the sessions: the number of the sessions, the total duration, the total repetitions and the rate of the repetitions that were valid. |
+| `sessionsByExercise` | The number of the sessions of every exercise, the most trained first. |
+| `sessionQualityTrend` | The rate of the valid repetitions of every session, in the order of the sessions, for the trend chart. |
+| `cameraSetupOf` | The facing of the camera, the preferred view, the supported views and the steps of the setup of an exercise. |
+
+### The design draws only what the data supports
+
+The Stitch design carried sensors AIVO does not have: a heart rate in beats
+per minute, a heart rate variability, a sleep score, a Garmin strap and an
+active stream of an Apple Watch at 100 Hz, a calibrated distance of the
+camera in metres and a height in centimetres, and a count of detected
+keypoints.
+
+AIVO has no source for any of them, so the screens show none of them. What
+they show is real:
+
+| The design showed | The screen shows |
+| ----------------- | --------------- |
+| The heart rate, the HRV and the sleep score | The readiness score, the recovery score, the fatigue score, the quality of the movement and the confidence of the state, all computed by the engine. |
+| The active stream of the wearable | The recent sessions of the user, with the number of the repetitions and the number of them that were valid. |
+| The calories and the protein of the day | The calories and the protein that are left, which the engine reads from the meals of the user. |
+| The distance and the height of the camera | The facing of the camera, the preferred view, the supported views and the four steps of the setup. |
+| The percent of the detected keypoints | The rules of the form of the exercise, with the cues of the start and of the bottom and the mistakes the coach corrects. |
+
+The rule comes from `docs/features/dashboard/implementation.md` §5.10: the
+design draws only what the data supports. A number AIVO cannot compute is
+shown as missing, never as a zero.
+
+### The files
+
+| File | Responsibility |
+| ---- | -------------- |
+| `apps/web/src/features/coach/coach-workspace.tsx` | The shell of the three views. |
+| `apps/web/src/features/coach/coach-tabs.tsx` | The bar of the three views, and `coachViewOf` that reads the active view from the address. |
+| `apps/web/src/features/coach/coach-overview-screen.tsx` | The overview: the state of the body, the suggestions and the recent sessions. |
+| `apps/web/src/features/coach/coach-guide-screen.tsx` | The guide of the camera and the form of the exercise. |
+| `apps/web/src/features/coach/coach-history-screen.tsx` | The log of the sessions, the totals and the trend of the quality. |
+| `apps/web/app/(app)/coach/page.tsx` | The route of the overview. |
+| `apps/web/app/(app)/coach/guide/page.tsx` | The route of the guide. |
+| `apps/web/app/(app)/coach/history/page.tsx` | The route of the log. |
+
+The old `coach-dashboard.tsx` and `session-history-screen.tsx` are deleted:
+their content lives in the overview and in the log now.
+
+---
+
 ## 5. The deviations from the specification
 
 | Section | Deviation |
@@ -518,4 +601,4 @@ destinations of the app share one look. See
 | `apps/api/src/features/coach/*.test.ts` | The routes, the AI provider and the services. |
 | `apps/api/src/features/health/*.test.ts` | The lifecycle of the snapshot, the read-repair and the state of the body. |
 | `packages/analytics/src/body-state.test.ts` | The sentence that every readiness category names. |
-| `apps/web/e2e/coach.spec.ts` | The coach dashboard of the web client. |
+| `apps/web/e2e/coach.spec.ts` | The three views of the coach workspace of the web client: the state of the body, the suggestions, the recent sessions, the guide of the camera, the log of the sessions and the navigation between the views. |

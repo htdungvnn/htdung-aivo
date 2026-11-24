@@ -1,12 +1,13 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CoachDashboard } from "./coach-dashboard";
+import { CoachOverviewScreen } from "./coach-overview-screen";
 
 const replace = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, push: vi.fn() }),
+  usePathname: () => "/coach",
 }));
 
 const getBodyState = vi.fn();
@@ -29,10 +30,15 @@ const bodyState = {
   message: { key: "engineCopy.bodyState.ready" },
   factors: ["recent_session_load"],
   muscleGroups: [
-    { muscleGroup: "quadriceps", load: 120, hoursSinceLastSession: 48, readiness: 80 },
+    {
+      muscleGroup: "quadriceps",
+      load: 120,
+      hoursSinceLastSession: 48,
+      readiness: 80,
+    },
   ],
-  nutrition: { remainingCalories: 300, remainingProteinGrams: 0 },
-  confidence: 0.8,
+  nutrition: { remainingCalories: 300, remainingProteinGrams: 98 },
+  confidence: 0.63,
   missingInputs: [],
 };
 
@@ -57,7 +63,7 @@ const session = {
   createdAt: "2026-11-13T02:31:00.000Z",
 };
 
-describe("the coach dashboard", () => {
+describe("the overview of the coach", () => {
   beforeEach(() => {
     getBodyState.mockReset();
     getWorkoutSessions.mockReset();
@@ -72,7 +78,7 @@ describe("the coach dashboard", () => {
           type: "EXERCISE",
           title: { key: "coach.exercise.SQUAT.name" },
           reason: { key: "engineCopy.coach.reason.balance" },
-          payload: null,
+          payload: { exerciseId: "SQUAT", intensity: 2, durationMinutes: 12 },
           createdAt: "2026-11-13T03:00:00.000Z",
         },
       ],
@@ -81,51 +87,100 @@ describe("the coach dashboard", () => {
   });
 
   it("shows the readiness category of the user", async () => {
-    render(<CoachDashboard />);
+    render(<CoachOverviewScreen />);
 
     await waitFor(() => {
-      expect(screen.getByText("Sẵn sàng")).toBeTruthy();
+      expect(screen.getByTestId("coach-readiness")).toHaveTextContent("Sẵn sàng");
     });
+  });
+
+  it("shows the readiness score in the ring", async () => {
+    render(<CoachOverviewScreen />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("coach-readiness-ring")).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId("coach-readiness-ring")).toHaveTextContent("88");
   });
 
   it("shows the metrics of the body state", async () => {
-    render(<CoachDashboard />);
+    render(<CoachOverviewScreen />);
 
     await waitFor(() => {
-      expect(screen.getByText("88")).toBeTruthy();
+      expect(screen.getByTestId("coach-metrics")).toBeInTheDocument();
     });
 
-    expect(screen.getByText("82")).toBeTruthy();
-    expect(screen.getByText("80%")).toBeTruthy();
+    expect(screen.getByTestId("coach-metric-recovery")).toHaveTextContent("88");
+    expect(screen.getByTestId("coach-metric-quality")).toHaveTextContent("82");
+    expect(screen.getByTestId("coach-metric-confidence")).toHaveTextContent(
+      "63%",
+    );
+  });
+
+  it("shows the factors of the state", async () => {
+    render(<CoachOverviewScreen />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("coach-body-state-factors")).toHaveTextContent(
+        "Vừa tập gần đây",
+      );
+    });
+  });
+
+  it("shows the nutrition the user has left", async () => {
+    render(<CoachOverviewScreen />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("coach-remaining-protein")).toHaveTextContent(
+        "98 g",
+      );
+    });
+
+    expect(screen.getByTestId("coach-remaining-calories")).toHaveTextContent(
+      "300 kcal",
+    );
   });
 
   it("shows the recommendations with their reason", async () => {
-    render(<CoachDashboard />);
+    render(<CoachOverviewScreen />);
 
     await waitFor(() => {
-      expect(screen.getByText("Squat")).toBeTruthy();
+      expect(screen.getByText("Squat")).toBeInTheDocument();
     });
 
     expect(
-      screen.getByText("Bài này bổ sung cho nhóm cơ bạn vừa tập, giúp cân bằng cả tuần."),
-    ).toBeTruthy();
+      screen.getByText(
+        "Bài này bổ sung cho nhóm cơ bạn vừa tập, giúp cân bằng cả tuần.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the duration and the intensity of a suggestion", async () => {
+    render(<CoachOverviewScreen />);
+
+    await waitFor(() => {
+      expect(screen.getByText("12 phút")).toBeInTheDocument();
+    });
+
+    expect(screen.getByText("Cường độ Vừa")).toBeInTheDocument();
   });
 
   it("shows the recent sessions", async () => {
-    render(<CoachDashboard />);
+    render(<CoachOverviewScreen />);
 
     await waitFor(() => {
-      expect(screen.getByText("34 reps · 31 đạt chuẩn")).toBeTruthy();
+      expect(screen.getByText("34 reps · 31 đạt chuẩn")).toBeInTheDocument();
     });
   });
 
   it("says when there is no session", async () => {
     getWorkoutSessions.mockResolvedValue([]);
 
-    render(<CoachDashboard />);
+    render(<CoachOverviewScreen />);
 
     await waitFor(() => {
-      expect(screen.getByText("Bạn chưa có buổi tập nào.")).toBeTruthy();
+      expect(screen.getByText("Bạn chưa có buổi tập nào.")).toBeInTheDocument();
     });
   });
 
@@ -135,12 +190,12 @@ describe("the coach dashboard", () => {
       aiUnavailable: false,
     });
 
-    render(<CoachDashboard />);
+    render(<CoachOverviewScreen />);
 
     await waitFor(() => {
       expect(
         screen.getByText("Chưa có gợi ý nào. Bạn vẫn có thể tập bất cứ lúc nào."),
-      ).toBeTruthy();
+      ).toBeInTheDocument();
     });
   });
 
@@ -150,28 +205,28 @@ describe("the coach dashboard", () => {
       aiUnavailable: true,
     });
 
-    render(<CoachDashboard />);
+    render(<CoachOverviewScreen />);
 
     await waitFor(() => {
       expect(
         screen.getByText(
           "Trợ lý AI đang bận. Các gợi ý dưới đây vẫn được tính từ dữ liệu của bạn.",
         ),
-      ).toBeTruthy();
+      ).toBeInTheDocument();
     });
   });
 
   it("says when there is no body state", async () => {
     getBodyState.mockResolvedValue({ bodyState: null });
 
-    render(<CoachDashboard />);
+    render(<CoachOverviewScreen />);
 
     await waitFor(() => {
       expect(
         screen.getByText(
           "Hoàn thành một buổi tập để xem trạng thái cơ thể của bạn.",
         ),
-      ).toBeTruthy();
+      ).toBeInTheDocument();
     });
   });
 });

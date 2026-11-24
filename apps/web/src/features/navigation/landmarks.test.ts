@@ -11,7 +11,9 @@ import { describe, expect, it } from "vitest";
 const SCREENS = [
   "src/features/analysis/analysis-dashboard.tsx",
   "src/features/billing/subscription-screen.tsx",
-  "src/features/coach/coach-dashboard.tsx",
+  "src/features/coach/coach-guide-screen.tsx",
+  "src/features/coach/coach-history-screen.tsx",
+  "src/features/coach/coach-overview-screen.tsx",
   "src/features/dashboard/dashboard-screen.tsx",
   "src/features/nutrition/meal-plan-screen.tsx",
   "src/features/nutrition/nutrition-home.tsx",
