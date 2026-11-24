@@ -4,6 +4,42 @@
 > 2026-11-18 with the rework of the food scan; it documents the scan. The
 > diary, the recommendations and the meal plans are not described here yet.
 
+## The Meals destination of the Mobile app
+
+The Meals destination was rebuilt on the forest field of the brand
+(2026-11-23). It shares the palette of the Home page, the Plan page and the
+Coach assistant, so the four destinations read as one product.
+
+| Part | Where |
+| ---- | ----- |
+| The palette of the destination | `apps/mobile/src/features/nutrition/meals/theme.ts` |
+| The scale of the destination | `apps/mobile/src/features/nutrition/meals/scale.ts` |
+| The primitives of the destination | `apps/mobile/src/features/nutrition/meals/components.tsx` |
+| The page and its two tabs | `apps/mobile/src/app/(tabs)/meals/index.tsx` |
+| The panel of the two tabs | `apps/mobile/src/features/nutrition/components/meal-recommendation-panel.tsx` |
+| The screen of the plan | `apps/mobile/src/features/nutrition/screens/nutrition-meal-plan-screen.tsx` |
+
+### The rules the rebuild follows
+
+- **No number is computed on the client.** The banner of "Bữa ăn hôm nay"
+  and the card of the plan read the dashboard of the server
+  (`useNutritionSummary`), which already carries the consumed amount, the
+  target and the share of every macro. The progress bar draws the share the
+  server sent; it never divides one number by another.
+- **A quick filter never re-ranks a dish.** The server ranked the dishes; a
+  filter only hides the dishes that do not carry the reason the user asked
+  for. A filter that would hide every dish keeps them all, so the page is
+  never empty without a reason.
+- **The panel stays mounted across the two tabs.** The budget and the
+  preparation time chosen in "Thiết lập bữa ăn" drive the dishes of
+  "Bữa ăn hôm nay", so switching the tab never loses the setup.
+- **The plan screen reuses the destinations that already exist.** The four
+  shortcuts of the card of the day lead to the recommendations, to the plan,
+  to the food library and to the meal history. The plan never grows a
+  destination of its own.
+- **No dish photo.** The cards of the dishes are driven by data, so no
+  thumbnail is downloaded and no layout waits for an image.
+
 ## The food scan
 
 `POST /nutrition/scans` (`apps/api/src/features/nutrition/scan/food-scan.service.ts`).
