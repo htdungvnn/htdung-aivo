@@ -3,10 +3,11 @@ import { StyleSheet, View } from "react-native";
 import { SUPPORTED_LOCALES, type Locale } from "@aivo/i18n";
 
 import { AivoText } from "@/components/aivo-text";
-import { Panel } from "@/components/panel";
 import { FeatureRadius, FeatureSpacing } from "@/constants/feature-scale";
+import { SettingsCard } from "@/features/settings/components/settings-card";
+import { SettingsSectionLabel } from "@/features/settings/components/settings-section-label";
 import { useLocale } from "@/features/settings/locale-provider";
-import { useTheme } from "@/hooks/use-theme";
+import { useSettingsColors } from "@/features/settings/settings-theme";
 
 import { ProfileScreenShell } from "../profile-shell";
 
@@ -30,22 +31,26 @@ export function LanguageScreen() {
       description={t("settings.preferencesStoredLocally")}
       title={t("settings.language")}
     >
-      <Panel title={t("settings.language")}>
-        <View style={styles.options}>
-          {SUPPORTED_LOCALES.map((option: Locale) => (
-            <Option
-              active={locale === option}
-              key={option}
-              label={
-                option === "vi"
-                  ? t("settings.languageVi")
-                  : t("settings.languageEn")
-              }
-              onSelect={() => setLocale(option)}
-            />
-          ))}
-        </View>
-      </Panel>
+      <View style={styles.section}>
+        <SettingsSectionLabel>{t("settings.language")}</SettingsSectionLabel>
+
+        <SettingsCard>
+          <View style={styles.options}>
+            {SUPPORTED_LOCALES.map((option: Locale) => (
+              <Option
+                active={locale === option}
+                key={option}
+                label={
+                  option === "vi"
+                    ? t("settings.languageVi")
+                    : t("settings.languageEn")
+                }
+                onSelect={() => setLocale(option)}
+              />
+            ))}
+          </View>
+        </SettingsCard>
+      </View>
     </ProfileScreenShell>
   );
 }
@@ -62,7 +67,7 @@ function Option({
   label: string;
   onSelect: () => void;
 }) {
-  const colors = useTheme();
+  const colors = useSettingsColors();
 
   return (
     <AivoText
@@ -72,9 +77,9 @@ function Option({
       style={[
         styles.option,
         {
-          backgroundColor: active ? colors.mist : colors.surface,
-          borderColor: active ? colors.brand : colors.line,
-          color: active ? colors.brand : colors.textSecondary,
+          backgroundColor: active ? colors.badge : colors.surfaceLow,
+          borderColor: active ? colors.brand : colors.hairline,
+          color: active ? colors.brand : colors.muted,
         },
       ]}
     >
@@ -84,10 +89,14 @@ function Option({
 }
 
 const styles = StyleSheet.create({
+  section: {
+    gap: FeatureSpacing.sm,
+  },
   options: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: FeatureSpacing.sm,
+    paddingVertical: FeatureSpacing.md,
   },
   option: {
     minHeight: 44,

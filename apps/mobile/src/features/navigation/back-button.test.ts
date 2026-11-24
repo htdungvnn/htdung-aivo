@@ -74,8 +74,12 @@ function hasBack(source: string): boolean {
   const header = /<ScreenHeader\b(?![^>]*canGoBack=\{false\})/.test(source);
   const shell = /<ProfileScreenShell\b/.test(source);
   const redirect = /<Redirect\b/.test(source);
+  // The settings of the app have their own back affordance, because they
+  // carry the forest field of the settings instead of the header of a
+  // destination.
+  const settings = /<SettingsBackButton\b/.test(source);
 
-  return header || shell || redirect;
+  return header || shell || redirect || settings;
 }
 
 const SUB_PAGES = routes(TABS)

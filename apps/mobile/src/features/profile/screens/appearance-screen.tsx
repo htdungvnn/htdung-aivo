@@ -1,11 +1,12 @@
 import { StyleSheet, View } from "react-native";
 
 import { AivoText } from "@/components/aivo-text";
-import { Panel } from "@/components/panel";
 import { FeatureRadius, FeatureSpacing } from "@/constants/feature-scale";
+import { SettingsCard } from "@/features/settings/components/settings-card";
+import { SettingsSectionLabel } from "@/features/settings/components/settings-section-label";
 import { useLocale } from "@/features/settings/locale-provider";
+import { useSettingsColors } from "@/features/settings/settings-theme";
 import { useThemeMode } from "@/features/settings/theme-provider";
-import { useTheme } from "@/hooks/use-theme";
 
 import { ProfileScreenShell } from "../profile-shell";
 
@@ -30,20 +31,24 @@ export function AppearanceScreen() {
       description={t("settings.preferencesStoredLocally")}
       title={t("settings.appearance")}
     >
-      <Panel title={t("settings.theme")}>
-        <View style={styles.options}>
-          <Option
-            active={mode === "dark"}
-            label={t("settings.themeDark")}
-            onSelect={() => setMode("dark")}
-          />
-          <Option
-            active={mode === "light"}
-            label={t("settings.themeLight")}
-            onSelect={() => setMode("light")}
-          />
-        </View>
-      </Panel>
+      <View style={styles.section}>
+        <SettingsSectionLabel>{t("settings.theme")}</SettingsSectionLabel>
+
+        <SettingsCard>
+          <View style={styles.options}>
+            <Option
+              active={mode === "dark"}
+              label={t("settings.themeDark")}
+              onSelect={() => setMode("dark")}
+            />
+            <Option
+              active={mode === "light"}
+              label={t("settings.themeLight")}
+              onSelect={() => setMode("light")}
+            />
+          </View>
+        </SettingsCard>
+      </View>
     </ProfileScreenShell>
   );
 }
@@ -60,7 +65,7 @@ function Option({
   label: string;
   onSelect: () => void;
 }) {
-  const colors = useTheme();
+  const colors = useSettingsColors();
 
   return (
     <AivoText
@@ -70,9 +75,9 @@ function Option({
       style={[
         styles.option,
         {
-          backgroundColor: active ? colors.mist : colors.surface,
-          borderColor: active ? colors.brand : colors.line,
-          color: active ? colors.brand : colors.textSecondary,
+          backgroundColor: active ? colors.badge : colors.surfaceLow,
+          borderColor: active ? colors.brand : colors.hairline,
+          color: active ? colors.brand : colors.muted,
         },
       ]}
     >
@@ -82,10 +87,14 @@ function Option({
 }
 
 const styles = StyleSheet.create({
+  section: {
+    gap: FeatureSpacing.sm,
+  },
   options: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: FeatureSpacing.sm,
+    paddingVertical: FeatureSpacing.md,
   },
   option: {
     minHeight: 44,

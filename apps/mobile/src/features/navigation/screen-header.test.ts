@@ -43,18 +43,36 @@ describe("the navigation of the signed-in area", () => {
     for (const source of PUSHED_SCREENS) {
       const content = readFileSync(join(process.cwd(), source), "utf8");
 
-      expect(content, source).toContain("ScreenHeader");
+      // The screens of the settings carry the forest field and draw their
+      // own back affordance. The other screens use the shared header.
+      expect(
+        content,
+        source,
+      ).toMatch(/ScreenHeader|SettingsBackButton/);
     }
   });
 
   it("keeps the back affordance in one primitive", () => {
-    const content = readFileSync(
+    const header = readFileSync(
       join(process.cwd(), "src/components/screen-header.tsx"),
       "utf8",
     );
 
-    expect(content).toContain("navigation.back");
-    expect(content).toContain("router.back()");
+    expect(header).toContain("navigation.back");
+    expect(header).toContain("router.back()");
+
+    // The settings have their own primitive, because they carry the forest
+    // field of the settings instead of the header of a destination.
+    const settings = readFileSync(
+      join(
+        process.cwd(),
+        "src/features/settings/components/settings-back-button.tsx",
+      ),
+      "utf8",
+    );
+
+    expect(settings).toContain("navigation.back");
+    expect(settings).toContain("router.back()");
   });
 
   it("hides the native header of every destination", () => {

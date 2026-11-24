@@ -555,6 +555,41 @@ too.
 
 ---
 
+## 10.6 The theme of the settings (2026-11-24)
+
+The settings of the app and the information of the user carry the deep
+forest field of the brand, the same direction as the Home page, the Plan page
+and the landing page. The Stitch screens that define this theme are the
+"Cài đặt (Tối ưu đồng bộ)" and the "Thông tin của bạn (Hồ sơ & Mục
+tiêu)" of the project `htdung-aivo`.
+
+The palette is **not** a new one. It is the forest palette of `@aivo/theme`
+(`homePaletteFor`), extended with the three roles the settings need and that
+the forest palette does not name: the card, the hairline between two rows and
+the badge. So the settings, the Home and the landing page read the same
+values and can never drift apart.
+
+| Change | Where |
+| --- | --- |
+| The palette | `apps/mobile/src/features/settings/settings-theme.ts` |
+| The forest field | `apps/mobile/src/features/settings/components/settings-field.tsx`: the glow at the top is a `react-native-svg` radial gradient |
+| The card of the rows | `apps/mobile/src/features/settings/components/settings-card.tsx` |
+| The row | `apps/mobile/src/features/settings/components/settings-row.tsx`: an icon in a tinted square, the name, the state and the chevron |
+| The label of a section | `apps/mobile/src/features/settings/components/settings-section-label.tsx` |
+| The header of a page | `apps/mobile/src/features/settings/components/settings-header.tsx` |
+| The back affordance | `apps/mobile/src/features/settings/components/settings-back-button.tsx` |
+| The block of a result | `apps/mobile/src/features/settings/components/settings-highlight-card.tsx` |
+| The shell of a sub-page | `apps/mobile/src/features/profile/profile-shell.tsx`: every sub-page inherits the field and the rhythm |
+
+The theme lives in the **Mobile** app only. The Web client keeps the palette
+of the product in `packages/ui`, because the Stitch screens are mobile
+screens and the two clients do not have to look the same.
+
+The `Panel` of `apps/mobile/src/components/panel.tsx` is untouched: the
+screens that are not the settings keep the palette of the product.
+
+---
+
 ## 11. The Rules for New Features
 
 A new screen is placed in the destination its question belongs to. It never

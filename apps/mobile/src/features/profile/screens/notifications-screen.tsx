@@ -4,11 +4,12 @@ import { NOTIFICATION_CATEGORIES } from "@aivo/settings-content";
 
 import { AivoText } from "@/components/aivo-text";
 import { ErrorState } from "@/components/error-state";
-import { Panel } from "@/components/panel";
 import { FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
+import { SettingsCard } from "@/features/settings/components/settings-card";
+import { SettingsSectionLabel } from "@/features/settings/components/settings-section-label";
 import { useLocale } from "@/features/settings/locale-provider";
-import { useTheme } from "@/hooks/use-theme";
+import { useSettingsColors } from "@/features/settings/settings-theme";
 import { useWeeklyReportPreferences } from "@/features/weekly-report/hooks/use-weekly-report-preferences";
 
 import { ProfileScreenShell } from "../profile-shell";
@@ -23,7 +24,7 @@ import { ProfileScreenShell } from "../profile-shell";
  */
 export function NotificationsScreen() {
   const { t } = useLocale();
-  const colors = useTheme();
+  const colors = useSettingsColors();
 
   const { loadState, preferences, refresh, save } =
     useWeeklyReportPreferences();
@@ -61,55 +62,68 @@ export function NotificationsScreen() {
       description={t("settings.notifications.description")}
       title={t("settings.notifications.title")}
     >
-      <Panel title={t("settings.notifications.title")}>
-        {NOTIFICATION_CATEGORIES.map((category, index) => (
-          <View
-            key={category.id}
-            style={[
-              styles.row,
-              index === 0 ? null : styles.rowBorder,
-              index === 0 ? null : { borderBottomColor: colors.line },
-            ]}
-          >
-            <View style={styles.rowText}>
-              <AivoText style={[styles.label, { color: colors.text }]}>
-                {t(category.labelKey)}
-              </AivoText>
+      <View style={styles.section}>
+        <SettingsSectionLabel>
+          {t("settings.notifications.title")}
+        </SettingsSectionLabel>
 
-              <AivoText style={[styles.hint, { color: colors.textSecondary }]}>
-                {category.available
-                  ? t(category.descriptionKey)
-                  : t("settings.notifications.unavailableDescription")}
-              </AivoText>
+        <SettingsCard>
+          {NOTIFICATION_CATEGORIES.map((category, index) => (
+            <View
+              key={category.id}
+              style={[
+                styles.row,
+                index === 0 ? null : styles.rowBorder,
+                index === 0 ? null : { borderBottomColor: colors.hairline },
+              ]}
+            >
+              <View style={styles.rowText}>
+                <AivoText style={[styles.label, { color: colors.ink }]}>
+                  {t(category.labelKey)}
+                </AivoText>
+
+                <AivoText style={[styles.hint, { color: colors.muted }]}>
+                  {category.available
+                    ? t(category.descriptionKey)
+                    : t("settings.notifications.unavailableDescription")}
+                </AivoText>
+              </View>
+
+              {category.id === "weeklyReport" && preferences ? (
+                <Switch
+                  accessibilityLabel={t(category.labelKey)}
+                  onValueChange={(enabled) => {
+                    void save({ enabled });
+                  }}
+                  trackColor={{ false: colors.hairline, true: colors.brand }}
+                  value={preferences.enabled}
+                />
+              ) : (
+                <AivoText
+                  style={[
+                    styles.badge,
+                    {
+                      backgroundColor: colors.badge,
+                      borderColor: colors.hairline,
+                      color: colors.badgeInk,
+                    },
+                  ]}
+                >
+                  {t("settings.notifications.unavailable")}
+                </AivoText>
+              )}
             </View>
-
-            {category.id === "weeklyReport" && preferences ? (
-              <Switch
-                accessibilityLabel={t(category.labelKey)}
-                onValueChange={(enabled) => {
-                  void save({ enabled });
-                }}
-                trackColor={{ false: colors.line, true: colors.brand }}
-                value={preferences.enabled}
-              />
-            ) : (
-              <AivoText
-                style={[
-                  styles.badge,
-                  { borderColor: colors.line, color: colors.textSecondary },
-                ]}
-              >
-                {t("settings.notifications.unavailable")}
-              </AivoText>
-            )}
-          </View>
-        ))}
-      </Panel>
+          ))}
+        </SettingsCard>
+      </View>
     </ProfileScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
+  section: {
+    gap: FeatureSpacing.sm,
+  },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -118,7 +132,7 @@ const styles = StyleSheet.create({
     paddingVertical: FeatureSpacing.md,
   },
   rowBorder: {
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   rowText: {
     flex: 1,

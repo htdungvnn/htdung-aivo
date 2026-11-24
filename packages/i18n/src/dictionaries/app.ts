@@ -11,6 +11,7 @@ export const app = {
     "app.openNutrition": "Mở Dinh dưỡng",
     "app.redirectingToSignIn": "Đang chuyển tới trang đăng nhập...",
     "app.yourAccount": "tài khoản của bạn",
+    "app.version": "AIVO Health Intelligence v{version}",
   },
   en: {
     "app.headline": "Your AI Health Coach.",
@@ -18,5 +19,6 @@ export const app = {
     "app.openNutrition": "Open Nutrition",
     "app.redirectingToSignIn": "Redirecting to sign in...",
     "app.yourAccount": "your account",
+    "app.version": "AIVO Health Intelligence v{version}",
   },
 } as const;

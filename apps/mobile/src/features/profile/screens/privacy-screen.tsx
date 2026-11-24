@@ -5,12 +5,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { PRIVACY_DATA_CATEGORIES } from "@aivo/settings-content";
 
 import { AivoText } from "@/components/aivo-text";
-import { Panel } from "@/components/panel";
 import { FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
 import { LegalLinkList } from "@/features/legal/legal-links";
+import { SettingsCard } from "@/features/settings/components/settings-card";
+import { SettingsSectionLabel } from "@/features/settings/components/settings-section-label";
 import { useLocale } from "@/features/settings/locale-provider";
-import { useTheme } from "@/hooks/use-theme";
+import { useSettingsColors } from "@/features/settings/settings-theme";
 
 import { ProfileScreenShell } from "../profile-shell";
 
@@ -27,67 +28,78 @@ import { ProfileScreenShell } from "../profile-shell";
 export function PrivacyScreen() {
   const router = useRouter();
   const { t } = useLocale();
-  const colors = useTheme();
+  const colors = useSettingsColors();
 
   return (
     <ProfileScreenShell
       description={t("settings.privacy.description")}
       title={t("settings.privacy.title")}
     >
-      <Panel title={t("settings.privacy.data")}>
-        {PRIVACY_DATA_CATEGORIES.map((category, index) => (
-          <View
-            key={category.id}
-            style={[
-              styles.row,
-              index === 0 ? null : styles.rowBorder,
-              index === 0 ? null : { borderBottomColor: colors.line },
-            ]}
-          >
-            <View style={styles.rowText}>
-              <AivoText style={[styles.label, { color: colors.text }]}>
-                {t(category.labelKey)}
-              </AivoText>
+      <View style={styles.section}>
+        <SettingsSectionLabel>{t("settings.privacy.data")}</SettingsSectionLabel>
 
-              <AivoText style={[styles.hint, { color: colors.textSecondary }]}>
-                {t(category.descriptionKey)}
-              </AivoText>
-            </View>
-
-            {category.href ? (
-              <Pressable
-                accessibilityRole="button"
-                hitSlop={8}
-                onPress={() => router.push(category.href as never)}
-                style={styles.action}
-              >
-                <AivoText style={[styles.actionLabel, { color: colors.brand }]}>
-                  {t("common.view")}
+        <SettingsCard>
+          {PRIVACY_DATA_CATEGORIES.map((category, index) => (
+            <View
+              key={category.id}
+              style={[
+                styles.row,
+                index === 0 ? null : styles.rowBorder,
+                index === 0 ? null : { borderBottomColor: colors.hairline },
+              ]}
+            >
+              <View style={styles.rowText}>
+                <AivoText style={[styles.label, { color: colors.ink }]}>
+                  {t(category.labelKey)}
                 </AivoText>
 
-                <Ionicons color={colors.brand} name="chevron-forward" size={18} />
-              </Pressable>
-            ) : null}
-          </View>
-        ))}
-      </Panel>
+                <AivoText style={[styles.hint, { color: colors.muted }]}>
+                  {t(category.descriptionKey)}
+                </AivoText>
+              </View>
 
-      <Panel title={t("settings.privacy.legal")}>
-        <AivoText style={[styles.hint, { color: colors.textSecondary }]}>
-          {t("settings.privacy.aiNote")}
-        </AivoText>
+              {category.href ? (
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={() => router.push(category.href as never)}
+                  style={styles.action}
+                >
+                  <AivoText style={[styles.actionLabel, { color: colors.brand }]}>
+                    {t("common.view")}
+                  </AivoText>
 
-        <AivoText style={[styles.hint, { color: colors.textSecondary }]}>
-          {t("settings.privacy.legalDescription")}
-        </AivoText>
+                  <Ionicons color={colors.brand} name="chevron-forward" size={18} />
+                </Pressable>
+              ) : null}
+            </View>
+          ))}
+        </SettingsCard>
+      </View>
 
-        <LegalLinkList />
-      </Panel>
+      <View style={styles.section}>
+        <SettingsSectionLabel>{t("settings.privacy.legal")}</SettingsSectionLabel>
+
+        <SettingsCard>
+          <AivoText style={[styles.hint, { color: colors.muted }]}>
+            {t("settings.privacy.aiNote")}
+          </AivoText>
+
+          <AivoText style={[styles.hint, { color: colors.muted }]}>
+            {t("settings.privacy.legalDescription")}
+          </AivoText>
+
+          <LegalLinkList />
+        </SettingsCard>
+      </View>
     </ProfileScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
+  section: {
+    gap: FeatureSpacing.sm,
+  },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -96,7 +108,7 @@ const styles = StyleSheet.create({
     paddingVertical: FeatureSpacing.md,
   },
   rowBorder: {
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   rowText: {
     flex: 1,
@@ -108,6 +120,7 @@ const styles = StyleSheet.create({
   },
   hint: {
     ...Typography.caption,
+    paddingVertical: FeatureSpacing.xs,
   },
   action: {
     flexDirection: "row",

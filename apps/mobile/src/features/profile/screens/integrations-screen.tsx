@@ -7,12 +7,13 @@ import type { AuthIdentitySummary } from "@aivo/types";
 import { AivoText } from "@/components/aivo-text";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { Panel } from "@/components/panel";
 import { FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
 import { useAuth } from "@/features/auth/hooks/use-auth";
+import { SettingsCard } from "@/features/settings/components/settings-card";
+import { SettingsSectionLabel } from "@/features/settings/components/settings-section-label";
 import { useLocale } from "@/features/settings/locale-provider";
-import { useTheme } from "@/hooks/use-theme";
+import { useSettingsColors } from "@/features/settings/settings-theme";
 
 import { getAuthIdentities } from "../api";
 import { ProfileScreenShell } from "../profile-shell";
@@ -29,7 +30,7 @@ type LoadState = "loading" | "ready" | "error";
 export function IntegrationsScreen() {
   const { getToken } = useAuth();
   const { t } = useLocale();
-  const colors = useTheme();
+  const colors = useSettingsColors();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [identities, setIdentities] = useState<AuthIdentitySummary[]>([]);
@@ -107,47 +108,66 @@ export function IntegrationsScreen() {
       description={t("settings.integrations.description")}
       title={t("settings.integrations.title")}
     >
-      <Panel title={t("settings.integrations.signInMethods")}>
-        {identities.length === 0 ? (
-          <EmptyState
-            description={t("settings.integrations.empty")}
-            title={t("settings.integrations.title")}
-          />
-        ) : (
-          identities.map((identity) => (
-            <View key={`${identity.provider}-${identity.createdAt}`} style={styles.row}>
-              <View style={styles.rowText}>
-                <AivoText style={[styles.label, { color: colors.text }]}>
-                  {t(signInProviderLabelKey(identity.provider))}
-                </AivoText>
+      <View style={styles.section}>
+        <SettingsSectionLabel>
+          {t("settings.integrations.signInMethods")}
+        </SettingsSectionLabel>
 
-                {identity.email ? (
-                  <AivoText style={[styles.hint, { color: colors.textSecondary }]}>
-                    {identity.email}
+        <SettingsCard>
+          {identities.length === 0 ? (
+            <EmptyState
+              description={t("settings.integrations.empty")}
+              title={t("settings.integrations.title")}
+            />
+          ) : (
+            identities.map((identity, index) => (
+              <View
+                key={`${identity.provider}-${identity.createdAt}`}
+                style={[
+                  styles.row,
+                  index === 0 ? null : styles.rowBorder,
+                  index === 0 ? null : { borderBottomColor: colors.hairline },
+                ]}
+              >
+                <View style={styles.rowText}>
+                  <AivoText style={[styles.label, { color: colors.ink }]}>
+                    {t(signInProviderLabelKey(identity.provider))}
                   </AivoText>
-                ) : null}
-              </View>
 
-              <AivoText style={[styles.hint, { color: colors.textSecondary }]}>
-                {identity.emailVerified
-                  ? t("settings.integrations.verified")
-                  : t("settings.integrations.notVerified")}
-              </AivoText>
-            </View>
-          ))
-        )}
-      </Panel>
+                  {identity.email ? (
+                    <AivoText style={[styles.hint, { color: colors.muted }]}>
+                      {identity.email}
+                    </AivoText>
+                  ) : null}
+                </View>
+
+                <AivoText style={[styles.hint, { color: colors.muted }]}>
+                  {identity.emailVerified
+                    ? t("settings.integrations.verified")
+                    : t("settings.integrations.notVerified")}
+                </AivoText>
+              </View>
+            ))
+          )}
+        </SettingsCard>
+      </View>
     </ProfileScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
+  section: {
+    gap: FeatureSpacing.sm,
+  },
   row: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: FeatureSpacing.md,
     paddingVertical: FeatureSpacing.md,
+  },
+  rowBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   rowText: {
     flex: 1,

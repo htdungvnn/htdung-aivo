@@ -9,11 +9,12 @@ import { AivoInput } from "@/components/aivo-input";
 import { AivoText } from "@/components/aivo-text";
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
-import { Panel } from "@/components/panel";
 import { FeatureRadius, FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
+import { SettingsCard } from "@/features/settings/components/settings-card";
+import { SettingsSectionLabel } from "@/features/settings/components/settings-section-label";
 import { useLocale } from "@/features/settings/locale-provider";
-import { useTheme } from "@/hooks/use-theme";
+import { useSettingsColors } from "@/features/settings/settings-theme";
 
 import { useProfilePreferences } from "../hooks/use-profile-preferences";
 import { ProfileScreenShell } from "../profile-shell";
@@ -29,7 +30,7 @@ import { ProfileScreenShell } from "../profile-shell";
  */
 export function GoalsScreen() {
   const { locale, t } = useLocale();
-  const colors = useTheme();
+  const colors = useSettingsColors();
 
   const { loadState, preferences, saveState, refresh, save } =
     useProfilePreferences();
@@ -102,82 +103,94 @@ export function GoalsScreen() {
       description={t("settings.goals.description")}
       title={t("settings.goals.title")}
     >
-      <Panel title={t("settings.goals.primaryGoal")}>
-        <View style={styles.options}>
-          {goalOptions(locale).map((choice) => {
-            const active = choice.value === selectedGoal;
+      <View style={styles.section}>
+        <SettingsSectionLabel>
+          {t("settings.goals.primaryGoal")}
+        </SettingsSectionLabel>
 
-            return (
-              <AivoText
-                accessibilityRole="radio"
-                accessibilityState={{ checked: active }}
-                key={choice.value}
-                onPress={() => {
-                  setGoal(choice.value);
-                }}
-                style={[
-                  styles.option,
-                  {
-                    backgroundColor: active ? colors.mist : colors.surface,
-                    borderColor: active ? colors.brand : colors.line,
-                    color: active ? colors.brand : colors.textSecondary,
-                  },
-                ]}
-              >
-                {choice.label}
-              </AivoText>
-            );
-          })}
-        </View>
+        <SettingsCard>
+          <View style={styles.options}>
+            {goalOptions(locale).map((choice) => {
+              const active = choice.value === selectedGoal;
 
-        <Button
-          label={t("settings.goals.edit")}
-          onPress={() => void saveGoal()}
-          testID="goals-save-goal"
-        />
-      </Panel>
+              return (
+                <AivoText
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: active }}
+                  key={choice.value}
+                  onPress={() => {
+                    setGoal(choice.value);
+                  }}
+                  style={[
+                    styles.option,
+                    {
+                      backgroundColor: active ? colors.badge : colors.surfaceLow,
+                      borderColor: active ? colors.brand : colors.hairline,
+                      color: active ? colors.brand : colors.muted,
+                    },
+                  ]}
+                >
+                  {choice.label}
+                </AivoText>
+              );
+            })}
+          </View>
 
-      <Panel title={t("settings.goals.targetWeight")}>
-        <View style={styles.field}>
-          <AivoText style={{ color: colors.textSecondary }}>
-            {t("settings.goals.targetWeight")} (
-            {units === "IMPERIAL" ? "lb" : "kg"})
+          <Button
+            label={t("settings.goals.edit")}
+            onPress={() => void saveGoal()}
+            testID="goals-save-goal"
+          />
+        </SettingsCard>
+      </View>
+
+      <View style={styles.section}>
+        <SettingsSectionLabel>
+          {t("settings.goals.targetWeight")}
+        </SettingsSectionLabel>
+
+        <SettingsCard>
+          <View style={styles.field}>
+            <AivoText style={{ color: colors.muted }}>
+              {t("settings.goals.targetWeight")} (
+              {units === "IMPERIAL" ? "lb" : "kg"})
+            </AivoText>
+
+            <AivoInput
+              keyboardType="decimal-pad"
+              onChangeText={setTargetWeightInput}
+              placeholder={t("settings.goals.notSet")}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: colors.surfaceLow,
+                  borderColor: weightError ? colors.danger : colors.hairline,
+                  color: colors.ink,
+                },
+              ]}
+              testID="goals-target-weight-input"
+              value={targetWeightInput}
+            />
+
+            {weightError ? (
+              <AivoText style={{ color: colors.danger }}>{weightError}</AivoText>
+            ) : null}
+          </View>
+
+          <AivoText style={[styles.hint, { color: colors.muted }]}>
+            {preferences?.targetWeightKg === null ||
+            preferences?.targetWeightKg === undefined
+              ? t("settings.goals.noTargetWeight")
+              : formatWeight(preferences.targetWeightKg, units)}
           </AivoText>
 
-          <AivoInput
-            keyboardType="decimal-pad"
-            onChangeText={setTargetWeightInput}
-            placeholder={t("settings.goals.notSet")}
-            style={[
-              styles.input,
-              {
-                backgroundColor: colors.surfaceAlt,
-                borderColor: weightError ? colors.danger : colors.line,
-                color: colors.text,
-              },
-            ]}
-            testID="goals-target-weight-input"
-            value={targetWeightInput}
+          <Button
+            label={t("common.save")}
+            onPress={() => void saveTargetWeight()}
+            testID="goals-save-weight"
           />
-
-          {weightError ? (
-            <AivoText style={{ color: colors.danger }}>{weightError}</AivoText>
-          ) : null}
-        </View>
-
-        <AivoText style={[styles.hint, { color: colors.textSecondary }]}>
-          {preferences?.targetWeightKg === null ||
-          preferences?.targetWeightKg === undefined
-            ? t("settings.goals.noTargetWeight")
-            : formatWeight(preferences.targetWeightKg, units)}
-        </AivoText>
-
-        <Button
-          label={t("common.save")}
-          onPress={() => void saveTargetWeight()}
-          testID="goals-save-weight"
-        />
-      </Panel>
+        </SettingsCard>
+      </View>
 
       {saveState === "saved" ? (
         <AivoText style={{ color: colors.brand }} testID="goals-saved">
@@ -195,10 +208,14 @@ export function GoalsScreen() {
 }
 
 const styles = StyleSheet.create({
+  section: {
+    gap: FeatureSpacing.sm,
+  },
   options: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: FeatureSpacing.sm,
+    paddingVertical: FeatureSpacing.md,
   },
   option: {
     minHeight: 44,
@@ -213,6 +230,7 @@ const styles = StyleSheet.create({
   },
   field: {
     gap: FeatureSpacing.sm,
+    paddingVertical: FeatureSpacing.md,
   },
   input: {
     minHeight: 44,
