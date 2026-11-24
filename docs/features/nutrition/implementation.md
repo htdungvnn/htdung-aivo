@@ -4,6 +4,95 @@
 > 2026-11-18 with the rework of the food scan; it documents the scan. The
 > diary, the recommendations and the meal plans are not described here yet.
 
+## The daily loop of the nutrition (2026-11-24)
+
+The nutrition home is the screen a user opens every day. It used to be a
+screen of numbers and of seven links, and the user had to read it to work
+out what the app expected of them. The rework answers three questions in one
+read: how much of the day is done, what to do next, and what the plan of the
+day says.
+
+### The one read
+
+`GET /nutrition/diary` (`apps/api/src/features/nutrition/diary/nutrition-diary.service.ts`)
+answers with everything the home needs:
+
+| Part of the answer | Where it is computed |
+| ------------------ | -------------------- |
+| `consumed`, `target`, `remaining` | `MealService.getToday` |
+| `meals` | `MealService.listMealsOfDay` |
+| `expectedSlot`, `remainingSlots` | `packages/analytics/src/meal-slot.ts` |
+| `plan` | `packages/analytics/src/meal-plan-state.ts` |
+| `recentFoods` | `packages/analytics/src/recent-foods.ts` |
+
+The clients read one endpoint instead of two, and they never decide the slot
+of the day themselves. The slot is the hour of the **user**, not the hour of
+the server: the endpoint takes the timezone of the client (`tz`) and falls
+back to the timezone of the product.
+
+The timezone of the request is applied to every part of the answer, not only
+to the slot: the meals of the day and the consumed amount are grouped in the
+calendar of the user too. A meal eaten at 23:30 belongs to that day for the
+user, and the `consumed` amount and the `meals` list never disagree.
+
+### The rules of the slot of the day
+
+The engine is pure: the caller passes the hour, so the same moment always
+produces the same slot.
+
+| Slot | Opens | Closes |
+| ---- | ----- | ------ |
+| Breakfast | 05:00 | 10:00 |
+| Lunch | 10:00 | 16:00 |
+| Dinner | 16:00 | 23:00 |
+
+- The slot of the hour is proposed when the user did not log it yet.
+- When the user already logged the slot of the hour, the engine proposes the
+  next slot that is still to come.
+- The snack is never a slot of the day: it is an addition, so it never
+  replaces a main meal.
+- At 03:00 no slot is open. The screen then offers the generic "log a meal".
+
+### The day with no meal is not a day of zero calories
+
+The consumed amount of a day the user never logged is `0`, because the sum of
+no meal is zero. Showing "0 / 1.840 kcal" tells the user they failed a day
+they never started, so both clients show a dash (`nutrition.unknownValue`)
+when the diary of the day holds no meal at all.
+
+### The state of the plan of the day
+
+The plan of the day is a line on the home: "Plan of today: 1/3 dishes eaten".
+A planned dish counts as eaten when the user marked it as eaten, or when the
+diary of the day holds a meal of the same slot.
+
+The days of a plan of a week carry their date, filled from the day the plan
+was built for. `dayOfPlan` finds the day of today by its date, and falls back
+to the index of the day when the dates were never filled.
+
+### The slot is chosen at the confirmation, not before the photo
+
+The user photographs the dish before he knows when he will eat it. The slot
+picker therefore moved from the capture step to the confirmation step, in
+both clients.
+
+- `POST /nutrition/scans` takes an optional `mealType` and an optional `tz`.
+  Without a slot, the server uses the slot the day expects right now.
+- `POST /nutrition/meals` takes the slot of the meal. The `type` of the
+  request overrides the slot of the scan, so the confirmation can move the
+  meal.
+
+### The foods the user ate recently
+
+The manual entry opens on an empty search field. The dish the user ate
+yesterday is the dish they will type today, so the library offers the recent
+foods in one tap.
+
+`recentFoods` reads the meals of the last 14 days and returns the foods
+without a duplicate, the most recent first. The curated id travels with the
+food, so the diary takes the nutrition from the library of the server and
+never from the client.
+
 ## The Meals destination of the Mobile app
 
 The Meals destination was rebuilt on the forest field of the brand

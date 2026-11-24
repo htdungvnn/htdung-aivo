@@ -3,18 +3,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import type { FoodOption, MealType } from "@aivo/types";
+import type { FoodOption, MealType, RecentFood } from "@aivo/types";
 import {
   changePickedPortion,
   foodDisplayName,
   mealTypeLabels,
   pickFood,
   pickedNutrition,
+  recentFoodInput,
   type PickedFood,
 } from "@aivo/nutrition-content";
 import { formatNumber } from "@aivo/i18n";
 
-import { ApiError, createMeal, searchFoods } from "./api";
+import { ApiError, createMeal, getDiary, searchFoods } from "./api";
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
@@ -52,6 +53,7 @@ export function FoodLibraryScreen() {
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [recentFoods, setRecentFoods] = useState<RecentFood[]>([]);
 
   const search = useCallback(
     async (term: string) => {
@@ -87,6 +89,58 @@ export function FoodLibraryScreen() {
   useEffect(() => {
     setLoadState("ready");
   }, []);
+
+  /**
+   * The foods the user ate recently.
+   *
+   * The screen opens on an empty search field, so the dish the user ate
+   * yesterday is the shortcut they need. The list is a convenience: a
+   * failure to read it never blocks the screen.
+   */
+  useEffect(() => {
+    let active = true;
+
+    void getDiary()
+      .then((diary) => {
+        if (active) {
+          setRecentFoods(diary.recentFoods);
+        }
+      })
+      .catch(() => {
+        // The shortcut is optional: a failure never blocks the manual entry.
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  /**
+   * Log a food the user ate recently, in one tap.
+   *
+   * The meal is written with the slot the user picked, because the recent
+   * food carries the slot it was eaten in, not the slot of today.
+   */
+  const logRecent = useCallback(
+    async (food: RecentFood) => {
+      setIsSaving(true);
+      setErrorMessage(null);
+
+      try {
+        await createMeal({
+          type: mealType,
+          foods: [recentFoodInput(food)],
+        });
+
+        router.push("/plan/nutrition");
+      } catch (caught) {
+        setErrorMessage(failureMessage(caught, "nutrition.log.failed"));
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [mealType, router, failureMessage],
+  );
 
   const add = useCallback(
     (food: FoodOption) => {
@@ -228,6 +282,39 @@ export function FoodLibraryScreen() {
             retryLabel={t("common.tryAgain")}
             title={t("nutrition.library.failed")}
           />
+        ) : null}
+
+        {/*
+          The foods the user ate recently.
+
+          The library is empty until the user types, so the dish the user ate
+          yesterday is the shortcut they need. The section sits above the
+          search results, because it is the faster path.
+        */}
+        {recentFoods.length > 0 ? (
+          <section data-testid="nutrition-recent-foods">
+            <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+              {t("nutrition.recentFoods")}
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              {t("nutrition.recentFoodsHint")}
+            </p>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {recentFoods.map((food) => (
+                <li key={`${food.name}-${food.consumedAt}`}>
+                  <button
+                    className="min-h-12 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-brand/40 hover:text-brand disabled:opacity-60"
+                    data-testid={`nutrition-recent-food-${food.name}`}
+                    disabled={isSaving}
+                    onClick={() => void logRecent(food)}
+                    type="button"
+                  >
+                    {t("nutrition.addRecentFood", { name: food.name })}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
         ) : null}
 
         {loadState === "ready" && foods.length > 0 ? (

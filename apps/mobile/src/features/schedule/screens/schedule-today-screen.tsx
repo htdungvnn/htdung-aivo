@@ -1,8 +1,29 @@
-import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocalSearchParams } from "expo-router";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ScrollViewInstance,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { formatNumber, scheduleSkipReasonKey } from "@aivo/i18n";
+import Animated, {
+  Easing,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
+import { formatNumber } from "@aivo/i18n";
 import type { ExerciseId, ScheduleItem } from "@aivo/types";
+import {
+  scheduleItemIdOfQuery,
+  SCHEDULE_UNDO_WINDOW_MS,
+  skipReplacesWorkout,
+  type ScheduleSkipReason,
+} from "@aivo/schedule-content";
 
 import { AivoText } from "@/components/aivo-text";
 import { ErrorState } from "@/components/error-state";
@@ -10,6 +31,8 @@ import { ScreenHeader } from "@/components/screen-header";
 import { Typography } from "@/constants/typography";
 import { useLocale } from "@/features/settings/locale-provider";
 
+import { SkipConfirmSheet, SkipReasonPicker } from "../components/skip-confirm-sheet";
+import { UndoNotice } from "../components/undo-notice";
 import { useScheduleToday } from "../hooks/use-schedule";
 import {
   MIN_TOUCH_TARGET,
@@ -29,7 +52,6 @@ import {
   itemState,
   itemStatusKey,
   itemTitleKey,
-  itemTypeKey,
 } from "../view-model";
 
 /**
@@ -43,33 +65,66 @@ import {
  */
 
 /**
- * The reason of a skip, offered to the user.
+ * A skip that is waiting for its confirmation.
  */
-const SKIP_REASONS = [
-  "BUSY",
-  "TIRED",
-  "SORE",
-  "UNMOTIVATED",
-  "OTHER",
-] as const;
+type PendingSkip = {
+  item: ScheduleItem;
+  reason: ScheduleSkipReason;
+};
 
 export function ScheduleTodayScreen() {
   const insets = useSafeAreaInsets();
   const colors = useScheduleColors();
   const styles = useStyles();
   const { locale, t } = useLocale();
+  const [pendingSkip, setPendingSkip] = useState<PendingSkip | null>(null);
   const {
     day,
     isLoading,
     hasError,
     pendingId,
     suggestion,
+    undoable,
     reload,
     complete,
     skip,
+    undoSkip,
+    dismissUndo,
     swapExercise,
     swapMeal,
   } = useScheduleToday({ explain: true });
+
+  /**
+   * The activity a deep link points at.
+   *
+   * A notification says "your workout starts in 20 minutes". The link it
+   * carries opens the day on the activity itself, so the user lands on the
+   * row they were told about.
+   */
+  const { item: deepLinkedItemId } = useLocalSearchParams<{
+    item?: string;
+  }>();
+  const deepLinkedId = scheduleItemIdOfQuery(deepLinkedItemId ?? null);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
+
+  useEffect(() => {
+    if (!deepLinkedId || !day) {
+      return;
+    }
+
+    const index = day.items.findIndex((item) => item.id === deepLinkedId);
+
+    if (index < 0) {
+      return;
+    }
+
+    // The row is roughly 130 points tall, so the scroll lands the activity
+    // in the middle of the screen instead of under the header.
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, index * 130 - 120),
+      animated: true,
+    });
+  }, [day, deepLinkedId]);
 
   if (isLoading && !day) {
     return (
@@ -103,17 +158,19 @@ export function ScheduleTodayScreen() {
   const remaining = day.summary.remainingItems;
 
   return (
-    <ScrollView
-      contentContainerStyle={[
-        styles.content,
-        {
-          paddingTop: insets.top + ScheduleSpacing.xl,
-          paddingBottom: insets.bottom + ScheduleSpacing.xxl,
-        },
-      ]}
-      style={styles.screen}
-      testID="schedule-today"
-    >
+    <View style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingTop: insets.top + ScheduleSpacing.xl,
+            paddingBottom: insets.bottom + ScheduleSpacing.xxl,
+          },
+        ]}
+        ref={scrollRef}
+        style={styles.screen}
+        testID="schedule-today"
+      >
       <ScreenHeader
         description={t("schedule.today.summary", {
           completed: day.summary.completedItems,
@@ -194,7 +251,7 @@ export function ScheduleTodayScreen() {
               item={item}
               key={item.id}
               onComplete={() => void complete(item)}
-              onSkip={(reason) => void skip(item, reason)}
+              onSkip={(reason) => setPendingSkip({ item, reason })}
               onSwap={(exerciseId) => swapExercise(item, exerciseId)}
               onSwapMeal={() => swapMeal(item)}
             />
@@ -225,7 +282,49 @@ export function ScheduleTodayScreen() {
           {t("schedule.today.remaining", { count: remaining })}
         </AivoText>
       ) : null}
-    </ScrollView>
+      </ScrollView>
+
+      {/*
+        The confirmation of a skip.
+
+        The sheet appears only after the user gave a reason, and it says what
+        the day will look like before the change happens.
+      */}
+      <SkipConfirmSheet
+        onCancel={() => setPendingSkip(null)}
+        onConfirm={() => {
+          const pending = pendingSkip;
+
+          setPendingSkip(null);
+
+          if (pending) {
+            void skip(pending.item, pending.reason);
+          }
+        }}
+        reason={pendingSkip?.reason ?? "OTHER"}
+        replacesWorkout={
+          pendingSkip
+            ? skipReplacesWorkout(pendingSkip.item, pendingSkip.reason)
+            : false
+        }
+        visible={pendingSkip !== null}
+      />
+
+      {/*
+        The undo of a skip.
+
+        The notice stays for ten seconds. After that the change is final.
+      */}
+      {undoable ? (
+        <UndoNotice
+          actionLabel={t("schedule.skip.undo")}
+          durationMs={SCHEDULE_UNDO_WINDOW_MS}
+          message={t("schedule.skip.submitted")}
+          onAction={() => void undoSkip()}
+          onExpire={dismissUndo}
+        />
+      ) : null}
+    </View>
   );
 }
 
@@ -235,6 +334,10 @@ export function ScheduleTodayScreen() {
  * The row is a timeline: the moment is the anchor on the left, the activity
  * fills the rest. A completed activity recedes instead of disappearing, so
  * the user sees the shape of the day they lived.
+ *
+ * The row carries three things and no more: the title, the status and the
+ * actions. The reason why the activity sits where it sits is behind a "Why?"
+ * button, so the day reads at a glance.
  */
 function ScheduleRow({
   item,
@@ -247,7 +350,7 @@ function ScheduleRow({
   item: ScheduleItem;
   busy: boolean;
   onComplete: () => void;
-  onSkip: (reason: (typeof SKIP_REASONS)[number] | undefined) => void;
+  onSkip: (reason: ScheduleSkipReason) => void;
   onSwap: (exerciseId: ExerciseId) => Promise<boolean>;
   onSwapMeal: () => Promise<boolean>;
 }) {
@@ -256,6 +359,8 @@ function ScheduleRow({
   const { locale, t } = useLocale();
   const [skipping, setSkipping] = useState(false);
   const [swapFailed, setSwapFailed] = useState(false);
+  const [whyOpen, setWhyOpen] = useState(false);
+  const [justDone, setJustDone] = useState(false);
 
   const state = itemState(item);
   const titleKey = itemTitleKey(item);
@@ -265,6 +370,47 @@ function ScheduleRow({
   const calories = itemCaloriesBurned(item);
   const meal = itemMealSuggestion(item);
   const canSwap = item.status === "PLANNED";
+
+  /**
+   * The micro-feedback of a completed activity.
+   *
+   * The tick settles in place for a moment, so the user sees that the tap
+   * landed without a banner and without losing the place in the day.
+   */
+  const settle = useSharedValue(1);
+
+  useEffect(() => {
+    if (!justDone) {
+      return;
+    }
+
+    settle.value = withSequence(
+      withTiming(1.18, {
+        duration: 140,
+        easing: Easing.out(Easing.quad),
+        reduceMotion: ReduceMotion.System,
+      }),
+      withTiming(1, {
+        duration: 260,
+        easing: Easing.out(Easing.cubic),
+        reduceMotion: ReduceMotion.System,
+      }),
+    );
+  }, [justDone, settle]);
+
+  const markerStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: settle.get() }],
+  }));
+
+  /**
+   * Complete the activity and acknowledge the tap.
+   */
+  const complete = () => {
+    setJustDone(true);
+    onComplete();
+
+    setTimeout(() => setJustDone(false), 600);
+  };
 
   return (
     <View
@@ -281,22 +427,36 @@ function ScheduleRow({
       </View>
 
       <View style={styles.rowBody}>
+        {/*
+          The title of the activity and its status.
+
+          The status is a chip, so the row carries one line and the day reads
+          as a list of moments instead of a wall of text.
+        */}
         <View style={styles.rowHeader}>
-          <AivoText
-            style={[
-              styles.marker,
-              {
-                color:
-                  state === "done"
-                    ? colors.brand
-                    : state === "missed"
-                      ? colors.danger
-                      : colors.muted,
-              },
-            ]}
-          >
-            {state === "done" ? "✓" : state === "missed" ? "–" : "○"}
-          </AivoText>
+          {/*
+            The marker of the activity.
+
+            It settles for a moment when the user completes the activity, so
+            the tap is acknowledged without a banner.
+          */}
+          <Animated.View style={markerStyle}>
+            <AivoText
+              style={[
+                styles.marker,
+                {
+                  color:
+                    state === "done"
+                      ? colors.brand
+                      : state === "missed"
+                        ? colors.danger
+                        : colors.muted,
+                },
+              ]}
+            >
+              {state === "done" ? "✓" : state === "missed" ? "–" : "○"}
+            </AivoText>
+          </Animated.View>
 
           <AivoText
             style={[
@@ -313,20 +473,49 @@ function ScheduleRow({
             {titleKey ? t(titleKey) : item.title}
           </AivoText>
 
-          <AivoText style={[styles.kind, { color: colors.muted }]}>
-            {t(itemTypeKey(item.type))}
-          </AivoText>
+          <View style={[styles.chip, { backgroundColor: colors.mist }]}>
+            <AivoText style={[styles.chipText, { color: colors.muted }]}>
+              {t(itemStatusKey(item.status))}
+            </AivoText>
+          </View>
         </View>
 
-        <AivoText style={[styles.mutedText, { color: colors.muted }]}>
-          {t(itemStatusKey(item.status))}
-        </AivoText>
+        {/*
+          The reason why the activity sits where it sits.
 
+          The reason is behind a button, so the day reads at a glance and the
+          user can still ask why.
+        */}
         {explanation ? (
+          <View testID={`schedule-why-${item.id}`}>
+            <Pressable
+              accessibilityLabel={t("schedule.action.whyLabel")}
+              accessibilityRole="button"
+              onPress={() => setWhyOpen((open) => !open)}
+              style={({ pressed }) => [
+                styles.whyAction,
+                pressed && styles.pressed,
+              ]}
+              testID={`schedule-why-toggle-${item.id}`}
+            >
+              <AivoText style={[styles.whyActionText, { color: colors.brand }]}>
+                {t("schedule.action.why")}
+              </AivoText>
+            </Pressable>
+
+            {whyOpen ? (
+              <AivoText style={[styles.mutedText, { color: colors.muted }]}>
+                {explanation.kind === "wording"
+                  ? explanation.text
+                  : t(explanation.key)}
+              </AivoText>
+            ) : null}
+          </View>
+        ) : null}
+
+        {item.description ? (
           <AivoText style={[styles.mutedText, { color: colors.muted }]}>
-            {explanation.kind === "wording"
-              ? explanation.text
-              : t(explanation.key)}
+            {item.description}
           </AivoText>
         ) : null}
 
@@ -491,28 +680,19 @@ function ScheduleRow({
         ) : null}
 
         {skipping ? (
-          <View style={styles.skipRow}>
-            {SKIP_REASONS.map((reason) => (
-              <Pressable
-                accessibilityRole="button"
-                key={reason}
-                onPress={() => onSkip(reason)}
-                style={[styles.skipChip, { borderColor: colors.line }]}
-                testID={`schedule-skip-${reason}`}
-              >
-                <AivoText style={[styles.skipChipText, { color: colors.ink }]}>
-                  {t(scheduleSkipReasonKey(reason))}
-                </AivoText>
-              </Pressable>
-            ))}
-          </View>
+          <SkipReasonPicker
+            onPick={(reason) => {
+              setSkipping(false);
+              onSkip(reason);
+            }}
+          />
         ) : (
           <View style={styles.actionRow}>
             {actions.canComplete ? (
               <Pressable
                 accessibilityRole="button"
                 disabled={busy}
-                onPress={onComplete}
+                onPress={complete}
                 style={({ pressed }) => [
                   styles.primaryAction,
                   { backgroundColor: colors.brandSurface },
@@ -641,8 +821,22 @@ function useStyles() {
           flexShrink: 1,
           fontWeight: "600",
         },
-        kind: {
+        chip: {
+          borderRadius: ScheduleRadius.pill,
+          paddingHorizontal: ScheduleSpacing.sm,
+          paddingVertical: 2,
+        },
+        chipText: {
           ...Typography.caption,
+        },
+        whyAction: {
+          minHeight: 36,
+          justifyContent: "center",
+          alignSelf: "flex-start",
+        },
+        whyActionText: {
+          ...Typography.caption,
+          fontWeight: "700",
         },
         actionRow: {
           flexDirection: "row",
@@ -717,26 +911,7 @@ function useStyles() {
           alignItems: "center",
           justifyContent: "center",
         },
-        skipRow: {
-          flexDirection: "row",
-          flexWrap: "wrap",
-          gap: ScheduleSpacing.sm,
-          marginTop: ScheduleSpacing.xs,
-        },
-        skipChip: {
-          borderWidth: 1,
-          borderRadius: ScheduleRadius.pill,
-          paddingVertical: ScheduleSpacing.sm,
-          paddingHorizontal: ScheduleSpacing.md,
-          minHeight: MIN_TOUCH_TARGET,
-          justifyContent: "center",
-        },
-        skipChipText: {
-          ...Typography.small,
-          fontWeight: "600",
-        },
-        pressed: {
-          opacity: 0.7,
+        pressed: {          opacity: 0.7,
         },
         retry: {
           borderWidth: 1,

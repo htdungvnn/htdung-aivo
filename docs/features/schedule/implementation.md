@@ -545,3 +545,80 @@ dish and a swap may ask the model for one. The planner marks a curated dish as
 - A database that applied the first version of `0008` has no `schedule_item.explanation`, so every read failed with `no such column: explanation`. Migration `0017_aivo_schedule_explanation.sql` rebuilds the table and works with or without the column. The model explanation is not copied; the next generation writes it again.
 - `saveItems` bound 20 values to a 21-placeholder statement (`?21`), so no day was ever stored. The statement now uses 20 placeholders.
 - Both are covered by `src/db/repositories/schedule.repository.test.ts`, which runs the real migrations on SQLite.
+
+## The day became the default of the Plan (2026-11-24)
+
+The Plan used to be a directory of links. It now shows the day itself first,
+so the user opens the Plan and sees what the day holds, without a click.
+
+### The shared content of the schedule
+
+The two clients used to keep their own copy of the view model of a row, and
+the two copies drifted. The logic moved to `packages/schedule-content`, so
+the Web app and the Mobile app render the same day with the same words.
+
+| Module | Responsibility |
+| --- | --- |
+| `packages/schedule-content/src/view-model.ts` | The title, the status, the reason, the session and the actions of an activity. |
+| `packages/schedule-content/src/skip.ts` | The reasons of a skip, the preview of the consequence and the snapshot of the undo. |
+| `packages/schedule-content/src/deep-link.ts` | The anchor of an activity and the links that open it. |
+
+### The row of an activity
+
+The row carried three layers of information: the kind of the activity, the
+status and the explanation of the model. It now carries three things and no
+more: the title, the status as a chip, and the actions. The reason why the
+activity sits where it sits sits behind a "Tại sao?" button, so the day
+reads at a glance and the user can still ask why.
+
+| Platform | The row | The disclosure |
+| --- | --- | --- |
+| Web | `apps/web/src/features/schedule/schedule-today-screen.tsx` | `<details>` |
+| Mobile | `apps/mobile/src/features/schedule/screens/schedule-today-screen.tsx` | a `Pressable` that opens the reason |
+
+### The confirmation of a skip
+
+A skip with the reason "I am tired" or "I am sore" replaces the workout with
+a recovery session. The client now says so before the change happens, and
+the skip only runs when the user confirms it.
+
+| Platform | The sheet | The copy |
+| --- | --- | --- |
+| Web | `apps/web/src/features/schedule/components/skip-confirm-sheet.tsx` | `schedule.skip.confirmWarning` |
+| Mobile | `apps/mobile/src/features/schedule/components/skip-confirm-sheet.tsx` | the same key |
+
+The reason is chosen first and confirmed second, so the sheet always knows
+which reason it explains.
+
+### The undo of a skip
+
+The skip takes a snapshot of the activity before it changes it, and the client
+offers the undo for ten seconds (`SCHEDULE_UNDO_WINDOW_MS`). The undo puts
+the activity back to the status it had and reads the day again, because a
+recovery session may have been added to it.
+
+| Platform | The notice |
+| --- | --- |
+| Web | `apps/web/src/features/schedule/components/undo-notice.tsx` |
+| Mobile | `apps/mobile/src/features/schedule/components/undo-notice.tsx` |
+
+### The micro-feedback of a completion
+
+A completed activity acknowledges the tap in place: the tick of the row
+settles and the title is struck through. The Web uses the CSS of
+`aivo-check-mark` and `aivo-settle`, and the Mobile uses Reanimated with
+the reduced-motion setting of the system.
+
+### The deep link of an activity
+
+A notification says "your workout starts in 20 minutes". The link it carries
+opens the activity itself, not the day.
+
+| Platform | The shape of the link | The reader |
+| --- | --- | --- |
+| Web | `/plan/today#item-<id>` | `scheduleItemIdOfHref` |
+| Mobile | `/plan/today?item=<id>` | `scheduleItemIdOfQuery` |
+
+A native router has no anchor, so the Mobile client carries the identifier in
+a query parameter. Both clients read the same identifier, so one
+notification opens the same activity on both platforms.

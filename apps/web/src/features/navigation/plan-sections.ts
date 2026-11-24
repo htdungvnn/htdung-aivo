@@ -39,7 +39,7 @@ export const PLAN_SECTIONS: readonly PlanSection[] = [
   {
     id: "missions",
     labelKey: "missions.title",
-    href: "/plan/missions",
+    href: "/home/missions",
     testId: "plan-section-missions",
   },
   {

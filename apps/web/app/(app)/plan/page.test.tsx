@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import PlanPage from "@/app/(app)/plan/page";
-import MissionsPage from "@/app/(app)/plan/missions/page";
+import HomeMissionsPage from "@/app/(app)/home/missions/page";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -36,7 +36,7 @@ describe("the Plan destination", () => {
       "plan-section-today": "/plan/today",
       "plan-section-week": "/plan/week",
       "plan-section-calendar": "/plan/calendar",
-      "plan-section-missions": "/plan/missions",
+      "plan-section-missions": "/home/missions",
       "plan-section-nutrition": "/plan/nutrition",
       "plan-section-preferences": "/plan/schedule/preferences",
     };
@@ -47,13 +47,13 @@ describe("the Plan destination", () => {
   });
 });
 
-describe("the missions of the plan", () => {
+describe("the missions of the home", () => {
   it("shows the missions of the day and a way into the streak", () => {
-    render(<MissionsPage />);
+    render(<HomeMissionsPage />);
 
     expect(screen.queryByText("Sắp có")).toBeNull();
     expect(screen.getByTestId("missions-widget")).toBeInTheDocument();
-    expect(screen.getByTestId("plan-missions-streak")).toHaveAttribute(
+    expect(screen.getByTestId("home-missions-streak")).toHaveAttribute(
       "href",
       "/home/streak",
     );

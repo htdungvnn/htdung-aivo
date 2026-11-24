@@ -303,6 +303,9 @@ function buildNutritionRoutes(env: CloudflareBindings) {
     maxImageBytes: nutritionConfig.maxImageBytes,
     confidenceThreshold: nutritionConfig.visionConfidenceThreshold,
     now: () => new Date(),
+    timeZone: resolveScheduleConfig(
+      env as unknown as Record<string, unknown>,
+    ).defaultTimeZone,
     guard: buildFeatureGuard(env),
   });
 }
@@ -422,6 +425,8 @@ function buildDashboardRoutes(env: CloudflareBindings) {
     onboardingRepository: createD1OnboardingRepository(env.DB),
     nutritionRepository: createD1NutritionRepository(env.DB),
     coachRepository: createD1CoachRepository(env.DB),
+    missionRepository: createD1MissionRepository(env.DB),
+    scheduleRepository: createD1ScheduleRepository(env.DB),
     dashboardConfig: resolveDashboardConfig(
       env as unknown as Record<string, unknown>,
     ),

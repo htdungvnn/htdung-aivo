@@ -50,9 +50,18 @@ export type FoodScanState = {
   /** The reason of the paywall, when the last analysis was refused by it. */
   paywallReason: PaywallReason | null;
   pickPhoto: (source: "camera" | "library") => Promise<void>;
-  analyze: (mealType: MealType) => Promise<void>;
+  analyze: () => Promise<void>;
   changeGrams: (id: string, grams: number) => void;
   removeCandidate: (id: string) => void;
+  /**
+   * Move the meal to another slot.
+   *
+   * The user photographs the dish before they know when they will eat it, so
+   * the slot is chosen after the analysis, not before it.
+   */
+  setMealType: (mealType: MealType) => void;
+  /** The slot the meal will be logged in. */
+  mealType: MealType;
   confirm: () => Promise<boolean>;
   reset: () => void;
 };
@@ -72,6 +81,7 @@ export function useFoodScan(): FoodScanState {
   const [scan, setScan] = useState<FoodScan | null>(null);
   const [candidates, setCandidates] = useState<EditableCandidate[]>([]);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [mealType, setMealType] = useState<MealType>("LUNCH");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -122,49 +132,49 @@ export function useFoodScan(): FoodScanState {
     }
   }, [t]);
 
-  const analyze = useCallback(
-    async (mealType: MealType) => {
-      const token = await getToken();
-      if (!token || !photoUri) {
-        return;
+  const analyze = useCallback(async () => {
+    const token = await getToken();
+    if (!token || !photoUri) {
+      return;
+    }
+
+    setIsAnalyzing(true);
+    setErrorMessage(null);
+
+    try {
+      const prepared = await prepareFoodPhoto(photoUri);
+      const created = await scanFood(token, prepared.blob);
+
+      /*
+       * The scan is read back from the server, so the confirmation always
+       * shows the stored analysis and never a guess of the client.
+       */
+      const result = await getScan(token, created.id);
+
+      setScan(result);
+      setCandidates(
+        result.candidates.map((candidate) => ({
+          id: candidate.id,
+          foodId: candidate.foodId,
+          name: candidate.localName ?? candidate.name,
+          grams: candidate.grams,
+          amount: candidate.amount,
+          confidence: candidate.confidence,
+        })),
+      );
+      // The slot of the analysis is the slot the day expects. The
+      // confirmation lets the user move it.
+      setMealType(result.mealType);
+      setStep("confirm");
+    } catch (caught) {
+      // A locked scan or an exhausted quota is a paywall, not an error.
+      if (readPaywall(caught) === null) {
+        setErrorMessage(failureMessage(caught, "nutrition.unableToIdentify"));
       }
-
-      setIsAnalyzing(true);
-      setErrorMessage(null);
-
-      try {
-        const prepared = await prepareFoodPhoto(photoUri);
-        const created = await scanFood(token, prepared.blob, mealType);
-
-        /*
-         * The scan is read back from the server, so the confirmation always
-         * shows the stored analysis and never a guess of the client.
-         */
-        const result = await getScan(token, created.id);
-
-        setScan(result);
-        setCandidates(
-          result.candidates.map((candidate) => ({
-            id: candidate.id,
-            foodId: candidate.foodId,
-            name: candidate.localName ?? candidate.name,
-            grams: candidate.grams,
-            amount: candidate.amount,
-            confidence: candidate.confidence,
-          })),
-        );
-        setStep("confirm");
-      } catch (caught) {
-        // A locked scan or an exhausted quota is a paywall, not an error.
-        if (readPaywall(caught) === null) {
-          setErrorMessage(failureMessage(caught, "nutrition.unableToIdentify"));
-        }
-      } finally {
-        setIsAnalyzing(false);
-      }
-    },
-    [getToken, photoUri, failureMessage, readPaywall],
-  );
+    } finally {
+      setIsAnalyzing(false);
+    }
+  }, [getToken, photoUri, failureMessage, readPaywall]);
 
   const changeGrams = useCallback((id: string, grams: number) => {
     setCandidates((current) =>
@@ -204,7 +214,7 @@ export function useFoodScan(): FoodScanState {
       }));
 
       await createMeal(token, {
-        type: scan.mealType,
+        type: mealType,
         scanId: scan.id,
         foods,
       });
@@ -216,7 +226,7 @@ export function useFoodScan(): FoodScanState {
     } finally {
       setIsSaving(false);
     }
-  }, [candidates, getToken, scan, failureMessage]);
+  }, [candidates, getToken, scan, mealType, failureMessage]);
 
   const reset = useCallback(() => {
     setStep("capture");
@@ -239,6 +249,8 @@ export function useFoodScan(): FoodScanState {
     analyze,
     changeGrams,
     removeCandidate,
+    setMealType,
+    mealType,
     confirm,
     reset,
   };

@@ -195,6 +195,19 @@ export const COACH_ROUTES: RouteSpecification<
         now: deps.now,
         generateId: deps.generateId,
         healthSnapshot: deps.healthSnapshotService ?? null,
+        recommendation: {
+          generateQuietly: async (userId: string, sessionId: string) => {
+            const recommendations = new RecommendationService({
+              repository: deps.repository,
+              healthRepository: deps.healthRepository,
+              healthSnapshot: deps.healthSnapshotService ?? null,
+              now: deps.now,
+              generateId: deps.generateId,
+            });
+
+            await recommendations.generateQuietly(userId, sessionId);
+          },
+        },
       });
 
       const { session, created } = await service.upload(

@@ -124,12 +124,11 @@ Every route carries a `placeholder` flag. A route whose feature is not
 implemented yet keeps the flag `true`, and both clients answer it with the
 placeholder screen instead of a 404, so a deep link never leads nowhere.
 
-At the time of writing, 49 of the 57 routes are implemented and 8 are
+At the time of writing, 50 of the 57 routes are implemented and 7 are
 placeholders.
 
 | Placeholder route | Why it is a placeholder |
 | --- | --- |
-| `/home/missions` | The missions have their own screen under the Coach. |
 | `/plan/workout` | The catalog of the workouts is not built yet. |
 | `/plan/workout/:workoutId` | The detail of a workout is not built yet. |
 | `/plan/workout/:workoutId/start` | The live session is not built yet. |
@@ -137,6 +136,10 @@ placeholders.
 | `/plan/nutrition/meals` | The list of the meals is shown under the Plan. |
 | `/plan/nutrition/capture` | The scan of a meal is not built yet. |
 | `/profile/support` | The support page is not built yet. |
+
+The missions live under the Home destination, because they are a part of the
+Home and not of the Plan. The former address `/plan/missions` redirects to
+`/home/missions` on both clients, so a shared link keeps working.
 
 `matchRoute(pathname)` answers with the route and the destination of a path.
 `resolveNavigationRoute(pathname)` is the function the apps use: it never
@@ -461,7 +464,9 @@ the redirects.
   missions, nutrition, schedule preferences). The workout stays out of the Web
   list, because the session by camera is a Mobile feature; `/plan/workout*`
   remain placeholders.
-- `/plan/missions` shows the missions widget and a link to the streak.
+- `/plan/missions` shows the missions widget and a link to the streak. The
+  missions moved to `/home/missions` in 10.4, and the old address redirects
+  there.
 - `/progress/goals`, `/progress/records` and `/progress/achievements` were
   placeholders. They now redirect (temporary, `redirect()`) to
   `/profile/goals`, `/progress` and `/progress/streak`. Their routes stay in
@@ -493,6 +498,24 @@ read the server again and forget the period or the meal setup).
 The panels of the Home were narrower than the panels of the other pages: the
 dashboard padded itself inside a page that already pads its content.
 `DashboardContent` no longer pads itself (`page-width.test.ts`).
+
+---
+
+## 10.4 The missions moved to the Home (2026-11-24)
+
+The missions are a part of the Home and not of the Plan, so the canonical
+address became `/home/missions`.
+
+| Change | Where |
+| --- | --- |
+| The screen of the missions | `apps/web/app/(app)/home/missions/page.tsx`, `apps/mobile/src/app/(tabs)/home/missions/index.tsx` |
+| The old address | a redirect on both clients: `apps/web/app/(app)/plan/missions/page.tsx` and `apps/mobile/src/app/(tabs)/plan/missions/index.tsx` |
+| The route table | `packages/navigation/src/routes.ts`: `/home/missions` is no longer a placeholder, and `/plan/missions` points at the `home` destination |
+| The rows of the Plan | `PLAN_SECTIONS` of both clients open `/home/missions` |
+| The next action of the Home | `NEXT_ACTION_PATHS.missions` of `packages/analytics` opens `/home/missions` |
+
+The redirect is temporary, so the old address stays free for a later screen
+and never shows an empty page.
 
 ---
 

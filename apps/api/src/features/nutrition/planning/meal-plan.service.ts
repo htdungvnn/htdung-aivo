@@ -371,6 +371,7 @@ export class MealPlanService {
     const stored = await this.ctx.repository.listMealPlanMeals(row.id);
 
     const days: MealPlanDay[] = [];
+    const start = row.createdAt.slice(0, 10);
     for (
       let dayIndex = 0;
       dayIndex < (row.period === "WEEK" ? 7 : 1);
@@ -400,7 +401,7 @@ export class MealPlanService {
         }));
 
       days.push({
-        date: "",
+        date: addDays(start, dayIndex),
         dayIndex,
         meals: dayMeals,
         nutrition: dayMeals.reduce<NutritionSummary>(
@@ -521,4 +522,21 @@ async function hashRequest(
  */
 export function plannedCuratedMeal(curatedMealId: string): CuratedMeal | null {
   return MEAL_BY_ID.get(curatedMealId) ?? null;
+}
+
+/**
+ * A date, some days later.
+ *
+ * The date of the day of a plan belongs to the user and not to the server, so
+ * the days of a week are seven calendar days after the day the plan was
+ * built for.
+ */
+function addDays(date: string, days: number): string {
+  const parsed = Date.parse(`${date}T00:00:00Z`);
+
+  if (Number.isNaN(parsed)) {
+    return date;
+  }
+
+  return new Date(parsed + days * 86_400_000).toISOString().slice(0, 10);
 }

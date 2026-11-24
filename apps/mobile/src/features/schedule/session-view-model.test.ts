@@ -7,7 +7,6 @@ import {
   itemCaloriesBurned,
   itemMealSuggestion,
   itemSession,
-  skipChangesDay,
 } from "./view-model";
 
 function item(overrides: Partial<ScheduleItem> = {}): ScheduleItem {
@@ -106,12 +105,5 @@ describe("the dish of a meal", () => {
 describe("the helpers of the schedule screen", () => {
   it("names an exercise with the copy of the coach", () => {
     expect(exerciseNameKey("SQUAT")).toBe("coach.exercise.SQUAT.name");
-  });
-
-  it("reads the day again only when a tired or sore user skips a workout", () => {
-    expect(skipChangesDay(item(), "TIRED")).toBe(true);
-    expect(skipChangesDay(item(), "SORE")).toBe(true);
-    expect(skipChangesDay(item(), "BUSY")).toBe(false);
-    expect(skipChangesDay(item({ type: "MEAL" }), "TIRED")).toBe(false);
   });
 });

@@ -26,8 +26,10 @@ import { useFailureMessage } from "@/features/settings/use-failure-message";
 import { AssistantEyebrow, AssistantHeader } from "../assistant/components/assistant-header";
 import { AssistantRadius, AssistantSpacing } from "../assistant/scale";
 import { useAssistantColors } from "../assistant/theme";
+import { COACH_CHAT_SAMPLES } from "@aivo/coach-content";
+
 import { askCoach } from "../api";
-import { COACH_CHAT_SAMPLES } from "../chat-samples";
+import { COACH_SAMPLE_ICONS } from "../sample-icons";
 import { useCoachConversations } from "../hooks/use-coach-chat";
 
 /**
@@ -309,7 +311,11 @@ export function CoachChatScreen() {
               <View
                 style={[styles.rowIconRound, { backgroundColor: colors.surface }]}
               >
-                <Ionicons color={colors.brand} name={sample.icon} size={16} />
+                <Ionicons
+                  color={colors.brand}
+                  name={COACH_SAMPLE_ICONS[sample.subject]}
+                  size={16}
+                />
               </View>
 
               <View style={styles.rowText}>

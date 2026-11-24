@@ -297,6 +297,52 @@ export type DashboardBriefItem = {
 /** The features a recommended action leads to. */
 export type DashboardRoute = "coach" | "nutrition" | "analysis";
 
+/**
+ * The kinds of the next action of the day.
+ *
+ * The kind is what the clients localize: the server sends the kind and the
+ * numbers the action is based on, never a sentence.
+ */
+export type NextActionKind =
+  | "complete_mission"
+  | "start_workout"
+  | "log_meal"
+  | "add_protein"
+  | "log_weight"
+  | "ask_coach"
+  | "day_complete";
+
+/**
+ * The next action of the day.
+ *
+ * The action is the single thing the user should do next. The engine chooses
+ * it, so the two clients always show the same one and the user never has to
+ * pick between nine equal cards.
+ *
+ * The action carries the kind and the numbers it is based on, never a
+ * sentence and never a route: the client turns the kind into a title, a
+ * reason and a button, and into the address the button opens.
+ */
+export type NextAction = {
+  /** The kind of the action. */
+  kind: NextActionKind;
+  /**
+   * The route the action opens, as a path of the app.
+   *
+   * The path is built by the server from the shared route tree, so a deep
+   * link of one client opens the same screen of the other.
+   */
+  href: string;
+  /** The numbers the action is based on. */
+  values: DashboardBriefValues;
+  /**
+   * The identifier of the thing the action acts on: the mission, the
+   * activity or the meal. `null` when the action opens a screen instead of
+   * one thing.
+   */
+  targetId: string | null;
+};
+
 /** The kinds of a recommended action. */
 export type DashboardRecommendationKind =
   | "start_workout"
@@ -382,6 +428,13 @@ export type DashboardResponse = {
   insights: AnalysisInsight[];
   /** The recommended next actions. */
   recommendations: DashboardRecommendation[];
+  /**
+   * The single thing the user should do next.
+   *
+   * `null` when the engine has nothing to propose, which happens when the
+   * day carries no plan at all.
+   */
+  nextAction: NextAction | null;
   /** The AIVO daily score. */
   score: DashboardScore;
   /** The state of the recovery of the user. */

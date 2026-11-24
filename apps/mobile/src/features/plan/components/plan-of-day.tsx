@@ -1,6 +1,8 @@
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import type { ScheduleItem } from "@aivo/types";
 
 import { AivoText } from "@/components/aivo-text";
 import { ErrorState } from "@/components/error-state";
@@ -10,7 +12,7 @@ import {
   itemExplanation,
   itemState,
   itemTitleKey,
-  itemTypeKey,
+  itemStatusKey,
 } from "@/features/schedule/view-model";
 import { useLocale } from "@/features/settings/locale-provider";
 
@@ -86,57 +88,9 @@ export function PlanOfDay() {
         </AivoText>
       ) : (
         <View style={styles.list}>
-          {items.map((item) => {
-            const titleKey = itemTitleKey(item);
-            const explanation = itemExplanation(item);
-            const state = itemState(item);
-
-            return (
-              <View
-                key={item.id}
-                style={[styles.row, { borderTopColor: colors.line }]}
-                testID={`plan-of-day-item-${item.id}`}
-              >
-                <View
-                  style={[
-                    styles.icon,
-                    {
-                      backgroundColor: colors.surfaceLow,
-                      borderColor: colors.line,
-                      opacity: state === "done" ? 0.5 : 1,
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    color={colors.brand}
-                    name={iconFor(item.type)}
-                    size={18}
-                  />
-                </View>
-
-                <View style={styles.rowBody}>
-                  <AivoText style={[styles.rowTitle, { color: colors.ink }]}>
-                    {titleKey ? t(titleKey) : item.title}
-                  </AivoText>
-
-                  <AivoText style={[styles.rowMeta, { color: colors.muted }]}>
-                    {t(itemTypeKey(item.type))} · {item.startTime} ·{" "}
-                    {item.durationMinutes} {t("dashboard.card.minutes")}
-                  </AivoText>
-
-                  {explanation ? (
-                    <AivoText
-                      style={[styles.rowReason, { color: colors.muted }]}
-                    >
-                      {explanation.kind === "wording"
-                        ? explanation.text
-                        : t(explanation.key)}
-                    </AivoText>
-                  ) : null}
-                </View>
-              </View>
-            );
-          })}
+          {items.map((item) => (
+            <PlanOfDayRow item={item} key={item.id} />
+          ))}
         </View>
       )}
 
@@ -155,6 +109,101 @@ export function PlanOfDay() {
         </AivoText>
         <Ionicons color={colors.brand} name="chevron-forward" size={16} />
       </Pressable>
+    </View>
+  );
+}
+
+/**
+ * One activity of the day.
+ *
+ * The row carries the title, the status and the moment, and nothing else.
+ * The reason why the activity sits where it sits is behind a "Why?" button,
+ * so the day reads at a glance and the user can still ask why.
+ */
+function PlanOfDayRow({ item }: { item: ScheduleItem }) {
+  const { t } = useLocale();
+  const colors = usePlanColors();
+  const [whyOpen, setWhyOpen] = useState(false);
+
+  const titleKey = itemTitleKey(item);
+  const explanation = itemExplanation(item);
+  const state = itemState(item);
+
+  return (
+    <View
+      style={[styles.row, { borderTopColor: colors.line }]}
+      testID={`plan-of-day-item-${item.id}`}
+    >
+      <View
+        style={[
+          styles.icon,
+          {
+            backgroundColor: colors.surfaceLow,
+            borderColor: colors.line,
+            opacity: state === "done" ? 0.5 : 1,
+          },
+        ]}
+      >
+        <Ionicons color={colors.brand} name={iconFor(item.type)} size={18} />
+      </View>
+
+      <View style={styles.rowBody}>
+        {/*
+          The title of the activity and its status.
+
+          The status is a chip, so the row carries one line and the day reads
+          as a list of moments instead of a wall of text.
+        */}
+        <View style={styles.rowTitleLine}>
+          <AivoText style={[styles.rowTitle, { color: colors.ink }]}>
+            {titleKey ? t(titleKey) : item.title}
+          </AivoText>
+
+          <View style={[styles.chip, { backgroundColor: colors.surfaceLow }]}>
+            <AivoText style={[styles.chipText, { color: colors.muted }]}>
+              {t(itemStatusKey(item.status))}
+            </AivoText>
+          </View>
+        </View>
+
+        <AivoText style={[styles.rowMeta, { color: colors.muted }]}>
+          {item.startTime} · {item.durationMinutes}{" "}
+          {t("dashboard.card.minutes")}
+        </AivoText>
+
+        {/*
+          The reason why the activity sits where it sits.
+
+          The reason is behind a button, so the day reads at a glance and the
+          user can still ask why.
+        */}
+        {explanation ? (
+          <View>
+            <Pressable
+              accessibilityLabel={t("schedule.action.whyLabel")}
+              accessibilityRole="button"
+              onPress={() => setWhyOpen((open) => !open)}
+              style={({ pressed }) => [
+                styles.whyAction,
+                pressed ? styles.pressed : null,
+              ]}
+              testID={`plan-of-day-why-${item.id}`}
+            >
+              <AivoText style={[styles.whyText, { color: colors.brand }]}>
+                {t("schedule.action.why")}
+              </AivoText>
+            </Pressable>
+
+            {whyOpen ? (
+              <AivoText style={[styles.rowReason, { color: colors.muted }]}>
+                {explanation.kind === "wording"
+                  ? explanation.text
+                  : t(explanation.key)}
+              </AivoText>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -220,6 +269,29 @@ const styles = StyleSheet.create({
   rowBody: {
     flex: 1,
     gap: 2,
+  },
+  rowTitleLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: PlanSpacing.sm,
+  },
+  chip: {
+    borderRadius: PlanRadius.pill,
+    paddingHorizontal: PlanSpacing.sm,
+    paddingVertical: 2,
+  },
+  chipText: {
+    ...Typography.caption,
+  },
+  whyAction: {
+    minHeight: 36,
+    justifyContent: "center",
+    alignSelf: "flex-start",
+  },
+  whyText: {
+    ...Typography.caption,
+    fontWeight: "700",
   },
   rowTitle: {
     ...Typography.body,

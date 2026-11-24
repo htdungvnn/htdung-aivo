@@ -11,6 +11,10 @@ import { useLocale } from "@/src/features/settings/locale-provider";
  * The bars show progress toward the target, not a reward for eating less. A
  * value that goes past the target is marked as such instead of being clamped
  * away, because the user needs to see that they went over.
+ *
+ * A day the user has not logged yet is not a day of zero calories. The
+ * headline shows a dash instead of a zero, so the user does not read the
+ * screen as "you ate nothing and you failed".
  */
 type MacroRow = {
   label: string;
@@ -24,9 +28,12 @@ type MacroRow = {
  */
 export function CalorieHeadline({
   consumed,
+  isEmpty = false,
   target,
 }: {
   consumed: NutritionSummary;
+  /** True when the user logged nothing at all today. */
+  isEmpty?: boolean;
   target: NutritionTarget | null;
 }) {
   const { locale, t } = useLocale();
@@ -52,7 +59,7 @@ export function CalorieHeadline({
         {t("common.today").toUpperCase()}
       </p>
       <p className="mt-3 text-[3rem] leading-none font-extrabold tracking-[-0.04em] text-ink">
-        {formatNumber(locale, consumed.calories)}
+        {isEmpty ? t("nutrition.unknownValue") : formatNumber(locale, consumed.calories)}
         <span className="text-[1.25rem] font-bold text-muted">
           {" "}
           / {formatNumber(locale, target.calories)} kcal
@@ -93,9 +100,12 @@ export function CalorieHeadline({
  */
 export function MacroRows({
   consumed,
+  isEmpty = false,
   target,
 }: {
   consumed: NutritionSummary;
+  /** True when the user logged nothing at all today. */
+  isEmpty?: boolean;
   target: NutritionTarget | null;
 }) {
   const { locale, t } = useLocale();
@@ -137,8 +147,12 @@ export function MacroRows({
                 {row.label}
               </span>
               <span className="text-[0.9375rem] font-semibold text-ink">
-                {formatNumber(locale, Math.round(row.current))} /{" "}
-                {formatNumber(locale, Math.round(row.target))}
+                {isEmpty
+                  ? t("nutrition.unknownValue")
+                  : `${formatNumber(locale, Math.round(row.current))} / ${formatNumber(
+                      locale,
+                      Math.round(row.target),
+                    )}`}
                 {row.unit}
               </span>
             </div>

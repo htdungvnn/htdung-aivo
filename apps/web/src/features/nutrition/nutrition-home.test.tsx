@@ -11,14 +11,14 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, push }),
 }));
 
-const getToday = vi.fn();
-const getHistory = vi.fn();
+const getDiary = vi.fn();
 const deleteMeal = vi.fn();
 const createMeal = vi.fn();
 
 vi.mock("./api", () => ({
-  getToday: () => getToday(),
-  getHistory: (from: string, to: string) => getHistory(from, to),
+  getDiary: () => getDiary(),
+  getToday: () => getDiary(),
+  getHistory: () => getDiary(),
   deleteMeal: (id: string) => deleteMeal(id),
   createMeal: (input: unknown) => createMeal(input),
   ApiError: class ApiError extends Error {
@@ -72,31 +72,41 @@ const meal = {
   },
   source: "SCAN",
   scanId: "scan-1",
+  hasPhoto: false,
+  aiNutrition: null,
   createdAt: "2026-11-12T12:00:00.000Z",
 };
+
+function diary(overrides: Record<string, unknown> = {}) {
+  return {
+    date: "2026-11-12",
+    consumed: meal.nutrition,
+    target,
+    remaining: {
+      calories: 1840 - 234,
+      protein: 120 - 4.9,
+      carbohydrates: 210 - 51.5,
+      fat: 60 - 0.4,
+      fiber: 25 - 0.6,
+    },
+    meals: [meal],
+    expectedSlot: "LUNCH",
+    remainingSlots: ["DINNER"],
+    plan: null,
+    recentFoods: [],
+    ...overrides,
+  };
+}
 
 describe("NutritionHome", () => {
   beforeEach(() => {
     replace.mockReset();
     push.mockReset();
-    getToday.mockReset();
-    getHistory.mockReset();
+    getDiary.mockReset();
     deleteMeal.mockReset();
     createMeal.mockReset();
 
-    getToday.mockResolvedValue({
-      date: "2026-11-12",
-      consumed: meal.nutrition,
-      target,
-      remaining: {
-        calories: 1840 - 234,
-        protein: 120 - 4.9,
-        carbohydrates: 210 - 51.5,
-        fat: 60 - 0.4,
-        fiber: 25 - 0.6,
-      },
-    });
-    getHistory.mockResolvedValue({ meals: [meal] });
+    getDiary.mockResolvedValue(diary());
   });
 
   it("shows the calories consumed against the target", async () => {
@@ -118,12 +128,60 @@ describe("NutritionHome", () => {
     expect(rows).toHaveTextContent("5 / 120g");
   });
 
-  it("offers the scan as the main action", async () => {
+  it("names the slot the day expects in the main action", async () => {
     render(<NutritionHome />);
 
     expect(await screen.findByTestId("nutrition-scan-cta")).toHaveTextContent(
-      "Quét món ăn của tôi",
+      "Ghi bữa trưa",
     );
+  });
+
+  it("offers the four actions of the nutrition feature", async () => {
+    render(<NutritionHome />);
+
+    expect(await screen.findByTestId("nutrition-action-scan")).toBeInTheDocument();
+    expect(
+      screen.getByTestId("nutrition-action-log"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId("nutrition-action-recommendations"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId("nutrition-action-history"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the state of the meal plan of the day", async () => {
+    getDiary.mockResolvedValue(
+      diary({
+        plan: { total: 3, eaten: 1, isEmpty: false, isComplete: false },
+      }),
+    );
+    render(<NutritionHome />);
+
+    const plan = await screen.findByTestId("nutrition-plan-state");
+    expect(plan).toHaveTextContent("Kế hoạch hôm nay: 1/3 món đã ăn");
+  });
+
+  it("shows a dash instead of zero calories on a day with no meal", async () => {
+    getDiary.mockResolvedValue(
+      diary({
+        meals: [],
+        consumed: {
+          calories: 0,
+          protein: 0,
+          carbohydrates: 0,
+          fat: 0,
+          fiber: 0,
+        },
+        expectedSlot: "LUNCH",
+      }),
+    );
+    render(<NutritionHome />);
+
+    const headline = await screen.findByTestId("nutrition-calorie-headline");
+    expect(headline).toHaveTextContent("—");
+    expect(headline).not.toHaveTextContent("0 /");
   });
 
   it("lists the meals of the day", async () => {
@@ -136,19 +194,30 @@ describe("NutritionHome", () => {
   });
 
   it("shows an empty state when nothing is logged", async () => {
-    getHistory.mockResolvedValue({ meals: [] });
+    getDiary.mockResolvedValue(
+      diary({
+        meals: [],
+        consumed: {
+          calories: 0,
+          protein: 0,
+          carbohydrates: 0,
+          fat: 0,
+          fiber: 0,
+        },
+      }),
+    );
     render(<NutritionHome />);
 
     expect(await screen.findByTestId("nutrition-empty")).toBeInTheDocument();
   });
 
   it("says that there is no target yet when the plan is missing", async () => {
-    getToday.mockResolvedValue({
-      date: "2026-11-12",
-      consumed: { calories: 0, protein: 0, carbohydrates: 0, fat: 0, fiber: 0 },
-      target: null,
-      remaining: null,
-    });
+    getDiary.mockResolvedValue(
+      diary({
+        target: null,
+        remaining: null,
+      }),
+    );
     render(<NutritionHome />);
 
     expect(
@@ -171,7 +240,7 @@ describe("NutritionHome", () => {
 
   it("sends an unauthenticated visitor to the login screen", async () => {
     const { ApiError } = await import("./api");
-    getToday.mockRejectedValue(
+    getDiary.mockRejectedValue(
       new ApiError("SESSION_INVALID", "Session invalid"),
     );
 
@@ -183,7 +252,7 @@ describe("NutritionHome", () => {
   });
 
   it("shows an error state when the day cannot be loaded", async () => {
-    getToday.mockRejectedValue(new Error("We couldn't load your nutrition."));
+    getDiary.mockRejectedValue(new Error("We couldn't load your nutrition."));
     render(<NutritionHome />);
 
     expect(

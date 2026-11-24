@@ -4,11 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import type { DailyNutrition, Meal } from "@aivo/types";
+import type { NutritionDiary } from "@aivo/types";
 import { emptyDiaryNotice, mealTypeLabels } from "@aivo/nutrition-content";
 import { formatNumber } from "@aivo/i18n";
 
-import { ApiError, createMeal, deleteMeal, getHistory, getToday } from "./api";
+import { ApiError, deleteMeal, getDiary } from "./api";
 import { CalorieHeadline, MacroRows } from "./components/nutrition-progress";
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
@@ -18,9 +18,10 @@ import { ErrorState } from "@aivo/ui";
 /**
  * The nutrition home screen.
  *
- * It shows the progress of the day, the quick action of scanning a meal and
- * the diary of the day. Every number comes from the server; the screen never
- * calculates a target of its own.
+ * It shows the progress of the day, the one action the day expects and the
+ * diary of the day. Every number comes from the server; the screen never
+ * calculates a target of its own and never decides which meal the user
+ * should log.
  */
 type LoadState = "loading" | "ready" | "error";
 
@@ -30,20 +31,18 @@ export function NutritionHome() {
   const failureMessage = useFailureMessage();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
-  const [today, setToday] = useState<DailyNutrition | null>(null);
-  const [meals, setMeals] = useState<Meal[]>([]);
+  const [diary, setDiary] = useState<NutritionDiary | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const load = useCallback(() => {
     let active = true;
 
-    void Promise.all([getToday(), getMealsOfToday()])
-      .then(([daily, dailyMeals]) => {
+    void getDiary()
+      .then((result) => {
         if (!active) {
           return;
         }
-        setToday(daily);
-        setMeals(dailyMeals);
+        setDiary(result);
         setLoadState("ready");
       })
       .catch((caught) => {
@@ -106,55 +105,21 @@ export function NutritionHome() {
   }
 
   const mealLabels = mealTypeLabels(locale);
+  const meals = diary?.meals ?? [];
+  const consumed = diary?.consumed ?? null;
+  const target = diary?.target ?? null;
+
+  /**
+   * The day with no meal in it.
+   *
+   * A day the user has not logged yet is not a day of zero calories: it is a
+   * day the screen knows nothing about yet, so it says so.
+   */
+  const isEmpty = meals.length === 0;
 
   return (
     <div className="min-h-screen bg-canvas px-6 py-10 text-ink">
       <div className="mx-auto flex max-w-4xl flex-col gap-8">
-        <nav aria-label={t("nutrition.sections")} className="flex flex-wrap gap-2">
-          <Link
-            className="rounded-full bg-brand-surface px-4 py-2 text-sm font-semibold text-white"
-            href="/plan/nutrition"
-          >
-            {t("common.today")}
-          </Link>
-          <Link
-            className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted hover:text-brand"
-            href="/plan/nutrition/scan"
-          >
-            {t("nav.scan")}
-          </Link>
-          <Link
-            className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted hover:text-brand"
-            href="/plan/nutrition/recommendations"
-          >
-            {t("nav.recommendations")}
-          </Link>
-          <Link
-            className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted hover:text-brand"
-            href="/plan/nutrition/log"
-          >
-            {t("nutrition.library.title")}
-          </Link>
-          <Link
-            className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted hover:text-brand"
-            href="/plan/nutrition/history"
-          >
-            {t("nutrition.history.title")}
-          </Link>
-          <Link
-            className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted hover:text-brand"
-            href="/meals"
-          >
-            {t("nav.mealPlan")}
-          </Link>
-          <Link
-            className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted hover:text-brand"
-            href="/coach"
-          >
-            {t("nav.coach")}
-          </Link>
-        </nav>
-
         <h1 className="text-[2.25rem] leading-[1.1] font-extrabold tracking-[-0.035em] text-ink">
           {t("nutrition.title")}
         </h1>
@@ -162,7 +127,7 @@ export function NutritionHome() {
         <section className="rounded-[var(--radius-panel)] border border-line bg-surface p-8">
           <CalorieHeadline
             consumed={
-              today?.consumed ?? {
+              consumed ?? {
                 calories: 0,
                 protein: 0,
                 carbohydrates: 0,
@@ -170,12 +135,13 @@ export function NutritionHome() {
                 fiber: 0,
               }
             }
-            target={today?.target ?? null}
+            isEmpty={isEmpty}
+            target={target}
           />
           <div className="mt-7">
             <MacroRows
               consumed={
-                today?.consumed ?? {
+                consumed ?? {
                   calories: 0,
                   protein: 0,
                   carbohydrates: 0,
@@ -183,18 +149,82 @@ export function NutritionHome() {
                   fiber: 0,
                 }
               }
-              target={today?.target ?? null}
+              isEmpty={isEmpty}
+              target={target}
             />
           </div>
         </section>
 
+        {diary?.plan ? (
+          <section
+            className="rounded-[var(--radius-card)] border border-line bg-surface p-5"
+            data-testid="nutrition-plan-state"
+          >
+            <p className="text-sm font-semibold text-ink">
+              {t("nutrition.mealPlanToday", {
+                eaten: diary.plan.eaten,
+                total: diary.plan.total,
+              })}
+            </p>
+            <p className="mt-1 text-sm text-muted">
+              {diary.plan.isComplete
+                ? t("nutrition.mealPlanComplete")
+                : t("nutrition.buildMealPlan")}
+            </p>
+          </section>
+        ) : null}
+
+        {/*
+          The one action of the day.
+
+          The button names the slot the day expects, so the user does not
+          have to read the screen to work out what the app wants from them.
+        */}
         <Link
           className="block rounded-[var(--radius-panel)] bg-accent px-7 py-5 text-center text-[1.0625rem] font-semibold text-accent-ink transition-colors hover:bg-accent-soft"
           data-testid="nutrition-scan-cta"
           href="/plan/nutrition/scan"
         >
-          📷 {t("nutrition.scanMyFood")}
+          📷{" "}
+          {diary?.expectedSlot
+            ? t("nutrition.logSlot", {
+                meal: mealLabels[diary.expectedSlot].toLowerCase(),
+              })
+            : t("nutrition.scanMyFood")}
         </Link>
+
+        {/*
+          The four actions of the nutrition feature.
+
+          The pills of the header offered seven destinations and none of them
+          told the user what they do. The row names the four things a user
+          does with the nutrition of a day.
+        */}
+        <nav
+          aria-label={t("nutrition.sections")}
+          className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+        >
+          <ActionCard
+            href="/plan/nutrition/scan"
+            label={t("nav.scan")}
+            testId="nutrition-action-scan"
+          />
+          <ActionCard
+            href="/plan/nutrition/log"
+            label={t("nutrition.library.title")}
+            testId="nutrition-action-log"
+          />
+          <ActionCard
+            href="/plan/nutrition/recommendations"
+            label={t("nav.recommendations")}
+            testId="nutrition-action-recommendations"
+          />
+          <ActionCard
+            href="/plan/nutrition/history"
+            label={t("nutrition.history.title")}
+            testId="nutrition-action-history"
+          />
+        </nav>
 
         <section>
           <h2 className="text-sm font-semibold tracking-wide text-brand/70">
@@ -258,12 +288,24 @@ export function NutritionHome() {
 }
 
 /**
- * The meals of the current day.
+ * One action of the nutrition feature.
  */
-async function getMealsOfToday(): Promise<Meal[]> {
-  const date = new Date().toISOString().slice(0, 10);
-  const { meals } = await getHistory(date, date);
-  return meals;
+function ActionCard({
+  href,
+  label,
+  testId,
+}: {
+  href: string;
+  label: string;
+  testId: string;
+}) {
+  return (
+    <Link
+      className="rounded-[var(--radius-card)] border border-line bg-surface px-4 py-3 text-center text-sm font-semibold text-ink transition-colors hover:border-brand/40 hover:text-brand"
+      data-testid={testId}
+      href={href}
+    >
+      {label}
+    </Link>
+  );
 }
-
-export { createMeal };

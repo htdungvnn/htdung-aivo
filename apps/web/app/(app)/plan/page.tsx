@@ -11,9 +11,12 @@ import { PLAN_SECTIONS } from "@/src/features/navigation/plan-sections";
  * The Plan destination.
  *
  * The Plan answers the question "what should I do?". The schedule of the day
- * comes first, then every part of the plan: the schedule of the day, of the
- * week and of the month, the missions, the nutrition and the preferences of
- * the schedule. The missions card stays on the home screen.
+ * comes first, because the day itself is the answer: the user opens the
+ * Plan and sees what the day holds, without a click.
+ *
+ * The other parts of the plan sit below it: the schedule of the week and of
+ * the month, the missions, the nutrition and the preferences of the
+ * schedule. The missions card stays on the home screen.
  */
 export default function PlanPage() {
   const { t } = useLocale();
@@ -27,6 +30,13 @@ export default function PlanPage() {
         <p className="text-[1.0625rem] text-muted">{t("plan.question")}</p>
       </header>
 
+      {/*
+        The day itself.
+
+        The summary shows the activities of the day and the actions of the
+        day, so the user never has to click to find out what to do. The full
+        screen of the day is one tap below it.
+      */}
       <ScheduleTodaySummary />
 
       <nav aria-label={t("plan.title")}>

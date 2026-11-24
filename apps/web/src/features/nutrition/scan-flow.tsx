@@ -48,7 +48,7 @@ export function ScanFlow() {
       dismissPaywall();
 
       try {
-        const created = await scanFood(file, mealType);
+        const created = await scanFood(file);
 
         /*
          * The scan is read back from the server, so the confirmation always
@@ -67,6 +67,9 @@ export function ScanFlow() {
             confidence: candidate.confidence,
           })),
         );
+        // The slot of the analysis is the slot the user picked before the
+        // photo. The confirmation lets the user move it.
+        setMealType(result.mealType);
         setStep("confirm");
       } catch (caught) {
         if (caught instanceof ApiError && caught.code === "SESSION_INVALID") {
@@ -86,7 +89,7 @@ export function ScanFlow() {
         setIsAnalyzing(false);
       }
     },
-    [locale, mealType, router, readPaywall],
+    [locale, router, readPaywall],
   );
 
   const changeGrams = useCallback((id: string, grams: number) => {
@@ -119,7 +122,7 @@ export function ScanFlow() {
 
     try {
       await createMeal({
-        type: scan.mealType,
+        type: mealType,
         scanId: scan.id,
         foods: candidates.map((candidate) => ({
           foodId: candidate.foodId ?? undefined,
@@ -138,7 +141,7 @@ export function ScanFlow() {
     } finally {
       setIsSaving(false);
     }
-  }, [candidates, router, scan, failureMessage]);
+  }, [candidates, router, scan, mealType, failureMessage]);
 
   return (
     <div className="min-h-screen bg-canvas px-6 py-10 text-ink">
@@ -150,16 +153,16 @@ export function ScanFlow() {
         {step === "capture" ? (
           <CaptureStep
             isAnalyzing={isAnalyzing}
-            mealType={mealType}
-            onMealTypeChange={setMealType}
             onSubmit={(file) => void analyze(file)}
           />
         ) : scan ? (
           <ConfirmStep
             candidates={candidates}
             isSaving={isSaving}
+            mealType={mealType}
             onConfirm={() => void confirm()}
             onGramsChange={changeGrams}
+            onMealTypeChange={setMealType}
             onRemove={remove}
             scan={scan}
           />

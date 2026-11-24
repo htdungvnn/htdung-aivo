@@ -33,8 +33,10 @@ import {
 /**
  * The nutrition home screen of the mobile app.
  *
- * It shows the progress of the day, the scan action and the diary of the day.
- * Every number comes from the server.
+ * It shows the progress of the day, the one action the day expects and the
+ * diary of the day. Every number comes from the server, and the server also
+ * names the slot of the day: the screen never decides which meal the user
+ * should log.
  */
 export function NutritionHomeScreen() {
   const router = useRouter();
@@ -42,7 +44,7 @@ export function NutritionHomeScreen() {
   const styles = useStyles();
   const colors = useNutritionColors();
   const { locale, t } = useLocale();
-  const { loadState, today, meals, errorMessage, removeMeal } =
+  const { loadState, diary, meals, errorMessage, removeMeal } =
     useNutritionDiary();
 
   if (loadState === "loading") {
@@ -68,9 +70,24 @@ export function NutritionHomeScreen() {
     );
   }
 
-  const consumed = today?.consumed;
-  const target = today?.target;
+  const consumed = diary?.consumed;
+  const target = diary?.target;
   const mealTypes = mealTypeLabels(locale);
+
+  /**
+   * The day with no meal in it.
+   *
+   * A day the user has not logged yet is not a day of zero calories: the
+   * screen shows a dash instead, so the user does not read it as a failure.
+   */
+  const isEmpty = meals.length === 0;
+
+  /**
+   * The slot the day expects right now.
+   *
+   * The server decides it, so both clients propose the same action.
+   */
+  const expectedSlot = diary?.expectedSlot ?? null;
 
   return (
     <ScrollView
@@ -96,7 +113,9 @@ export function NutritionHomeScreen() {
           <>
             <View style={styles.calorieRow}>
               <AivoText style={styles.calorieValue}>
-                {formatNumber(locale, consumed?.calories ?? 0)}
+                {isEmpty
+                  ? t("nutrition.unknownValue")
+                  : formatNumber(locale, consumed?.calories ?? 0)}
               </AivoText>
               <AivoText style={styles.calorieTarget}>
                 {" "}
@@ -107,18 +126,21 @@ export function NutritionHomeScreen() {
             <View style={styles.bars}>
               <NutritionBar
                 current={consumed?.protein ?? 0}
+                isEmpty={isEmpty}
                 label={t("nutrition.macroProtein")}
                 target={target.proteinGrams}
                 unit="g"
               />
               <NutritionBar
                 current={consumed?.carbohydrates ?? 0}
+                isEmpty={isEmpty}
                 label={t("nutrition.macroCarbs")}
                 target={target.carbohydrateGrams}
                 unit="g"
               />
               <NutritionBar
                 current={consumed?.fat ?? 0}
+                isEmpty={isEmpty}
                 label={t("nutrition.macroFat")}
                 target={target.fatGrams}
                 unit="g"
@@ -142,9 +164,44 @@ export function NutritionHomeScreen() {
       {/* Without a target, the way to get one sits right under the card. */}
       {target ? null : <FinishSetupPrompt testID="nutrition-finish-setup" />}
 
+      {/*
+        The state of the meal plan of the day.
+
+        The user learns that they have a plan from a screen they have to open,
+        and from there they cannot tell whether they already ate it. The
+        home answers that in one line.
+      */}
+      {diary?.plan ? (
+        <View style={styles.planCard} testID="nutrition-plan-state">
+          <AivoText style={styles.planTitle}>
+            {t("nutrition.mealPlanToday", {
+              eaten: diary.plan.eaten,
+              total: diary.plan.total,
+            })}
+          </AivoText>
+          <AivoText style={styles.planHint}>
+            {diary.plan.isComplete
+              ? t("nutrition.mealPlanComplete")
+              : t("nutrition.buildMealPlan")}
+          </AivoText>
+        </View>
+      ) : null}
+
+      {/*
+        The one action of the day.
+
+        The button names the slot the day expects, so the user does not have
+        to read the screen to work out what the app wants from them.
+      */}
       <Button
         icon={<Ionicons name="camera" size={20} color={colors.onBrandSurface} />}
-        label={t("nutrition.scanMyFood")}
+        label={
+          expectedSlot
+            ? t("nutrition.logSlot", {
+                meal: mealTypes[expectedSlot].toLowerCase(),
+              })
+            : t("nutrition.scanMyFood")
+        }
         onPress={() => router.push("/plan/nutrition/scan")}
         testID="nutrition-scan-cta"
       />
@@ -264,6 +321,21 @@ function useStyles() {
           borderRadius: NutritionRadius.xl,
           padding: NutritionSpacing.xl,
           gap: NutritionSpacing.md,
+        },
+        planCard: {
+          backgroundColor: colors.surface,
+          borderRadius: NutritionRadius.lg,
+          padding: NutritionSpacing.lg,
+          gap: NutritionSpacing.xs,
+        },
+        planTitle: {
+          color: colors.ink,
+          fontSize: 15,
+          fontWeight: "700",
+        },
+        planHint: {
+          color: colors.muted,
+          fontSize: 14,
         },
         calorieRow: {
           flexDirection: "row",

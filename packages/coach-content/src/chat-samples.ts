@@ -11,16 +11,29 @@ import type { TranslationKey } from "@aivo/i18n";
  * user has to study. Six questions cover the day of a user: the plan, the
  * food, the protein, the training, the goal and the recovery.
  *
- * Every sample carries the icon of its subject, so the row reads at a glance
- * and the user finds the question he had in mind before he reads it.
+ * Every sample carries the subject of the question, so the row reads at a
+ * glance and the user finds the question he had in mind before he reads it.
+ *
+ * The list lives in this package so the Web app and the Mobile app offer
+ * the same questions: a user who learned a question on one platform finds
+ * it on the other.
  */
+
+/** The subject of a sample message. */
+export type CoachChatSampleSubject =
+  | "plan"
+  | "meal"
+  | "protein"
+  | "workout"
+  | "weight"
+  | "recovery";
 
 /** One sample message of the coach. */
 export type CoachChatSample = {
   /** The key of the question. */
   key: TranslationKey;
-  /** The icon of the subject of the question. */
-  icon: "arrow-back" | "restaurant" | "nutrition" | "barbell" | "scale" | "moon";
+  /** The subject of the question. */
+  subject: CoachChatSampleSubject;
   /**
    * True when the question is the one the coach suggests today.
    *
@@ -36,12 +49,12 @@ export type CoachChatSample = {
 export const COACH_CHAT_SAMPLES: readonly CoachChatSample[] = [
   {
     key: "coach.chat.sample.planDay",
-    icon: "arrow-back",
+    subject: "plan",
     suggested: true,
   },
-  { key: "coach.chat.sample.mealBudget", icon: "restaurant" },
-  { key: "coach.chat.sample.mealProtein", icon: "nutrition" },
-  { key: "coach.chat.sample.workoutBeginner", icon: "barbell" },
-  { key: "coach.chat.sample.weightGoal", icon: "scale" },
-  { key: "coach.chat.sample.recovery", icon: "moon" },
+  { key: "coach.chat.sample.mealBudget", subject: "meal" },
+  { key: "coach.chat.sample.mealProtein", subject: "protein" },
+  { key: "coach.chat.sample.workoutBeginner", subject: "workout" },
+  { key: "coach.chat.sample.weightGoal", subject: "weight" },
+  { key: "coach.chat.sample.recovery", subject: "recovery" },
 ];

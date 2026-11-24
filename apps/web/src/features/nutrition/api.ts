@@ -6,6 +6,7 @@ import type {
   MealPlan,
   MealPlanReplaceRequest,
   MealType,
+  NutritionDiary,
   NutritionErrorCode,
   RecommendationRequest,
   RecommendationResponse,
@@ -43,6 +44,37 @@ export async function getToday(date?: string): Promise<DailyNutrition> {
 }
 
 /**
+ * The diary of the day.
+ *
+ * The endpoint answers with everything the nutrition home shows in one read:
+ * the nutrition of the day, the meals of the day, the slot the day expects
+ * right now, the state of the meal plan and the foods the user ate
+ * recently.
+ */
+export async function getDiary(date?: string): Promise<NutritionDiary> {
+  const query = new URLSearchParams({
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+  });
+
+  if (date) {
+    query.set("date", date);
+  }
+
+  const response = await fetch(
+    `${API_BASE_URL}/nutrition/diary?${query.toString()}`,
+    {
+      credentials: "include",
+    },
+  );
+
+  if (!response.ok) {
+    throw await toNutritionError(response);
+  }
+
+  return (await response.json()) as NutritionDiary;
+}
+
+/**
  * The meals of a date range.
  */
 export async function getHistory(
@@ -70,13 +102,20 @@ export async function getHistory(
  * The photo is sent as a multipart body. On a paid plan the server keeps it
  * for 30 days to recalculate the nutrition and to build the reports; on the
  * Free plan it is analysed and dropped.
+ *
+ * The slot of the meal is not sent: the user photographs the dish before he
+ * knows when he will eat it, so the slot is chosen at the confirmation. The
+ * server reads the slot of the day from the time zone of the user.
  */
 export async function scanFood(
   image: Blob,
-  mealType: MealType,
+  timeZone?: string,
 ): Promise<FoodScan> {
   const form = new FormData();
-  form.append("mealType", mealType);
+  form.append(
+    "tz",
+    timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC",
+  );
   form.append("image", image, "meal.jpg");
 
   const response = await fetch(`${API_BASE_URL}/nutrition/scans`, {

@@ -157,3 +157,9 @@ export {
   PROGRAM_TEMPLATES,
   PROGRAM_TEMPLATE_VERSION,
 } from "./programs";
+
+export {
+  COACH_CHAT_SAMPLES,
+  type CoachChatSample,
+  type CoachChatSampleSubject,
+} from "./chat-samples";

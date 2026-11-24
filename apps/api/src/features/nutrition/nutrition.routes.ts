@@ -15,12 +15,16 @@ import {
   mealPlanRequestSchema,
   mealPlanSchema,
   mealSchema,
+  nutritionDiaryQuerySchema,
+  nutritionDiarySchema,
   nutritionScanRequestSchema,
   recommendationRequestSchema,
   recommendationResponseSchema,
   updateMealRequestSchema,
 } from "@aivo/validation";
 import { resolver } from "hono-openapi";
+
+import { currentMealSlot, hourInTimeZone } from "@aivo/analytics";
 
 import type { NutritionRepository, OnboardingRepository } from "../../db/types";
 import { getAuthContext, requireAuth } from "../../middleware/auth.middleware";
@@ -42,6 +46,8 @@ import type { FeatureGuard } from "../billing/billing.guard";
 import type { HealthSnapshotService } from "../health/health-snapshot.service";
 import { MealPlanService } from "./planning/meal-plan.service";
 import { MealService } from "./diary/meal.service";
+import { NutritionDiaryService } from "./diary/nutrition-diary.service";
+import { localDate } from "./diary/meal.service";
 import { NutritionError, nutritionErrors } from "./nutrition.errors";
 import { NutritionTargetService } from "./target.service";
 import { RecommendationService } from "./recommendation/recommendation.service";
@@ -88,6 +94,13 @@ export type NutritionRoutesOptions = {
   confidenceThreshold: number;
   now: () => Date;
   /**
+   * The time zone of the user.
+   *
+   * The day of the diary belongs to the user and not to the server. The
+   * client sends the time zone it reads, and this value is the fallback.
+   */
+  timeZone?: string;
+  /**
    * The guard of the paid features.
    *
    * The guard meters the AI features of the nutrition domain. It is optional
@@ -130,6 +143,7 @@ function nutritionErrorResponse(error: unknown): Response {
  */
 export type NutritionRouteDependencies = {
   mealService: MealService;
+  diaryService: NutritionDiaryService;
   scanService: FoodScanService;
   recommendationService: RecommendationService;
   planService: MealPlanService;
@@ -150,6 +164,14 @@ export type NutritionRouteDependencies = {
   maxImageBytes: number;
   /** The clock of the routes. */
   now: () => Date;
+  /**
+   * The time zone of the user.
+   *
+   * The day of the diary belongs to the user and not to the server, so the
+   * endpoint falls back to the time zone of the product when the client does
+   * not send one.
+   */
+  timeZone: string;
 };
 
 /**
@@ -186,9 +208,10 @@ export const NUTRITION_ROUTES: RouteSpecification<
                   type: "string",
                   enum: ["BREAKFAST", "LUNCH", "DINNER", "SNACK"],
                 },
+                tz: { type: "string" },
                 image: { type: "string", format: "binary" },
               },
-              required: ["mealType", "image"],
+              required: ["image"],
             },
           },
         },
@@ -220,7 +243,8 @@ export const NUTRITION_ROUTES: RouteSpecification<
       const form = await c.req.formData().catch(() => null);
 
       const parsed = nutritionScanRequestSchema.safeParse({
-        mealType: form?.get("mealType"),
+        mealType: form?.get("mealType") ?? undefined,
+        tz: form?.get("tz") ?? undefined,
       });
       if (!parsed.success) {
         return errorResponse(
@@ -232,13 +256,27 @@ export const NUTRITION_ROUTES: RouteSpecification<
 
       const auth = getAuthContext(c);
 
+      const timeZone = parsed.data.tz ?? deps.timeZone;
+      const hour = hourInTimeZone(deps.now(), timeZone) ?? 0;
+
+      /**
+       * The slot of the meal.
+       *
+       * The user photographs the dish before he knows when he will eat it,
+       * so the slot is chosen at the confirmation. Without a slot the
+       * server uses the slot the day expects right now, so the analysis is
+       * still made against a sensible meal.
+       */
+      const mealType =
+        parsed.data.mealType ?? currentMealSlot({ hour }) ?? "LUNCH";
+
       try {
         const file = readImage(form, deps.maxImageBytes);
         const scan = await deps.scanService.analyze({
           userId: auth.userId,
           imageBytes: new Uint8Array(await file.arrayBuffer()),
           mediaType: file.type,
-          mealType: parsed.data.mealType,
+          mealType,
         });
         return c.json(scan);
       } catch (error) {
@@ -333,6 +371,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
               auth.userId,
               parsed.data.scanId,
               parsed.data.foods,
+              parsed.data.type,
             )
           : await deps.mealService.createManual(auth.userId, {
               type: parsed.data.type,
@@ -503,6 +542,65 @@ export const NUTRITION_ROUTES: RouteSpecification<
           // shared proxy.
           "Cache-Control": "private, max-age=3600",
         });
+      } catch (error) {
+        return nutritionErrorResponse(error);
+      }
+    },
+  },
+
+  /**
+   * The state of the nutrition of the day.
+   *
+   * The endpoint answers with everything the nutrition home needs in one
+   * read: the nutrition of the day, the meals of the day, the slot the day
+   * expects right now, the state of the meal plan and the foods the user
+   * ate recently.
+   */
+  {
+    method: "get",
+    path: "/diary",
+    spec: {
+      operationId: "readNutritionDiary",
+      summary: "Read the diary of the day",
+      description:
+        "Returns the state of the nutrition of a day: what the user ate, the target of the day, the meals of the day, the slot the day expects right now, the state of the meal plan and the foods the user ate recently. Without a date the current day is used.",
+      tags: ["Nutrition"],
+      security: SESSION_SECURITY,
+      parameters: queryParameters(nutritionDiaryQuerySchema),
+      responses: {
+        200: jsonResponse("The diary of the day.", nutritionDiarySchema),
+        401: errorResponses[401],
+        500: errorResponses[500],
+      },
+    },
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
+
+      const auth = getAuthContext(c);
+
+      const parsed = nutritionDiaryQuerySchema.safeParse({
+        date: c.req.query("date"),
+        tz: c.req.query("tz"),
+      });
+
+      if (!parsed.success) {
+        return errorResponse("INVALID_REQUEST", "The request is invalid.", 400);
+      }
+
+      const timeZone = parsed.data.tz ?? deps.timeZone;
+      const date =
+        parsed.data.date ?? localDate(deps.now().toISOString(), timeZone);
+
+      try {
+        const diary = await deps.diaryService.getDiary(
+          auth.userId,
+          date,
+          timeZone,
+        );
+        return c.json(diary);
       } catch (error) {
         return nutritionErrorResponse(error);
       }
@@ -1014,8 +1112,22 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
     healthSnapshot: options.healthSnapshotService ?? null,
   });
 
+  const planService = new MealPlanService({
+    repository: options.repository,
+    onboardingRepository: options.onboardingRepository,
+    targetService,
+    now: options.now,
+    guard: options.guard ?? null,
+  });
+
   const dependencies: NutritionRouteDependencies = {
     mealService,
+    diaryService: new NutritionDiaryService({
+      mealService,
+      planService,
+      now: options.now,
+      timeZone: options.timeZone ?? "Asia/Ho_Chi_Minh",
+    }),
     scanService: new FoodScanService({
       repository: options.repository,
       provider: options.provider,
@@ -1034,13 +1146,7 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
       now: options.now,
       guard: options.guard ?? null,
     }),
-    planService: new MealPlanService({
-      repository: options.repository,
-      onboardingRepository: options.onboardingRepository,
-      targetService,
-      now: options.now,
-      guard: options.guard ?? null,
-    }),
+    planService,
     authOptions: {
       repository: options.authRepository,
       sessionSecret: options.config.sessionSecret,
@@ -1051,6 +1157,7 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
     photoStore: options.photoStore ?? null,
     maxImageBytes: options.maxImageBytes,
     now: options.now,
+    timeZone: options.timeZone ?? "Asia/Ho_Chi_Minh",
   };
 
   registerRoutes(app, NUTRITION_ROUTES, dependencies);

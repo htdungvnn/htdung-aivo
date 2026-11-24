@@ -36,7 +36,7 @@ export type NavigationRoute = {
 export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
   // Home.
   { pattern: "/home", destination: "home", placeholder: false },
-  { pattern: "/home/missions", destination: "home", placeholder: true },
+  { pattern: "/home/missions", destination: "home", placeholder: false },
   { pattern: "/home/streak", destination: "home", placeholder: false },
 
   // Plan.
@@ -69,7 +69,7 @@ export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
   { pattern: "/plan/nutrition/log", destination: "plan", placeholder: false },
   { pattern: "/plan/nutrition/history", destination: "plan", placeholder: false },
   { pattern: "/plan/nutrition/capture", destination: "plan", placeholder: true },
-  { pattern: "/plan/missions", destination: "plan", placeholder: false },
+  { pattern: "/plan/missions", destination: "home", placeholder: false },
   { pattern: "/plan/week", destination: "plan", placeholder: false },
 
   // Coach.

@@ -171,6 +171,55 @@ async function mockNutrition(page: Page) {
     plan: null as typeof plan | null,
   };
 
+  /*
+   * The home of the nutrition reads one endpoint: the diary of the day.
+   *
+   * The endpoint answers with the nutrition of the day, the meals of the
+   * day, the slot the day expects, the state of the meal plan and the foods
+   * the user ate recently. The screen does not read `/nutrition/today` and
+   * `/nutrition/history` on its own any more.
+   */
+  await page.route(
+    (url) => isApi(url) && url.pathname === "/nutrition/diary",
+    async (route: Route) => {
+      const consumed = model.meals.reduce(
+        (total, entry) => ({
+          calories: total.calories + entry.nutrition.calories,
+          protein: total.protein + entry.nutrition.protein,
+          carbohydrates: total.carbohydrates + entry.nutrition.carbohydrates,
+          fat: total.fat + entry.nutrition.fat,
+          fiber: total.fiber + entry.nutrition.fiber,
+        }),
+        { calories: 0, protein: 0, carbohydrates: 0, fat: 0, fiber: 0 },
+      );
+
+      await fulfillJson(route, 200, {
+        date: "2026-11-12",
+        consumed,
+        target,
+        remaining: {
+          calories: target.calories - consumed.calories,
+          protein: target.proteinGrams - consumed.protein,
+          carbohydrates: target.carbohydrateGrams - consumed.carbohydrates,
+          fat: target.fatGrams - consumed.fat,
+          fiber: target.fiberGrams - consumed.fiber,
+        },
+        meals: model.meals,
+        expectedSlot: "LUNCH",
+        remainingSlots: ["DINNER", "SNACK"],
+        plan: model.plan
+          ? {
+              total: 1,
+              eaten: model.meals.length,
+              isEmpty: false,
+              isComplete: false,
+            }
+          : null,
+        recentFoods: [],
+      });
+    },
+  );
+
   await page.route(
     (url) => isApi(url) && url.pathname === "/nutrition/today",
     async (route: Route) => {

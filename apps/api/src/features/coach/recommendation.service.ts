@@ -197,20 +197,45 @@ export class RecommendationService {
   }
 
   /**
-   * The recommendations of the latest session of the user.
+   * Generate the recommendations of a session and never fail the event.
+   *
+   * The method is the quiet entry point of the service: a session was
+   * stored and the training happened, so a recommendation that cannot be
+   * produced is a missing suggestion, not a failed upload.
    *
    * The state the recommendations reason about is the one of the **latest
-   * snapshot**: it is the conclusion of the engine at the moment of the last
-   * event.
+   * snapshot**: it is the conclusion of the engine at the moment of the
+   * event. A user without a state has no recommendation, because a
+   * recommendation without a state would be a guess.
+   */
+  async generateQuietly(userId: string, sessionId: string): Promise<void> {
+    try {
+      const snapshot = this.healthSnapshot
+        ? await this.healthSnapshot.ensureLatest(userId)
+        : (await this.healthRepository?.findLatestSnapshot(userId)) ?? null;
+
+      if (!snapshot?.bodyState) {
+        return;
+      }
+
+      await this.recommend(userId, sessionId, snapshot.bodyState);
+    } catch {
+      // The recommendations are a suggestion. A failure to produce one
+      // never undoes the training that was stored.
+    }
+  }
+
+  /**
+   * The recommendations of the latest session of the user.
    *
-   * The recommendations are never stored: a read that stored a row would
-   * duplicate them on every refresh of the screen. They are therefore
-   * computed on the fly from the state, and they are the same numbers every
-   * time.
+   * The recommendations of the latest session are **stored**, because they
+   * were produced when the session was uploaded: they reason about the state
+   * of that moment, and a state that moved on since then would produce a
+   * different answer. A user whose sessions predate the stored rows has no
+   * stored recommendation, so the state is computed on the spot.
    *
-   * A user whose sessions predate the last write has no state, so it is
-   * computed on the spot. A user who never trained has no state at all, and
-   * the route answers with no recommendation instead of a guessed one.
+   * A user who never trained has no state at all, and the route answers
+   * with no recommendation instead of a guessed one.
    */
   async getLatest(
     userId: string,
@@ -221,6 +246,12 @@ export class RecommendationService {
 
     if (!snapshot?.bodyState) {
       return { recommendations: [], aiUnavailable: false };
+    }
+
+    const stored = await this.readStoredRecommendations(userId);
+
+    if (stored.length > 0) {
+      return { recommendations: stored, aiUnavailable: false };
     }
 
     const drafts = this.buildDrafts(snapshot.bodyState);
@@ -238,6 +269,31 @@ export class RecommendationService {
       })),
       aiUnavailable: false,
     };
+  }
+
+  /**
+   * The recommendations that were stored for the latest session.
+   *
+   * The rows are keyed by the identifier of the session, so the
+   * recommendations of the latest session are the ones that were produced
+   * when it was uploaded.
+   */
+  private async readStoredRecommendations(
+    userId: string,
+  ): Promise<CoachRecommendation[]> {
+    const sessions = await this.repository.listSessions(userId, null, null);
+
+    const latest = sessions.sort((left, right) =>
+      right.completedAt.localeCompare(left.completedAt),
+    )[0];
+
+    if (!latest) {
+      return [];
+    }
+
+    const rows = await this.repository.listRecommendations(userId, latest.id);
+
+    return rows.map(toRecommendation);
   }
 
   /**

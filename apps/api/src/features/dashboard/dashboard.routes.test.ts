@@ -5,8 +5,10 @@ import {
   createMemoryAuthRepository,
   createMemoryBodyRepository,
   createMemoryCoachRepository,
+  createMemoryMissionRepository,
   createMemoryNutritionRepository,
   createMemoryOnboardingRepository,
+  createMemoryScheduleRepository,
   createRecordingEmailService,
 } from "../../../test/fakes/memory";
 import { createTestConfig } from "../../../test/fakes/config";
@@ -48,6 +50,8 @@ function createApp() {
     onboardingRepository,
     nutritionRepository,
     coachRepository,
+    missionRepository: createMemoryMissionRepository(),
+    scheduleRepository: createMemoryScheduleRepository(),
     dashboardConfig: resolveDashboardConfig({}),
     now: clock.now,
   });

@@ -1,25 +1,29 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
 import type { ScheduleDayResponse } from "@aivo/types";
+import {
+  itemExplanation,
+  itemState,
+  itemStatusKey,
+  itemTitleKey,
+} from "@aivo/schedule-content";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
 
 import { getScheduleToday } from "./api";
-import { itemState, itemTitleKey } from "./view-model";
-
-/** The number of activities the summary lists. */
-const VISIBLE_ITEMS = 4;
 
 /**
- * The summary of today's schedule, for the top of the Plan destination.
+ * The plan of the day, for the top of the Plan destination.
  *
- * The summary reads the same data as the full screen of the day and lists the
- * next activities. A failure or an empty day never blocks the Plan: the
- * links below the summary stay usable, so the summary renders a quiet
- * sentence instead of a banner.
+ * The Plan answers the question "what should I do?". The summary shows the
+ * day itself: every activity of the day, in the order of the clock, with its
+ * status. The user opens the Plan and knows what the day holds, without a
+ * click.
+ *
+ * The full screen of the day adds the actions, so it is one tap below.
  */
 export function ScheduleTodaySummary() {
   const { t } = useLocale();
@@ -28,41 +32,28 @@ export function ScheduleTodaySummary() {
     "loading",
   );
 
-  useEffect(() => {
+  const load = useCallback(() => {
     let active = true;
 
-    const read = async () => {
-      try {
-        const result = await getScheduleToday();
-
+    void getScheduleToday()
+      .then((result) => {
         if (active) {
           setDay(result);
           setStatus("ready");
         }
-      } catch {
+      })
+      .catch(() => {
         if (active) {
           setStatus("error");
         }
-      }
-    };
-
-    void read();
+      });
 
     return () => {
       active = false;
     };
   }, []);
 
-  const pending =
-    day?.items.filter((item) => {
-      const state = itemState(item);
-
-      return state !== "done" && state !== "missed";
-    }) ?? [];
-  const listed = (pending.length > 0 ? pending : (day?.items ?? [])).slice(
-    0,
-    VISIBLE_ITEMS,
-  );
+  useEffect(() => load(), [load]);
 
   return (
     <section
@@ -77,6 +68,7 @@ export function ScheduleTodaySummary() {
         >
           {t("schedule.today.title")}
         </h2>
+
         {status === "ready" && day ? (
           <p className="text-sm text-muted">
             {t("schedule.today.summary", {
@@ -101,10 +93,12 @@ export function ScheduleTodaySummary() {
         <p className="text-[1.0625rem] text-muted">{t("schedule.empty.title")}</p>
       ) : null}
 
-      {listed.length > 0 ? (
+      {status === "ready" && day && day.items.length > 0 ? (
         <ol className="flex flex-col" data-testid="plan-today-items">
-          {listed.map((item) => {
+          {day.items.map((item) => {
             const titleKey = itemTitleKey(item);
+            const explanation = itemExplanation(item);
+            const state = itemState(item);
 
             return (
               <li
@@ -114,15 +108,49 @@ export function ScheduleTodaySummary() {
                 <span className="w-14 shrink-0 font-bold text-ink tabular-nums">
                   {item.startTime}
                 </span>
+
                 <span
                   className={
-                    itemState(item) === "done"
+                    state === "done"
                       ? "text-muted line-through"
                       : "font-semibold text-ink"
                   }
                 >
                   {titleKey ? t(titleKey) : item.title}
                 </span>
+
+                {/*
+                  The status of the activity.
+
+                  The chip says where the activity stands, so the user reads
+                  the day in one line per activity.
+                */}
+                <span className="rounded-full bg-mist px-2.5 py-0.5 text-xs font-medium text-muted">
+                  {t(itemStatusKey(item.status))}
+                </span>
+
+                {/*
+                  The reason why the activity sits where it sits.
+
+                  The reason is behind a button, so the day reads at a glance
+                  and the user can still ask why.
+                */}
+                {explanation ? (
+                  <details className="basis-full" data-testid={`plan-today-why-${item.id}`}>
+                    <summary
+                      aria-label={t("schedule.action.whyLabel")}
+                      className="inline-flex min-h-9 cursor-pointer list-none items-center text-sm font-semibold text-brand hover:underline"
+                    >
+                      {t("schedule.action.why")}
+                    </summary>
+
+                    <p className="mt-1 text-sm leading-relaxed text-muted">
+                      {explanation.kind === "wording"
+                        ? explanation.text
+                        : t(explanation.key)}
+                    </p>
+                  </details>
+                ) : null}
               </li>
             );
           })}

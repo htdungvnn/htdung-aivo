@@ -80,7 +80,7 @@ generated lazily, on the first read.
 | `GET /dashboard` | `dashboard-screen.tsx` → `/home` and `/home?view=history` | `useDashboard` → `DashboardContent` → `/home` and `/home?view=history` |
 | `GET /analysis/overview` | `analysis-dashboard.tsx` → `/progress`, `/progress/analysis` | `useAnalysis` → `/coach/analysis` |
 | `GET /analysis/{body,nutrition,workouts,movement,recovery,insights}` | `readAnalysisDimension` → `/progress/analysis/:dimension` | `useAnalysisDimension` → `/coach/analysis/:dimension` |
-| `GET /missions/today` | `missions-widget.tsx` → `/home`, `/plan`, `/plan/missions` | `useMissions` → `/home`, `/plan` (goal and streak cards), `/plan/missions`, `/home/missions` |
+| `GET /missions/today` | `missions-widget.tsx` → `/home`, `/plan`, `/home/missions` | `useMissions` → `/home`, `/plan` (goal and streak cards), `/home/missions` |
 | `POST /missions/:id/complete` | `missions-widget.tsx` | `useMissions.complete` |
 | `GET /missions/calendar`, `GET /missions/streak` | `streak-screen.tsx` → `/home/streak`, `/progress/streak` | `useStreak` → `/home/streak`, `/coach/streak` |
 

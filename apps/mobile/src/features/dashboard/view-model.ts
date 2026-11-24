@@ -52,3 +52,30 @@ export function briefValues(
 
   return result;
 }
+
+/**
+ * The key of the title of the next action of the day.
+ */
+export function nextActionTitleKey(kind: string): TranslationKey {
+  return `dashboard.next.${kind}` as TranslationKey;
+}
+
+/**
+ * The key of the reason of the next action of the day.
+ *
+ * The reason of a training without a length is the one of an unplanned
+ * session: the sentence with the number would print an empty placeholder.
+ */
+export function nextActionReasonKey(
+  kind: string,
+  values: DashboardBriefValues = {},
+): TranslationKey {
+  if (
+    kind === "start_workout" &&
+    (values.current === undefined || values.current === null)
+  ) {
+    return "dashboard.next.reason.start_workout_unplanned" as TranslationKey;
+  }
+
+  return `dashboard.next.reason.${kind}` as TranslationKey;
+}

@@ -7,8 +7,10 @@ import type {
   AuthRepository,
   BodyRepository,
   CoachRepository,
+  MissionRepository,
   NutritionRepository,
   OnboardingRepository,
+  ScheduleRepository,
 } from "../../db/types";
 import { getAuthContext, requireAuth } from "../../middleware/auth.middleware";
 import type { AuthVariables } from "../../middleware/auth.middleware";
@@ -135,6 +137,8 @@ export type DashboardRoutesOptions = {
   onboardingRepository: OnboardingRepository;
   nutritionRepository: NutritionRepository;
   coachRepository: CoachRepository;
+  missionRepository: MissionRepository;
+  scheduleRepository: ScheduleRepository;
   now: () => Date;
   dashboardConfig?: DashboardConfig;
 };
@@ -153,6 +157,8 @@ export function createDashboardRoutes(options: DashboardRoutesOptions) {
       onboardingRepository: options.onboardingRepository,
       nutritionRepository: options.nutritionRepository,
       coachRepository: options.coachRepository,
+      missionRepository: options.missionRepository,
+      scheduleRepository: options.scheduleRepository,
       config: options.dashboardConfig ?? resolveDashboardConfig({}),
       now: options.now,
     }),

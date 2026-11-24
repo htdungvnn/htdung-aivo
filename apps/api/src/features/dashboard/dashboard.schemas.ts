@@ -240,6 +240,26 @@ export const dashboardRecommendationSchema = z.object({
   values: dashboardBriefValuesSchema,
 });
 
+/**
+ * The single thing the user should do next.
+ *
+ * The action is `null` when the day carries no plan at all.
+ */
+export const dashboardNextActionSchema = z.object({
+  kind: z.enum([
+    "complete_mission",
+    "start_workout",
+    "log_meal",
+    "add_protein",
+    "log_weight",
+    "ask_coach",
+    "day_complete",
+  ]),
+  href: z.string(),
+  values: dashboardBriefValuesSchema,
+  targetId: z.string().nullable(),
+});
+
 /** The AIVO daily score. */
 export const dashboardScoreSchema = z.object({
   score: z.number().nullable(),
@@ -297,6 +317,7 @@ export const dashboardResponseSchema = z.object({
   brief: z.array(dashboardBriefItemSchema),
   insights: z.array(dashboardInsightSchema),
   recommendations: z.array(dashboardRecommendationSchema),
+  nextAction: dashboardNextActionSchema.nullable(),
   score: dashboardScoreSchema,
   recoveryState: dashboardRecoveryStateSchema,
   updatedAt: z.string(),

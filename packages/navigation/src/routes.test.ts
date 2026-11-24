@@ -74,6 +74,7 @@ describe("the route tree", () => {
     // The missions are a real screen, and the former goals, records and
     // achievements redirect.
     expect(placeholders).not.toContain("/plan/missions");
+    expect(placeholders).not.toContain("/home/missions");
     expect(placeholders).not.toContain("/progress/goals");
     expect(placeholders).not.toContain("/progress/records");
     expect(placeholders).not.toContain("/progress/achievements");

@@ -227,6 +227,32 @@ export {
 } from "./charts";
 
 export {
+  buildNextAction,
+  NEXT_ACTION_PATHS,
+  type NextActionInput,
+} from "./next-action";
+
+export {
+  currentMealSlot,
+  DAY_MEAL_SLOTS,
+  hourInTimeZone,
+  remainingMealSlots,
+  type MealSlotInput,
+} from "./meal-slot";
+
+export {
+  dayOfPlan,
+  mealPlanDayState,
+  type MealPlanDaySummary,
+} from "./meal-plan-state";
+
+export {
+  recentFoods,
+  RECENT_FOODS_LIMIT,
+  type RecentFood,
+} from "./recent-foods";
+
+export {
   buildActivity,
   buildActivityCard,
   buildBody,
