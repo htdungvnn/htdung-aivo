@@ -13,19 +13,20 @@ vi.mock("@/src/features/missions/missions-widget", () => ({
   MissionsWidget: () => <div data-testid="missions-widget" />,
 }));
 
-vi.mock("@/src/features/schedule/schedule-today-summary", () => ({
-  ScheduleTodaySummary: () => <div data-testid="plan-today-summary" />,
-}));
-
 describe("the Plan destination", () => {
   it("is a real page and no longer a placeholder", () => {
     render(<PlanPage />);
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Kế hoạch" }),
+      screen.getByRole("heading", { level: 1, name: "Kế hoạch hành động" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Sắp có")).toBeNull();
-    expect(screen.getByTestId("plan-today-summary")).toBeInTheDocument();
+    expect(screen.getByTestId("plan-metrics")).toBeInTheDocument();
+    expect(screen.getByTestId("plan-timeline-section")).toBeInTheDocument();
+    expect(screen.getByTestId("plan-quick-add")).toBeInTheDocument();
+    expect(screen.getByTestId("plan-week")).toBeInTheDocument();
+    expect(screen.getByTestId("plan-nutrition")).toBeInTheDocument();
+    expect(screen.getByTestId("plan-preferences")).toBeInTheDocument();
     expect(screen.queryByTestId("missions-widget")).toBeNull();
   });
 

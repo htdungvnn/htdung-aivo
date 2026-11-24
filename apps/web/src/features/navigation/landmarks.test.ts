@@ -17,6 +17,7 @@ const SCREENS = [
   "src/features/nutrition/nutrition-home.tsx",
   "src/features/nutrition/recommendations-screen.tsx",
   "src/features/nutrition/scan-flow.tsx",
+  "src/features/plan/plan-screen.tsx",
   "src/features/schedule/schedule-today-screen.tsx",
   "src/features/schedule/schedule-week-screen.tsx",
   "src/features/weekly-report/weekly-report-list.tsx",

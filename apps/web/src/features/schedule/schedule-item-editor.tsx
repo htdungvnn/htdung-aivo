@@ -13,9 +13,10 @@ import { Button } from "@aivo/ui";
  * The kinds of activity the user can add.
  *
  * The list is a subset of the kinds the server accepts: the user adds what
- * belongs to their own day, the engine adds the rest.
+ * belongs to their own day, the engine adds the rest. It is shared with the
+ * quick form of the Plan workspace, so both forms offer the same kinds.
  */
-const ADDABLE_TYPES: readonly ScheduleItemType[] = [
+export const ADDABLE_TYPES: readonly ScheduleItemType[] = [
   "WORKOUT",
   "WALK",
   "MEAL",

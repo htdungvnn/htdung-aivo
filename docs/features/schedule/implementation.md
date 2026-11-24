@@ -298,8 +298,37 @@ green of the brand.
 The navigation of the app is a floating pill that hides itself when the
 screen is quiet. §4 of the note of the navigation.
 
-### 5.3 The navigation
+### 5.2b The Plan workspace of the web app (2026-11-24)
 
+The route `/plan` of the web app was rebuilt on the design of the Stitch
+project `htdung-aivo`. The route is a workspace of the day instead of a list
+of links: the four metrics of the day, the conflict the engine found, the
+stream of the activities of the day and the week ahead.
+
+The workspace reads the day, the week, the preferences, the diary of the day
+and the missions in five separate reads. A failed read leaves the rest of the
+screen alive: the day is the plan, the week is a summary of it.
+
+| Concern | Where |
+| --- | --- |
+| The workspace | `apps/web/src/features/plan/plan-screen.tsx` |
+| The blocks of the workspace | `apps/web/src/features/plan/plan-*.tsx` |
+| The route | `apps/web/app/(app)/plan/page.tsx` |
+| The copy of the workspace | `packages/i18n/src/dictionaries/web-plan.ts` |
+
+The workspace sits on the forest field of the brand, the same field the
+dashboard of the web app uses, so the two pages of the signed-in area read as
+one product.
+
+The metrics of the day come from the engine: the activities that are done,
+the energy of the day, the minutes of training and the streak of the user.
+A metric the server did not send stays missing instead of being shown as a
+zero.
+
+The conflict banner never moves an activity: it sends the user to the day,
+where the conflict is resolved with the actions of the day.
+
+### 5.3 The navigation
 `/plan/today` and `/plan/week` left the placeholder list of
 `packages/navigation/src/routes.ts`: the routes exist and they are built.
 
@@ -328,6 +357,7 @@ error rather than a sentence that renders the key itself.
 | Engine | `packages/analytics/src/schedule.test.ts` |
 | API | `apps/api/src/features/schedule/schedule.routes.test.ts` |
 | Web | `apps/web/src/features/schedule/schedule-screen.test.tsx` |
+| Web | `apps/web/src/features/plan/plan-screen.test.tsx`, `apps/web/app/(app)/plan/page.test.tsx` |
 | Mobile | `apps/mobile/src/features/schedule/api.test.ts`, `apps/mobile/src/features/schedule/view-model.test.ts` |
 | Mobile | `apps/mobile/src/features/plan/plan-destination.test.ts`, `apps/mobile/src/features/plan/goal-of-day.test.ts`, `apps/mobile/src/features/navigation/plan-sections.test.ts`, `apps/mobile/src/features/navigation/floating-tab-bar.test.ts` |
 | OpenAPI | `apps/api/src/openapi/document.test.ts` |
