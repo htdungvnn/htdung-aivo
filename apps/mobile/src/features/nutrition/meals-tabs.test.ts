@@ -35,8 +35,8 @@ describe("the Meals page", () => {
   it("puts the constraints and the menu in the setup", () => {
     const panel = read(PANEL);
 
-    expect(panel).toMatch(/view === "setup" \? \(\s*<Panel testID="meal-setup-panel"/);
-    expect(panel).toMatch(/view === "setup" \? \(\s*<Panel testID="meal-menu-panel"/);
+    expect(panel).toMatch(/view === "setup" \? \(\s*<MealsCard testID="meal-setup-panel"/);
+    expect(panel).toMatch(/view === "setup" \? \(\s*<MealsCard testID="meal-menu-panel"/);
   });
 
   it("puts the recommended dishes in today's meals", () => {

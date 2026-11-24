@@ -34,7 +34,7 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Playwright
+# Playwright`
 .playwright-mcp/
 test-results/
 playwright-report/
