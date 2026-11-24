@@ -66,3 +66,5 @@ skills-lock.json
 # The intermediate trace of the AIVO mark
 packages/theme/src/.mark-geometry.json
 .kiro
+
+.aivo-runner/
