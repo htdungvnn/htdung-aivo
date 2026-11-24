@@ -49,7 +49,7 @@ export function PageTabs({
               aria-current={active ? "page" : undefined}
               className={
                 active
-                  ? "flex min-h-11 flex-1 items-center justify-center rounded-full bg-brand-surface px-4 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  ? "flex min-h-11 flex-1 items-center justify-center rounded-full bg-brand-surface px-4 text-sm font-semibold text-on-brand-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                   : "flex min-h-11 flex-1 items-center justify-center rounded-full px-4 text-sm font-semibold text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               }
               data-testid={testId ? `${testId}-${tab.id}` : undefined}

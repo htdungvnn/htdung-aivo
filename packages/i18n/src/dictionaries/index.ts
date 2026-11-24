@@ -24,6 +24,7 @@ import { schedule } from "./schedule";
 import { settings } from "./settings";
 import { subscription } from "./subscription";
 import { userInfo } from "./user-info";
+import { webDashboard } from "./web-dashboard";
 import { weeklyReport } from "./weekly-report";
 
 /**
@@ -60,6 +61,7 @@ export const vi = {
   ...legal.vi,
   ...referral.vi,
   ...userInfo.vi,
+  ...webDashboard.vi,
 };
 
 /** Every translation key of AIVO. */
@@ -100,6 +102,7 @@ export const en: Record<TranslationKey, string> = {
   ...legal.en,
   ...referral.en,
   ...userInfo.en,
+  ...webDashboard.en,
 };
 
 /**

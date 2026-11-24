@@ -146,6 +146,124 @@
   --aivo-landing-muted: #94a3b8;
 }
 
+/*
+ * The forest field of the signed-in area.
+ *
+ * The Home dashboard is the screen the product opens on, so it carries the
+ * same deep forest field as the landing page and as the Home page of the
+ * Mobile app. The values are the ones of `homePaletteFor` of `@aivo/theme`,
+ * so the two clients read one field and the two dashboards never drift
+ * apart.
+ *
+ * The tokens are named apart from the tokens of the product on purpose: the
+ * product palette is the navy one, and a screen of the signed-in area names
+ * the field it sits on instead of repainting the whole product.
+ */
+:root {
+  --aivo-field-canvas: #f4f8f5;
+  --aivo-field-surface: #ffffff;
+  --aivo-field-surface-low: #eef4f0;
+  --aivo-field-surface-high: #e1ebe5;
+  --aivo-field-surface-lowest: #ffffff;
+  --aivo-field-surface-highest: #d6e3da;
+  --aivo-field-line: #d6e3da;
+  --aivo-field-ink: #10231a;
+  --aivo-field-muted: #4e6157;
+  --aivo-field-brand: #046b3b;
+  --aivo-field-brand-surface: #10b981;
+  --aivo-field-on-brand: #003824;
+  --aivo-field-tertiary: #059669;
+  --aivo-field-outline: #6e7f75;
+  --aivo-field-danger: #a32020;
+}
+
+.dark {
+  --aivo-field-canvas: #081610;
+  --aivo-field-surface: #14231c;
+  --aivo-field-surface-low: #101e18;
+  --aivo-field-surface-high: #1e2d26;
+  --aivo-field-surface-lowest: #04110b;
+  --aivo-field-surface-highest: #293831;
+  --aivo-field-line: #3c4a42;
+  --aivo-field-ink: #d5e7dc;
+  --aivo-field-muted: #bbcabf;
+  --aivo-field-brand: #4edea3;
+  --aivo-field-brand-surface: #10b981;
+  --aivo-field-on-brand: #003824;
+  --aivo-field-tertiary: #68dba9;
+  --aivo-field-outline: #86948a;
+  --aivo-field-danger: #ffb4ab;
+}
+
+/*
+ * The forest field, applied to a subtree.
+ *
+ * The signed-in area sits on the deep forest field of the brand. A wrapper
+ * with this class repaints the product tokens with the forest ones, so the
+ * shared primitives of `packages/ui` and the charts of the product read the
+ * field without being rewritten one class at a time.
+ *
+ * The class never names a color: it maps the product tokens onto the forest
+ * tokens, and the forest tokens follow the theme of the visitor.
+ *
+ * The Tailwind tokens are remapped here and not the raw ones, because a
+ * utility such as `bg-surface` reads `var(--color-surface)`. A raw variable
+ * alone would be substituted on the root element, before the field ever
+ * reaches it.
+ */
+.aivo-field {
+  --color-canvas: var(--aivo-field-canvas);
+  --color-surface: var(--aivo-field-surface);
+  --color-surface-alt: var(--aivo-field-surface-low);
+  --color-brand: var(--aivo-field-brand);
+  --color-on-brand: var(--aivo-field-on-brand);
+  --color-brand-surface: var(--aivo-field-brand-surface);
+  --color-brand-hover: var(--aivo-field-tertiary);
+  --color-brand-deep: var(--aivo-field-surface-lowest);
+  --color-accent: var(--aivo-field-brand);
+  --color-accent-hover: var(--aivo-field-tertiary);
+  --color-accent-soft: var(--aivo-field-brand-surface);
+  --color-accent-soft-ink: var(--aivo-field-on-brand);
+  --color-accent-ink: var(--aivo-field-on-brand);
+  --color-ink: var(--aivo-field-ink);
+  --color-muted: var(--aivo-field-muted);
+  --color-line: var(--aivo-field-line);
+  --color-mist: var(--aivo-field-surface-low);
+  --color-lavender: var(--aivo-field-surface-high);
+  --color-danger: var(--aivo-field-danger);
+  --color-on-brand-surface: var(--aivo-field-on-brand);
+}
+
+/*
+ * The charts of the product read the raw chart variables, so the field
+ * remaps them too. Every metric keeps the hue it has everywhere else in the
+ * app, only the band it sits on changes.
+ */
+.aivo-field {
+  --aivo-mist: var(--aivo-field-surface-low);
+  --aivo-line: var(--aivo-field-line);
+  --aivo-ink: var(--aivo-field-ink);
+  --aivo-muted: var(--aivo-field-muted);
+  --aivo-brand: var(--aivo-field-brand);
+}
+
+/*
+ * The halo of the field.
+ *
+ * The signed-in area opens on a soft light that falls from the top of the
+ * page, the same way the landing page does. The gradient is a decoration:
+ * it never carries information and it never moves.
+ */
+.aivo-field-glow {
+  background:
+    radial-gradient(
+      ellipse 120% 60% at 50% 0%,
+      color-mix(in srgb, var(--aivo-field-surface-high) 55%, transparent),
+      transparent
+    ),
+    var(--aivo-field-canvas);
+}
+
 @theme {
   --color-canvas: var(--aivo-canvas);
   --color-surface: var(--aivo-surface);
@@ -189,6 +307,29 @@
   --color-mint-400: var(--aivo-mint-400);
   --color-mint-500: var(--aivo-mint-500);
   --color-mint-600: var(--aivo-mint-600);
+
+  /*
+   * The forest field of the signed-in area.
+   *
+   * A screen of the signed-in area names `field-canvas` or `field-surface`
+   * instead of `canvas` or `surface`, so it sits on the deep forest field
+   * without repainting the product palette of the other destinations.
+   */
+  --color-field-canvas: var(--aivo-field-canvas);
+  --color-field-surface: var(--aivo-field-surface);
+  --color-field-surface-low: var(--aivo-field-surface-low);
+  --color-field-surface-high: var(--aivo-field-surface-high);
+  --color-field-surface-lowest: var(--aivo-field-surface-lowest);
+  --color-field-surface-highest: var(--aivo-field-surface-highest);
+  --color-field-line: var(--aivo-field-line);
+  --color-field-ink: var(--aivo-field-ink);
+  --color-field-muted: var(--aivo-field-muted);
+  --color-field-brand: var(--aivo-field-brand);
+  --color-field-brand-surface: var(--aivo-field-brand-surface);
+  --color-field-on-brand: var(--aivo-field-on-brand);
+  --color-field-tertiary: var(--aivo-field-tertiary);
+  --color-field-outline: var(--aivo-field-outline);
+  --color-field-danger: var(--aivo-field-danger);
 
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
