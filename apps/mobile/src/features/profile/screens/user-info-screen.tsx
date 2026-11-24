@@ -12,20 +12,25 @@ import type { ProfileBodyResponse, ProfilePreferencesResponse } from "@aivo/type
 
 import { AivoText } from "@/components/aivo-text";
 import { ErrorState } from "@/components/error-state";
-import { Panel } from "@/components/panel";
-import { ScreenHeader } from "@/components/screen-header";
-import { FeatureSpacing } from "@/constants/feature-scale";
+import { FeatureRadius, FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
+import { SettingsBackButton } from "@/features/settings/components/settings-back-button";
+import { SettingsCard } from "@/features/settings/components/settings-card";
+import { SettingsField } from "@/features/settings/components/settings-field";
+import { SettingsHeader } from "@/features/settings/components/settings-header";
+import { SettingsHighlightCard } from "@/features/settings/components/settings-highlight-card";
+import { SettingsSectionLabel } from "@/features/settings/components/settings-section-label";
 import { useLocale } from "@/features/settings/locale-provider";
-import { useTheme } from "@/hooks/use-theme";
+import { useSettingsColors } from "@/features/settings/settings-theme";
+import { MaxContentWidth } from "@/constants/theme";
 
 import { useProfileBody } from "../hooks/use-profile-body";
 import { useProfilePreferences } from "../hooks/use-profile-preferences";
 
-/** The rows of the goal, in their own panel. */
+/** The rows of the goal, in their own card. */
 const GOAL_FIELDS: UserInfoSectionId[] = ["goal", "targetWeight"];
 
-/** The rows of the body, in their own panel. */
+/** The rows of the body, in their own card. */
 const BODY_FIELDS: UserInfoSectionId[] = [
   "age",
   "physiologicalProfile",
@@ -101,7 +106,7 @@ function UserInfoBody({
   preferences: ProfilePreferencesResponse;
 }) {
   const { locale, t } = useLocale();
-  const colors = useTheme();
+  const colors = useSettingsColors();
   const router = useRouter();
 
   const heightField = useMemo(
@@ -159,7 +164,7 @@ function UserInfoBody({
             )} ${weightField.unit}`;
       case "target":
         // The target is computed by the server, so it is shown in its own
-        // panel and never in a row.
+        // card and never in a row.
         return null;
     }
   };
@@ -187,30 +192,36 @@ function UserInfoBody({
       description={t("userInfo.description")}
       title={t("userInfo.title")}
     >
-      <Panel title={t("userInfo.goal")}>
-        {GOAL_FIELDS.map(rowOf)}
-      </Panel>
+      <View style={styles.section}>
+        <SettingsSectionLabel>{t("userInfo.goal")}</SettingsSectionLabel>
 
-      <Panel title={t("userInfo.body")}>
-        {BODY_FIELDS.map(rowOf)}
-      </Panel>
+        <SettingsCard>
+          {GOAL_FIELDS.map(rowOf)}
+        </SettingsCard>
+      </View>
 
-      <Panel title={t("userInfo.target")}>
-        <AivoText style={{ color: colors.ink }} testID="user-info-target">
+      <View style={styles.section}>
+        <SettingsSectionLabel>{t("userInfo.body")}</SettingsSectionLabel>
+
+        <SettingsCard>
+          {BODY_FIELDS.map(rowOf)}
+        </SettingsCard>
+      </View>
+
+      <View style={styles.section}>
+        <SettingsSectionLabel>{t("userInfo.target")}</SettingsSectionLabel>
+
+        <SettingsHighlightCard description={t("userInfo.notMedical")}>
           {body.nutrition
             ? t("settings.body.target", {
                 calories: formatNumber(locale, body.nutrition.dailyCalories),
                 protein: formatNumber(locale, body.nutrition.proteinGrams),
               })
             : t("userInfo.targetUnavailable")}
-        </AivoText>
+        </SettingsHighlightCard>
+      </View>
 
-        <AivoText style={[styles.hint, { color: colors.textSecondary }]}>
-          {t("userInfo.notMedical")}
-        </AivoText>
-      </Panel>
-
-      <AivoText style={[styles.hint, { color: colors.textSecondary }]}>
+      <AivoText style={[styles.hint, { color: colors.muted }]}>
         {t("userInfo.sensitive")}
       </AivoText>
     </UserInfoShell>
@@ -236,30 +247,37 @@ function InfoRow({
   testID: string;
 }) {
   const { t } = useLocale();
-  const colors = useTheme();
+  const colors = useSettingsColors();
 
   return (
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+      style={({ pressed }) => [
+        styles.row,
+        styles.rowBorder,
+        { borderColor: colors.hairline },
+        pressed ? styles.pressed : null,
+      ]}
       testID={testID}
     >
       <View style={styles.rowText}>
-        <AivoText style={[styles.rowLabel, { color: colors.text }]}>
+        <AivoText style={[styles.rowLabel, { color: colors.muted }]}>
           {label}
         </AivoText>
 
         <AivoText
-          style={[styles.rowValue, { color: colors.textSecondary }]}
+          style={[styles.rowValue, { color: colors.ink }]}
           testID={`${testID}-value`}
         >
           {value ?? t("userInfo.notSet")}
         </AivoText>
       </View>
 
-      <Ionicons color={colors.brand} name="create-outline" size={18} />
+      <View style={styles.rowAction}>
+        <Ionicons color={colors.brand} name="create-outline" size={16} />
+      </View>
     </Pressable>
   );
 }
@@ -269,7 +287,7 @@ function InfoRow({
  */
 function LoadingLabel() {
   const { t } = useLocale();
-  const colors = useTheme();
+  const colors = useSettingsColors();
 
   return <AivoText style={{ color: colors.muted }}>{t("common.loading")}</AivoText>;
 }
@@ -290,60 +308,73 @@ function UserInfoShell({
   title: string;
 }) {
   const insets = useSafeAreaInsets();
-  const colors = useTheme();
 
   return (
-    <View
-      style={[
-        styles.container,
-        {
-          backgroundColor: colors.background,
-          paddingTop: insets.top + FeatureSpacing.xl,
-        },
-      ]}
-    >
-      <ScrollView contentContainerStyle={styles.content}>
-        <ScreenHeader description={description} title={title} />
+    <SettingsField>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingTop: insets.top + FeatureSpacing.lg,
+            paddingBottom: insets.bottom + FeatureSpacing.xl,
+          },
+        ]}
+      >
+        <SettingsBackButton testID="user-info-back" />
+
+        <SettingsHeader description={description} title={title} />
 
         {children}
       </ScrollView>
-    </View>
+    </SettingsField>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   content: {
-    gap: FeatureSpacing.lg,
-    paddingHorizontal: FeatureSpacing.xl,
-    paddingBottom: FeatureSpacing.xxl,
+    gap: FeatureSpacing.xl,
     width: "100%",
-    maxWidth: 560,
+    maxWidth: MaxContentWidth,
     alignSelf: "center",
+    paddingHorizontal: FeatureSpacing.lg,
+  },
+  section: {
+    gap: FeatureSpacing.sm,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: FeatureSpacing.md,
-    minHeight: 56,
+    minHeight: 68,
+    paddingVertical: FeatureSpacing.md,
+  },
+  rowBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   rowText: {
     flex: 1,
     gap: 2,
   },
   rowLabel: {
+    ...Typography.caption,
+  },
+  rowValue: {
     ...Typography.body,
     fontWeight: "600",
   },
-  rowValue: {
-    ...Typography.small,
+  rowAction: {
+    width: 32,
+    height: 32,
+    borderRadius: FeatureRadius.sm,
+    alignItems: "center",
+    justifyContent: "center",
   },
   hint: {
-    ...Typography.small,
+    ...Typography.caption,
+    textAlign: "center",
+    paddingHorizontal: FeatureSpacing.lg,
   },
   pressed: {
-    opacity: 0.7,
+    opacity: 0.6,
   },
 });

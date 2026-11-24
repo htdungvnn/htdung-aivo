@@ -12,11 +12,13 @@ import { AivoInput } from "@/components/aivo-input";
 import { AivoText } from "@/components/aivo-text";
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
-import { Panel } from "@/components/panel";
 import { FeatureRadius, FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
+import { SettingsCard } from "@/features/settings/components/settings-card";
+import { SettingsHighlightCard } from "@/features/settings/components/settings-highlight-card";
+import { SettingsSectionLabel } from "@/features/settings/components/settings-section-label";
 import { useLocale } from "@/features/settings/locale-provider";
-import { useTheme } from "@/hooks/use-theme";
+import { useSettingsColors } from "@/features/settings/settings-theme";
 
 import type { ProfileBodyInput } from "../api";
 import { useProfileBody } from "../hooks/use-profile-body";
@@ -45,7 +47,7 @@ function parseWhole(text: string): number | null {
  */
 export function BodyInfoScreen() {
   const { t } = useLocale();
-  const colors = useTheme();
+  const colors = useSettingsColors();
   const { body, loadState, refresh, save, saveState } = useProfileBody();
   const title = t("settings.body.title");
   const description = t("settings.body.description");
@@ -85,7 +87,7 @@ function BodyForm({
   saveState: "idle" | "saving" | "saved" | "error";
 }) {
   const { locale, t } = useLocale();
-  const colors = useTheme();
+  const colors = useSettingsColors();
   const system = body.units;
   const heightField = useMemo(
     () => measurementField("HEIGHT", system),
@@ -153,143 +155,145 @@ function BodyForm({
   const inputStyle = [
     styles.input,
     {
-      backgroundColor: colors.surfaceAlt,
-      borderColor: colors.line,
-      color: colors.text,
+      backgroundColor: colors.surfaceLow,
+      borderColor: colors.hairline,
+      color: colors.ink,
     },
   ];
 
   return (
     <ProfileScreenShell description={description} keyboardAware title={title}>
-      <Panel title={t("settings.body.targetTitle")}>
-        <AivoText
-          style={{ color: colors.text }}
-          testID="body-target"
-        >
+      <View style={styles.section}>
+        <SettingsSectionLabel>
+          {t("settings.body.targetTitle")}
+        </SettingsSectionLabel>
+
+        <SettingsHighlightCard description={t("settings.body.notMedical")}>
           {body.nutrition
             ? t("settings.body.target", {
                 calories: formatNumber(locale, body.nutrition.dailyCalories),
                 protein: formatNumber(locale, body.nutrition.proteinGrams),
               })
             : t("settings.body.noTarget")}
-        </AivoText>
-        <AivoText style={[styles.hint, { color: colors.textSecondary }]}>
-          {t("settings.body.notMedical")}
-        </AivoText>
-      </Panel>
+        </SettingsHighlightCard>
+      </View>
 
-      <Panel title={title}>
-        <View style={styles.field}>
-          <AivoText style={{ color: colors.textSecondary }}>
-            {t("settings.body.age")}
-          </AivoText>
-          <AivoInput
-            accessibilityLabel={t("settings.body.age")}
-            inputMode="numeric"
-            keyboardType="number-pad"
-            maxLength={3}
-            onChangeText={setAge}
-            style={inputStyle}
-            testID="body-age-input"
-            value={age}
-          />
-        </View>
+      <View style={styles.section}>
+        <SettingsSectionLabel>{title}</SettingsSectionLabel>
 
-        <View style={styles.field}>
-          <AivoText style={{ color: colors.textSecondary }}>
-            {t("settings.body.physiologicalProfile")}
-          </AivoText>
-          <View accessibilityRole="radiogroup" style={styles.options}>
-            {choices.map((choice) => {
-              const active = choice.value === profile;
-
-              return (
-                <AivoText
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: active }}
-                  key={choice.value}
-                  onPress={() => setProfile(choice.value)}
-                  style={[
-                    styles.option,
-                    {
-                      backgroundColor: active ? colors.mist : colors.surface,
-                      borderColor: active ? colors.brand : colors.line,
-                      color: active ? colors.brand : colors.textSecondary,
-                    },
-                  ]}
-                  testID={`body-profile-${choice.value}`}
-                >
-                  {choice.label}
-                </AivoText>
-              );
-            })}
+        <SettingsCard>
+          <View style={styles.field}>
+            <AivoText style={{ color: colors.muted }}>
+              {t("settings.body.age")}
+            </AivoText>
+            <AivoInput
+              accessibilityLabel={t("settings.body.age")}
+              inputMode="numeric"
+              keyboardType="number-pad"
+              maxLength={3}
+              onChangeText={setAge}
+              style={inputStyle}
+              testID="body-age-input"
+              value={age}
+            />
           </View>
-          <AivoText style={[styles.hint, { color: colors.textSecondary }]}>
-            {t("settings.body.physiologicalProfileHint")}
-          </AivoText>
-        </View>
 
-        <View style={styles.field}>
-          <AivoText style={{ color: colors.textSecondary }}>
-            {t("settings.body.height")} ({heightField.unit})
-          </AivoText>
-          <AivoInput
-            accessibilityLabel={t("settings.body.height")}
-            inputMode="numeric"
-            keyboardType="number-pad"
-            maxLength={3}
-            onChangeText={setHeight}
-            placeholder={String(heightField.typical)}
-            style={inputStyle}
-            testID="body-height-input"
-            value={height}
+          <View style={styles.field}>
+            <AivoText style={{ color: colors.muted }}>
+              {t("settings.body.physiologicalProfile")}
+            </AivoText>
+            <View accessibilityRole="radiogroup" style={styles.options}>
+              {choices.map((choice) => {
+                const active = choice.value === profile;
+
+                return (
+                  <AivoText
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: active }}
+                    key={choice.value}
+                    onPress={() => setProfile(choice.value)}
+                    style={[
+                      styles.option,
+                      {
+                        backgroundColor: active ? colors.badge : colors.surfaceLow,
+                        borderColor: active ? colors.brand : colors.hairline,
+                        color: active ? colors.brand : colors.muted,
+                      },
+                    ]}
+                    testID={`body-profile-${choice.value}`}
+                  >
+                    {choice.label}
+                  </AivoText>
+                );
+              })}
+            </View>
+            <AivoText style={[styles.hint, { color: colors.muted }]}>
+              {t("settings.body.physiologicalProfileHint")}
+            </AivoText>
+          </View>
+
+          <View style={styles.field}>
+            <AivoText style={{ color: colors.muted }}>
+              {t("settings.body.height")} ({heightField.unit})
+            </AivoText>
+            <AivoInput
+              accessibilityLabel={t("settings.body.height")}
+              inputMode="numeric"
+              keyboardType="number-pad"
+              maxLength={3}
+              onChangeText={setHeight}
+              placeholder={String(heightField.typical)}
+              style={inputStyle}
+              testID="body-height-input"
+              value={height}
+            />
+          </View>
+
+          <View style={styles.field}>
+            <AivoText style={{ color: colors.muted }}>
+              {t("settings.body.weight")} ({weightField.unit})
+            </AivoText>
+            <AivoInput
+              accessibilityLabel={t("settings.body.weight")}
+              inputMode="numeric"
+              keyboardType="number-pad"
+              maxLength={3}
+              onChangeText={setWeight}
+              placeholder={String(weightField.typical)}
+              style={inputStyle}
+              testID="body-weight-input"
+              value={weight}
+            />
+          </View>
+
+          {incomplete ? (
+            <AivoText
+              style={[styles.hint, { color: colors.muted }]}
+              testID="body-incomplete"
+            >
+              {t("settings.body.incomplete")}
+            </AivoText>
+          ) : null}
+
+          {invalid ? (
+            <AivoText
+              accessibilityRole="alert"
+              style={{ color: colors.danger }}
+              testID="body-invalid"
+            >
+              {t("settings.body.invalid")}
+            </AivoText>
+          ) : null}
+
+          <Button
+            disabled={!canSave}
+            label={saving ? t("settings.body.saving") : t("settings.body.save")}
+            loading={saving}
+            onPress={submit}
+            testID="body-save"
           />
-        </View>
-
-        <View style={styles.field}>
-          <AivoText style={{ color: colors.textSecondary }}>
-            {t("settings.body.weight")} ({weightField.unit})
-          </AivoText>
-          <AivoInput
-            accessibilityLabel={t("settings.body.weight")}
-            inputMode="numeric"
-            keyboardType="number-pad"
-            maxLength={3}
-            onChangeText={setWeight}
-            placeholder={String(weightField.typical)}
-            style={inputStyle}
-            testID="body-weight-input"
-            value={weight}
-          />
-        </View>
-
-        {incomplete ? (
-          <AivoText
-            style={[styles.hint, { color: colors.textSecondary }]}
-            testID="body-incomplete"
-          >
-            {t("settings.body.incomplete")}
-          </AivoText>
-        ) : null}
-
-        {invalid ? (
-          <AivoText
-            accessibilityRole="alert"
-            style={{ color: colors.danger }}
-            testID="body-invalid"
-          >
-            {t("settings.body.invalid")}
-          </AivoText>
-        ) : null}
-
-        <Button
-          disabled={!canSave}
-          label={saving ? t("settings.body.saving") : t("settings.body.save")}
-          loading={saving}
-          onPress={submit}
-          testID="body-save"
-        />
-      </Panel>
+        </SettingsCard>
+      </View>
 
       {saveState === "saved" ? (
         <AivoText
@@ -316,10 +320,13 @@ function BodyForm({
   );
 }
 
-
 const styles = StyleSheet.create({
+  section: {
+    gap: FeatureSpacing.sm,
+  },
   field: {
     gap: FeatureSpacing.sm,
+    paddingVertical: FeatureSpacing.md,
   },
   input: {
     minHeight: 44,

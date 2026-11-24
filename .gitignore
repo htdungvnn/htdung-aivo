@@ -63,6 +63,11 @@ skills-lock.json
 # Isolated worktrees
 .worktrees/
 
+# The designs downloaded from Stitch. They are the source of a screen, but
+# they are a copy of a remote project: the implementation is in the code and
+# the design lives in the project of Stitch.
+.stitch/
+
 # The intermediate trace of the AIVO mark
 packages/theme/src/.mark-geometry.json
 .kiro
