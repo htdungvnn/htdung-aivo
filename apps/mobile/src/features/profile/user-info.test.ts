@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { USER_INFO_FIELDS } from "@aivo/settings-content";
 
 /**
- * The information of the user opens from the top left of every page that
+ * The information of the user opens from the top right of every page that
  * carries a row of tabs.
  *
  * The button is a shared component, so every page shows the same affordance
@@ -23,11 +23,11 @@ const PAGES = [
 ] as const;
 
 describe("the button of the information of the user", () => {
-  it.each(PAGES)("%s carries it at the left of its tabs", (file) => {
+  it.each(PAGES)("%s carries it at the right of its tabs", (file) => {
     const source = read(file);
 
     expect(source, file).toContain("<UserInfoButton />");
-    expect(source, file).toContain("leading={<UserInfoButton />}");
+    expect(source, file).toContain("trailing={<UserInfoButton />}");
   });
 
   it("is a shared component", () => {
@@ -51,6 +51,13 @@ describe("the header of the tabs", () => {
     expect(source).toContain('flexDirection: "row"');
     expect(source).toContain("flex: 1");
     expect(source).toContain("minWidth: 0");
+  });
+
+  it("carries the affordance at the end of the bar", () => {
+    const source = read("src/components/page-tabs-header.tsx");
+
+    expect(source).toContain("trailing");
+    expect(source).not.toContain("leading");
   });
 });
 

@@ -1,21 +1,25 @@
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ScrollView, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Constants from "expo-constants";
+
+import { PROFILE_SECTIONS } from "@aivo/settings-content";
+import { planLabel } from "@aivo/billing-content";
 
 import { AivoText } from "@/components/aivo-text";
 import { FocusFade } from "@/components/motion";
-import { Panel } from "@/components/panel";
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
-import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
-import { FeatureRadius, FeatureSpacing } from "@/constants/feature-scale";
+import { BottomTabInset, MaxContentWidth } from "@/constants/theme";
+import { FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
-import { paletteFor } from "@aivo/theme";
-import { PROFILE_SECTIONS } from "@aivo/settings-content";
 import { useAuth } from "@/features/auth/hooks/use-auth";
+import { useSubscription } from "@/features/billing/hooks/use-subscription";
 import { PROFILE_ICONS } from "@/features/profile/profile-icons";
+import { SettingsCard } from "@/features/settings/components/settings-card";
+import { SettingsField } from "@/features/settings/components/settings-field";
+import { SettingsHeader } from "@/features/settings/components/settings-header";
+import { SettingsRow } from "@/features/settings/components/settings-row";
 import { useLocale } from "@/features/settings/locale-provider";
+import { useSettingsColors } from "@/features/settings/settings-theme";
 import { useThemeMode } from "@/features/settings/theme-provider";
 
 /**
@@ -31,190 +35,126 @@ import { useThemeMode } from "@/features/settings/theme-provider";
  * integrations, the email, the subscription and the sign-out.
  *
  * The body and the goals of the user do not live here: they live in the page
- * of the information of the user, which the button at the top left of every
+ * of the information of the user, which the button at the top right of every
  * page that carries a row of tabs opens. The first row of this tab is that
  * page, so the information of the user is still one press away from here.
- *
- * The rows live in a panel and carry an icon, so they read as a settings
- * list and not as a stack of bare links.
  */
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { t } = useLocale();
+  const { locale } = useLocale();
   const { logout } = useAuth();
   const { mode } = useThemeMode();
-  const colors = paletteFor(mode);
+  const colors = useSettingsColors();
+  const subscription = useSubscription();
+
+  const language =
+    locale === "vi" ? t("settings.languageVi") : t("settings.languageEn");
+
+  const theme = mode === "dark" ? t("settings.themeDark") : t("settings.themeLight");
+
+  const tier = subscription.entitlements
+    ? planLabel(subscription.entitlements.plan)
+    : undefined;
 
   return (
-    <ThemedView style={styles.container}>
+    <SettingsField>
       {/* The destination fades in when its tab gains focus. */}
       <FocusFade>
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          {
-            paddingTop: insets.top + Spacing.four,
-            paddingBottom: insets.bottom + BottomTabInset + Spacing.three,
-          },
-        ]}
-      >
-        <ThemedText type="title">{t("navigation.profile")}</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {t("navigation.question.profile")}
-        </ThemedText>
+        <ScrollView
+          contentContainerStyle={[
+            styles.content,
+            {
+              paddingTop: insets.top + FeatureSpacing.lg,
+              paddingBottom: insets.bottom + BottomTabInset + FeatureSpacing.xl,
+            },
+          ]}
+        >
+          <SettingsHeader
+            description={t("navigation.question.profile")}
+            title={t("navigation.profile")}
+          />
 
-        <Panel style={styles.panel}>
-          {/*
-            The information of the user lives on a page of its own, which the
-            button at the top left of every page opens. This row is the other
-            way to it, so the data of the user is one press away from the
-            settings of the app too.
-          */}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/user-info")}
-            style={({ pressed }) => [
-              styles.row,
-              styles.rowBorder,
-              { borderBottomColor: colors.line },
-              pressed ? styles.pressed : null,
-            ]}
-            testID="profile-user-info-link"
-          >
-            <View style={[styles.rowIcon, { backgroundColor: colors.surfaceAlt }]}>
-              <Ionicons color={colors.brand} name="body-outline" size={18} />
-            </View>
+          <SettingsCard testID="profile-settings-card">
+            {/*
+              The information of the user lives on a page of its own, which
+              the button at the top right of every page opens. This row is the
+              other way to it, so the data of the user is one press away from
+              the settings of the app too.
+            */}
+            <SettingsRow
+              icon="body-outline"
+              label={t("userInfo.title")}
+              onPress={() => router.push("/user-info")}
+              testID="profile-user-info-link"
+            />
 
-            <AivoText style={styles.rowLabel}>{t("userInfo.title")}</AivoText>
-
-            <Ionicons color={colors.muted} name="chevron-forward" size={18} />
-          </Pressable>
-
-          {PROFILE_SECTIONS.map((section, index) => {
-            const isLast = index === PROFILE_SECTIONS.length - 1;
-
-            return (
-              <Pressable
-                accessibilityRole="button"
+            {PROFILE_SECTIONS.map((section) => (
+              <SettingsRow
+                icon={PROFILE_ICONS[section.id]}
                 key={section.id}
+                label={t(section.labelKey)}
                 onPress={() => router.push(section.href as never)}
-                style={({ pressed }) => [
-                  styles.row,
-                  isLast ? null : styles.rowBorder,
-                  isLast ? null : { borderBottomColor: colors.line },
-                  pressed ? styles.pressed : null,
-                ]}
                 testID={`profile-${section.id}-link`}
-              >
-                <View style={[styles.rowIcon, { backgroundColor: colors.surfaceAlt }]}>
-                  <Ionicons
-                    color={colors.brand}
-                    name={PROFILE_ICONS[section.id]}
-                    size={18}
-                  />
-                </View>
+                value={
+                  section.id === "appearance"
+                    ? theme
+                    : section.id === "language"
+                      ? language
+                      : section.id === "subscription"
+                        ? tier
+                        : undefined
+                }
+              />
+            ))}
+          </SettingsCard>
 
-                <AivoText style={styles.rowLabel}>{t(section.labelKey)}</AivoText>
-
-                <Ionicons color={colors.muted} name="chevron-forward" size={18} />
-              </Pressable>
-            );
-          })}
-        </Panel>
-
-        <Panel style={styles.panel}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/profile/settings")}
-            style={({ pressed }) => [
-              styles.row,
-              styles.rowBorder,
-              { borderBottomColor: colors.line },
-              pressed ? styles.pressed : null,
-            ]}
-            testID="profile-settings-link"
-          >
-            <View style={[styles.rowIcon, { backgroundColor: colors.surfaceAlt }]}>
-              <Ionicons color={colors.brand} name="options-outline" size={18} />
-            </View>
-
+          <SettingsCard testID="profile-device-card">
             {/*
               The tab itself is named "Cài đặt", so this row names what it
               opens: the coach voice and the choices kept on this device.
             */}
-            <AivoText style={styles.rowLabel}>
-              {t("mobile.settings.device")}
-            </AivoText>
+            <SettingsRow
+              icon="options-outline"
+              label={t("mobile.settings.device")}
+              onPress={() => router.push("/profile/settings")}
+              testID="profile-settings-link"
+            />
 
-            <Ionicons color={colors.muted} name="chevron-forward" size={18} />
-          </Pressable>
+            <SettingsRow
+              icon="log-out-outline"
+              label={t("auth.signOut")}
+              onPress={() => {
+                void logout();
+              }}
+              tone="danger"
+              testID="profile-sign-out"
+            />
+          </SettingsCard>
 
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              void logout();
-            }}
-            style={({ pressed }) => [
-              styles.row,
-              pressed ? styles.pressed : null,
-            ]}
-            testID="profile-sign-out"
-          >
-            <View style={[styles.rowIcon, { backgroundColor: colors.mist }]}>
-              <Ionicons color={colors.danger} name="log-out-outline" size={18} />
-            </View>
-
-            <AivoText style={[styles.rowLabel, { color: colors.danger }]}>
-              {t("auth.signOut")}
-            </AivoText>
-          </Pressable>
-        </Panel>
-      </ScrollView>
+          <AivoText style={[styles.footer, { color: colors.muted }]}>
+            {t("app.version", {
+              version: Constants.expoConfig?.version ?? "1.0.0",
+            })}
+          </AivoText>
+        </ScrollView>
       </FocusFade>
-    </ThemedView>
+    </SettingsField>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   content: {
     flexGrow: 1,
-    paddingHorizontal: Spacing.four,
+    paddingHorizontal: FeatureSpacing.lg,
     width: "100%",
     maxWidth: MaxContentWidth,
     alignSelf: "center",
-    gap: Spacing.four,
+    gap: FeatureSpacing.xl,
   },
-  panel: {
-    padding: 0,
-    gap: 0,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    minHeight: 56,
-    paddingHorizontal: FeatureSpacing.lg,
-    gap: FeatureSpacing.md,
-  },
-  rowBorder: {
-    borderBottomWidth: 1,
-  },
-  rowIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: FeatureRadius.sm,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  rowLabel: {
-    ...Typography.body,
-    fontWeight: "600",
-    flex: 1,
-  },
-  pressed: {
-    opacity: 0.6,
+  footer: {
+    ...Typography.caption,
+    textAlign: "center",
   },
 });

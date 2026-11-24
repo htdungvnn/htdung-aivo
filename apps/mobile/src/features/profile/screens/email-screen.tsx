@@ -5,13 +5,14 @@ import type { WeeklyReportPreferences } from "@aivo/types";
 
 import { AivoText } from "@/components/aivo-text";
 import { ErrorState } from "@/components/error-state";
-import { Panel } from "@/components/panel";
 import { FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
 import { getSession } from "@/features/auth/api";
 import { useAuth } from "@/features/auth/hooks/use-auth";
+import { SettingsCard } from "@/features/settings/components/settings-card";
+import { SettingsSectionLabel } from "@/features/settings/components/settings-section-label";
 import { useLocale } from "@/features/settings/locale-provider";
-import { useTheme } from "@/hooks/use-theme";
+import { useSettingsColors } from "@/features/settings/settings-theme";
 import {
   getWeeklyReportPreferences,
   saveWeeklyReportPreferences,
@@ -31,7 +32,7 @@ type LoadState = "loading" | "ready" | "error";
 export function EmailScreen() {
   const { getToken } = useAuth();
   const { t } = useLocale();
-  const colors = useTheme();
+  const colors = useSettingsColors();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [email, setEmail] = useState<string | null>(null);
@@ -134,47 +135,68 @@ export function EmailScreen() {
       description={t("settings.email.description")}
       title={t("settings.email.title")}
     >
-      <Panel title={t("settings.email.currentEmail")}>
-        <AivoText style={[styles.value, { color: colors.text }]} testID="email-current">
-          {email ?? t("settings.email.noEmail")}
-        </AivoText>
-      </Panel>
+      <View style={styles.section}>
+        <SettingsSectionLabel>
+          {t("settings.email.currentEmail")}
+        </SettingsSectionLabel>
 
-      <Panel title={t("settings.email.weeklyReport")}>
-        <AivoText style={[styles.hint, { color: colors.textSecondary }]}>
-          {t("settings.email.weeklyReportDescription")}
-        </AivoText>
-
-        <View style={styles.switchRow}>
-          <Switch
-            accessibilityLabel={t("settings.email.enabled")}
-            disabled={!email}
-            onValueChange={() => void toggle()}
-            trackColor={{ false: colors.line, true: colors.brand }}
-            value={preferences?.emailEnabled ?? false}
-          />
-
-          <AivoText style={[styles.value, { color: colors.text }]}>
-            {t("settings.email.enabled")}
+        <SettingsCard>
+          <AivoText
+            style={[styles.value, { color: colors.ink }]}
+            testID="email-current"
+          >
+            {email ?? t("settings.email.noEmail")}
           </AivoText>
-        </View>
-      </Panel>
+        </SettingsCard>
+      </View>
+
+      <View style={styles.section}>
+        <SettingsSectionLabel>
+          {t("settings.email.weeklyReport")}
+        </SettingsSectionLabel>
+
+        <SettingsCard>
+          <AivoText style={[styles.hint, { color: colors.muted }]}>
+            {t("settings.email.weeklyReportDescription")}
+          </AivoText>
+
+          <View style={styles.switchRow}>
+            <Switch
+              accessibilityLabel={t("settings.email.enabled")}
+              disabled={!email}
+              onValueChange={() => void toggle()}
+              trackColor={{ false: colors.hairline, true: colors.brand }}
+              value={preferences?.emailEnabled ?? false}
+            />
+
+            <AivoText style={[styles.value, { color: colors.ink }]}>
+              {t("settings.email.enabled")}
+            </AivoText>
+          </View>
+        </SettingsCard>
+      </View>
     </ProfileScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
+  section: {
+    gap: FeatureSpacing.sm,
+  },
   value: {
     ...Typography.body,
     fontWeight: "600",
+    paddingVertical: FeatureSpacing.md,
   },
   hint: {
     ...Typography.caption,
+    paddingVertical: FeatureSpacing.md,
   },
   switchRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: FeatureSpacing.md,
     minHeight: 44,
+    paddingBottom: FeatureSpacing.md,
   },
 });

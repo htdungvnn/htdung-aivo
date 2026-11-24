@@ -36,12 +36,17 @@ describe("the colors of the Mobile app", () => {
   });
 
   it("reads the danger of the theme for the sign-out", () => {
-    const content = readFileSync(
-      join(process.cwd(), "src/app/(tabs)/profile/index.tsx"),
+    // The sign-out is a row of the settings, and the row owns the danger
+    // color of the theme.
+    const row = readFileSync(
+      join(
+        process.cwd(),
+        "src/features/settings/components/settings-row.tsx",
+      ),
       "utf8",
     );
 
-    expect(content).toContain("colors.danger");
+    expect(row).toContain("colors.danger");
   });
 
   it("reads the text of a brand surface from the theme", () => {

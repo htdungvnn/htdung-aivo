@@ -40,7 +40,7 @@ describe("the home screen", () => {
 describe("the sections of the profile", () => {
   it("leaves the body and the goals to the information of the user", () => {
     // The body of the user and the goal of the user live on the page of the
-    // information of the user, which the button at the top left of every
+    // information of the user, which the button at the top right of every
     // page opens. The tab of the profile holds the settings of the app and
     // of the account.
     const ids = PROFILE_SECTIONS.map((section) => section.id);

@@ -46,7 +46,6 @@ export default function HomeScreen() {
       {/* Fixed at the top: the tabs never scroll away. */}
       <PageTabsHeader
         background={colors.canvas}
-        leading={<UserInfoButton />}
         onChange={(next) => router.setParams({ view: next })}
         palette={{
           track: colors.surfaceLow,
@@ -59,6 +58,7 @@ export default function HomeScreen() {
           { id: "history", label: t("dashboard.view.history") },
         ]}
         testID="home-view"
+        trailing={<UserInfoButton />}
         value={view}
       />
 

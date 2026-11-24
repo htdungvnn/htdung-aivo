@@ -10,7 +10,7 @@ import { paletteFor } from "@aivo/theme";
 /**
  * The button of the information of the user.
  *
- * The button sits at the top left of the pages that carry a row of tabs, and
+ * The button sits at the top right of the pages that carry a row of tabs, and
  * it opens the page that holds everything about the body and the health of
  * the user. The pages that carry a row of tabs all start with the same
  * affordance, so the user finds the information of their body in the same

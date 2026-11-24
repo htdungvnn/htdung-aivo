@@ -61,7 +61,7 @@ export default function ProfilePage() {
         <ul className="flex flex-col gap-3">
           {/*
             The information of the user lives on a page of its own, which the
-            button of the top left of every page opens. This row is the other
+            button of the top right of every page opens. This row is the other
             way to it, so the data of the user is one press away from the
             settings of the app too.
           */}

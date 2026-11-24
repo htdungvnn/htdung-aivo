@@ -14,14 +14,15 @@ import {
   planLabel,
   type EntitlementRow,
 } from "@aivo/billing-content";
-import { paletteFor } from "@aivo/theme";
 
 import { AivoText } from "@/components/aivo-text";
 import { ErrorState } from "@/components/error-state";
-import { ScreenHeader } from "@/components/screen-header";
 import { ReferralPanel } from "@/features/billing/components/referral-panel";
+import { SettingsBackButton } from "@/features/settings/components/settings-back-button";
+import { SettingsField } from "@/features/settings/components/settings-field";
+import { SettingsHeader } from "@/features/settings/components/settings-header";
 import { useLocale } from "@/features/settings/locale-provider";
-import { useThemeMode } from "@/features/settings/theme-provider";
+import { useSettingsColors } from "@/features/settings/settings-theme";
 
 import {
   entitlementRowsOf,
@@ -47,8 +48,7 @@ import {
 export function SubscriptionScreen() {
   const insets = useSafeAreaInsets();
   const { t, locale } = useLocale();
-  const { mode } = useThemeMode();
-  const colors = paletteFor(mode);
+  const colors = useSettingsColors();
   const state = useSubscription();
   const {
     plans,
@@ -75,31 +75,29 @@ export function SubscriptionScreen() {
 
   if (isLoading && plans.length === 0) {
     return (
-      <View
-        style={[styles.screen, styles.centered, { backgroundColor: colors.canvas }]}
-        testID="subscription-screen"
-      >
-        <ActivityIndicator color={colors.accent} />
-        <AivoText style={[styles.muted, { color: colors.muted }]}>
-          {t("subscription.loading")}
-        </AivoText>
-      </View>
+      <SettingsField>
+        <View style={styles.centered} testID="subscription-screen">
+          <ActivityIndicator color={colors.brand} />
+          <AivoText style={[styles.muted, { color: colors.muted }]}>
+            {t("subscription.loading")}
+          </AivoText>
+        </View>
+      </SettingsField>
     );
   }
 
   if (hasError && plans.length === 0) {
     return (
-      <View
-        style={[styles.screen, styles.centered, { backgroundColor: colors.canvas }]}
-        testID="subscription-screen"
-      >
-        <ErrorState
-          onRetry={reload}
-          retryLabel={t("subscription.retry")}
-          testID="subscription-error"
-          title={t("subscription.loadFailed")}
-        />
-      </View>
+      <SettingsField>
+        <View style={styles.centered} testID="subscription-screen">
+          <ErrorState
+            onRetry={reload}
+            retryLabel={t("subscription.retry")}
+            testID="subscription-error"
+            title={t("subscription.loadFailed")}
+          />
+        </View>
+      </SettingsField>
     );
   }
 
@@ -121,19 +119,20 @@ export function SubscriptionScreen() {
     : null;
 
   return (
-    <ScrollView
-      contentContainerStyle={[
-        styles.content,
-        { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 },
-      ]}
-      style={[styles.screen, { backgroundColor: colors.canvas, paddingTop: 0 }]}
-      testID="subscription-screen"
-    >
-      <ScreenHeader
-        description={t("subscription.subtitle")}
-        eyebrow={t("navigation.profile")}
-        title={t("subscription.title")}
-      />
+    <SettingsField>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 },
+        ]}
+        testID="subscription-screen"
+      >
+        <SettingsBackButton testID="subscription-back" />
+
+        <SettingsHeader
+          description={t("subscription.subtitle")}
+          title={t("subscription.title")}
+        />
 
       {trial.state === "active" || trial.state === "available" ? (
         <View
@@ -157,7 +156,7 @@ export function SubscriptionScreen() {
       ) : null}
 
       <View
-        style={[styles.notice, { backgroundColor: colors.surface }]}
+        style={[styles.notice, { backgroundColor: colors.card }]}
         testID="subscription-web-note"
       >
         <AivoText style={[styles.muted, { color: colors.muted }]}>
@@ -167,7 +166,7 @@ export function SubscriptionScreen() {
 
       {noticeMessage ? (
         <View
-          style={[styles.notice, { backgroundColor: colors.surface }]}
+          style={[styles.notice, { backgroundColor: colors.card }]}
           testID="subscription-notice"
         >
           <AivoText style={[styles.muted, { color: colors.muted }]}>
@@ -185,8 +184,8 @@ export function SubscriptionScreen() {
             style={[
               styles.card,
               {
-                backgroundColor: colors.surface,
-                borderColor: isCurrent ? colors.brand : colors.line,
+                backgroundColor: colors.card,
+                borderColor: isCurrent ? colors.brand : colors.hairline,
                 borderWidth: isCurrent ? 2 : 1,
               },
             ]}
@@ -230,7 +229,7 @@ export function SubscriptionScreen() {
         <View
           style={[
             styles.card,
-            { backgroundColor: colors.surface, borderColor: colors.line },
+            { backgroundColor: colors.card, borderColor: colors.hairline },
           ]}
           testID="subscription-entitlements"
         >
@@ -260,7 +259,7 @@ export function SubscriptionScreen() {
         <View
           style={[
             styles.card,
-            { backgroundColor: colors.surface, borderColor: colors.line },
+            { backgroundColor: colors.card, borderColor: colors.hairline },
           ]}
           testID="subscription-usage"
         >
@@ -286,7 +285,7 @@ export function SubscriptionScreen() {
                 </AivoText>
 
                 <View
-                  style={[styles.track, { backgroundColor: colors.line }]}
+                  style={[styles.track, { backgroundColor: colors.hairline }]}
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                 >
@@ -294,7 +293,7 @@ export function SubscriptionScreen() {
                     style={[
                       styles.fill,
                       {
-                        backgroundColor: colors.accent,
+                        backgroundColor: colors.brand,
                         width:
                           limit === 0
                             ? "0%"
@@ -313,7 +312,7 @@ export function SubscriptionScreen() {
         <View
           style={[
             styles.card,
-            { backgroundColor: colors.surface, borderColor: colors.line },
+            { backgroundColor: colors.card, borderColor: colors.hairline },
           ]}
           testID="subscription-management"
         >
@@ -341,7 +340,7 @@ export function SubscriptionScreen() {
                 accessibilityState={{ disabled: isBusy }}
                 disabled={isBusy}
                 onPress={() => toggleCancellation()}
-                style={[styles.retry, { borderColor: colors.line }]}
+                style={[styles.retry, { borderColor: colors.hairline }]}
                 testID="subscription-toggle-cancellation"
               >
                 <AivoText style={[styles.retryText, { color: colors.ink }]}>
@@ -356,18 +355,18 @@ export function SubscriptionScreen() {
       ) : null}
 
       <ReferralPanel />
-    </ScrollView>
+      </ScrollView>
+    </SettingsField>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    paddingHorizontal: 20,
-    paddingTop: 24,
-  },
   content: {
     gap: 12,
+    paddingHorizontal: 16,
+    width: "100%",
+    maxWidth: 800,
+    alignSelf: "center",
   },
   centered: {
     alignItems: "center",
