@@ -1,4 +1,5 @@
 import type {
+  MealImage,
   MealRecommendation,
   MealType,
   NutritionSummary,
@@ -11,6 +12,7 @@ import { MEALS, mealNutrition } from "@aivo/nutrition-content";
 import type { CuratedMeal } from "@aivo/nutrition-content";
 
 import type {
+  CatalogRepository,
   NutritionRepository,
   OnboardingRepository,
 } from "../../../db/types";
@@ -38,6 +40,14 @@ export type RecommendationServiceContext = {
   targetService: NutritionTargetService;
   mealService: MealService;
   now: () => Date;
+  /**
+   * The catalog of the common data of the product.
+   *
+   * The catalog holds the images of the dishes. It is optional so that the
+   * service stays usable without it: a dish without a picture is still a
+   * valid recommendation.
+   */
+  catalogRepository?: CatalogRepository | null;
   /**
    * The guard of the paid features.
    *
@@ -144,17 +154,52 @@ export class RecommendationService {
         score: this.score(meal, remaining, request, restrictions),
       }))
       .sort((a, b) => b.score - a.score || a.meal.id.localeCompare(b.meal.id))
-      .slice(0, 5)
-      .map(({ meal, score }) =>
-        this.toRecommendation(meal, score, remaining, request),
-      );
+      .slice(0, 5);
+
+    // The images are read once for the dishes that are actually shown, so a
+    // request never loads the whole catalog.
+    const images = await this.readImages(ranked.map(({ meal }) => meal.id));
 
     return {
       remaining,
-      recommendations: ranked,
+      recommendations: ranked.map(({ meal, score }) => ({
+        ...this.toRecommendation(meal, score, remaining, request),
+        image: images.get(meal.id) ?? null,
+      })),
       infeasible: ranked.length === 0,
       notice: ranked.length === 0 ? this.explainInfeasibility(request) : null,
     };
+  }
+
+  /**
+   * The images of the dishes, by the id of the dish.
+   *
+   * A dish without a picture is simply absent from the map, so the caller
+   * reads `null` and the clients draw a placeholder instead of a broken
+   * picture.
+   */
+  private async readImages(
+    mealIds: string[],
+  ): Promise<Map<string, MealImage>> {
+    const catalog = this.ctx.catalogRepository;
+
+    if (!catalog || mealIds.length === 0) {
+      return new Map();
+    }
+
+    const rows = await catalog.listMealImages(mealIds);
+
+    return new Map(
+      rows.map((row) => [
+        row.mealId,
+        {
+          url: row.publicUrl,
+          mediaType: row.mediaType,
+          width: row.width,
+          height: row.height,
+        } satisfies MealImage,
+      ]),
+    );
   }
 
   /**
@@ -257,13 +302,16 @@ export class RecommendationService {
 
   /**
    * Build the recommendation of a candidate.
+   *
+   * The image is not decided here: it is read from the catalog once for the
+   * dishes that are shown, so the ranking never touches the database.
    */
   private toRecommendation(
     meal: CuratedMeal,
     score: number,
     remaining: NutritionSummary,
     request: RecommendationRequest,
-  ): MealRecommendation {
+  ): Omit<MealRecommendation, "image"> {
     const nutrition = mealNutrition(meal);
     const reasons: RecommendationReason[] = [];
 

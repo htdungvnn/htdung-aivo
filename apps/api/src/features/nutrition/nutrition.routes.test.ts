@@ -546,6 +546,31 @@ describe("POST /nutrition/recommendations", () => {
       expect(recommendation.price.amount).toBeLessThanOrEqual(20000);
     }
   });
+
+  it("answers with the picture of every dish", async () => {
+    const context = createApp();
+    const { token } = await signIn(context);
+
+    const response = await context.app.request("/recommendations", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ mealType: "LUNCH" }),
+    });
+
+    expect(response.status).toBe(200);
+    const body = await json(response);
+
+    // The library has no picture yet, so the field is `null` and the client
+    // draws a placeholder instead of a broken picture.
+    for (const recommendation of body.recommendations as {
+      image: unknown;
+    }[]) {
+      expect(recommendation.image).toBeNull();
+    }
+  });
 });
 
 describe("POST /nutrition/meal-plans", () => {

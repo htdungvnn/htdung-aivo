@@ -23,6 +23,7 @@ import { report } from "./report";
 import { schedule } from "./schedule";
 import { settings } from "./settings";
 import { subscription } from "./subscription";
+import { userInfo } from "./user-info";
 import { weeklyReport } from "./weekly-report";
 
 /**
@@ -58,6 +59,7 @@ export const vi = {
   ...foodPages.vi,
   ...legal.vi,
   ...referral.vi,
+  ...userInfo.vi,
 };
 
 /** Every translation key of AIVO. */
@@ -97,6 +99,7 @@ export const en: Record<TranslationKey, string> = {
   ...foodPages.en,
   ...legal.en,
   ...referral.en,
+  ...userInfo.en,
 };
 
 /**

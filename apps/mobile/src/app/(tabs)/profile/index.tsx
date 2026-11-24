@@ -26,6 +26,15 @@ import { useThemeMode } from "@/features/settings/theme-provider";
  * sections is shared with the Web app, so a feature never exists on one
  * platform and not on the other.
  *
+ * The tab holds the settings of the app and of the account: the theme, the
+ * language, the voice of the coach, the notifications, the privacy, the
+ * integrations, the email, the subscription and the sign-out.
+ *
+ * The body and the goals of the user do not live here: they live in the page
+ * of the information of the user, which the button at the top left of every
+ * page that carries a row of tabs opens. The first row of this tab is that
+ * page, so the information of the user is still one press away from here.
+ *
  * The rows live in a panel and carry an icon, so they read as a settings
  * list and not as a stack of bare links.
  */
@@ -56,6 +65,32 @@ export default function ProfileScreen() {
         </ThemedText>
 
         <Panel style={styles.panel}>
+          {/*
+            The information of the user lives on a page of its own, which the
+            button at the top left of every page opens. This row is the other
+            way to it, so the data of the user is one press away from the
+            settings of the app too.
+          */}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/user-info")}
+            style={({ pressed }) => [
+              styles.row,
+              styles.rowBorder,
+              { borderBottomColor: colors.line },
+              pressed ? styles.pressed : null,
+            ]}
+            testID="profile-user-info-link"
+          >
+            <View style={[styles.rowIcon, { backgroundColor: colors.surfaceAlt }]}>
+              <Ionicons color={colors.brand} name="body-outline" size={18} />
+            </View>
+
+            <AivoText style={styles.rowLabel}>{t("userInfo.title")}</AivoText>
+
+            <Ionicons color={colors.muted} name="chevron-forward" size={18} />
+          </Pressable>
+
           {PROFILE_SECTIONS.map((section, index) => {
             const isLast = index === PROFILE_SECTIONS.length - 1;
 

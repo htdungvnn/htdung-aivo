@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  createMemoryCatalogRepository,
   createMemoryNutritionRepository,
   createMemoryOnboardingRepository,
 } from "../../../../test/fakes/memory";
@@ -8,7 +9,10 @@ import { MealService } from "../diary/meal.service";
 import { RecommendationService } from "./recommendation.service";
 import { NutritionTargetService } from "../target.service";
 
-function createService(profile?: Record<string, unknown>) {
+function createService(
+  profile?: Record<string, unknown>,
+  catalogRepository = createMemoryCatalogRepository(),
+) {
   const repository = createMemoryNutritionRepository();
   const onboardingRepository = createMemoryOnboardingRepository();
   const targetService = new NutritionTargetService(onboardingRepository);
@@ -23,10 +27,17 @@ function createService(profile?: Record<string, unknown>) {
     onboardingRepository,
     targetService,
     mealService,
+    catalogRepository,
     now: () => new Date("2026-11-12T09:00:00.000Z"),
   });
 
-  return { repository, onboardingRepository, service, targetService };
+  return {
+    repository,
+    onboardingRepository,
+    service,
+    targetService,
+    catalogRepository,
+  };
 }
 
 /**
@@ -293,6 +304,115 @@ describe("RecommendationService.recommend", () => {
     expect(fitting.length).toBeGreaterThan(0);
     for (const recommendation of fitting) {
       expect(Math.abs(recommendation.nutrition.calories - 600)).toBeLessThanOrEqual(90);
+    }
+  });
+});
+
+/**
+ * The pictures of the dishes.
+ *
+ * The picture of a dish is an asset of the product: it lives in the bucket
+ * of the media and D1 keeps only its address. A dish without a picture is
+ * still a valid recommendation, so the clients draw a placeholder instead of
+ * a broken picture.
+ */
+describe("the pictures of the recommended dishes", () => {
+  it("carries no picture when the catalog has none", async () => {
+    const context = createService();
+    await seedTarget(context);
+
+    const response = await context.service.recommend("user-1", {
+      mealType: "LUNCH",
+    });
+
+    for (const recommendation of response.recommendations) {
+      expect(recommendation.image).toBeNull();
+    }
+  });
+
+  it("attaches the picture of the dish the catalog holds", async () => {
+    const context = createService();
+    await seedTarget(context);
+
+    // The dish of the first recommendation is the one that gets a picture.
+    const withoutPicture = await context.service.recommend("user-1", {
+      mealType: "LUNCH",
+    });
+    const mealId = withoutPicture.recommendations[0]!.id;
+
+    const withCatalog = createService(
+      undefined,
+      createMemoryCatalogRepository({
+        images: [
+          {
+            mealId,
+            objectKey: `meals/${mealId}.webp`,
+            publicUrl: `https://media.aivo.app/meals/${mealId}.webp`,
+            mediaType: "image/webp",
+            width: 800,
+            height: 600,
+            createdAt: "2026-11-12",
+          },
+        ],
+      }),
+    );
+
+    await seedTarget(withCatalog);
+
+    const response = await withCatalog.service.recommend("user-1", {
+      mealType: "LUNCH",
+    });
+
+    const withImage = response.recommendations.find(
+      (recommendation) => recommendation.id === mealId,
+    );
+
+    expect(withImage?.image).toEqual({
+      url: `https://media.aivo.app/meals/${mealId}.webp`,
+      mediaType: "image/webp",
+      width: 800,
+      height: 600,
+    });
+  });
+
+  it("leaves the picture of the other dishes empty", async () => {
+    const context = createService();
+    await seedTarget(context);
+
+    const withoutPicture = await context.service.recommend("user-1", {
+      mealType: "LUNCH",
+    });
+    const mealId = withoutPicture.recommendations[0]!.id;
+
+    const withCatalog = createService(
+      undefined,
+      createMemoryCatalogRepository({
+        images: [
+          {
+            mealId,
+            objectKey: `meals/${mealId}.webp`,
+            publicUrl: `https://media.aivo.app/meals/${mealId}.webp`,
+            mediaType: "image/webp",
+            width: null,
+            height: null,
+            createdAt: "2026-11-12",
+          },
+        ],
+      }),
+    );
+
+    await seedTarget(withCatalog);
+
+    const response = await withCatalog.service.recommend("user-1", {
+      mealType: "LUNCH",
+    });
+
+    for (const recommendation of response.recommendations) {
+      if (recommendation.id === mealId) {
+        continue;
+      }
+
+      expect(recommendation.image).toBeNull();
     }
   });
 });

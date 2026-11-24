@@ -1,6 +1,8 @@
 "use client";
 
-import type { MealRecommendation, RecommendationReason } from "@aivo/types";
+import { useEffect, useState } from "react";
+
+import type { MealImage, MealRecommendation, RecommendationReason } from "@aivo/types";
 import { recommendationReasonLabels } from "@aivo/nutrition-content";
 import { formatNumber } from "@aivo/i18n";
 
@@ -49,6 +51,16 @@ export function RecommendationCard({
         ) : null}
       </div>
 
+      {/*
+        The picture of the dish. It comes from the catalog of the library and
+        it is `null` while the dish has none, so the placeholder shows
+        instead of a broken image.
+      */}
+      <RecommendationImage
+        image={recommendation.image}
+        name={recommendation.name}
+      />
+
       <ul className="mt-4 flex flex-wrap gap-2">
         {recommendation.reasons.map((reason) => (
           <li
@@ -78,5 +90,63 @@ export function RecommendationCard({
         </button>
       ) : null}
     </li>
+  );
+}
+
+/**
+ * The picture of a suggested dish.
+ *
+ * The picture is an asset of the product: it lives in the bucket of the
+ * media and its address is public, so the client loads it directly and never
+ * asks the API for it. The picture of a dish of the library is the same for
+ * every user, so it never carries the session of the user.
+ *
+ * A dish without a picture shows a placeholder instead of a broken image: the
+ * library grows one picture at a time, and a dish is a valid suggestion
+ * before it has a picture.
+ */
+function RecommendationImage({
+  image,
+  name,
+}: {
+  /** The picture of the dish, or `null` when it has none. */
+  image: MealImage | null;
+  /** The name of the dish, used as the alternative text of the picture. */
+  name: string;
+}) {
+  const { t } = useLocale();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [image?.url]);
+
+  if (!image || failed) {
+    return (
+      <div
+        aria-label={t("nutrition.mealPhotoPlaceholder")}
+        className="mt-4 flex h-36 w-full items-center justify-center rounded-[var(--radius-card)] bg-mist text-muted"
+        data-testid="nutrition-recommendation-image-placeholder"
+      >
+        <span aria-hidden="true" className="text-2xl">
+          🍽
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    // The picture is a plain image: its address is public, so no session and
+    // no authorization are needed to load it.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      alt={name}
+      className="mt-4 h-36 w-full rounded-[var(--radius-card)] object-cover"
+      data-testid="nutrition-recommendation-image"
+      height={144}
+      onError={() => setFailed(true)}
+      src={image.url}
+      width={576}
+    />
   );
 }

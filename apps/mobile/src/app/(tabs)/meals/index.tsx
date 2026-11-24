@@ -6,6 +6,7 @@ import { AivoText } from "@/components/aivo-text";
 import { Button, type ButtonPalette } from "@/components/button";
 import { FocusFade } from "@/components/motion";
 import { PageTabsHeader, TABBED_CONTENT_TOP } from "@/components/page-tabs-header";
+import { UserInfoButton } from "@/components/user-info-button";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { Typography } from "@/constants/typography";
 import { MealRecommendationPanel } from "@/features/nutrition/components/meal-recommendation-panel";
@@ -51,6 +52,7 @@ export default function MealsScreen() {
       {/* Fixed at the top: the tabs never scroll away. */}
       <PageTabsHeader
         background={colors.canvas}
+        leading={<UserInfoButton />}
         onChange={(next) => router.setParams({ view: next })}
         palette={{
           track: colors.surfaceLow,

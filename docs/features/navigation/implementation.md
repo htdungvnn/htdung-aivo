@@ -107,6 +107,7 @@ A route outside the app belongs to no destination.
 /progress/reports/weekly/:reportId
 /profile
 /profile/personal
+/profile/body
 /profile/goals
 /profile/preferences
 /profile/integrations
@@ -118,13 +119,14 @@ A route outside the app belongs to no destination.
 /profile/privacy
 /profile/support
 /profile/subscription
+/user-info
 ```
 
 Every route carries a `placeholder` flag. A route whose feature is not
 implemented yet keeps the flag `true`, and both clients answer it with the
 placeholder screen instead of a 404, so a deep link never leads nowhere.
 
-At the time of writing, 50 of the 57 routes are implemented and 7 are
+At the time of writing, 52 of the 59 routes are implemented and 7 are
 placeholders.
 
 | Placeholder route | Why it is a placeholder |
@@ -516,6 +518,40 @@ address became `/home/missions`.
 
 The redirect is temporary, so the old address stays free for a later screen
 and never shows an empty page.
+
+---
+
+## 10.5 The information of the user (2026-11-24)
+
+Everything AIVO knows about the body and the health of the user lives on a
+page of its own: `/user-info`. The page shows the goal, the target weight,
+the age, the physiological profile, the height, the weight and the daily
+target, and every row carries the screen that edits it.
+
+The page belongs to no destination. It opens from the button at the top left
+of every page that carries a row of tabs, so the user finds it in the same
+place on the Home, the Plan, the Meals and the AI assistant.
+
+| Change | Where |
+| --- | --- |
+| The button | `apps/mobile/src/components/user-info-button.tsx` |
+| The header that carries it | `apps/mobile/src/components/page-tabs-header.tsx`: the header is a row now, and the tabs take the rest of the line |
+| The screen on Mobile | `apps/mobile/src/app/user-info.tsx`, `apps/mobile/src/features/profile/screens/user-info-screen.tsx` |
+| The screen on the Web | `apps/web/app/(app)/user-info/page.tsx`, `apps/web/src/features/profile/user-info-screen.tsx` |
+| The rows | `packages/settings-content/src/user-info.ts`: `USER_INFO_FIELDS` is the single source of truth |
+| The route table | `packages/navigation/src/routes.ts`: `/user-info` belongs to the `profile` destination |
+
+On Mobile the screen lives in the **root stack** and not in the stack of a
+destination. A screen of a destination would move the indicator of the tab
+bar when the user opens it, and the user would come back to another tab than
+the one they left. A screen of the root stack is pushed above the tab bar, so
+the tab they came from is still the one they return to.
+
+The data of the body and of the goals of the user left the tab of the
+profile: `PROFILE_SECTIONS` of `packages/settings-content` holds only the
+settings of the app and of the account. The tab still opens the page of the
+information of the user, so the data is one press away from the settings
+too.
 
 ---
 

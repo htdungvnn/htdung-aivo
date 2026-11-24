@@ -18,7 +18,7 @@ describe("the logo of AIVO on the Web", () => {
     const path = container.querySelector("path");
 
     expect(path).toBeDefined();
-    expect(path?.getAttribute("d")).toContain("M30 14 C31.1 14 32.1 14.7 32.5 15.7");
+    expect(path?.getAttribute("d")).toContain("M 30 10.74");
   });
 
   it("draws the mark in the tight view box, so it fills its own square", () => {
@@ -26,7 +26,7 @@ describe("the logo of AIVO on the Web", () => {
 
     const svg = container.querySelector("svg");
 
-    expect(svg?.getAttribute("viewBox")).toBe("13.52 14 32.78 32.78");
+    expect(svg?.getAttribute("viewBox")).toBe("13.395 10.74 33.21 33.21");
   });
 
   it("renders the badge with its hairline border", () => {

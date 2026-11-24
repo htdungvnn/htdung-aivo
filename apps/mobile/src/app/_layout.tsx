@@ -119,6 +119,17 @@ function RootNavigator() {
             <Stack.Screen name="(auth)" options={flowScreenOptions()} />
           </Stack.Protected>
 
+          {/*
+            The information of the user opens from the button at the top left
+            of every page that carries a row of tabs, so it belongs to no
+            single destination. It lives in the root stack for that reason:
+            a screen of the root stack is pushed above the tab bar, and the
+            user returns to the tab they came from.
+          */}
+          <Stack.Protected guard={isAuthenticated} redirectTo="/home">
+            <Stack.Screen name="user-info" options={flowScreenOptions()} />
+          </Stack.Protected>
+
           <Stack.Screen name="auth/callback" />
         </Stack>
       ) : null}

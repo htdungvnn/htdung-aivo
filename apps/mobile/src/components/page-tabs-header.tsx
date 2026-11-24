@@ -28,11 +28,17 @@ export const TABBED_CONTENT_TOP = Spacing.three;
  *
  * A page that carries its own field (the Home) passes the colors of its own
  * palette, so the tabs never sit on a field they do not belong to.
+ *
+ * The header can carry an affordance on its left, such as the button of the
+ * information of the user. The tabs then take the rest of the line and shrink
+ * to fit it, so the button and the tabs always sit on the same horizontal
+ * line and never wrap.
  */
 export function PageTabsHeader<T extends string>({
   tabs,
   value,
   onChange,
+  leading,
   palette,
   background,
   testID,
@@ -40,6 +46,12 @@ export function PageTabsHeader<T extends string>({
   tabs: readonly SegmentedTab<T>[];
   value: T;
   onChange: (id: T) => void;
+  /**
+   * The affordance at the start of the bar.
+   *
+   * The tabs share the line with it, so the bar never grows a second row.
+   */
+  leading?: React.ReactNode;
   /** The colors of the tabs. Defaults to the theme of the app. */
   palette?: SegmentedTabsPalette;
   /** The background of the bar. Defaults to the canvas of the theme. */
@@ -61,13 +73,17 @@ export function PageTabsHeader<T extends string>({
       ]}
     >
       <View style={styles.inner}>
-        <SegmentedTabs
-          onChange={onChange}
-          palette={palette}
-          tabs={tabs}
-          testID={testID}
-          value={value}
-        />
+        {leading ? <View style={styles.leading}>{leading}</View> : null}
+
+        <View style={styles.tabs}>
+          <SegmentedTabs
+            onChange={onChange}
+            palette={palette}
+            tabs={tabs}
+            testID={testID}
+            value={value}
+          />
+        </View>
       </View>
     </View>
   );
@@ -83,5 +99,17 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: MaxContentWidth,
     alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two,
+  },
+  leading: {
+    flexShrink: 0,
+  },
+  tabs: {
+    // The tabs take the rest of the line and shrink to fit it, so the
+    // affordance of the left never pushes them onto a second row.
+    flex: 1,
+    minWidth: 0,
   },
 });

@@ -300,6 +300,27 @@ export type CuratedMealOption = {
   tags: DietTag[];
 };
 
+/**
+ * The image of a dish.
+ *
+ * The image is a public address of the object in the bucket of the media of
+ * AIVO. It is `null` when the dish has no image yet, so a client draws a
+ * placeholder instead of a broken picture.
+ *
+ * The address is a key of the catalog, never an address of a private
+ * resource: it carries no secret and no identifier of the user.
+ */
+export type MealImage = {
+  /** The public address of the image. */
+  url: string;
+  /** The media type of the image, such as `image/webp`. */
+  mediaType: string;
+  /** The width of the image in pixels, when it is known. */
+  width: number | null;
+  /** The height of the image in pixels, when it is known. */
+  height: number | null;
+};
+
 /** Why a recommendation fits. */
 export type RecommendationReason =
   | "HIGH_PROTEIN"
@@ -319,6 +340,13 @@ export type MealRecommendation = {
   prepMinutes: number;
   reasons: RecommendationReason[];
   score: number;
+  /**
+   * The image of the dish, when it has one.
+   *
+   * The field is `null` while the library has no image for the dish, so a
+   * client draws a placeholder instead of a broken picture.
+   */
+  image: MealImage | null;
 };
 
 /** The request body of `POST /nutrition/recommendations`. */

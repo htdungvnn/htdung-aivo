@@ -31,6 +31,7 @@ import { usePaywall } from "@/features/billing/hooks/use-paywall";
 import { useFailureMessage } from "@/features/settings/use-failure-message";
 
 import { MealsCard, MealsChip, MealsRow } from "../meals/components";
+import { MealImage } from "../meals/components/meal-image";
 import { MealsRadius, MealsSpacing } from "../meals/scale";
 import { useMealsColors } from "../meals/theme";
 import { useNutritionSummary } from "../hooks/use-nutrition-summary";
@@ -612,6 +613,16 @@ export function MealRecommendationPanel({
                 testID={`meal-recommendation-${recommendation.id}`}
               >
                 <View style={styles.cardHeader}>
+                  {/*
+                    The picture of the dish: it comes from the catalog of the
+                    library and it is `null` while the dish has none, so the
+                    placeholder shows instead of a broken image.
+                  */}
+                  <MealImage
+                    image={recommendation.image}
+                    testID={`meal-recommendation-image-${recommendation.id}`}
+                  />
+
                   <View style={styles.cardText}>
                     <AivoText style={[styles.name, { color: colors.ink }]}>
                       {recommendation.name}

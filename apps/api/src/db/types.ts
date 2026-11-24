@@ -1721,6 +1721,28 @@ export type PriceObservationRow = {
 };
 
 /**
+ * The image of a curated meal, as stored in D1.
+ *
+ * The bytes live in R2: the row holds the address of the object and nothing
+ * else, so the catalog of the dishes never holds a byte.
+ */
+export type MealImageRow = {
+  /** The id of the curated meal the picture belongs to. */
+  mealId: string;
+  /** The key of the object in the bucket. */
+  objectKey: string;
+  /** The public address of the picture. */
+  publicUrl: string;
+  /** The media type of the picture, such as `image/webp`. */
+  mediaType: string;
+  /** The width of the picture, when it is known. */
+  width: number | null;
+  /** The height of the picture, when it is known. */
+  height: number | null;
+  createdAt: string;
+};
+
+/**
  * A program template, as stored in D1.
  */
 export type ProgramTemplateRow = {
@@ -1760,6 +1782,13 @@ export interface CatalogRepository {
   listPriceObservationsFor(
     foodIds: string[],
   ): Promise<PriceObservationRow[]>;
+  /**
+   * The images of several curated meals.
+   *
+   * The read is bounded by the size of the list, so a caller never loads the
+   * whole table. A meal without a row is simply absent from the result.
+   */
+  listMealImages(mealIds: string[]): Promise<MealImageRow[]>;
   /** The templates of the programs, the newest first. */
   listProgramTemplates(): Promise<ProgramTemplateRow[]>;
   /** The template of a program, if there is one. */

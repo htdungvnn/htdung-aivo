@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { AivoText } from "@/components/aivo-text";
 import { FocusFade, ViewFade } from "@/components/motion";
 import { PageTabsHeader, TABBED_CONTENT_TOP } from "@/components/page-tabs-header";
+import { UserInfoButton } from "@/components/user-info-button";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { Typography } from "@/constants/typography";
 import { CoachHomeContent } from "@/features/coach/screens/coach-home-screen";
@@ -49,6 +50,7 @@ export default function PlanScreen() {
       {/* Fixed at the top: the tabs never scroll away. */}
       <PageTabsHeader
         background={colors.canvas}
+        leading={<UserInfoButton />}
         onChange={(next) => router.setParams({ view: next })}
         palette={{
           track: colors.surfaceLow,
