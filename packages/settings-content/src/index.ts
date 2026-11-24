@@ -54,7 +54,7 @@ export type ProfileSection = {
  *
  * The data of the body and of the goals of the user do not live here any
  * more: they live in the page of the information of the user, which the
- * button of the top left of every page opens. The tab of the profile is the
+ * button of the top right of every page opens. The tab of the profile is the
  * settings of the app and of the account.
  */
 export const PROFILE_SECTIONS: readonly ProfileSection[] = [

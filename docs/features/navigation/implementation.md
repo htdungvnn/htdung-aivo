@@ -528,7 +528,7 @@ page of its own: `/user-info`. The page shows the goal, the target weight,
 the age, the physiological profile, the height, the weight and the daily
 target, and every row carries the screen that edits it.
 
-The page belongs to no destination. It opens from the button at the top left
+The page belongs to no destination. It opens from the button at the top right
 of every page that carries a row of tabs, so the user finds it in the same
 place on the Home, the Plan, the Meals and the AI assistant.
 

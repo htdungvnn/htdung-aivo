@@ -31,7 +31,7 @@ import { useThemeMode } from "@/features/settings/theme-provider";
  * integrations, the email, the subscription and the sign-out.
  *
  * The body and the goals of the user do not live here: they live in the page
- * of the information of the user, which the button at the top left of every
+ * of the information of the user, which the button at the top right of every
  * page that carries a row of tabs opens. The first row of this tab is that
  * page, so the information of the user is still one press away from here.
  *
@@ -67,7 +67,7 @@ export default function ProfileScreen() {
         <Panel style={styles.panel}>
           {/*
             The information of the user lives on a page of its own, which the
-            button at the top left of every page opens. This row is the other
+            button at the top right of every page opens. This row is the other
             way to it, so the data of the user is one press away from the
             settings of the app too.
           */}

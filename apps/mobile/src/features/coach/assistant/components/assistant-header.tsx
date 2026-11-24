@@ -15,7 +15,7 @@ import { useAssistantColors } from "../theme";
  * The header of the AI assistant.
  *
  * The header carries the two views of the destination, the chat and the
- * analysis, and the button of the information of the user at its left. The
+ * analysis, and the button of the information of the user at its right. The
  * views are peers, so switching between them replaces one by the other
  * instead of stacking them, and the header sits at the same place on both.
  *
@@ -37,7 +37,6 @@ export function AssistantHeader() {
     >
       <PageTabsHeader
         background={colors.canvas}
-        leading={<UserInfoButton />}
         onChange={(id) =>
           router.replace(id === "analysis" ? "/coach/analysis" : "/coach")
         }
@@ -52,6 +51,7 @@ export function AssistantHeader() {
           { id: "analysis", label: t("analysis.title") },
         ]}
         testID="coach-segment"
+        trailing={<UserInfoButton />}
         value={isAnalysis ? "analysis" : "chat"}
       />
     </View>
@@ -87,9 +87,10 @@ export function AssistantEyebrow({
 
 const styles = StyleSheet.create({
   root: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: AssistantSpacing.md,
+    // The header fills the width of the screen on its own. It is a column,
+    // so the tabs of the header keep the whole line and never shrink to the
+    // width of their content.
+    width: "100%",
   },
   eyebrowRow: {
     flexDirection: "row",

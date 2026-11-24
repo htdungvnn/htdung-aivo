@@ -120,7 +120,7 @@ function RootNavigator() {
           </Stack.Protected>
 
           {/*
-            The information of the user opens from the button at the top left
+            The information of the user opens from the button at the top right
             of every page that carries a row of tabs, so it belongs to no
             single destination. It lives in the root stack for that reason:
             a screen of the root stack is pushed above the tab bar, and the

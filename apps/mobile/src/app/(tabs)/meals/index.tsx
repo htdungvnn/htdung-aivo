@@ -52,7 +52,6 @@ export default function MealsScreen() {
       {/* Fixed at the top: the tabs never scroll away. */}
       <PageTabsHeader
         background={colors.canvas}
-        leading={<UserInfoButton />}
         onChange={(next) => router.setParams({ view: next })}
         palette={{
           track: colors.surfaceLow,
@@ -65,6 +64,7 @@ export default function MealsScreen() {
           { id: "today", label: t("nutrition.aiMenu.todayTab") },
         ]}
         testID="meals-view"
+        trailing={<UserInfoButton />}
         value={view}
       />
 
