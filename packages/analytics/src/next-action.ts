@@ -37,7 +37,7 @@ import type {
  * both clients.
  */
 export const NEXT_ACTION_PATHS = {
-  missions: "/plan/missions",
+  missions: "/home/missions",
   plan: "/plan",
   workout: "/plan/workout",
   nutrition: "/plan/nutrition",

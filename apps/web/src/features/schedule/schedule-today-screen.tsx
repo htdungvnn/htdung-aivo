@@ -9,7 +9,15 @@ import type {
   ScheduleItem,
   ScheduleSuggestion,
 } from "@aivo/types";
-import { formatNumber, scheduleSkipReasonKey } from "@aivo/i18n";
+import { formatNumber } from "@aivo/i18n";
+import {
+  scheduleItemAnchor,
+  scheduleItemIdOfHref,
+  SCHEDULE_UNDO_WINDOW_MS,
+  snapshotOf,
+  type ScheduleItemSnapshot,
+  type ScheduleSkipReason,
+} from "@aivo/schedule-content";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
@@ -34,8 +42,9 @@ import {
   itemStatusKey,
   itemTitleKey,
   itemTypeKey,
-  skipChangesDay,
 } from "./view-model";
+import { SkipConfirmSheet, SkipReasonPicker } from "./components/skip-confirm-sheet";
+import { UndoNotice } from "./components/undo-notice";
 
 /**
  * The schedule of the day.
@@ -49,15 +58,20 @@ import {
 type LoadState = "loading" | "ready" | "error";
 
 /**
- * The reason of a skip, offered to the user.
+ * The state of a skip that is waiting for its confirmation.
  */
-const SKIP_REASONS = [
-  "BUSY",
-  "TIRED",
-  "SORE",
-  "UNMOTIVATED",
-  "OTHER",
-] as const;
+type PendingSkip = {
+  item: ScheduleItem;
+  reason: ScheduleSkipReason;
+};
+
+/**
+ * A skip that was just done, and that can still be taken back.
+ */
+type UndoableSkip = {
+  itemId: string;
+  snapshot: ScheduleItemSnapshot;
+};
 
 export function ScheduleTodayScreen() {
   const { locale, t } = useLocale();
@@ -68,6 +82,8 @@ export function ScheduleTodayScreen() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [skippingId, setSkippingId] = useState<string | null>(null);
+  const [pendingSkip, setPendingSkip] = useState<PendingSkip | null>(null);
+  const [undoable, setUndoable] = useState<UndoableSkip | null>(null);
   const [suggestion, setSuggestion] = useState<{
     itemId: string;
     suggestion: ScheduleSuggestion;
@@ -106,6 +122,29 @@ export function ScheduleTodayScreen() {
   }, [failureMessage]);
 
   useEffect(() => load(), [load]);
+
+  /**
+   * Open the activity a deep link points at.
+   *
+   * A notification says "your workout starts in 20 minutes". The link it
+   * carries opens the day on the activity itself, so the user lands on the
+   * row they were told about.
+   */
+  useEffect(() => {
+    if (loadState !== "ready") {
+      return;
+    }
+
+    const itemId = scheduleItemIdOfHref(window.location.hash);
+
+    if (!itemId) {
+      return;
+    }
+
+    const target = document.getElementById(scheduleItemAnchor({ id: itemId } as ScheduleItem));
+
+    target?.scrollIntoView({ block: "center" });
+  }, [loadState, day]);
 
   const complete = async (item: ScheduleItem) => {
     setPendingId(item.id);
@@ -185,22 +224,18 @@ export function ScheduleTodayScreen() {
     }
   };
 
-  const skip = async (
-    item: ScheduleItem,
-    reason: (typeof SKIP_REASONS)[number] | undefined,
-  ) => {
-    setPendingId(item.id);
+  /**
+   * The skip really runs.
+   *
+   * The snapshot of the activity is taken before the change, so the undo can
+   * put the day back exactly as it was.
+   */
+  const runSkip = async (pending: PendingSkip) => {
+    setPendingSkip(null);
+    setPendingId(pending.item.id);
 
     try {
-      const result = await skipScheduleItem(item.id, reason);
-
-      // A tired or sore user gets a recovery session in place of the
-      // workout: the day is read again to show it.
-      if (skipChangesDay(item, reason)) {
-        setSkippingId(null);
-        load();
-        return;
-      }
+      const result = await skipScheduleItem(pending.item.id, pending.reason);
 
       setDay((current) =>
         current
@@ -213,11 +248,46 @@ export function ScheduleTodayScreen() {
           : current,
       );
 
-      setSkippingId(null);
+      setUndoable({
+        itemId: pending.item.id,
+        snapshot: snapshotOf(pending.item),
+      });
 
       if (result.suggestion) {
-        setSuggestion({ itemId: result.item.id, suggestion: result.suggestion });
+        setSuggestion({
+          itemId: result.item.id,
+          suggestion: result.suggestion,
+        });
       }
+    } catch {
+      // The activity keeps its state and the user can try again.
+    } finally {
+      setPendingId(null);
+      setSkippingId(null);
+    }
+  };
+
+  /**
+   * Take the skip back.
+   *
+   * The activity goes back to the status it had, and the day is read again
+   * because a recovery session may have been added to it.
+   */
+  const undoSkip = async () => {
+    const undo = undoable;
+
+    setUndoable(null);
+
+    if (!undo) {
+      return;
+    }
+
+    setPendingId(undo.itemId);
+
+    try {
+      await updateScheduleItem(undo.itemId, { status: undo.snapshot.status });
+
+      load();
     } catch {
       // The activity keeps its state and the user can try again.
     } finally {
@@ -349,7 +419,9 @@ export function ScheduleTodayScreen() {
                 item={item}
                 key={item.id}
                 onComplete={() => void complete(item)}
-                onSkip={(reason) => void skip(item, reason)}
+                onSkip={(reason) =>
+                  setPendingSkip({ item, reason })
+                }
                 onStartSkipping={() => setSkippingId(item.id)}
                 onSwap={(exerciseId) => void swap(item, exerciseId)}
                 onSwapMeal={() => void swapMeal(item)}
@@ -392,6 +464,40 @@ export function ScheduleTodayScreen() {
           </p>
         ) : null}
       </div>
+
+      {/*
+        The confirmation of a skip.
+
+        The sheet appears only after the user gave a reason, and it says what
+        the day will look like before the change happens.
+      */}
+      {pendingSkip ? (
+        <SkipConfirmSheet
+          item={pendingSkip.item}
+          onCancel={() => setPendingSkip(null)}
+          onConfirm={() => void runSkip(pendingSkip)}
+          reason={pendingSkip.reason}
+          replacesWorkout={
+            pendingSkip.item.type === "WORKOUT" &&
+            (pendingSkip.reason === "TIRED" || pendingSkip.reason === "SORE")
+          }
+        />
+      ) : null}
+
+      {/*
+        The undo of a skip.
+
+        The notice stays for ten seconds. After that the change is final.
+      */}
+      {undoable ? (
+        <UndoNotice
+          actionLabel={t("schedule.skip.undo")}
+          durationMs={SCHEDULE_UNDO_WINDOW_MS}
+          message={t("schedule.skip.submitted")}
+          onAction={() => void undoSkip()}
+          onExpire={() => setUndoable(null)}
+        />
+      ) : null}
     </div>
   );
 }
@@ -402,6 +508,10 @@ export function ScheduleTodayScreen() {
  * The row is a timeline: the moment is the anchor on the left, the activity
  * fills the rest. A completed activity recedes instead of disappearing, so
  * the user sees the shape of the day they lived.
+ *
+ * The row carries three things and no more: the title, the status and the
+ * actions. The reason why the activity sits where it sits is behind a "Why?"
+ * button, so the day reads at a glance.
  */
 function ScheduleRow({
   item,
@@ -421,7 +531,7 @@ function ScheduleRow({
   skipping: boolean;
   swapError: string | null;
   onComplete: () => void;
-  onSkip: (reason: (typeof SKIP_REASONS)[number] | undefined) => void;
+  onSkip: (reason: ScheduleSkipReason) => void;
   onStartSkipping: () => void;
   onSwap: (exerciseId: ExerciseId) => void;
   onSwapMeal: () => void;
@@ -440,6 +550,7 @@ function ScheduleRow({
     <li
       className="flex gap-5 border-t border-line py-6 first:border-t-0"
       data-testid={`schedule-item-${item.id}`}
+      id={scheduleItemAnchor(item)}
     >
       <div className="flex w-16 shrink-0 flex-col gap-1">
         <span className="text-lg font-bold tracking-[-0.02em] text-ink tabular-nums">
@@ -451,12 +562,18 @@ function ScheduleRow({
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-2">
+        {/*
+          The title of the activity and its status.
+
+          The status is a chip, so the row carries one line and the day reads
+          as a list of moments instead of a wall of text.
+        */}
         <div className="flex flex-wrap items-center gap-2">
           <span
             aria-hidden="true"
             className={
               state === "done"
-                ? "text-brand"
+                ? "text-brand aivo-check-mark"
                 : state === "missed"
                   ? "text-danger"
                   : "text-muted/50"
@@ -478,7 +595,7 @@ function ScheduleRow({
           </span>
 
           <span className="rounded-full bg-mist px-2.5 py-0.5 text-xs font-medium text-muted">
-            {t(itemTypeKey(item.type))}
+            {t(itemStatusKey(item.status))}
           </span>
 
           {item.isLocked ? (
@@ -486,16 +603,27 @@ function ScheduleRow({
           ) : null}
         </div>
 
-        <p className="text-sm text-muted">
-          {t(itemStatusKey(item.status))}
-        </p>
+        {/*
+          The reason why the activity sits where it sits.
 
+          The reason is behind a button, so the day reads at a glance and the
+          user can still ask why.
+        */}
         {explanation ? (
-          <p className="text-sm leading-relaxed text-muted">
-            {explanation.kind === "wording"
-              ? explanation.text
-              : t(explanation.key)}
-          </p>
+          <details className="group" data-testid={`schedule-why-${item.id}`}>
+            <summary
+              aria-label={t("schedule.action.whyLabel")}
+              className="inline-flex min-h-9 cursor-pointer list-none items-center text-sm font-semibold text-brand hover:underline"
+            >
+              {t("schedule.action.why")}
+            </summary>
+
+            <p className="mt-1 text-sm leading-relaxed text-muted">
+              {explanation.kind === "wording"
+                ? explanation.text
+                : t(explanation.key)}
+            </p>
+          </details>
         ) : null}
 
         {item.description ? (
@@ -614,31 +742,14 @@ function ScheduleRow({
         ) : null}
 
         {skipping ? (
-          <div className="mt-2 flex flex-wrap gap-2">
-            {SKIP_REASONS.map((reason) => (
-              <button
-                className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-ink hover:border-brand/40"
-                data-testid={`schedule-skip-${reason}`}
-                key={reason}
-                onClick={() => onSkip(reason)}
-                type="button"
-              >
-                {t(scheduleSkipReasonKey(reason))}
-              </button>
-            ))}
-            <button
-              className="rounded-full px-3 py-1.5 text-xs font-semibold text-muted"
-              onClick={() => onSkip(undefined)}
-              type="button"
-            >
-              {t("schedule.action.keepOriginal")}
-            </button>
-          </div>
+          <SkipReasonPicker
+            onPick={(reason) => onSkip(reason)}
+          />
         ) : (
           <div className="mt-1 flex flex-wrap gap-2">
             {actions.canComplete ? (
               <button
-                className="rounded-full bg-brand-surface px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                className="min-h-11 rounded-full bg-brand-surface px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
                 data-testid={`schedule-complete-${item.id}`}
                 disabled={busy}
                 onClick={onComplete}
@@ -650,7 +761,7 @@ function ScheduleRow({
 
             {actions.canSkip ? (
               <button
-                className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink hover:border-brand/40 disabled:opacity-50"
+                className="min-h-11 rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink hover:border-brand/40 disabled:opacity-50"
                 data-testid={`schedule-skip-${item.id}`}
                 disabled={busy}
                 onClick={onStartSkipping}

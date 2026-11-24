@@ -118,6 +118,9 @@ importers:
       '@aivo/onboarding-content':
         specifier: workspace:*
         version: link:../../packages/onboarding-content
+      '@aivo/schedule-content':
+        specifier: workspace:*
+        version: link:../../packages/schedule-content
       '@aivo/settings-content':
         specifier: workspace:*
         version: link:../../packages/settings-content
@@ -290,6 +293,9 @@ importers:
       '@aivo/onboarding-content':
         specifier: workspace:*
         version: link:../../packages/onboarding-content
+      '@aivo/schedule-content':
+        specifier: workspace:*
+        version: link:../../packages/schedule-content
       '@aivo/settings-content':
         specifier: workspace:*
         version: link:../../packages/settings-content
@@ -701,6 +707,34 @@ importers:
         version: 26.6.6
       eslint:
         specifier: ^10.9.1
+        version: 10.9.1(jiti@2.7.0)(supports-color@10.2.2)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.1(@types/node@26.6.6)(jsdom@26.1.0(supports-color@10.2.2))(vite@8.3.3(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2))
+
+  packages/schedule-content:
+    dependencies:
+      '@aivo/i18n':
+        specifier: workspace:*
+        version: link:../i18n
+      '@aivo/types':
+        specifier: workspace:*
+        version: link:../types
+    devDependencies:
+      '@aivo/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@aivo/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.6
+      eslint:
+        specifier: ^10.9.0
         version: 10.9.1(jiti@2.7.0)(supports-color@10.2.2)
       typescript:
         specifier: ^7.0.2

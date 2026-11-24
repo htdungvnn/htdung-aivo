@@ -443,3 +443,48 @@ body {
 .aivo-core {
   animation: aivo-core 3.2s ease-in-out infinite;
 }
+
+/*
+ * The check of a completed activity.
+ *
+ * The tick draws itself and the row recedes, so the user sees that the tap
+ * landed without a banner and without losing the place in the day. The
+ * animation is disabled when the visitor asked for reduced motion.
+ */
+@keyframes aivo-check {
+  0% {
+    stroke-dashoffset: 24;
+    opacity: 0.4;
+  }
+  60% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.aivo-check-mark {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: aivo-check 0.45s var(--ease-out-soft) forwards;
+}
+
+@keyframes aivo-settle {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.02);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.aivo-settle {
+  animation: aivo-settle 0.35s var(--ease-out-soft);
+}
+

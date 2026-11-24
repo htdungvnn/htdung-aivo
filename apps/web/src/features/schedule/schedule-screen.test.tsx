@@ -118,6 +118,8 @@ describe("the schedule of the day", () => {
     // The Schedule screen is the one screen that starts the notes.
     expect(getScheduleToday).toHaveBeenCalledWith({ explain: true });
     expect(screen.getByText("Buổi tập")).toBeInTheDocument();
+    // The reason sits behind a "Why?" button, so the day reads at a glance.
+    expect(screen.getByText("Tại sao?")).toBeInTheDocument();
     expect(screen.getByText("Đây là khung giờ bạn thường tập.")).toBeInTheDocument();
   });
 
@@ -257,7 +259,7 @@ describe("the session of a workout", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 
-  it("reads the day again when a tired user skips the workout", async () => {
+  it("asks the user before the day changes", async () => {
     getScheduleToday.mockResolvedValue(workoutDay);
     skipScheduleItem.mockResolvedValue({
       item: { ...workout, status: "SKIPPED" },
@@ -270,9 +272,78 @@ describe("the session of a workout", () => {
     fireEvent.click(await screen.findByTestId("schedule-skip-item-1"));
     fireEvent.click(screen.getByTestId("schedule-skip-TIRED"));
 
+    // The sheet appears before the skip runs.
+    const sheet = await screen.findByTestId("schedule-skip-confirm");
+    expect(sheet).toBeInTheDocument();
+    expect(
+      screen.getByText("Bạn sẽ nhận buổi tập nhẹ thay cho buổi tập hôm nay."),
+    ).toBeInTheDocument();
+    expect(skipScheduleItem).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("schedule-skip-confirm-accept"));
+
     await waitFor(() => {
       expect(skipScheduleItem).toHaveBeenCalledWith("item-1", "TIRED");
-      expect(getScheduleToday).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it("keeps the activity when the user cancels the skip", async () => {
+    getScheduleToday.mockResolvedValue(workoutDay);
+
+    render(<ScheduleTodayScreen />);
+
+    fireEvent.click(await screen.findByTestId("schedule-skip-item-1"));
+    fireEvent.click(screen.getByTestId("schedule-skip-TIRED"));
+    fireEvent.click(await screen.findByTestId("schedule-skip-confirm-cancel"));
+
+    await waitFor(() => {
+      expect(screen.queryByTestId("schedule-skip-confirm")).toBeNull();
+    });
+    expect(skipScheduleItem).not.toHaveBeenCalled();
+  });
+
+  it("does not warn the user when the day does not change", async () => {
+    getScheduleToday.mockResolvedValue(workoutDay);
+
+    render(<ScheduleTodayScreen />);
+
+    fireEvent.click(await screen.findByTestId("schedule-skip-item-1"));
+    fireEvent.click(screen.getByTestId("schedule-skip-BUSY"));
+
+    const sheet = await screen.findByTestId("schedule-skip-confirm");
+    expect(sheet).toBeInTheDocument();
+    expect(
+      screen.getByText("Hoạt động này sẽ được đánh dấu là đã bỏ qua."),
+    ).toBeInTheDocument();
+  });
+
+  it("offers the undo of a skip", async () => {
+    getScheduleToday.mockResolvedValue(workoutDay);
+    skipScheduleItem.mockResolvedValue({
+      item: { ...workout, status: "SKIPPED" },
+      conflicts: [],
+      suggestion: null,
+    });
+    updateScheduleItem.mockResolvedValue({
+      item: { ...workout, status: "PLANNED" },
+      conflicts: [],
+    });
+
+    render(<ScheduleTodayScreen />);
+
+    fireEvent.click(await screen.findByTestId("schedule-skip-item-1"));
+    fireEvent.click(screen.getByTestId("schedule-skip-BUSY"));
+    fireEvent.click(await screen.findByTestId("schedule-skip-confirm-accept"));
+
+    const notice = await screen.findByTestId("schedule-undo-notice");
+    expect(notice).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("schedule-undo-action"));
+
+    await waitFor(() => {
+      expect(updateScheduleItem).toHaveBeenCalledWith("item-1", {
+        status: "PLANNED",
+      });
     });
   });
 

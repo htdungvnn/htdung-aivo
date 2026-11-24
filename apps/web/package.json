@@ -12,6 +12,7 @@
     "@aivo/navigation": "workspace:*",
     "@aivo/nutrition-content": "workspace:*",
     "@aivo/onboarding-content": "workspace:*",
+    "@aivo/schedule-content": "workspace:*",
     "@aivo/settings-content": "workspace:*",
     "@aivo/theme": "workspace:*",
     "@aivo/types": "workspace:*",

@@ -116,7 +116,7 @@ Never redirect to Home after authentication when a valid return route exists.
 
 ```text
 Daily Mission
-→ /plan/missions
+→ /home/missions
 
 Workout Reminder
 → /plan/workout/:workoutId

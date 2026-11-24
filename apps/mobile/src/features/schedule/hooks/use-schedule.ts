@@ -6,6 +6,12 @@ import type {
   ScheduleSuggestion,
   ScheduleWeekResponse,
 } from "@aivo/types";
+import {
+  skipReplacesWorkout,
+  snapshotOf,
+  type ScheduleItemSnapshot,
+  type ScheduleSkipReason,
+} from "@aivo/schedule-content";
 
 import { useAuth } from "@/features/auth/hooks/use-auth";
 
@@ -17,7 +23,6 @@ import {
   swapScheduleMeal,
   updateScheduleItem,
 } from "../api";
-import { skipChangesDay } from "../view-model";
 
 /**
  * The state of the schedule of the day.
@@ -33,15 +38,27 @@ export type ScheduleTodayState = {
   pendingId: string | null;
   /** The suggestion of the engine, when there is one. */
   suggestion: ScheduleSuggestion | null;
+  /**
+   * A skip that was just done, and that can still be taken back.
+   *
+   * The notice stays for ten seconds. After that the change is final.
+   */
+  undoable: { itemId: string; snapshot: ScheduleItemSnapshot } | null;
   /** Load the day again. */
   reload: () => void;
   /** Mark an activity as completed. */
   complete: (item: ScheduleItem) => Promise<void>;
   /** Skip an activity and record the reason. */
-  skip: (
-    item: ScheduleItem,
-    reason?: "BUSY" | "TIRED" | "SORE" | "UNMOTIVATED" | "OTHER",
-  ) => Promise<void>;
+  skip: (item: ScheduleItem, reason?: ScheduleSkipReason) => Promise<void>;
+  /**
+   * Take a skip back.
+   *
+   * The activity goes back to the status it had, and the day is read again
+   * because a recovery session may have been added to it.
+   */
+  undoSkip: () => Promise<void>;
+  /** Let the undo notice go away. */
+  dismissUndo: () => void;
   /**
    * Swap one exercise of a workout.
    *
@@ -80,6 +97,10 @@ export function useScheduleToday(
   const [hasError, setHasError] = useState(false);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [suggestion, setSuggestion] = useState<ScheduleSuggestion | null>(null);
+  const [undoable, setUndoable] = useState<{
+    itemId: string;
+    snapshot: ScheduleItemSnapshot;
+  } | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
   const load = useCallback(async () => {
@@ -150,10 +171,7 @@ export function useScheduleToday(
   );
 
   const skip = useCallback(
-    async (
-      item: ScheduleItem,
-      reason?: "BUSY" | "TIRED" | "SORE" | "UNMOTIVATED" | "OTHER",
-    ) => {
+    async (item: ScheduleItem, reason?: ScheduleSkipReason) => {
       const token = await getToken();
 
       if (!token) {
@@ -178,9 +196,13 @@ export function useScheduleToday(
 
         setSuggestion(result.suggestion);
 
+        // The skip can still be taken back, so the snapshot of the activity
+        // is kept until the notice goes away.
+        setUndoable({ itemId: item.id, snapshot: snapshotOf(item) });
+
         // A tired or sore user gets a recovery session in place of the
         // workout: the day is read again to show it.
-        if (skipChangesDay(item, reason)) {
+        if (skipReplacesWorkout(item, reason)) {
           setReloadToken((value) => value + 1);
         }
       } catch {
@@ -191,6 +213,38 @@ export function useScheduleToday(
     },
     [getToken],
   );
+
+  /**
+   * Take the skip back.
+   *
+   * The activity goes back to the status it had, and the day is read again
+   * because a recovery session may have been added to it.
+   */
+  const undoSkip = useCallback(async () => {
+    const undo = undoable;
+
+    setUndoable(null);
+
+    const token = await getToken();
+
+    if (!undo || !token) {
+      return;
+    }
+
+    setPendingId(undo.itemId);
+
+    try {
+      await updateScheduleItem(token, undo.itemId, {
+        status: undo.snapshot.status,
+      });
+
+      setReloadToken((value) => value + 1);
+    } catch {
+      // The activity keeps its state and the user can try again.
+    } finally {
+      setPendingId(null);
+    }
+  }, [getToken, undoable]);
 
   const swapExercise = useCallback(
     async (item: ScheduleItem, exerciseId: string) => {
@@ -266,9 +320,12 @@ export function useScheduleToday(
     hasError,
     pendingId,
     suggestion,
+    undoable,
     reload: () => setReloadToken((token) => token + 1),
     complete,
     skip,
+    undoSkip,
+    dismissUndo: () => setUndoable(null),
     swapExercise,
     swapMeal,
   };

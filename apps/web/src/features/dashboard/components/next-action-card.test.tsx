@@ -37,7 +37,7 @@ describe("the next action card", () => {
       <NextActionCard
         action={{
           kind: "day_complete",
-          href: "/plan/missions",
+          href: "/home/missions",
           values: {},
           targetId: null,
         }}
