@@ -107,9 +107,19 @@ export function CoachDashboard() {
   return (
     <div className="min-h-screen bg-canvas px-6 py-10 text-ink">
       <div className="mx-auto flex max-w-4xl flex-col gap-8">
-        <h1 className="text-[2.25rem] leading-[1.1] font-extrabold tracking-[-0.035em] text-ink">
-          {t("coach.title")}
-        </h1>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <h1 className="text-[2.25rem] leading-[1.1] font-extrabold tracking-[-0.035em] text-ink">
+            {t("coach.title")}
+          </h1>
+
+          <Link
+            className="inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-5 text-sm font-bold text-on-brand-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            data-testid="coach-ask-link"
+            href="/coach/chat/new"
+          >
+            {t("coach.chat.newConversation")}
+          </Link>
+        </div>
 
         <section
           className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"

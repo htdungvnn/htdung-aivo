@@ -19,6 +19,7 @@ import {
   listConversations,
   sortMessages,
 } from "./chat-api";
+import { CoachSampleChips } from "./chat-samples";
 
 /**
  * The chat of the coach.
@@ -92,6 +93,14 @@ export function CoachChatScreen() {
           {t("coach.chat.newConversation")}
         </Link>
       </header>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+          {t("coach.chat.samples.title")}
+        </h2>
+
+        <CoachSampleChips />
+      </section>
 
       <Panel title={t("coach.chat.history")}>
         {loadState === "loading" ? (
@@ -315,6 +324,14 @@ export function CoachConversationScreen({
         </p>
       ) : null}
 
+      <section className="flex flex-col gap-3">
+        <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+          {t("coach.chat.samples.title")}
+        </h2>
+
+        <CoachSampleChips onSelect={setQuestion} />
+      </section>
+
       <FeaturePaywall reason={paywallReason} testId="coach-chat-paywall" />
 
       {sendError ? (
@@ -429,6 +446,14 @@ export function CoachNewConversationScreen({
           {t("coach.chat.aiUnavailable")}
         </p>
       ) : null}
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-sm font-semibold tracking-wide text-brand/70">
+          {t("coach.chat.samples.title")}
+        </h2>
+
+        <CoachSampleChips onSelect={setQuestion} />
+      </section>
 
       <FeaturePaywall reason={paywallReason} testId="coach-chat-paywall" />
 

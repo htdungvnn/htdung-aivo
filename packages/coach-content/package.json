@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@aivo/i18n": "workspace:*",
     "@aivo/types": "workspace:*"
   },
   "devDependencies": {

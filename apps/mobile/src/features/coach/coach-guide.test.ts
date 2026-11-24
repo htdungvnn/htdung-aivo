@@ -3,8 +3,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { en, vi } from "@aivo/i18n";
+import { COACH_CHAT_SAMPLES } from "@aivo/coach-content";
 
-import { COACH_CHAT_SAMPLES } from "./chat-samples";
+import { COACH_SAMPLE_ICONS } from "./sample-icons";
 
 /**
  * The coach of the mobile app.
@@ -34,6 +35,12 @@ describe("the sample messages of the coach", () => {
     for (const sample of COACH_CHAT_SAMPLES) {
       expect(vi[sample.key], sample.key).toBeTruthy();
       expect(en[sample.key], sample.key).toBeTruthy();
+    }
+  });
+
+  it("has an icon for every subject", () => {
+    for (const sample of COACH_CHAT_SAMPLES) {
+      expect(COACH_SAMPLE_ICONS[sample.subject], sample.subject).toBeTruthy();
     }
   });
 });

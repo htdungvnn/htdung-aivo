@@ -6,6 +6,7 @@ import {
   CoachConversationScreen,
   CoachNewConversationScreen,
 } from "./chat-screen";
+import { COACH_CHAT_SAMPLES } from "@aivo/coach-content";
 
 const replace = vi.fn();
 const push = vi.fn();
@@ -95,5 +96,32 @@ describe("the chat of the coach", () => {
 
     expect(await screen.findByTestId("coach-chat-error")).toBeInTheDocument();
     expect(screen.queryByTestId("coach-chat-paywall")).toBeNull();
+  });
+
+  it("offers the starter questions of the coach", () => {
+    render(<CoachNewConversationScreen />);
+
+    const samples = screen.getByTestId("coach-chat-samples");
+
+    expect(samples).toBeInTheDocument();
+    // The list of the samples is shared with the Mobile app, so the same
+    // questions are offered on both platforms.
+    for (const sample of COACH_CHAT_SAMPLES) {
+      expect(
+        screen.getByTestId(`coach-chat-sample-${sample.subject}`),
+      ).toBeInTheDocument();
+    }
+  });
+
+  it("writes the starter question into the field", async () => {
+    const user = userEvent.setup();
+
+    render(<CoachNewConversationScreen />);
+
+    await user.click(screen.getByTestId("coach-chat-sample-plan"));
+
+    expect(screen.getByTestId("coach-chat-input")).toHaveValue(
+      "Lập kế hoạch tập và ăn cho hôm nay",
+    );
   });
 });

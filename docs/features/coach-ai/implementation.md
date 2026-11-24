@@ -363,6 +363,24 @@ recommendations of the user: the next exercise, the recovery and the meals.
 The recommendation needs a plan. When the user has no plan yet, the
 endpoint answers with the empty recommendation set instead of guessing.
 
+**The moment of a recommendation.** The recommendations are produced right
+after the training is stored. `POST /coach/workout-sessions` calls
+`recomputeQuietly` on the health snapshot of the user and then
+`generateQuietly` of the recommendation service, because the recommendations
+reason about the state the session just changed: a session of heavy squats
+lowers the readiness of the next day, and the recommendations have to say so.
+
+`generateQuietly` never fails the event. The training happened either way, so
+a recommendation that cannot be produced is a missing suggestion and not a
+failed upload. The same rule holds for the health snapshot.
+
+**The read of the latest recommendation.** `getLatest` reads the stored rows
+of the latest workout session of the user first, and only falls back to the
+on-the-fly calculation of the snapshot when no row exists yet. A session that
+was uploaded before this change therefore still gets a recommendation, and a
+session that was uploaded after it gets the exact one the engine produced at
+that moment.
+
 > **Note.** `COACH_NO_PLAN` is declared in `coach.errors.ts` but is never
 > thrown yet. The service answers with an empty list. The error code is
 > reserved for the phase that makes the absence of a plan an explicit answer.
@@ -434,8 +452,13 @@ shows the canvas of the forest, the input box on `surfaceHigh` with the icon of
 the psychology, the circular send button on `brandSurface`, the history of the
 conversations and the chips of the suggested questions.
 
-The sample questions carry an icon and the tag "Đề xuất". The file
-`apps/mobile/src/features/coach/chat-samples.ts` holds them.
+The sample questions carry an icon and the tag "Đề xuất". The list of the
+questions lives in the shared package `packages/coach-content/src/chat-samples.ts`,
+so the Web app and the Mobile app offer the same questions. The icon is not
+shared: the name of an icon belongs to the icon set of the client, so the
+Mobile app maps the subject of the question onto an Ionicons name
+(`apps/mobile/src/features/coach/sample-icons.ts`) and the Web app maps it
+onto a Lucide icon (`apps/web/src/features/coach/chat-samples.tsx`).
 
 ### The moment of a conversation
 

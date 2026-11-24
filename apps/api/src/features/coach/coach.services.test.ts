@@ -371,6 +371,27 @@ describe("the recommendations", () => {
     expect(result.aiUnavailable).toBe(false);
   });
 
+  it("reads the recommendations that were stored for the session", async () => {
+    const state = await bodyStateOf(services);
+
+    await services.recommendationService.recommend(
+      "user-1",
+      "session-1",
+      state!,
+    );
+
+    // The stored rows are the ones the screen shows: they reason about the
+    // state of the moment the session was uploaded.
+    const stored = await services.recommendationService.getLatest("user-1");
+
+    expect(stored.recommendations.length).toBeGreaterThan(0);
+
+    for (const recommendation of stored.recommendations) {
+      expect(recommendation.reason.key.length).toBeGreaterThan(0);
+      expect(recommendation.title.key.length).toBeGreaterThan(0);
+    }
+  });
+
   it("has no recommendation for a user without a state", async () => {
     const result = await services.recommendationService.getLatest("user-1");
 

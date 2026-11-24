@@ -29,6 +29,32 @@ export type SessionServiceDependencies = {
    * feature.
    */
   healthSnapshot?: HealthSnapshotRecomputer | null;
+  /**
+   * The generator of the recommendations of the coach.
+   *
+   * It is optional so that the service stays usable without the coach
+   * feature. When it is present, a session that was just stored produces
+   * the recommendations the Coach screen shows.
+   */
+  recommendation?: CoachRecommendationGenerator | null;
+};
+
+/**
+ * The generator of the recommendations of a session.
+ *
+ * The interface keeps the session service independent of the recommendation
+ * service: the session stores the training, and the recommendation reasons
+ * about it.
+ */
+export type CoachRecommendationGenerator = {
+  /**
+   * Generate the recommendations of a session and never fail the event.
+   *
+   * A session was stored and the training happened. A recommendation that
+   * cannot be produced is a missing suggestion, not a failed upload, so the
+   * error is swallowed and the upload succeeds.
+   */
+  generateQuietly(userId: string, sessionId: string): Promise<void>;
 };
 
 /**
@@ -46,12 +72,14 @@ export class SessionService {
   private readonly now: () => Date;
   private readonly generateId: () => string;
   private readonly healthSnapshot: HealthSnapshotRecomputer | null;
+  private readonly recommendation: CoachRecommendationGenerator | null;
 
   constructor(dependencies: SessionServiceDependencies) {
     this.repository = dependencies.repository;
     this.now = dependencies.now;
     this.generateId = dependencies.generateId;
     this.healthSnapshot = dependencies.healthSnapshot ?? null;
+    this.recommendation = dependencies.recommendation ?? null;
   }
 
   /**
@@ -103,6 +131,15 @@ export class SessionService {
     // The state of the user is recomputed right after the event: the target,
     // the balance and the recovery read the same numbers everywhere.
     await this.healthSnapshot?.recomputeQuietly(userId, "WORKOUT_COMPLETED");
+
+    /**
+     * The recommendations of the coach.
+     *
+     * They are produced right after the training, because they reason about
+     * the state the session just changed. A recommendation that cannot be
+     * produced never fails the upload: the training happened either way.
+     */
+    await this.recommendation?.generateQuietly(userId, payload.sessionId);
 
     return { session: await this.toSession(row), created: true };
   }

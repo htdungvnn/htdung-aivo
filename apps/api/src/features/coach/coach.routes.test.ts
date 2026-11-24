@@ -180,6 +180,61 @@ describe("the coach routes", () => {
     expect(response.status).toBe(201);
   });
 
+  it("produces the recommendations of the coach after the upload", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const user = await context.authRepository.findUserByEmail(
+      "hello@example.com",
+    );
+
+    // The state of the user is what the recommendations reason about.
+    await context.healthRepository.saveSnapshot({
+      id: "snapshot-1",
+      userId: user!.id,
+      date: "2026-01-01",
+      timezone: "Asia/Ho_Chi_Minh",
+      nutritionTarget: null,
+      bodyState: {
+        readiness: "READY",
+        muscleGroups: [],
+        nutrition: {
+          remainingProteinGrams: 40,
+          remainingCalories: 100,
+        },
+      } as never,
+      recovery: null,
+      load: null,
+      dailySteps: null,
+      missingInputs: [],
+      computedAt: "2026-01-01T00:00:00.000Z",
+    });
+
+    await context.app.request("/workout-sessions", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload()),
+    });
+
+    // The upload produced the recommendations of the session, so the Coach
+    // screen is not empty the next time the user opens it.
+    const latest = await context.repository.findLatestRecommendation(user!.id);
+
+    expect(latest).not.toBeNull();
+
+    // The recommendation belongs to the session that was just stored.
+    const sessions = await context.repository.listSessions(
+      user!.id,
+      null,
+      null,
+    );
+
+    expect(latest!.sessionId).toBe(sessions[0]!.id);
+  });
+
   it("returns the same session when the same session is uploaded twice", async () => {
     const context = createApp();
     const token = await signIn(context);
