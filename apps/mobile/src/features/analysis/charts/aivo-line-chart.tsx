@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Line as SkiaLine, vec } from "@shopify/react-native-skia";
+import { Line as SkiaLine, vec } from "react-native-skia";
 import { runOnJS, useAnimatedReaction } from "react-native-reanimated";
 import {
   Area,
