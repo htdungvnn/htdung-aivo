@@ -24,6 +24,8 @@ const GUARDED = [
   "src/features/nutrition/screens/nutrition-recommendations-screen.tsx",
   // POST /nutrition/meal-plans — MEAL_PLAN, MEAL_REPLACEMENT
   "src/features/nutrition/screens/nutrition-meal-plan-screen.tsx",
+  // POST /schedule/conflicts/resolve — ADAPTIVE_SCHEDULE
+  "src/features/schedule/hooks/use-schedule.ts",
 ];
 
 describe("the paywall of the metered features", () => {
