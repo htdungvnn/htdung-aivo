@@ -247,9 +247,16 @@ export {
 } from "./meal-plan-state";
 
 export {
+export {
   scheduleDayProgress,
   type ScheduleDayProgress,
 } from "./schedule-summary";
+
+export {
+  mealPlanSummary,
+  type MealPlanSummary,
+  type PlanProgress,
+} from "./meal-plan-summary";
 
 export {
   recentFoods,

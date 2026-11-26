@@ -365,6 +365,7 @@ export const mealPlanMealSchema = z.object({
   prepMinutes: z.number(),
   completed: z.boolean(),
   completedMealId: z.string().nullable(),
+  image: mealImageSchema.nullable(),
 });
 
 /** A day inside a plan. */

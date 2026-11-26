@@ -344,6 +344,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
     },
   },
 
+
   /**
    * Read the policy of the scan of the food.
    *
@@ -1232,6 +1233,7 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
     onboardingRepository: options.onboardingRepository,
     targetService,
     now: options.now,
+    catalogRepository: options.catalogRepository ?? null,
     guard: options.guard ?? null,
   });
 

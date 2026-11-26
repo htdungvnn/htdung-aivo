@@ -56,6 +56,7 @@ function planDay(
       prepMinutes: 20,
       completed: entry.completed,
       completedMealId: null,
+      image: null,
     })),
     nutrition: {
       calories: 500 * meals.length,

@@ -175,6 +175,28 @@ link keeps working.
 | `/nutrition/recommendations` | `/plan/nutrition/recommendations` |
 | `/nutrition/meal-plan` | `/plan/nutrition/meal-plan` |
 
+The Mobile app moved the analysis, the reports and the streak of the
+Progress into the assistant, so those addresses live under `/coach` there.
+The Web app keeps its six destinations, so the same addresses answer with a
+permanent redirect to the Progress destination. A link of the Mobile app
+therefore keeps working in the browser.
+
+| Mobile address | Web address |
+| --- | --- |
+| `/coach/analysis` | `/progress/analysis` |
+| `/coach/analysis/:dimension` | `/progress/analysis/:dimension` |
+| `/coach/reports` | `/progress/reports/weekly` |
+| `/coach/reports/preferences` | `/progress/reports/preferences` |
+| `/coach/reports/weekly/:reportId` | `/progress/reports/weekly/:reportId` |
+| `/coach/streak` | `/progress/streak` |
+| `/meals/plan` | `/plan/nutrition/meal-plan` |
+| `/profile/notifications/report` | `/progress/reports/preferences` |
+
+Every route of the shared tree answers on the Web.
+`apps/web/src/features/navigation/routes.test.ts` reads the files of the
+`app` folder and compares them with `NAVIGATION_ROUTES`, so a route that
+the Web app does not answer fails the test instead of becoming a 404.
+
 ### The Mobile
 
 The signed-in area lives under `apps/mobile/src/app/(tabs)`. Every

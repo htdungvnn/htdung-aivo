@@ -454,6 +454,15 @@ export type MealPlanMeal = {
   prepMinutes: number;
   completed: boolean;
   completedMealId: string | null;
+  /**
+   * The picture of the dish, when it has one.
+   *
+   * The field is `null` while the library has no picture for the dish, so a
+   * client draws a placeholder instead of a broken picture. It is the same
+   * shape as the picture of a recommendation: the address of the object in
+   * the bucket of the media, never the bytes themselves.
+   */
+  image: MealImage | null;
 };
 
 /** A day inside a plan. */
