@@ -13,6 +13,7 @@ import {
 } from "../../../test/fakes/memory";
 import { createTestConfig } from "../../../test/fakes/config";
 import { createAuthRoutes } from "../auth/auth.routes";
+import { SubscriptionError } from "../billing/billing.errors";
 import { CoachChatContextBuilder } from "./chat.context";
 
 import { createCoachRoutes } from "./coach.routes";
@@ -560,5 +561,117 @@ describe("the chat of the coach", () => {
     });
 
     expect(response.status).toBe(404);
+  });
+
+  /*
+   * The chat used to report the refusal of the plan as an internal error,
+   * because the routes of the coach are mounted on their own app and their
+   * error handler won over the one of the Worker. The client then showed a
+   * failure instead of the prompt of the upgrade, and the user was stuck.
+   */
+  it("keeps the code of the plan when the quota of the chat is used up", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const guard = {
+      reserve: async () => {
+        throw new SubscriptionError(
+          "BILLING_QUOTA_EXCEEDED",
+          "You reached the limit of the feature.",
+          402,
+        );
+      },
+    };
+
+    const app = createCoachRoutes({
+      config: context.config,
+      authRepository: context.authRepository,
+      repository: context.repository,
+      chatRepository: context.chatRepository,
+      healthRepository: context.healthRepository,
+      contextBuilder: new CoachChatContextBuilder({
+        bodyRepository: createMemoryBodyRepository(),
+        coachRepository: context.repository,
+        nutritionRepository: createMemoryNutritionRepository(),
+        onboardingRepository: createMemoryOnboardingRepository(),
+        healthRepository: context.healthRepository,
+        now: context.clock.now,
+      }),
+      rateLimitContext: {
+        repository: { consume: async () => ({ allowed: true, remaining: 0 }) },
+        secret: context.config.sessionSecret,
+        now: context.clock.now,
+      },
+      now: context.clock.now,
+      guard: guard as never,
+    });
+
+    const response = await app.request("/chat", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ message: "Hôm nay tôi nên tập gì?" }),
+    });
+
+    expect(response.status).toBe(402);
+
+    const body = (await response.json()) as { error: { code: string } };
+
+    expect(body.error.code).toBe("BILLING_QUOTA_EXCEEDED");
+  });
+
+  it("keeps the code of the plan when the chat is not carried by the plan", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const guard = {
+      reserve: async () => {
+        throw new SubscriptionError(
+          "BILLING_FEATURE_LOCKED",
+          "This feature needs a plan of AIVO.",
+          403,
+        );
+      },
+    };
+
+    const app = createCoachRoutes({
+      config: context.config,
+      authRepository: context.authRepository,
+      repository: context.repository,
+      chatRepository: context.chatRepository,
+      healthRepository: context.healthRepository,
+      contextBuilder: new CoachChatContextBuilder({
+        bodyRepository: createMemoryBodyRepository(),
+        coachRepository: context.repository,
+        nutritionRepository: createMemoryNutritionRepository(),
+        onboardingRepository: createMemoryOnboardingRepository(),
+        healthRepository: context.healthRepository,
+        now: context.clock.now,
+      }),
+      rateLimitContext: {
+        repository: { consume: async () => ({ allowed: true, remaining: 0 }) },
+        secret: context.config.sessionSecret,
+        now: context.clock.now,
+      },
+      now: context.clock.now,
+      guard: guard as never,
+    });
+
+    const response = await app.request("/chat", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ message: "Hôm nay tôi nên tập gì?" }),
+    });
+
+    expect(response.status).toBe(403);
+
+    const body = (await response.json()) as { error: { code: string } };
+
+    expect(body.error.code).toBe("BILLING_FEATURE_LOCKED");
   });
 });

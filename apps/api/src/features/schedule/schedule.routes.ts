@@ -30,6 +30,7 @@ import {
 
 import type { AuthConfig } from "../auth/auth.config";
 import type { FeatureGuard } from "../billing/billing.guard";
+import { SubscriptionError } from "../billing/billing.errors";
 import type { ScheduleConfig } from "./schedule.config";
 import { resolveScheduleConfig } from "./schedule.config";
 import { ScheduleError } from "./schedule.errors";
@@ -921,6 +922,17 @@ export function createScheduleRoutes(options: ScheduleRoutesOptions) {
    */
   app.onError((error) => {
     if (error instanceof ScheduleError) {
+      return errorResponse(error.code, error.message, error.status);
+    }
+
+    /*
+     * The guard refuses a feature that the plan does not carry with a
+     * `SubscriptionError`. It is not a `ScheduleError`, so it used to be
+     * reported as an internal failure and the client never showed the
+     * prompt of the upgrade. The code of the plan keeps its code and its
+     * status.
+     */
+    if (error instanceof SubscriptionError) {
       return errorResponse(error.code, error.message, error.status);
     }
 

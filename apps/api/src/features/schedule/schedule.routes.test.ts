@@ -612,6 +612,73 @@ describe("the schedule routes", () => {
     expect(response.status).toBe(400);
   });
 
+  it("refuses a resolution when the quota of the adaptive plan is exhausted", async () => {
+    // The Free plan carries one adaptive resolution a week. A refusal must
+    // be a billing decision the client can show, not an internal error.
+    const guard = {
+      reserve: async (_userId: string, feature: string) => {
+        if (feature === "ADAPTIVE_SCHEDULE") {
+          throw subscriptionErrors.quotaExceeded("ADAPTIVE_SCHEDULE");
+        }
+
+        return {
+          feature,
+          commit: async () => undefined,
+          release: async () => undefined,
+        };
+      },
+    } as unknown as FeatureGuard;
+
+    const context = createApp(undefined, guard);
+    const token = await signIn(context);
+
+    const response = await context.app.request("/conflicts/resolve", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ date: "2026-11-14" }),
+    });
+
+    expect(response.status).toBe(402);
+
+    const body = (await response.json()) as { error: { code: string } };
+
+    expect(body.error.code).toBe("BILLING_QUOTA_EXCEEDED");
+  });
+
+  it("gives the unit of the adaptive plan back when nothing moved", async () => {
+    const events: string[] = [];
+    const guard = {
+      reserve: async (_userId: string, feature: string) => ({
+        feature,
+        commit: async () => {
+          events.push(`commit:${feature}`);
+        },
+        release: async () => {
+          events.push(`release:${feature}`);
+        },
+      }),
+    } as unknown as FeatureGuard;
+
+    const context = createApp(undefined, guard);
+    const token = await signIn(context);
+
+    // The day of the test has no conflict, so nothing moves.
+    const response = await context.app.request("/conflicts/resolve", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ date: "2026-11-14" }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(events).toContain("release:ADAPTIVE_SCHEDULE");
+  });
+
   it("refuses an unauthenticated resolution", async () => {
     const context = createApp();
 

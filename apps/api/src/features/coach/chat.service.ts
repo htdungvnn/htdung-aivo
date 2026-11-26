@@ -114,6 +114,10 @@ export class CoachChatService {
    *
    * The question is stored before the model runs, so a conversation always
    * holds what the user wrote even when the answer fails.
+   *
+   * The quota of the plan is reserved before anything is written, so a
+   * refused question leaves neither an empty conversation nor an orphan
+   * message behind.
    */
   async ask(input: {
     userId: string;
@@ -121,54 +125,83 @@ export class CoachChatService {
     message: string;
     locale: "vi" | "en";
   }): Promise<CoachChatResponse> {
-    const conversation = await this.resolveConversation(input);
+    // The quota is checked first: a refused request never writes anything.
+    const reservation = this.guard
+      ? await this.guard.reserve(input.userId, "AI_COACH")
+      : null;
 
-    const question = await this.repository.createMessage({
-      id: this.generateId(),
-      conversationId: conversation.id,
-      userId: input.userId,
-      role: "user",
-      content: input.message,
-      now: this.now().toISOString(),
-    });
+    let settled = false;
 
-    // Only the turns the prompt can carry are read, plus the question that
-    // was just stored. The prompt layer keeps 6 turns, so reading 12 rows
-    // paid for rows that never reached the model.
-    const history = await this.repository.listMessages(
-      input.userId,
-      conversation.id,
-      Math.min(MAX_CHAT_HISTORY_MESSAGES, CHAT_PROMPT_TURNS + 1),
-    );
+    try {
+      const conversation = await this.resolveConversation(input);
 
-    const turns: CoachChatTurn[] = history
-      .filter((message) => message.id !== question.id)
-      .map((message) => ({ role: message.role, content: message.content }));
+      const question = await this.repository.createMessage({
+        id: this.generateId(),
+        conversationId: conversation.id,
+        userId: input.userId,
+        role: "user",
+        content: input.message,
+        now: this.now().toISOString(),
+      });
 
-    const { answer, aiUnavailable } = await this.answer(input, turns);
+      // Only the turns the prompt can carry are read, plus the question that
+      // was just stored. The prompt layer keeps 6 turns, so reading 12 rows
+      // paid for rows that never reached the model.
+      const history = await this.repository.listMessages(
+        input.userId,
+        conversation.id,
+        Math.min(MAX_CHAT_HISTORY_MESSAGES, CHAT_PROMPT_TURNS + 1),
+      );
 
-    const reply = await this.repository.createMessage({
-      id: this.generateId(),
-      conversationId: conversation.id,
-      userId: input.userId,
-      role: "coach",
-      content: answer,
-      now: this.now().toISOString(),
-    });
+      const turns: CoachChatTurn[] = history
+        .filter((message) => message.id !== question.id)
+        .map((message) => ({ role: message.role, content: message.content }));
 
-    await this.repository.touchConversation(
-      input.userId,
-      conversation.id,
-      this.now().toISOString(),
-    );
+      const result = await this.answer(input, turns);
 
-    return {
-      conversationId: conversation.id,
-      answer,
-      question: toMessage(question),
-      reply: toMessage(reply),
-      aiUnavailable,
-    };
+      // A model that answered nothing gives the unit back: a failed call
+      // never costs the user. A question that reached the model costs one.
+      if (result.consumed) {
+        await reservation?.commit();
+      } else {
+        await reservation?.release();
+      }
+
+      settled = true;
+
+      const reply = await this.repository.createMessage({
+        id: this.generateId(),
+        conversationId: conversation.id,
+        userId: input.userId,
+        role: "coach",
+        content: result.answer,
+        now: this.now().toISOString(),
+      });
+
+      await this.repository.touchConversation(
+        input.userId,
+        conversation.id,
+        this.now().toISOString(),
+      );
+
+      return {
+        conversationId: conversation.id,
+        answer: result.answer,
+        question: toMessage(question),
+        reply: toMessage(reply),
+        aiUnavailable: result.aiUnavailable,
+      };
+    } catch (error) {
+      // The unit goes back when the request failed before it was settled, so
+      // a failure never costs the user.
+      if (!settled) {
+        await reservation?.release();
+      }
+
+      // The guard refuses the request when the quota is exhausted. That is a
+      // decision the client has to show, so it travels up.
+      throw error;
+    }
   }
 
   /**
@@ -207,8 +240,14 @@ export class CoachChatService {
   /**
    * Ask the model for the answer.
    *
-   * The quota of the feature is reserved before the model runs and released
-   * when it fails, so a failing provider call never costs the user a unit.
+   * The quota of the feature is reserved by the caller before anything is
+   * written, and released when the model fails, so a failing provider call
+   * never costs the user a unit.
+   *
+   * The quota is consumed even when no model is reachable: the plan of the
+   * user decides how many questions it may ask, whether the answer comes
+   * from a model or from the deterministic fallback. A plan whose quota is
+   * used up is refused, and the client shows the prompt of the upgrade.
    */
   private async answer(
     input: {
@@ -217,19 +256,16 @@ export class CoachChatService {
       locale: "vi" | "en";
     },
     turns: CoachChatTurn[],
-  ): Promise<{ answer: string; aiUnavailable: boolean }> {
+  ): Promise<{ answer: string; aiUnavailable: boolean; consumed: boolean }> {
     if (!this.aiProvider) {
+      // The model is not reachable, but the question still counts: it is a
+      // question of the user, and the plan is what limits it.
       return {
         answer: fallbackAnswer(input.locale),
         aiUnavailable: true,
+        consumed: true,
       };
     }
-
-    // The quota is checked first: a refused request never pays for the reads
-    // of the context.
-    const reservation = this.guard
-      ? await this.guard.reserve(input.userId, "AI_COACH")
-      : null;
 
     try {
       const context = await this.contextBuilder.build(
@@ -248,20 +284,15 @@ export class CoachChatService {
       // A model that answered nothing gives the unit back: a failed call
       // never costs the user.
       if (!answer) {
-        await reservation?.release();
-
         return {
           answer: fallbackAnswer(input.locale),
           aiUnavailable: true,
+          consumed: false,
         };
       }
 
-      await reservation?.commit();
-
-      return { answer: answer.content, aiUnavailable: false };
+      return { answer: answer.content, aiUnavailable: false, consumed: true };
     } catch (error) {
-      await reservation?.release();
-
       // The guard refuses the request when the quota is exhausted. That is a
       // decision the client has to show, so it travels up.
       throw error;
