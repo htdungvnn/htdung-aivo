@@ -247,6 +247,12 @@ export {
 } from "./meal-plan-state";
 
 export {
+  mealPlanSummary,
+  type MealPlanSummary,
+  type PlanProgress,
+} from "./meal-plan-summary";
+
+export {
   recentFoods,
   RECENT_FOODS_LIMIT,
   type RecentFood,

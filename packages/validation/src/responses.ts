@@ -251,6 +251,7 @@ export const foodScanSchema: z.ZodType<FoodScan> = z.object({
   createdAt: z.string(),
 });
 
+
 /** The response of `DELETE /nutrition/meals/:id`. */
 export const deletedMealResponseSchema = z.object({
   deleted: z.literal(true),
@@ -354,6 +355,7 @@ export const mealPlanMealSchema = z.object({
   prepMinutes: z.number(),
   completed: z.boolean(),
   completedMealId: z.string().nullable(),
+  image: mealImageSchema.nullable(),
 });
 
 /** A day inside a plan. */

@@ -297,6 +297,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
     },
   },
 
+
   /**
    * Read a scan of the user.
    */
@@ -1129,6 +1130,7 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
     onboardingRepository: options.onboardingRepository,
     targetService,
     now: options.now,
+    catalogRepository: options.catalogRepository ?? null,
     guard: options.guard ?? null,
   });
 
