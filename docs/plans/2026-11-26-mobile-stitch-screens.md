@@ -166,7 +166,7 @@ owns the screen, so the screens keep the rhythm of the app.
 - the actions are the pair of the design: the solid `Hoàn thành` and the
   outlined `Bỏ qua`.
 
-### 5.2 Tuần này (`/plan/week`)
+### 5.2 This week (`/plan/week`)
 
 `apps/mobile/src/features/schedule/screens/schedule-week-screen.tsx`
 
@@ -177,7 +177,7 @@ owns the screen, so the screens keep the rhythm of the app.
   them;
 - every day is a card with its timeline of moments.
 
-### 5.3 Trang chủ (`/home`)
+### 5.3 The home (`/home`)
 
 `apps/mobile/src/features/dashboard/home/components/`
 
@@ -193,7 +193,7 @@ missions of the design:
 rewritten on the design and the streak card of the design replaces the plain
 streak row of the Home.
 
-### 5.4 Chọn bài tập (`/plan/workout/exercise`)
+### 5.4 Pick an exercise (`/plan/workout/exercise`)
 
 `apps/mobile/src/features/coach/screens/exercise-picker-screen.tsx`
 
@@ -205,7 +205,7 @@ streak row of the Home.
 - every exercise is a card with its icon, the camera it needs and the button
   of the guide.
 
-### 5.5 Chuỗi ngày (`/home/streak`)
+### 5.5 The streak (`/home/streak`)
 
 `apps/mobile/src/features/missions/screens/streak-screen.tsx`
 
@@ -216,7 +216,7 @@ streak row of the Home.
   legend;
 - the month is chosen by the user and the calendar is read again for it.
 
-### 5.6 Quét món ăn (`/plan/nutrition/scan`)
+### 5.6 Scan a dish (`/plan/nutrition/scan`)
 
 `apps/mobile/src/features/nutrition/screens/nutrition-scan-screen.tsx`
 
@@ -229,14 +229,14 @@ streak row of the Home.
   does with the photo. The duration comes from `GET /nutrition/scans/policy`,
   so the card never promises 30 days on a plan that drops the photo.
 
-### 5.7 Hướng dẫn tập (`/plan/workout/exercise/guide`)
+### 5.7 The guide of the exercise (`/plan/workout/exercise/guide`)
 
 `apps/mobile/src/features/coach/screens/exercise-guide-screen.tsx`
 
 - the header carries the name of the exercise and the camera it needs, read
   from the profile of the exercise;
-- the segmented control switches between `Góc quay camera` and `Kỹ thuật
-  động tác`;
+- the segmented control switches between `Góc quay camera` and
+  `Kỹ thuật động tác`;
 - the camera section keeps the four steps of the setup and shows the angle
   the exercise is calibrated with;
 - the technique section keeps the start and the bottom position;

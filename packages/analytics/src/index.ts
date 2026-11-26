@@ -247,7 +247,6 @@ export {
 } from "./meal-plan-state";
 
 export {
-export {
   scheduleDayProgress,
   type ScheduleDayProgress,
 } from "./schedule-summary";

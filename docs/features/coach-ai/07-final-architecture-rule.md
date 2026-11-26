@@ -98,8 +98,9 @@ what exists and not from what was imagined.
 | --- | --- |
 | `apps/mobile/src/features/coach/screens/` | The screens of the coach: home, exercise picker, live session, summary, session history and session detail. |
 | `apps/mobile/src/app/(tabs)/coach/` | The routes of the screens. |
-| `apps/web/src/features/coach/coach-dashboard.tsx` | The dashboard of the web app. |
-| `apps/web/src/features/coach/session-history-screen.tsx` | The list of the sessions of the user. |
+| `apps/web/src/features/coach/coach-workspace.tsx` | The shell of the coach of the web app. |
+| `apps/web/src/features/coach/coach-overview-screen.tsx` | The overview of the coach of the web app. |
+| `apps/web/src/features/coach/coach-history-screen.tsx` | The list of the sessions of the user. |
 | `apps/web/src/features/coach/session-detail-screen.tsx` | The detail of one session. |
 | `packages/coach-content/src/session.ts` | The shared view model of a session, so the two clients show the same numbers. |
 
@@ -226,8 +227,8 @@ The coverage of the feature:
 | The endpoints, the auth and the idempotency | `apps/api/src/features/coach/coach.routes.test.ts` |
 | The AI provider and its fallback | `apps/api/src/features/coach/chat.ai.provider.ts`, `apps/api/src/features/coach/chat.service.test.ts` |
 | The OpenAPI document | `apps/api/src/openapi/document.test.ts` |
-| The dashboard of the web app | `apps/web/src/features/coach/coach-dashboard.test.tsx` |
-| The session history and the session detail | `apps/web/src/features/coach/session-history-screen.test.tsx`, `apps/web/src/features/coach/session-detail-screen.test.tsx` |
+| The overview of the web app | `apps/web/src/features/coach/coach-overview-screen.test.tsx` |
+| The session history and the session detail | `apps/web/src/features/coach/coach-history-screen.test.tsx`, `apps/web/src/features/coach/session-detail-screen.test.tsx` |
 | The view model of a session | `packages/coach-content/src/session.test.ts` |
 | The dashboard in a browser | `apps/web/e2e/coach.spec.ts` |
 
