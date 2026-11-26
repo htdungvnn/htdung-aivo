@@ -67,7 +67,10 @@ describe("the streak of the day", () => {
   it("is not rendered by the home screen any more", () => {
     const dashboard = readFileSync(join(process.cwd(), DASHBOARD), "utf8");
 
-    expect(dashboard).not.toContain("StreakCard");
+    // The Home carries its own streak card, the one of the design of the
+    // Stitch project: it is not the card of the Plan.
+    expect(dashboard).not.toContain('from "@/features/missions/components/streak-card"');
+    expect(dashboard).not.toContain("<StreakCard />");
   });
 
   it("is not rendered by the widget of the missions any more", () => {

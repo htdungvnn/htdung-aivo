@@ -97,6 +97,9 @@ importers:
       '@aivo/analysis-content':
         specifier: workspace:*
         version: link:../../packages/analysis-content
+      '@aivo/analytics':
+        specifier: workspace:*
+        version: link:../../packages/analytics
       '@aivo/billing-content':
         specifier: workspace:*
         version: link:../../packages/billing-content

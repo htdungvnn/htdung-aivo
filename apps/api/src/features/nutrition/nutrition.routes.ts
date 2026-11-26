@@ -7,6 +7,7 @@ import {
   foodSearchQuerySchema,
   foodSearchResponseSchema,
   deletedMealResponseSchema,
+  foodScanPolicySchema,
   foodScanSchema,
   mealHistoryQuerySchema,
   mealHistoryResponseSchema,
@@ -56,6 +57,10 @@ import { NutritionError, nutritionErrors } from "./nutrition.errors";
 import { NutritionTargetService } from "./target.service";
 import { RecommendationService } from "./recommendation/recommendation.service";
 import { FoodScanService } from "./scan/food-scan.service";
+import {
+  PHOTO_RETENTION_DAYS,
+  type PhotoRetention,
+} from "./scan/food-scan.service";
 import type { NutritionVisionProvider } from "./scan/food-vision.provider";
 import type { FoodNutritionEstimator } from "./scan/food-estimate.provider";
 import type { MealPhotoStore } from "./scan/meal-photo.store";
@@ -149,6 +154,37 @@ function nutritionErrorResponse(error: unknown): Response {
 }
 
 /**
+ * Read what the plan of the user does with the photo of a scan.
+ *
+ * The plan is the source of truth: a plan that carries the reports keeps the
+ * photo for a month, the other plans analyse it and drop it right away. The
+ * answer is never guessed, so the client never promises a photo it will not
+ * show again.
+ *
+ * A failed lookup falls back to the honest answer: the photo is dropped.
+ */
+async function photoRetentionOf(
+  guard: FeatureGuard | null,
+  userId: string,
+): Promise<PhotoRetention> {
+  if (!guard) {
+    return { kept: false, days: null };
+  }
+
+  try {
+    const keeps = await guard.isEnabled(userId, "NUTRITION_REPORT");
+
+    return keeps
+      ? { kept: true, days: PHOTO_RETENTION_DAYS }
+      : { kept: false, days: 0 };
+  } catch {
+    // The plan could not be read: the photo is treated as dropped, so the
+    // user is never told about a photo that may not exist.
+    return { kept: false, days: 0 };
+  }
+}
+
+/**
  * The dependencies of the nutrition routes.
  *
  * The services are built per request, because they need the Worker bindings.
@@ -166,6 +202,13 @@ export type NutritionRouteDependencies = {
    * exists.
    */
   photoStore: MealPhotoStore | null;
+  /**
+   * The guard of the paid features.
+   *
+   * The guard reads the plan of the user, so the routes can tell the truth
+   * about what happens to the photo of a scan.
+   */
+  guard?: FeatureGuard | null;
   authOptions: {
     repository: AuthRepository;
     sessionSecret: string;
@@ -289,8 +332,67 @@ export const NUTRITION_ROUTES: RouteSpecification<
           imageBytes: new Uint8Array(await file.arrayBuffer()),
           mediaType: file.type,
           mealType,
+          photoRetention: await photoRetentionOf(
+            deps.guard ?? null,
+            auth.userId,
+          ),
         });
         return c.json(scan);
+      } catch (error) {
+        return nutritionErrorResponse(error);
+      }
+    },
+  },
+
+  /**
+   * Read the policy of the scan of the food.
+   *
+   * The screen of the scan shows what the plan of the user does with the
+   * photo before the photo is taken. The answer comes from the entitlements
+   * of the server, so the card never promises a photo that will be dropped.
+   */
+  {
+    method: "get",
+    path: "/scans/policy",
+    spec: {
+      operationId: "readFoodScanPolicy",
+      summary: "Read the policy of the food scan",
+      description:
+        "Returns the plan of the signed in user, what that plan does with the photo of a scan and whether the plan may still run a scan.",
+      tags: ["Nutrition"],
+      security: SESSION_SECURITY,
+      responses: {
+        200: jsonResponse("The policy of the scan.", foodScanPolicySchema),
+        401: errorResponses[401],
+        500: errorResponses[500],
+      },
+    },
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
+
+      const auth = getAuthContext(c);
+
+      try {
+        const retention = await photoRetentionOf(
+          deps.guard ?? null,
+          auth.userId,
+        );
+        const scanEnabled = deps.guard
+          ? await deps.guard.isEnabled(auth.userId, "NUTRITION_SCAN")
+          : true;
+        const plan = deps.guard
+          ? await deps.guard.planOf(auth.userId)
+          : "FREE";
+
+        return c.json({
+          plan,
+          photoKept: retention.kept,
+          photoRetentionDays: retention.days,
+          scanEnabled,
+        });
       } catch (error) {
         return nutritionErrorResponse(error);
       }
@@ -328,6 +430,7 @@ export const NUTRITION_ROUTES: RouteSpecification<
         const scan = await deps.scanService.getScan(
           auth.userId,
           pathParameter(c, "id"),
+          await photoRetentionOf(deps.guard ?? null, auth.userId),
         );
         return c.json(scan);
       } catch (error) {
@@ -1168,6 +1271,7 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
       now: options.now,
     },
     photoStore: options.photoStore ?? null,
+    guard: options.guard ?? null,
     maxImageBytes: options.maxImageBytes,
     now: options.now,
     timeZone: options.timeZone ?? "Asia/Ho_Chi_Minh",

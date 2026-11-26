@@ -247,6 +247,11 @@ export {
 } from "./meal-plan-state";
 
 export {
+  scheduleDayProgress,
+  type ScheduleDayProgress,
+} from "./schedule-summary";
+
+export {
   recentFoods,
   RECENT_FOODS_LIMIT,
   type RecentFood,
@@ -315,6 +320,7 @@ export {
   parseScheduleTime,
   preferredWindow,
   replacementRecoveryItem,
+  resolveConflicts,
   scheduleItemId,
   SCHEDULE_HYDRATION_COUNT,
   SCHEDULE_HYDRATION_MINUTES,
@@ -329,6 +335,9 @@ export {
   summarizeScheduleWeek,
   weekdayOf,
   weekDays,
+  type ScheduleConflictMove,
+  type ScheduleConflictResolution,
+  type ScheduleConflictResolutionInput,
   type ScheduleDayInput,
   type SchedulePlanItem,
   type ScheduleRecoveryState,

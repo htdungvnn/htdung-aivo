@@ -534,6 +534,96 @@ describe("the schedule routes", () => {
     expect(response.status).toBe(409);
   });
 
+  it("resolves the conflicts of a day without a model", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    /*
+     * Two activities share the same moment, so the day carries a conflict
+     * the engine has to clear. The clock moves between the two creations,
+     * because the identifier of an activity holds the moment it was created
+     * at.
+     */
+    for (const title of ["Gym", "Walk"]) {
+      const created = await context.app.request("/items", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          date: "2026-11-14",
+          type: "OTHER",
+          title,
+          startTime: "17:00",
+          durationMinutes: 30,
+        }),
+      });
+
+      expect(created.status).toBe(201);
+
+      context.clock.advance(1000);
+    }
+
+    const response = await context.app.request("/conflicts/resolve", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ date: "2026-11-14" }),
+    });
+
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as {
+      day: {
+        items: { id: string; startTime: string }[];
+        conflicts: unknown[];
+      };
+      movedItems: number;
+      remainingConflicts: unknown[];
+    };
+
+    // The conflict is gone and the day says so.
+    expect(body.day.conflicts).toEqual([]);
+    expect(body.remainingConflicts).toEqual([]);
+    expect(body.movedItems).toBeGreaterThan(0);
+
+    // The two activities never share their moment anymore.
+    const starts = body.day.items.map((item) => item.startTime);
+
+    expect(new Set(starts).size).toBe(starts.length);
+  });
+
+  it("refuses a resolution without a day", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const response = await context.app.request("/conflicts/resolve", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({}),
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  it("refuses an unauthenticated resolution", async () => {
+    const context = createApp();
+
+    const response = await context.app.request("/conflicts/resolve", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ date: "2026-11-14" }),
+    });
+
+    expect(response.status).toBe(401);
+  });
+
   it("keeps the plan without a model and without a wording", async () => {
     const context = createApp();
     const token = await signIn(context);

@@ -30,6 +30,14 @@ import type {
 } from "./food-vision.provider";
 
 /**
+ * The number of days a photo of a meal is kept.
+ *
+ * The bucket expires every object after a month through its lifecycle rule,
+ * so the retention of the photo is a month for every plan that keeps it.
+ */
+export const PHOTO_RETENTION_DAYS = 30;
+
+/**
  * The food scan domain.
  *
  * The scan is a two step flow: the photo is analysed and the result waits for
@@ -76,6 +84,26 @@ export type ScanRequest = {
   /** The media type of the photo, for example `image/jpeg`. */
   mediaType: string;
   mealType: MealType;
+  /**
+   * The retention of the photo of the user.
+   *
+   * The routes read it from the plan of the user, so the answer tells the
+   * truth about what happens to the photo.
+   */
+  photoRetention?: PhotoRetention | null;
+};
+
+/**
+ * What the plan of the user does with the photo of a meal.
+ *
+ * The retention is the number of days the photo is kept: it is `0` when the
+ * photo is dropped right away.
+ */
+export type PhotoRetention = {
+  /** True when the photo of the scan is kept. */
+  kept: boolean;
+  /** The number of days the photo is kept. */
+  days: number | null;
 };
 
 /** The values of a stored or a fresh estimate the scan uses. */
@@ -163,7 +191,7 @@ export class FoodScanService {
       imageHash,
     );
     if (existing) {
-      return this.toFoodScan(existing);
+      return this.toFoodScan(existing, undefined, request.photoRetention);
     }
 
     /*
@@ -317,7 +345,7 @@ export class FoodScanService {
       now: this.ctx.now().toISOString(),
     });
 
-    return this.toFoodScan(row, candidates);
+    return this.toFoodScan(row, candidates, request.photoRetention);
   }
 
   /**
@@ -470,12 +498,16 @@ export class FoodScanService {
   /**
    * Read a scan of the user.
    */
-  async getScan(userId: string, scanId: string): Promise<FoodScan> {
+  async getScan(
+    userId: string,
+    scanId: string,
+    retention?: PhotoRetention | null,
+  ): Promise<FoodScan> {
     const row = await this.ctx.repository.findScanById(userId, scanId);
     if (!row) {
       throw nutritionErrors.scanNotFound();
     }
-    return this.toFoodScan(row);
+    return this.toFoodScan(row, undefined, retention);
   }
 
   /**
@@ -515,6 +547,7 @@ export class FoodScanService {
       createdAt: string;
     },
     candidates?: FoodScanCandidate[],
+    retention?: PhotoRetention | null,
   ): Promise<FoodScan> {
     const stored =
       candidates ??
@@ -542,6 +575,8 @@ export class FoodScanService {
       estimatedNutrition: row.estimatedNutrition,
       confidence: row.confidence,
       model: row.model,
+      photoKept: retention?.kept === true,
+      photoRetentionDays: retention?.days ?? null,
       createdAt: row.createdAt,
     };
   }

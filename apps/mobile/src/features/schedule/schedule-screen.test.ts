@@ -13,23 +13,25 @@ import { describe, expect, it } from "vitest";
  * before a skip and an undo after it.
  */
 const SCREEN = "src/features/schedule/screens/schedule-today-screen.tsx";
+const TIMELINE = "src/features/schedule/components/schedule-timeline.tsx";
 const SHEET = "src/features/schedule/components/skip-confirm-sheet.tsx";
 const NOTICE = "src/features/schedule/components/undo-notice.tsx";
 const PLAN = "src/features/plan/components/plan-of-day.tsx";
 
 describe("the schedule row of the mobile app", () => {
   const source = readFileSync(join(process.cwd(), SCREEN), "utf8");
+  const timeline = readFileSync(join(process.cwd(), TIMELINE), "utf8");
 
   it("shows the title, the status and the actions, and nothing more", () => {
     // The status is a chip, not a line of its own.
-    expect(source).toContain("itemStatusKey(item.status)");
+    expect(timeline).toContain("itemStatusKey(item.status)");
     // The kind of the activity is gone: the title already says it.
-    expect(source).not.toContain("itemTypeKey(item.type)");
+    expect(timeline).not.toContain("itemTypeKey(item.type)");
   });
 
   it("keeps the reason of the activity behind a disclosure", () => {
-    expect(source).toContain('t("schedule.action.why")');
-    expect(source).toContain("schedule-why-");
+    expect(timeline).toContain('t("schedule.action.why")');
+    expect(timeline).toContain("schedule-why-");
   });
 
   it("confirms a skip before it runs", () => {
@@ -43,6 +45,12 @@ describe("the schedule row of the mobile app", () => {
     expect(source).toContain("UndoNotice");
     expect(source).toContain("SCHEDULE_UNDO_WINDOW_MS");
     expect(source).toContain("undoSkip");
+  });
+
+  it("draws the day as one timeline", () => {
+    expect(source).toContain("ScheduleTimeline");
+    // The share of the day is a formula of the engine, not of the screen.
+    expect(source).toContain("scheduleDayProgress");
   });
 });
 

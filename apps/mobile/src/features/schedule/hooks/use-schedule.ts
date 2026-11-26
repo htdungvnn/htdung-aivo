@@ -18,6 +18,7 @@ import { useAuth } from "@/features/auth/hooks/use-auth";
 import {
   getScheduleToday,
   getScheduleWeek,
+  resolveScheduleConflicts,
   skipScheduleItem,
   swapScheduleExercise,
   swapScheduleMeal,
@@ -71,6 +72,27 @@ export type ScheduleTodayState = {
    * @returns `false` when no other dish could be found.
    */
   swapMeal: (item: ScheduleItem) => Promise<boolean>;
+  /**
+   * Let the server resolve the conflicts of the day.
+   *
+   * The server decides what moves: the client never sends a time of its own.
+   *
+   * @returns The number of activities the engine moved and the conflicts it
+   * could not clear, or `null` when the resolution failed.
+   */
+  resolveConflicts: () => Promise<ScheduleConflictResolution | null>;
+  /** True while the conflicts of the day are being resolved. */
+  isResolving: boolean;
+};
+
+/**
+ * The answer of the resolution of the conflicts of a day.
+ */
+export type ScheduleConflictResolution = {
+  /** The number of activities the engine moved. */
+  movedItems: number;
+  /** The conflicts the engine could not clear. */
+  remainingConflicts: number;
 };
 
 /**
@@ -101,6 +123,7 @@ export function useScheduleToday(
     itemId: string;
     snapshot: ScheduleItemSnapshot;
   } | null>(null);
+  const [isResolving, setIsResolving] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
 
   const load = useCallback(async () => {
@@ -314,6 +337,40 @@ export function useScheduleToday(
     [getToken],
   );
 
+  /**
+   * Let the server resolve the conflicts of the day.
+   *
+   * The server decides what moves, so the client never sends a time of its
+   * own. The day is read again after the resolution, so the screen shows
+   * the day as it stands.
+   */
+  const resolveConflicts = useCallback(async (): Promise<ScheduleConflictResolution | null> => {
+    const token = await getToken();
+
+    if (!token || !day) {
+      return null;
+    }
+
+    setIsResolving(true);
+
+    try {
+      const result = await resolveScheduleConflicts(token, day.date);
+
+      setDay(result.day);
+
+      return {
+        movedItems: result.movedItems,
+        remainingConflicts: result.remainingConflicts.length,
+      };
+    } catch {
+      // The day keeps its conflicts and the user can try again: a failed
+      // resolution never shows a banner.
+      return null;
+    } finally {
+      setIsResolving(false);
+    }
+  }, [day, getToken]);
+
   return {
     day,
     isLoading,
@@ -321,6 +378,7 @@ export function useScheduleToday(
     pendingId,
     suggestion,
     undoable,
+    isResolving,
     reload: () => setReloadToken((token) => token + 1),
     complete,
     skip,
@@ -328,6 +386,7 @@ export function useScheduleToday(
     dismissUndo: () => setUndoable(null),
     swapExercise,
     swapMeal,
+    resolveConflicts,
   };
 }
 

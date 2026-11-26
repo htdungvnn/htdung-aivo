@@ -1,5 +1,6 @@
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { useMemo } from "react";
 import {
   Pressable,
@@ -9,6 +10,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatNumber } from "@aivo/i18n";
+import { planLabel } from "@aivo/billing-content";
 import type { MealType } from "@aivo/types";
 import {
   confidenceLabels,
@@ -19,6 +21,7 @@ import {
 import { AivoInput } from "@/components/aivo-input";
 import { AivoText } from "@/components/aivo-text";
 import { ScreenHeader } from "@/components/screen-header";
+import { Typography } from "@/constants/typography";
 import { FeaturePaywall } from "@/features/billing/components/feature-paywall";
 import { useLocale } from "@/features/settings/locale-provider";
 
@@ -43,11 +46,17 @@ const MEAL_SLOTS: MealType[] = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"];
  *
  * The flow has two steps: take a photo, then confirm what AIVO found. Nothing
  * is written to the diary before the confirmation.
+ *
+ * The capture step is drawn as the viewfinder of the design: the frame of the
+ * meal, the capsule of the camera and the badge of the AI. The card of the
+ * retention tells the truth about the photo, because the server owns that
+ * answer.
  */
 export function NutritionScanScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const styles = useStyles();
+  const colors = useNutritionColors();
   const { locale, t } = useLocale();
   const {
     step,
@@ -58,6 +67,7 @@ export function NutritionScanScreen() {
     isSaving,
     errorMessage,
     paywallReason,
+    policy,
     pickPhoto,
     analyze,
     changeGrams,
@@ -83,7 +93,10 @@ export function NutritionScanScreen() {
       style={styles.screen}
     >
       {/* A pushed screen always has a way back. */}
-      <ScreenHeader eyebrow={t("nutrition.title")} title={t("nutrition.scanMyFood")} />
+      <ScreenHeader
+        eyebrow={t("stitch.nutrition.scan.eyebrow")}
+        title={t("stitch.nutrition.scan.title")}
+      />
 
       {step === "capture" ? (
         <>
@@ -97,19 +110,70 @@ export function NutritionScanScreen() {
             />
           ) : (
             <View
-              style={styles.placeholder}
+              style={styles.viewfinder}
               testID="nutrition-photo-placeholder"
             >
-              <AivoText style={styles.placeholderText}>📷</AivoText>
-              <AivoText style={styles.placeholderTitle}>
-                {t("nutrition.takeAPhoto")}
-              </AivoText>
-              <AivoText style={styles.placeholderLead}>
-                {t("nutrition.takeAPhotoHint")}
-              </AivoText>
+              {/*
+                The four corners of the frame.
+
+                They are the reticles of the design: they say where the dish
+                has to sit in the photo.
+              */}
+              <View
+                style={[styles.corner, styles.cornerTopLeft]}
+                testID="nutrition-viewfinder-corner"
+              />
+              <View
+                style={[styles.corner, styles.cornerTopRight]}
+                testID="nutrition-viewfinder-corner"
+              />
+              <View
+                style={[styles.corner, styles.cornerBottomLeft]}
+                testID="nutrition-viewfinder-corner"
+              />
+              <View
+                style={[styles.corner, styles.cornerBottomRight]}
+                testID="nutrition-viewfinder-corner"
+              />
+
+              <View style={styles.viewfinderBody}>
+                {/*
+                  The capsule of the camera and the badge of the AI.
+
+                  The badge says what the analysis does, not that the model is
+                  ready: AIVO has no state of readiness to show.
+                */}
+                <View style={styles.capsule}>
+                  <Ionicons color={colors.brand} name="camera" size={30} />
+                  <View style={styles.aiBadge}>
+                    <AivoText style={styles.aiBadgeText}>
+                      {t("stitch.nutrition.scan.aiBadge")}
+                    </AivoText>
+                  </View>
+                </View>
+
+                <View style={styles.instantTag}>
+                  <View style={styles.instantDot} />
+                  <AivoText style={styles.instantText}>
+                    {t("stitch.nutrition.scan.instant")}
+                  </AivoText>
+                </View>
+
+                <AivoText style={styles.viewfinderTitle}>
+                  {t("nutrition.takeAPhoto")}
+                </AivoText>
+                <AivoText style={styles.viewfinderHint}>
+                  {t("stitch.nutrition.scan.hint")}
+                </AivoText>
+              </View>
             </View>
           )}
 
+          {/*
+            The two sources of the photo.
+
+            They sit side by side, the way the design draws them.
+          */}
           <View style={styles.actionRow}>
             <Pressable
               accessibilityRole="button"
@@ -120,8 +184,9 @@ export function NutritionScanScreen() {
               ]}
               testID="nutrition-take-photo"
             >
+              <Ionicons color={colors.brand} name="camera" size={20} />
               <AivoText style={styles.secondaryButtonText}>
-                {t("nutrition.camera")}
+                {t("stitch.nutrition.scan.camera")}
               </AivoText>
             </Pressable>
             <Pressable
@@ -133,8 +198,9 @@ export function NutritionScanScreen() {
               ]}
               testID="nutrition-pick-photo"
             >
+              <Ionicons color={colors.brand} name="images" size={20} />
               <AivoText style={styles.secondaryButtonText}>
-                {t("nutrition.photos")}
+                {t("stitch.nutrition.scan.library")}
               </AivoText>
             </Pressable>
           </View>
@@ -150,12 +216,53 @@ export function NutritionScanScreen() {
             ]}
             testID="nutrition-analyze"
           >
+            <Ionicons color={colors.onBrandSurface} name="flash" size={18} />
             <AivoText style={styles.primaryButtonText}>
               {isAnalyzing
                 ? t("nutrition.lookingAtYourMeal")
-                : t("nutrition.analyzeMyMeal")}
+                : t("stitch.nutrition.scan.analyze")}
             </AivoText>
           </Pressable>
+
+          {/*
+            The card of the retention.
+
+            It says what the plan of the user does with the photo. The answer
+            comes from the server: a client that guessed it would promise a
+            photo the Free plan drops right away.
+          */}
+          {policy ? (
+            <View style={styles.retentionCard} testID="nutrition-retention-card">
+              <View style={styles.retentionIcon}>
+                <Ionicons
+                  color={colors.brand}
+                  name="shield-checkmark"
+                  size={18}
+                />
+              </View>
+              <View style={styles.retentionBody}>
+                <View style={styles.retentionHeader}>
+                  <AivoText style={styles.retentionTitle}>
+                    {t("stitch.nutrition.scan.retentionTitle")}
+                  </AivoText>
+                  <View style={styles.retentionPlan}>
+                    <AivoText style={styles.retentionPlanText}>
+                      {t("stitch.nutrition.scan.retentionPlan", {
+                        plan: planLabel(policy.plan),
+                      })}
+                    </AivoText>
+                  </View>
+                </View>
+                <AivoText style={styles.retentionText}>
+                  {policy.photoKept && policy.photoRetentionDays !== null
+                    ? t("stitch.nutrition.scan.retentionKept", {
+                        days: policy.photoRetentionDays,
+                      })
+                    : t("stitch.nutrition.scan.retentionDropped")}
+                </AivoText>
+              </View>
+            </View>
+          ) : null}
 
           <AivoText style={styles.privacyNote}>{t("nutrition.photoDiscarded")}</AivoText>
         </>
@@ -365,27 +472,111 @@ function useStyles() {
         chipTextSelected: {
           color: colors.brand,
         },
-        placeholder: {
+        /*
+          The viewfinder of the design.
+
+          The frame is dashed: the dish has to sit inside it, so the frame
+          carries the instruction of the shot.
+        */
+        viewfinder: {
           backgroundColor: colors.surface,
           borderRadius: NutritionRadius.xl,
           borderWidth: 2,
           borderStyle: "dashed",
           borderColor: colors.line,
-          paddingVertical: NutritionSpacing.xxl,
+          paddingVertical: NutritionSpacing.xl,
+          paddingHorizontal: NutritionSpacing.lg,
+          alignItems: "center",
+          gap: NutritionSpacing.sm,
+          overflow: "hidden" as const,
+        },
+        corner: {
+          position: "absolute",
+          width: 22,
+          height: 22,
+          borderColor: colors.brand,
+        },
+        cornerTopLeft: {
+          top: 12,
+          left: 12,
+          borderTopWidth: 3,
+          borderLeftWidth: 3,
+        },
+        cornerTopRight: {
+          top: 12,
+          right: 12,
+          borderTopWidth: 3,
+          borderRightWidth: 3,
+        },
+        cornerBottomLeft: {
+          bottom: 12,
+          left: 12,
+          borderBottomWidth: 3,
+          borderLeftWidth: 3,
+        },
+        cornerBottomRight: {
+          bottom: 12,
+          right: 12,
+          borderBottomWidth: 3,
+          borderRightWidth: 3,
+        },
+        viewfinderBody: {
           alignItems: "center",
           gap: NutritionSpacing.sm,
         },
-        placeholderText: {
-          fontSize: 40,
+        capsule: {
+          width: 64,
+          height: 64,
+          borderRadius: NutritionRadius.xl,
+          backgroundColor: colors.mist,
+          borderWidth: 1,
+          borderColor: colors.line,
+          alignItems: "center",
+          justifyContent: "center",
         },
-        placeholderTitle: {
+        aiBadge: {
+          position: "absolute",
+          top: -6,
+          right: -12,
+          paddingHorizontal: NutritionSpacing.sm,
+          paddingVertical: 2,
+          borderRadius: NutritionRadius.pill,
+          backgroundColor: colors.brand,
+        },
+        aiBadgeText: {
+          ...Typography.caption,
+          fontWeight: "800",
+          color: colors.onBrandSurface,
+        },
+        instantTag: {
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 6,
+          paddingHorizontal: NutritionSpacing.md,
+          paddingVertical: NutritionSpacing.xs,
+          borderRadius: NutritionRadius.pill,
+          backgroundColor: colors.mist,
+          borderWidth: 1,
+          borderColor: colors.line,
+        },
+        instantDot: {
+          width: 6,
+          height: 6,
+          borderRadius: 3,
+          backgroundColor: colors.brand,
+        },
+        instantText: {
+          ...Typography.caption,
+          color: colors.brand,
+        },
+        viewfinderTitle: {
+          ...Typography.subheading,
           color: colors.ink,
-          fontSize: 16,
-          fontWeight: "700",
+          textAlign: "center",
         },
-        placeholderLead: {
+        viewfinderHint: {
+          ...Typography.small,
           color: colors.muted,
-          fontSize: 14,
           textAlign: "center",
         },
         preview: {
@@ -402,24 +593,28 @@ function useStyles() {
           backgroundColor: colors.brandSurface,
           borderRadius: NutritionRadius.pill,
           minHeight: MIN_TOUCH_TARGET + 8,
+          flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
+          gap: NutritionSpacing.sm,
           paddingHorizontal: NutritionSpacing.xl,
         },
         primaryButtonText: {
-          color: colors.surface,
+          color: colors.onBrandSurface,
           fontSize: 16,
           fontWeight: "700",
         },
         secondaryButton: {
           flex: 1,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: NutritionSpacing.sm,
           backgroundColor: colors.surface,
-          borderRadius: NutritionRadius.pill,
+          borderRadius: NutritionRadius.lg,
           borderWidth: 1,
           borderColor: colors.line,
           minHeight: MIN_TOUCH_TARGET,
-          alignItems: "center",
-          justifyContent: "center",
         },
         secondaryButtonText: {
           color: colors.brand,
@@ -431,6 +626,62 @@ function useStyles() {
         },
         pressed: {
           opacity: 0.7,
+        },
+        /*
+          The card of the retention.
+
+          It sits under the action: the plan of the user is a fact of the
+          account, not a condition of the shot.
+        */
+        retentionCard: {
+          flexDirection: "row",
+          gap: NutritionSpacing.md,
+          backgroundColor: colors.surface,
+          borderRadius: NutritionRadius.lg,
+          borderWidth: 1,
+          borderColor: colors.line,
+          padding: NutritionSpacing.md,
+        },
+        retentionIcon: {
+          width: 32,
+          height: 32,
+          borderRadius: NutritionRadius.md,
+          backgroundColor: colors.mist,
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        retentionBody: {
+          flex: 1,
+          gap: NutritionSpacing.xs,
+        },
+        retentionHeader: {
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: NutritionSpacing.sm,
+        },
+        retentionTitle: {
+          ...Typography.label,
+          color: colors.ink,
+          flexShrink: 1,
+        },
+        retentionPlan: {
+          paddingHorizontal: NutritionSpacing.sm,
+          paddingVertical: 2,
+          borderRadius: NutritionRadius.pill,
+          backgroundColor: colors.mist,
+          borderWidth: 1,
+          borderColor: colors.line,
+        },
+        retentionPlanText: {
+          ...Typography.caption,
+          color: colors.brand,
+          fontWeight: "700",
+        },
+        retentionText: {
+          ...Typography.caption,
+          color: colors.muted,
+          lineHeight: 17,
         },
         privacyNote: {
           color: colors.muted,

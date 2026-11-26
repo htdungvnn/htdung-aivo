@@ -1,6 +1,6 @@
-import type { FoodScan, MealType } from "@aivo/types";
+import type { FoodScan, FoodScanPolicy, MealType } from "@aivo/types";
 import * as ImagePicker from "expo-image-picker";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import type { PaywallReason } from "@aivo/billing-content";
 
@@ -12,6 +12,7 @@ import { useAuth } from "../../auth/hooks/use-auth";
 import {
   createMeal,
   getScan,
+  getScanPolicy,
   scanFood,
   type MealFoodInput,
 } from "../api";
@@ -49,6 +50,13 @@ export type FoodScanState = {
   errorMessage: string | null;
   /** The reason of the paywall, when the last analysis was refused by it. */
   paywallReason: PaywallReason | null;
+  /**
+   * What the plan of the user does with the photo.
+   *
+   * It is `null` until the server answers: the screen then says nothing
+   * about a duration it cannot back.
+   */
+  policy: FoodScanPolicy | null;
   pickPhoto: (source: "camera" | "library") => Promise<void>;
   analyze: () => Promise<void>;
   changeGrams: (id: string, grams: number) => void;
@@ -85,8 +93,41 @@ export function useFoodScan(): FoodScanState {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [policy, setPolicy] = useState<FoodScanPolicy | null>(null);
   // `read` is stable; the object of the hook is new on every render.
   const { reason: paywallReason, read: readPaywall } = usePaywall();
+
+  /*
+   * The policy of the plan is read once, when the screen opens.
+   *
+   * It tells the screen what happens to the photo before the photo is taken,
+   * so the card of the retention never promises a photo the plan drops. A
+   * failed read leaves the card silent: the screen says nothing it cannot
+   * back.
+   */
+  useEffect(() => {
+    let active = true;
+
+    void (async () => {
+      const token = await getToken();
+      if (!token) {
+        return;
+      }
+
+      try {
+        const result = await getScanPolicy(token);
+        if (active) {
+          setPolicy(result);
+        }
+      } catch {
+        // The card stays silent: the scan itself still works.
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [getToken]);
 
   const pickPhoto = useCallback(async (source: "camera" | "library") => {
     setErrorMessage(null);
@@ -245,6 +286,7 @@ export function useFoodScan(): FoodScanState {
     isSaving,
     errorMessage,
     paywallReason,
+    policy,
     pickPhoto,
     analyze,
     changeGrams,

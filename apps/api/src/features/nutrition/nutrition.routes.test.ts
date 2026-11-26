@@ -81,6 +81,7 @@ function createApp(
   return {
     app,
     authApp,
+    authRepository,
     clock,
     repository,
     onboardingRepository,
@@ -285,6 +286,66 @@ describe("POST /nutrition/scans", () => {
     });
 
     expect((await json(today)).consumed).toMatchObject({ calories: 0 });
+  });
+});
+
+describe("GET /nutrition/scans/policy", () => {
+  it("rejects an unauthenticated request", async () => {
+    const { app } = createApp();
+
+    const response = await app.request("/scans/policy");
+
+    expect(response.status).toBe(401);
+  });
+
+  it("tells the truth about the photo of a free plan", async () => {
+    const context = createApp();
+    const { token } = await signIn(context);
+
+    const response = await context.app.request("/scans/policy", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    expect(response.status).toBe(200);
+    expect(await json(response)).toMatchObject({
+      plan: "FREE",
+      photoKept: false,
+      scanEnabled: true,
+    });
+  });
+
+  it("keeps the photo for a plan that carries the reports", async () => {
+    const context = createApp();
+    const { token, userId } = await signIn(context);
+
+    // The plan of the user carries the reports, so the photo is kept.
+    const guard = {
+      isEnabled: async (_userId: string, feature: string) =>
+        feature === "NUTRITION_REPORT",
+      planOf: async () => "PLUS" as const,
+    };
+
+    const response = await createNutritionRoutes({
+      config: context.config,
+      authRepository: context.authRepository,
+      repository: context.repository,
+      onboardingRepository: context.onboardingRepository,
+      provider: createStubProvider(),
+      maxImageBytes: 1024,
+      confidenceThreshold: 0.75,
+      now: context.clock.now,
+      guard: guard as never,
+    }).request("/scans/policy", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    expect(response.status).toBe(200);
+    expect(await json(response)).toMatchObject({
+      plan: "PLUS",
+      photoKept: true,
+      photoRetentionDays: 30,
+    });
+    expect(userId).toBeTruthy();
   });
 });
 

@@ -1,4 +1,4 @@
-import type { SubscriptionFeature } from "@aivo/types";
+import type { SubscriptionFeature, SubscriptionPlan } from "@aivo/types";
 
 import type { BillingService } from "./billing.service";
 import { SubscriptionError, subscriptionErrors } from "./billing.errors";
@@ -55,6 +55,19 @@ export class FeatureGuard {
     );
 
     return entitlement?.enabled === true;
+  }
+
+  /**
+   * Read the plan of the user.
+   *
+   * The plan is a product name, so a client can show it to the user. The
+   * decision of what the plan allows is never read from it: that belongs to
+   * the entitlements.
+   */
+  async planOf(userId: string): Promise<SubscriptionPlan> {
+    const resolved = await this.billing.getSubscription(userId);
+
+    return resolved.plan;
   }
 
   /**

@@ -2,8 +2,10 @@ import { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleDayKey, scheduleDayShortKey } from "@aivo/i18n";
+import { scheduleDayProgress } from "@aivo/analytics";
 
 import { AivoText } from "@/components/aivo-text";
+import { Typography } from "@/constants/typography";
 import { ScreenHeader } from "@/components/screen-header";
 import { useLocale } from "@/features/settings/locale-provider";
 
@@ -16,16 +18,16 @@ import {
   ScheduleRadius,
   ScheduleSpacing,
 } from "../scale";
-import { itemState, itemTitleKey } from "../view-model";
+import { ScheduleTimeline } from "../components/schedule-timeline";
 
 /**
  * The schedule of the week.
  *
- * The screen shows the seven days of the week the API built, one block per
+ * The screen shows the seven days of the week the API built, one card per
  * day. The week is the shape of the plan, so the screen stays dense: the
- * moments, the kinds of activity and the state of each of them.
+ * totals, the progress and the moments of every day.
  *
- * Every number comes from the server.
+ * Every number comes from the server. The screen never counts a day itself.
  */
 export function ScheduleWeekScreen() {
   const insets = useSafeAreaInsets();
@@ -74,8 +76,10 @@ export function ScheduleWeekScreen() {
     workoutItems: workouts,
     recoveryItems: recovery,
     totalItems,
-    completedItems: completed,
   } = week.summary;
+
+  // The share of the week is a formula of the engine too.
+  const progress = scheduleDayProgress(week.summary);
 
   return (
     <ScrollView
@@ -95,31 +99,74 @@ export function ScheduleWeekScreen() {
         title={t("schedule.week.title")}
       />
 
-      <View
-        style={[styles.summary, { backgroundColor: colors.mist }]}
-        testID="schedule-week-summary"
-      >
-        <Summary
+      {/*
+        The three cards of the overview.
+
+        The design draws the totals of the week as cards, so the screen reads
+        the plan at a glance before the days.
+      */}
+      <View style={styles.overview} testID="schedule-week-overview">
+        <OverviewCard
           label={t("schedule.week.summary.workouts")}
           value={String(workouts)}
         />
-        <Summary
+        <OverviewCard
           label={t("schedule.week.summary.recovery")}
           value={String(recovery)}
         />
-        <Summary
+        <OverviewCard
           label={t("schedule.week.summary.totalItems")}
           value={String(totalItems)}
         />
-        <Summary
-          label={t("schedule.today.summary", {
-            completed,
-            total: totalItems,
-          })}
-          value={String(completed)}
-        />
       </View>
 
+      {/*
+        The progress of the week.
+
+        The share comes from the engine, so the bar and the sentence can
+        never disagree with each other.
+      */}
+      <View style={styles.progressBlock} testID="schedule-week-progress">
+        <View style={styles.progressHeader}>
+          <AivoText style={[styles.progressLabel, { color: colors.muted }]}>
+            {t("stitch.schedule.week.progress", {
+              completed: progress.completed,
+              total: progress.total,
+            })}
+          </AivoText>
+
+          <AivoText style={[styles.progressPercent, { color: colors.brand }]}>
+            {t("stitch.schedule.progressPercent", { percent: progress.percent })}
+          </AivoText>
+        </View>
+
+        <View
+          accessibilityLabel={t("stitch.schedule.week.progress", {
+            completed: progress.completed,
+            total: progress.total,
+          })}
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 0, max: 100, now: progress.percent }}
+          style={[styles.progressTrack, { backgroundColor: colors.mist }]}
+        >
+          <View
+            style={[
+              styles.progressFill,
+              {
+                backgroundColor: colors.brandSurface,
+                width: `${progress.percent}%`,
+              },
+            ]}
+          />
+        </View>
+      </View>
+
+      {/*
+        The banner of the conflicts.
+
+        The week carries the conflicts of every day of it, so the banner
+        points at the time windows that need an adjustment.
+      */}
       {week.conflicts.length > 0 ? (
         <View
           style={[styles.conflict, { borderColor: colors.danger }]}
@@ -128,92 +175,119 @@ export function ScheduleWeekScreen() {
           <AivoText style={[styles.conflictTitle, { color: colors.danger }]}>
             {t("schedule.conflict.count", { count: week.conflicts.length })}
           </AivoText>
+
+          <AivoText style={[styles.mutedText, { color: colors.muted }]}>
+            {t("stitch.schedule.week.conflictHint")}
+          </AivoText>
         </View>
       ) : null}
 
       <View testID="schedule-week-days">
-        {week.days.map((day) => (
-          <View
-            key={day.date}
-            style={[styles.card, { backgroundColor: colors.surface }]}
-            testID={`schedule-day-${day.date}`}
-          >
-            <View style={styles.dayHeader}>
-              <AivoText style={[styles.dayName, { color: colors.ink }]}>
-                {t(scheduleDayKey(day.weekday))}
-              </AivoText>
+        {week.days.map((day) => {
+          const dayProgress = scheduleDayProgress(day.summary);
 
-              <AivoText style={[styles.dayDate, { color: colors.muted }]}>
-                {t(scheduleDayShortKey(day.weekday))} · {day.date}
-              </AivoText>
-            </View>
+          return (
+            <View
+              key={day.date}
+              style={[styles.card, { backgroundColor: colors.surface }]}
+              testID={`schedule-day-${day.date}`}
+            >
+              <View style={styles.dayHeader}>
+                <AivoText style={[styles.dayName, { color: colors.ink }]}>
+                  {t(scheduleDayKey(day.weekday))}
+                </AivoText>
 
-            {day.items.length === 0 ? (
-              <AivoText style={[styles.mutedText, { color: colors.muted }]}>
-                {t("schedule.today.empty")}
-              </AivoText>
-            ) : (
-              <View style={styles.items}>
-                {day.items.map((item) => {
-                  const state = itemState(item);
-                  const titleKey = itemTitleKey(item);
-
-                  return (
-                    <View key={item.id} style={styles.itemRow}>
-                      <AivoText
-                        style={[styles.itemTime, { color: colors.ink }]}
-                      >
-                        {item.startTime}
-                      </AivoText>
-
-                      <View style={styles.itemText}>
-                        <AivoText
-                          style={[
-                            styles.itemTitle,
-                            {
-                              color:
-                                state === "planned" || state === "active"
-                                  ? colors.ink
-                                  : colors.muted,
-                              textDecorationLine:
-                                state === "done" ? "line-through" : "none",
-                            },
-                          ]}
-                        >
-                          {titleKey ? t(titleKey) : item.title}
-                        </AivoText>
-
-                        <AivoText
-                          style={[styles.itemDuration, { color: colors.muted }]}
-                        >
-                          {item.durationMinutes}′
-                        </AivoText>
-                      </View>
-                    </View>
-                  );
-                })}
+                <AivoText style={[styles.dayDate, { color: colors.muted }]}>
+                  {t(scheduleDayShortKey(day.weekday))} · {day.date}
+                </AivoText>
               </View>
-            )}
-          </View>
-        ))}
+
+              {day.items.length === 0 ? (
+                <AivoText style={[styles.mutedText, { color: colors.muted }]}>
+                  {t("schedule.today.empty")}
+                </AivoText>
+              ) : (
+                <>
+                  {/*
+                    The share of the day.
+
+                    The bar of the day is short: the week stays dense.
+                  */}
+                  <View style={styles.dayProgressBlock}>
+                    <View
+                      accessibilityLabel={t("stitch.schedule.week.progress", {
+                        completed: dayProgress.completed,
+                        total: dayProgress.total,
+                      })}
+                      accessibilityRole="progressbar"
+                      accessibilityValue={{
+                        min: 0,
+                        max: 100,
+                        now: dayProgress.percent,
+                      }}
+                      style={[
+                        styles.dayProgressTrack,
+                        { backgroundColor: colors.mist },
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.dayProgressFill,
+                          {
+                            backgroundColor: colors.brandSurface,
+                            width: `${dayProgress.percent}%`,
+                          },
+                        ]}
+                      />
+                    </View>
+
+                    <AivoText
+                      style={[styles.dayProgressPercent, { color: colors.brand }]}
+                    >
+                      {t("stitch.schedule.progressPercent", {
+                        percent: dayProgress.percent,
+                      })}
+                    </AivoText>
+                  </View>
+
+                  {/*
+                    The moments of the day.
+
+                    The day draws the same timeline the Schedule screen
+                    draws, so both screens read the same way.
+                  */}
+                  <ScheduleTimeline
+                    conflicts={week.conflicts.filter((conflict) =>
+                      day.items.some((item) => item.id === conflict.firstItemId),
+                    )}
+                    items={day.items}
+                    testID={`schedule-day-timeline-${day.date}`}
+                  />
+                </>
+              )}
+            </View>
+          );
+        })}
       </View>
     </ScrollView>
   );
 }
 
 /**
- * One value of the summary of the week.
+ * One card of the overview of the week.
  */
-function Summary({ label, value }: { label: string; value: string }) {
+function OverviewCard({ label, value }: { label: string; value: string }) {
   const colors = useScheduleColors();
   const styles = useStyles();
 
   return (
-    <View style={styles.summaryItem}>
-      <AivoText style={[styles.summaryLabel, { color: colors.muted }]}>
+    <View style={[styles.overviewCard, { backgroundColor: colors.mist }]}>
+      <AivoText style={[styles.overviewValue, { color: colors.ink }]}>
+        {value}
+      </AivoText>
+      <AivoText style={[styles.overviewLabel, { color: colors.muted }]}>
         {label}
       </AivoText>
-      <AivoText style={[styles.summaryValue, { color: colors.ink }]}>{value}</AivoText>
     </View>
   );
 }
@@ -241,41 +315,63 @@ function useStyles() {
           gap: ScheduleSpacing.md,
         },
         title: {
-          fontSize: 28,
-          fontWeight: "800",
-          letterSpacing: -0.8,
+          ...Typography.title,
         },
         mutedText: {
-          fontSize: 14,
-          lineHeight: 20,
+          ...Typography.small,
         },
-        summary: {
-          borderRadius: ScheduleRadius.xl,
-          padding: ScheduleSpacing.lg,
+        overview: {
           flexDirection: "row",
-          flexWrap: "wrap",
-          gap: ScheduleSpacing.md,
+          gap: ScheduleSpacing.sm,
         },
-        summaryItem: {
-          flexGrow: 1,
-          minWidth: 70,
+        overviewCard: {
+          flex: 1,
+          borderRadius: ScheduleRadius.xl,
+          paddingVertical: ScheduleSpacing.md,
+          paddingHorizontal: ScheduleSpacing.sm,
+          alignItems: "center",
           gap: 2,
         },
-        summaryLabel: {
-          fontSize: 12,
+        overviewValue: {
+          ...Typography.heading,
         },
-        summaryValue: {
-          fontSize: 22,
-          fontWeight: "800",
-          letterSpacing: -0.5,
+        overviewLabel: {
+          ...Typography.caption,
+          textAlign: "center",
+        },
+        progressBlock: {
+          gap: ScheduleSpacing.xs,
+        },
+        progressHeader: {
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: ScheduleSpacing.sm,
+        },
+        progressLabel: {
+          ...Typography.caption,
+        },
+        progressPercent: {
+          ...Typography.caption,
+          fontWeight: "700",
+        },
+        progressTrack: {
+          height: 6,
+          borderRadius: ScheduleRadius.pill,
+          overflow: "hidden",
+        },
+        progressFill: {
+          height: "100%",
+          borderRadius: ScheduleRadius.pill,
         },
         conflict: {
           borderWidth: 1,
           borderRadius: ScheduleRadius.xl,
           padding: ScheduleSpacing.lg,
+          gap: ScheduleSpacing.xs,
         },
         conflictTitle: {
-          fontSize: 14,
+          ...Typography.small,
           fontWeight: "700",
         },
         card: {
@@ -290,34 +386,32 @@ function useStyles() {
           gap: ScheduleSpacing.sm,
         },
         dayName: {
-          fontSize: 18,
+          ...Typography.subheading,
           fontWeight: "700",
         },
         dayDate: {
-          fontSize: 12,
+          ...Typography.caption,
         },
-        items: {
-          gap: ScheduleSpacing.md,
-        },
-        itemRow: {
+        dayProgressBlock: {
           flexDirection: "row",
-          gap: ScheduleSpacing.md,
+          alignItems: "center",
+          gap: ScheduleSpacing.sm,
         },
-        itemTime: {
-          width: 52,
-          fontSize: 14,
-          fontWeight: "700",
-        },
-        itemText: {
+        dayProgressTrack: {
           flex: 1,
-          gap: 2,
+          height: 4,
+          borderRadius: ScheduleRadius.pill,
+          overflow: "hidden",
         },
-        itemTitle: {
-          fontSize: 15,
-          fontWeight: "500",
+        dayProgressFill: {
+          height: "100%",
+          borderRadius: ScheduleRadius.pill,
         },
-        itemDuration: {
-          fontSize: 12,
+        dayProgressPercent: {
+          ...Typography.caption,
+          fontWeight: "700",
+          minWidth: 36,
+          textAlign: "right",
         },
         retry: {
           borderWidth: 1,
@@ -329,8 +423,7 @@ function useStyles() {
           justifyContent: "center",
         },
         retryText: {
-          fontSize: 14,
-          fontWeight: "600",
+          ...Typography.label,
         },
       }),
     [colors],

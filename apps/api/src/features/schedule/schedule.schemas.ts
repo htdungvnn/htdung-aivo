@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   createScheduleItemSchema,
   moveScheduleItemSchema,
+  resolveScheduleConflictsSchema,
   schedulePreferencesSchema,
   skipScheduleItemSchema,
   swapScheduleExerciseSchema,
@@ -20,6 +21,7 @@ import type {
   ScheduleSuggestion,
   ScheduleWeekResponse,
   ScheduleWeekSummary,
+  ResolveScheduleConflictsResponse,
 } from "@aivo/types";
 
 /**
@@ -209,6 +211,20 @@ export const schedulePreferencesResponseSchema: z.ZodType<SchedulePreferencesRes
     preferences: schedulePreferencesDetailSchema,
   });
 
+/**
+ * The response of `POST /schedule/conflicts/resolve`.
+ *
+ * The answer carries the day as it stands after the resolution and the
+ * conflicts the engine could not clear, so the client never has to guess
+ * what the engine did.
+ */
+export const resolveScheduleConflictsResponseSchema: z.ZodType<ResolveScheduleConflictsResponse> =
+  z.object({
+    day: scheduleDayResponseSchema,
+    movedItems: z.number(),
+    remainingConflicts: z.array(scheduleConflictSchema),
+  });
+
 /** The response of `POST /schedule/items`. */
 export const scheduleItemResponseSchema = z.object({
   item: scheduleItemSchema,
@@ -244,3 +260,6 @@ export const skipScheduleItemBodySchema = skipScheduleItemSchema;
 
 /** The body of `POST /schedule/items/:id/swap-exercise`. */
 export const swapScheduleExerciseBodySchema = swapScheduleExerciseSchema;
+
+/** The body of `POST /schedule/conflicts/resolve`. */
+export const resolveScheduleConflictsBodySchema = resolveScheduleConflictsSchema;
