@@ -149,6 +149,9 @@ export const NAVIGATION_ROUTES: readonly NavigationRoute[] = [
   { pattern: "/profile/privacy", destination: "profile", placeholder: false },
   { pattern: "/profile/support", destination: "profile", placeholder: true },
   { pattern: "/profile/subscription", destination: "profile", placeholder: false },
+  // The plan of the user and the program of the invitation live together, the
+  // way the design of the referral puts them.
+  { pattern: "/profile/referral", destination: "profile", placeholder: false },
 
   // The information of the user.
   //
