@@ -4,6 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@aivo/analysis-content": "workspace:*",
+    "@aivo/analytics": "workspace:*",
     "@aivo/billing-content": "workspace:*",
     "@aivo/body-content": "workspace:*",
     "@aivo/coach-content": "workspace:*",

@@ -1,4 +1,5 @@
 import type {
+  ResolveScheduleConflictsResponse,
   ScheduleDayResponse,
   ScheduleItem,
   SchedulePreferences,
@@ -356,4 +357,31 @@ export async function skipScheduleItem(
   }
 
   return (await response.json()) as ScheduleItemMutation;
+}
+
+/**
+ * Resolve the conflicts of a day of the schedule.
+ *
+ * The client names the day and the server decides what moves: the times are
+ * never sent by the client, so the day can never be moved into a moment the
+ * user is not free.
+ */
+export async function resolveScheduleConflicts(
+  token: string,
+  date: string,
+): Promise<ResolveScheduleConflictsResponse> {
+  const response = await fetch(`${API_BASE_URL}/schedule/conflicts/resolve`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ date, tz: deviceTimeZone() }),
+  });
+
+  if (!response.ok) {
+    throw await toScheduleApiError(response);
+  }
+
+  return (await response.json()) as ResolveScheduleConflictsResponse;
 }

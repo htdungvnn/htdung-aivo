@@ -50,10 +50,12 @@ describe("the colors of the Mobile app", () => {
   });
 
   it("reads the text of a brand surface from the theme", () => {
+    // The button that completes an activity sits on a brand surface, so its
+    // text reads the theme and never a hardcoded white.
     const content = readFileSync(
       join(
         process.cwd(),
-        "src/features/schedule/screens/schedule-today-screen.tsx",
+        "src/features/schedule/components/schedule-timeline.tsx",
       ),
       "utf8",
     );

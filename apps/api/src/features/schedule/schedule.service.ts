@@ -5,6 +5,7 @@ import {
   findAvailableSlot,
   formatScheduleTime,
   parseScheduleTime,
+  resolveConflicts,
   settleMissedItems,
   replacementRecoveryItem,
   sessionCalories,
@@ -30,10 +31,12 @@ import type {
   SchedulePreferences,
   ScheduleSuggestion,
   ScheduleWeekResponse,
+  ResolveScheduleConflictsResponse,
 } from "@aivo/types";
 import {
   createScheduleItemSchema,
   moveScheduleItemSchema,
+  resolveScheduleConflictsSchema,
   schedulePreferencesSchema,
   scheduleQuerySchema,
   skipScheduleItemSchema,
@@ -321,12 +324,35 @@ export class ScheduleService {
   }
 
   /**
+   * Read the body of the endpoint that resolves the conflicts of a day.
+   *
+   * The body names the day and the timezone of the user. The engine decides
+   * what moves, so the body carries no time of its own.
+   */
+  parseResolveRequest(body: unknown): {
+    date: string;
+    timeZone: string;
+  } {
+    const parsed = resolveScheduleConflictsSchema.safeParse(body);
+
+    if (!parsed.success) {
+      throw new ScheduleRequestError(
+        parsed.error.issues[0]?.message ?? "The body is invalid.",
+      );
+    }
+
+    return {
+      date: parsed.data.date,
+      timeZone: parsed.data.tz ?? this.config.defaultTimeZone,
+    };
+  }
+
+  /**
    * Read the body of the endpoint of the preferences.
    */
   parsePreferencesRequest(
     body: unknown,
-  ): SchedulePreferencesRequest {
-    const parsed = schedulePreferencesSchema.safeParse(body);
+  ): SchedulePreferencesRequest {    const parsed = schedulePreferencesSchema.safeParse(body);
 
     if (!parsed.success) {
       throw new ScheduleRequestError(
@@ -521,6 +547,78 @@ export class ScheduleService {
       summary: summarizeScheduleWeek(planOfWeek),
       conflicts,
       updatedAt: now.toISOString(),
+    };
+  }
+
+  /**
+   * Resolve the conflicts of a day of the schedule of the user.
+   *
+   * The engine moves the activities that can move into the first free
+   * window of the availability of the user. It is deterministic: no model is
+   * asked and no clock is read.
+   *
+   * The answer carries the day as it stands after the resolution, together
+   * with the conflicts the engine could not clear, so the client never has
+   * to guess what happened.
+   */
+  async resolveConflicts(
+    userId: string,
+    request: { date: string; timeZone: string },
+  ): Promise<ResolveScheduleConflictsResponse> {
+    const now = this.now();
+    const date = request.date;
+    const timeZone = request.timeZone;
+
+    const preferences = this.toPreferences(
+      await this.repository.findPreferences(userId),
+    );
+
+    const items = await this.ensureDayPlan(userId, date, timeZone);
+
+    const resolution = resolveConflicts({
+      items: items.map((item) => this.toPlanItem(item)),
+      windows: preferences.availability[weekdayOf(date)] ?? [],
+    });
+
+    /*
+     * The moves are applied one by one. The engine already decided where
+     * every activity goes, so the service only writes what it decided and
+     * never moves an activity on its own.
+     */
+    for (const move of resolution.moves) {
+      const row = await this.repository.findItem(userId, move.itemId);
+
+      if (!row || row.isLocked) {
+        continue;
+      }
+
+      await this.repository.updateItem({
+        ...this.toSaveInput(row),
+        startTime: move.startTime,
+        endTime: move.endTime,
+        status: "RESCHEDULED",
+        now: now.toISOString(),
+      });
+    }
+
+    const settled = await this.repository.listItems(userId, date);
+    const planOfDay = settled.map((item) => this.toPlanItem(item));
+
+    const day: ScheduleDayResponse = {
+      date,
+      weekday: weekdayOf(date),
+      timezone: timeZone,
+      items: settled.map((item) => this.toItem(item)),
+      summary: summarizeScheduleDay(planOfDay),
+      conflicts: detectConflicts(planOfDay),
+      energy: null,
+      updatedAt: now.toISOString(),
+    };
+
+    return {
+      day,
+      movedItems: resolution.moves.length,
+      remainingConflicts: resolution.remainingConflicts,
     };
   }
 

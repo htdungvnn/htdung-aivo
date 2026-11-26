@@ -36,6 +36,8 @@ import { ScheduleError } from "./schedule.errors";
 import {
   createScheduleItemBodySchema,
   moveScheduleItemBodySchema,
+  resolveScheduleConflictsBodySchema,
+  resolveScheduleConflictsResponseSchema,
   scheduleDayResponseSchema,
   scheduleItemResponseSchema,
   schedulePreferencesBodySchema,
@@ -573,6 +575,60 @@ export const SCHEDULE_ROUTES: RouteSpecification<
         }
         throw error;
       }
+    },
+  },
+
+  /**
+   * Resolve the conflicts of a day of the schedule.
+   */
+  {
+    method: "post",
+    path: "/conflicts/resolve",
+    spec: {
+      operationId: "resolveScheduleConflicts",
+      summary: "Resolve the conflicts of a day",
+      description:
+        "Moves the activities of a day that overlap into the first free window of the availability of the user. The engine decides what moves: a locked activity never moves and an activity that is over is never rewritten. The answer carries the day as it stands and the conflicts that could not be cleared. No model is called.",
+      tags: ["Schedule"],
+      security: SESSION_SECURITY,
+      requestBody: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: resolver(resolveScheduleConflictsBodySchema),
+          },
+        },
+      },
+      responses: {
+        200: jsonResponse(
+          "The day after the resolution.",
+          resolveScheduleConflictsResponseSchema,
+        ),
+        400: errorResponses[400],
+        401: errorResponses[401],
+        500: errorResponses[500],
+      },
+    },
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
+
+      const body = await readBody(c);
+      let input;
+      try {
+        input = deps.service.parseResolveRequest(body);
+      } catch (error) {
+        if (error instanceof ScheduleRequestError) {
+          return errorResponse("INVALID_REQUEST", error.message, 400);
+        }
+        throw error;
+      }
+
+      const auth = getAuthContext(c);
+
+      return c.json(await deps.service.resolveConflicts(auth.userId, input));
     },
   },
 ];

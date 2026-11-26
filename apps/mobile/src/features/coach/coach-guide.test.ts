@@ -17,6 +17,7 @@ import { COACH_SAMPLE_ICONS } from "./sample-icons";
 const CHAT = "src/features/coach/screens/coach-chat-screen.tsx";
 const PICKER = "src/features/coach/screens/exercise-picker-screen.tsx";
 const GUIDE_CARD = "src/features/coach/components/exercise-guide-card.tsx";
+const GUIDE_SCREEN = "src/features/coach/screens/exercise-guide-screen.tsx";
 
 describe("the sample messages of the coach", () => {
   it("offers a short list of questions", () => {
@@ -67,5 +68,21 @@ describe("the guide of an exercise", () => {
     expect(en["coach.guide.mistakesTitle"]).toBe("AVOID THESE MISTAKES");
     expect(vi["coach.guide.cameraTitle"]).toBe("ĐẶT CAMERA");
     expect(vi["coach.guide.mistakesTitle"]).toBe("TRÁNH NHỮNG LỖI SAU");
+  });
+
+  it("switches between the camera and the technique of the design", () => {
+    const screen = readFileSync(join(process.cwd(), GUIDE_SCREEN), "utf8");
+
+    expect(screen).toContain("stitch.coach.guide.cameraTab");
+    expect(screen).toContain("stitch.coach.guide.techniqueTab");
+    expect(screen).toContain("ExerciseCameraSection");
+    expect(screen).toContain("ExerciseTechniqueSection");
+  });
+
+  it("starts the session from the button at the bottom", () => {
+    const screen = readFileSync(join(process.cwd(), GUIDE_SCREEN), "utf8");
+
+    expect(screen).toContain("stitch.coach.guide.start");
+    expect(screen).toContain("/plan/workout/session");
   });
 });
