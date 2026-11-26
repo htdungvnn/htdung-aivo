@@ -4,6 +4,7 @@ import type {
   DailyNutrition,
   FoodOption,
   FoodScan,
+  FoodScanPolicy,
   InitialPlan,
   Meal,
   MealPlan,
@@ -248,7 +249,17 @@ export const foodScanSchema: z.ZodType<FoodScan> = z.object({
   estimatedNutrition: nutritionSummarySchema,
   confidence: z.enum(["HIGH", "NEEDS_REVIEW", "UNABLE_TO_ESTIMATE"]),
   model: z.string(),
+  photoKept: z.boolean(),
+  photoRetentionDays: z.number().nullable(),
   createdAt: z.string(),
+});
+
+/** The response of `GET /nutrition/scans/policy`. */
+export const foodScanPolicySchema: z.ZodType<FoodScanPolicy> = z.object({
+  plan: z.enum(["FREE", "PLUS", "PRO"]),
+  photoKept: z.boolean(),
+  photoRetentionDays: z.number().nullable(),
+  scanEnabled: z.boolean(),
 });
 
 /** The response of `DELETE /nutrition/meals/:id`. */
@@ -354,6 +365,7 @@ export const mealPlanMealSchema = z.object({
   prepMinutes: z.number(),
   completed: z.boolean(),
   completedMealId: z.string().nullable(),
+  image: mealImageSchema.nullable(),
 });
 
 /** A day inside a plan. */

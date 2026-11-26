@@ -1,5 +1,6 @@
 import type { TranslationKey } from "@aivo/i18n";
 import type { ExerciseGuide } from "@aivo/coach-content";
+import type { CameraView } from "@aivo/types";
 
 /**
  * The view model of the guide of an exercise.
@@ -44,4 +45,23 @@ export function bottomCueKey(guide: ExerciseGuide): TranslationKey {
  */
 export function mistakeCueKey(mistakeId: string): TranslationKey {
   return `coach.guide.${mistakeId}` as TranslationKey;
+}
+
+/**
+ * The key of the sentence of the angle of the camera.
+ *
+ * The angle comes from the profile of the exercise, so the badge of the
+ * header never contradicts the session that opens after it.
+ */
+export function cameraViewKey(view: CameraView): TranslationKey {
+  switch (view) {
+    case "FRONT":
+      return "stitch.coach.guide.view.front";
+    case "FRONT_DIAGONAL":
+      return "stitch.coach.guide.view.frontDiagonal";
+    case "LEFT_SIDE":
+      return "stitch.coach.guide.view.leftSide";
+    case "RIGHT_SIDE":
+      return "stitch.coach.guide.view.rightSide";
+  }
 }

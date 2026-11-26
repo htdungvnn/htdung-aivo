@@ -2,6 +2,7 @@ import type {
   DailyNutrition,
   FoodOption,
   FoodScan,
+  FoodScanPolicy,
   Meal,
   MealPlan,
   MealPlanReplaceRequest,
@@ -176,6 +177,26 @@ export async function scanFood(
   }
 
   return (await response.json()) as FoodScan;
+}
+
+/**
+ * Read the policy of the scan of the food.
+ *
+ * The screen shows what the plan of the user does with the photo before the
+ * photo is taken, so it reads it from the server instead of guessing it.
+ */
+export async function getScanPolicy(
+  token: string,
+): Promise<FoodScanPolicy> {
+  const response = await fetch(`${API_BASE_URL}/nutrition/scans/policy`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    throw await toNutritionApiError(response);
+  }
+
+  return (await response.json()) as FoodScanPolicy;
 }
 
 /**

@@ -507,6 +507,183 @@ export function detectConflicts(
 }
 
 /**
+ * One activity the resolution moves.
+ *
+ * A move is a new start and a new end for an activity. The resolution never
+ * changes the length of an activity and never changes its kind: it only
+ * moves it to a moment that is free.
+ */
+export type ScheduleConflictMove = {
+  /** The identifier of the activity that moves. */
+  itemId: string;
+  /** The new start of the activity, as `HH:mm`. */
+  startTime: string;
+  /** The new end of the activity, as `HH:mm`. */
+  endTime: string;
+};
+
+/**
+ * The inputs of the resolution of the conflicts of a day.
+ */
+export type ScheduleConflictResolutionInput = {
+  /** The activities of the day. */
+  items: SchedulePlanItem[];
+  /**
+   * The windows the user declared free, as `HH:mm`.
+   *
+   * The windows are the same ones the engine placed the activities in, so a
+   * move never lands outside of the availability of the user.
+   */
+  windows: { start: string; end: string }[];
+};
+
+/**
+ * The result of the resolution of the conflicts of a day.
+ */
+export type ScheduleConflictResolution = {
+  /** The activities that move. */
+  moves: ScheduleConflictMove[];
+  /**
+   * The conflicts that stay.
+   *
+   * A conflict stays when it cannot be cleared: the activity is locked, or
+   * no window of the user is long enough and free. The client shows what it
+   * could not fix, so the user is never told everything is fine when it is
+   * not.
+   */
+  remainingConflicts: ScheduleConflict[];
+};
+
+/**
+ * Resolve the conflicts of a day.
+ *
+ * The resolution is deterministic: no model is asked and no clock is read.
+ *
+ * The rules are:
+ *
+ * 1. A locked activity never moves. It is the promise of the user, so the
+ *    engine never breaks it.
+ * 2. An activity that is done, missed, skipped or cancelled never moves.
+ *    The past of the day is not rewritten.
+ * 3. The activity that moves is the one that can move: a flexible reminder
+ *    moves before a workout, so the day keeps its shape.
+ * 4. The activity moves to the first free window that fits it, so the
+ *    resolution is stable and never wanders.
+ *
+ * @returns The moves and the conflicts that stay.
+ */
+export function resolveConflicts(
+  input: ScheduleConflictResolutionInput,
+): ScheduleConflictResolution {
+  const moves: ScheduleConflictMove[] = [];
+
+  // The activities that moved already, so the next move sees them.
+  const placed = input.items.map((item) => ({ ...item }));
+
+  /**
+   * Whether an activity can move.
+   */
+  const canMove = (item: SchedulePlanItem): boolean => {
+    if (item.isLocked) {
+      return false;
+    }
+
+    return item.status === "PLANNED" || item.status === "IN_PROGRESS";
+  };
+
+  /**
+   * The importance of an activity when two of them have to give way.
+   *
+   * A flexible reminder moves first, then a meal, then the recovery, then
+   * the workout. The workout is the last one to move, because it is the
+   * activity the user planned their day around.
+   */
+  const flexibilityOf = (item: SchedulePlanItem): number => {
+    switch (item.type) {
+      case "HYDRATION":
+      case "WALK":
+      case "HABIT":
+        return 0;
+      case "MEAL":
+        return 1;
+      case "RECOVERY":
+        return 2;
+      case "WORKOUT":
+        return 3;
+      default:
+        return 1;
+    }
+  };
+
+  /*
+   * The conflicts are resolved one at a time, and the list is read again
+   * after every move: a move can free a conflict or create one, so the
+   * engine always works on the day as it stands.
+   */
+  for (let round = 0; round < input.items.length; round += 1) {
+    const conflicts = detectConflicts(placed);
+
+    if (conflicts.length === 0) {
+      break;
+    }
+
+    const conflict = conflicts[0]!;
+
+    const first = placed.find((item) => item.id === conflict.firstItemId);
+    const second = placed.find((item) => item.id === conflict.secondItemId);
+
+    if (!first || !second) {
+      break;
+    }
+
+    // The activity that gives way is the most flexible one of the pair.
+    const candidates = [first, second].filter(canMove);
+
+    if (candidates.length === 0) {
+      /*
+       * The conflict cannot be cleared by moving one of the two activities,
+       * so it stays. The engine stops here instead of moving an activity
+       * that has nothing to do with the conflict.
+       */
+      break;
+    }
+
+    const mover = candidates.sort(
+      (left, right) =>
+        flexibilityOf(left) - flexibilityOf(right) ||
+        left.startTime.localeCompare(right.startTime),
+    )[0]!;
+
+    /*
+     * The busy moments are the ones of the day, without the activity that
+     * moves: the activity may move into the moment it held.
+     */
+    const busy = placed
+      .filter((item) => item.id !== mover.id)
+      .map((item) => ({ start: item.startTime, end: item.endTime }));
+
+    const slot = findAvailableSlot(input.windows, mover.durationMinutes, busy);
+
+    if (!slot) {
+      break;
+    }
+
+    mover.startTime = slot.start;
+    mover.endTime = slot.end;
+
+    moves.push({
+      itemId: mover.id,
+      startTime: slot.start,
+      endTime: slot.end,
+    });
+  }
+
+  const remainingConflicts = detectConflicts(placed);
+
+  return { moves, remainingConflicts };
+}
+
+/**
  * Build the activities of a day.
  *
  * The order of the builders is the order of the importance of the

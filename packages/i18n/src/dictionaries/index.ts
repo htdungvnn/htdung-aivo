@@ -12,6 +12,7 @@ import { foodPages } from "./food-pages";
 import { landing } from "./landing";
 import { legal } from "./legal";
 import { mobile } from "./mobile";
+import { mobileStitch } from "./mobile-stitch";
 import { missions } from "./missions";
 import { nav } from "./nav";
 import { navigation } from "./navigation";
@@ -49,6 +50,7 @@ export const vi = {
   ...nutrition.vi,
   ...onboarding.vi,
   ...mobile.vi,
+  ...mobileStitch.vi,
   ...coach.vi,
   ...analysis.vi,
   ...dashboard.vi,
@@ -92,6 +94,7 @@ export const en: Record<TranslationKey, string> = {
   ...nutrition.en,
   ...onboarding.en,
   ...mobile.en,
+  ...mobileStitch.en,
   ...coach.en,
   ...analysis.en,
   ...dashboard.en,

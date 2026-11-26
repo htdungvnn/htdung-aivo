@@ -10,6 +10,7 @@ import {
   formatScheduleTime,
   parseScheduleTime,
   preferredWindow,
+  resolveConflicts,
   scheduleItemId,
   settleMissedItems,
   summarizeScheduleDay,
@@ -19,7 +20,6 @@ import {
   type ScheduleDayInput,
   type SchedulePlanItem,
 } from "./schedule";
-
 /**
  * The preferences of a user who is free in the evening.
  */
@@ -474,5 +474,176 @@ describe("the activities left of a day", () => {
     ];
 
     expect(summarizeScheduleDay(items).remainingItems).toBe(1 + rest.length);
+  });
+});
+describe("the resolution of the conflicts of a day", () => {
+  function planItem(
+    overrides: Partial<SchedulePlanItem> & Pick<SchedulePlanItem, "id" | "type">,
+  ): SchedulePlanItem {
+    return {
+      date: "2026-11-16",
+      titleKey: "schedule.item.other",
+      title: "Activity",
+      description: null,
+      startTime: "08:00",
+      endTime: "08:30",
+      durationMinutes: 30,
+      priority: "NORMAL",
+      status: "PLANNED",
+      source: "SYSTEM",
+      relatedEntityId: null,
+      isLocked: false,
+      reason: null,
+      metadata: null,
+      ...overrides,
+    } as SchedulePlanItem;
+  }
+
+  const windows = [{ start: "06:00", end: "22:00" }];
+
+  it("moves the most flexible activity of the pair", () => {
+    const result = resolveConflicts({
+      windows,
+      items: [
+        planItem({
+          id: "workout",
+          type: "WORKOUT",
+          startTime: "18:00",
+          endTime: "18:45",
+          durationMinutes: 45,
+        }),
+        planItem({
+          id: "hydration",
+          type: "HYDRATION",
+          startTime: "18:00",
+          endTime: "18:05",
+          durationMinutes: 5,
+        }),
+      ],
+    });
+
+    // The hydration moves, the workout stays where the user planned it.
+    expect(result.moves.map((move) => move.itemId)).toEqual(["hydration"]);
+    expect(result.remainingConflicts).toEqual([]);
+  });
+
+  it("never moves a locked activity", () => {
+    const result = resolveConflicts({
+      windows,
+      items: [
+        planItem({
+          id: "locked",
+          type: "WORKOUT",
+          isLocked: true,
+          startTime: "18:00",
+          endTime: "18:45",
+          durationMinutes: 45,
+        }),
+        planItem({
+          id: "hydration",
+          type: "HYDRATION",
+          startTime: "18:00",
+          endTime: "18:05",
+          durationMinutes: 5,
+        }),
+      ],
+    });
+
+    // The locked activity cannot move, so the other one gives way.
+    expect(result.moves.map((move) => move.itemId)).toEqual(["hydration"]);
+    expect(result.remainingConflicts).toEqual([]);
+  });
+
+  it("never moves an activity that is over", () => {
+    const result = resolveConflicts({
+      windows,
+      items: [
+        planItem({
+          id: "done",
+          type: "WORKOUT",
+          status: "COMPLETED",
+          startTime: "18:00",
+          endTime: "18:45",
+          durationMinutes: 45,
+        }),
+        planItem({
+          id: "hydration",
+          type: "HYDRATION",
+          status: "COMPLETED",
+          startTime: "18:00",
+          endTime: "18:05",
+          durationMinutes: 5,
+        }),
+      ],
+    });
+
+    expect(result.moves).toEqual([]);
+    expect(result.remainingConflicts.length).toBe(1);
+  });
+
+  it("keeps the length of the activity it moves", () => {
+    const result = resolveConflicts({
+      windows,
+      items: [
+        planItem({
+          id: "workout",
+          type: "WORKOUT",
+          startTime: "18:00",
+          endTime: "18:45",
+          durationMinutes: 45,
+        }),
+        planItem({
+          id: "meal",
+          type: "MEAL",
+          startTime: "18:10",
+          endTime: "18:40",
+          durationMinutes: 30,
+        }),
+      ],
+    });
+
+    const move = result.moves[0]!;
+    const start = parseScheduleTime(move.startTime)!;
+    const end = parseScheduleTime(move.endTime)!;
+
+    expect(end - start).toBe(30);
+  });
+
+  it("reports the conflicts it could not clear", () => {
+    const result = resolveConflicts({
+      // A window that is too short for the workout that has to move.
+      windows: [{ start: "18:00", end: "18:10" }],
+      items: [
+        planItem({
+          id: "workout",
+          type: "WORKOUT",
+          startTime: "18:00",
+          endTime: "18:45",
+          durationMinutes: 45,
+        }),
+        planItem({
+          id: "hydration",
+          type: "HYDRATION",
+          startTime: "18:00",
+          endTime: "18:05",
+          durationMinutes: 5,
+        }),
+      ],
+    });
+
+    expect(result.remainingConflicts.length).toBe(1);
+  });
+
+  it("leaves a day without conflict alone", () => {
+    const result = resolveConflicts({
+      windows,
+      items: [
+        planItem({ id: "a", type: "MEAL", startTime: "07:30", endTime: "08:00" }),
+        planItem({ id: "b", type: "MEAL", startTime: "12:30", endTime: "13:00" }),
+      ],
+    });
+
+    expect(result.moves).toEqual([]);
+    expect(result.remainingConflicts).toEqual([]);
   });
 });

@@ -221,7 +221,21 @@ export const swapScheduleExerciseSchema = z.object({
   ]),
 });
 
+/**
+ * The body of `POST /schedule/conflicts/resolve`.
+ *
+ * The request names the day to fix. The engine decides what moves: the
+ * client never sends a time of its own.
+ */
+export const resolveScheduleConflictsSchema = z.object({
+  date: scheduleDateSchema,
+  tz: scheduleTimeZoneSchema.optional(),
+});
+
 export type SwapScheduleExerciseInput = z.infer<typeof swapScheduleExerciseSchema>;
+export type ResolveScheduleConflictsInput = z.infer<
+  typeof resolveScheduleConflictsSchema
+>;
 export type ScheduleQueryInput = z.infer<typeof scheduleQuerySchema>;
 export type SchedulePreferencesInput = z.infer<typeof schedulePreferencesSchema>;
 export type CreateScheduleItemInput = z.infer<typeof createScheduleItemSchema>;

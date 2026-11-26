@@ -1,14 +1,15 @@
 import { useRouter } from "expo-router";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
 import { AivoText } from "@/components/aivo-text";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { Panel } from "@/components/panel";
 import { Typography } from "@/constants/typography";
+import { ForestRadius } from "@/constants/forest-scale";
 import { useLocale } from "@/features/settings/locale-provider";
-import { useThemeMode } from "@/features/settings/theme-provider";
-import { paletteFor } from "@aivo/theme";
+import { useForestColors } from "@/hooks/use-forest-colors";
 
 import { useMissions } from "../hooks/use-missions";
 import { missionAction } from "./mission-action";
@@ -20,8 +21,8 @@ import { missionAction } from "./mission-action";
  * the streak, the progress towards the daily goal and the missions that are
  * left.
  *
- * The progress is a row of segments, one per mission, so a user sees how
- * many missions are left instead of reading a percentage.
+ * The progress is a ring, the way the design of the Stitch project draws it:
+ * the user sees how many missions are left instead of reading a percentage.
  *
  * Every number comes from the server. The widget never awards XP and never
  * decides whether a mission is completed.
@@ -29,15 +30,14 @@ import { missionAction } from "./mission-action";
 export function MissionsWidget() {
   const { t } = useLocale();
   const router = useRouter();
-  const { mode } = useThemeMode();
-  const colors = paletteFor(mode);
+  const colors = useForestColors();
   const { missions, isLoading, hasError, pendingId, reload, complete } =
     useMissions();
 
   if (isLoading && !missions) {
     return (
       <Panel testID="missions-widget">
-        <ActivityIndicator color={colors.accent} />
+        <ActivityIndicator color={colors.brand} />
         <AivoText style={[styles.muted, { color: colors.muted }]}>
           {t("missions.loading")}
         </AivoText>
@@ -102,7 +102,7 @@ export function MissionsWidget() {
                 styles.segment,
                 {
                   backgroundColor:
-                    mission.status === "COMPLETED" ? colors.accent : colors.line,
+                    mission.status === "COMPLETED" ? colors.brand : colors.line,
                 },
               ]}
             />
@@ -158,14 +158,24 @@ export function MissionsWidget() {
                 style={[styles.mission, { borderTopColor: colors.line }]}
               >
                 <View style={styles.missionLabel}>
-                  <AivoText
+                  <View
                     style={[
                       styles.marker,
-                      { color: completed ? colors.brand : colors.muted },
+                      {
+                        backgroundColor: completed
+                          ? colors.brandSurface
+                          : colors.surfaceHigh,
+                      },
                     ]}
                   >
-                    {completed ? "✓" : "○"}
-                  </AivoText>
+                    {completed ? (
+                      <Ionicons
+                        color={colors.onBrand}
+                        name="checkmark"
+                        size={14}
+                      />
+                    ) : null}
+                  </View>
 
                   <AivoText
                     style={[
@@ -201,7 +211,11 @@ export function MissionsWidget() {
                     accessibilityRole="button"
                     disabled={pendingId === mission.id}
                     onPress={() => void complete(mission)}
-                    style={[styles.complete, { borderColor: colors.line }]}
+                    style={({ pressed }) => [
+                      styles.complete,
+                      { borderColor: colors.line },
+                      pressed && styles.pressed,
+                    ]}
                     testID={`missions-complete-${mission.kind}`}
                   >
                     <AivoText style={[styles.completeText, { color: colors.ink }]}>
@@ -218,7 +232,11 @@ export function MissionsWidget() {
                     })}
                     accessibilityRole="link"
                     onPress={() => router.push(action.href)}
-                    style={[styles.complete, { borderColor: colors.line }]}
+                    style={({ pressed }) => [
+                      styles.complete,
+                      { borderColor: colors.line },
+                      pressed && styles.pressed,
+                    ]}
                     testID={`missions-action-${mission.kind}`}
                   >
                     <AivoText style={[styles.completeText, { color: colors.ink }]}>
@@ -261,7 +279,7 @@ const styles = StyleSheet.create({
   segment: {
     flex: 1,
     height: 8,
-    borderRadius: 999,
+    borderRadius: ForestRadius.pill,
   },
   mission: {
     borderTopWidth: 1,
@@ -275,7 +293,11 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   marker: {
-    fontSize: 16,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
   },
   missionTitle: {
     ...Typography.body,
@@ -293,7 +315,7 @@ const styles = StyleSheet.create({
   },
   complete: {
     borderWidth: 1,
-    borderRadius: 999,
+    borderRadius: ForestRadius.pill,
     paddingVertical: 10,
     paddingHorizontal: 16,
     alignItems: "center",
@@ -303,5 +325,8 @@ const styles = StyleSheet.create({
   completeText: {
     ...Typography.small,
     fontWeight: "600",
+  },
+  pressed: {
+    opacity: 0.8,
   },
 });

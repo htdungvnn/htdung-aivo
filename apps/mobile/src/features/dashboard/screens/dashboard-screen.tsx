@@ -20,8 +20,10 @@ import { useLocale } from "@/features/settings/locale-provider";
 import { BodyMetricSwitch } from "../components/body-metric-switch";
 import { HomeCard } from "../home/components/home-card";
 import { HomeHeader } from "../home/components/home-header";
+import { HomeQuestBanner } from "../home/components/home-quest-banner";
+import { HomeQuestCard } from "../home/components/home-quest-card";
+import { HomeStreakCard } from "../home/components/home-streak-card";
 import { TodayCopilotCard } from "../home/components/today-copilot-card";
-import { TodayMissionsCard } from "../home/components/today-missions-card";
 import { TodayNextActionCard } from "../home/components/today-next-action-card";
 import { TodayNutritionCard } from "../home/components/today-nutrition-card";
 import { TodayRingsCard } from "../home/components/today-rings-card";
@@ -284,13 +286,34 @@ export function DashboardContent({
             weightChange={change?.value ?? null}
           />
 
-          <TodayMissionsCard
+          {/*
+            The banner of the missions.
+
+            It carries the ring of the missions and the XP of the day, both
+            of them counted by the server.
+          */}
+          <HomeQuestBanner
+            completedCount={missions?.progress.completedMissionCount ?? 0}
             earnedXp={missions?.progress.earnedXp ?? 0}
+            requiredXp={missions?.progress.requiredXp ?? 0}
+            testID="home-quest-banner"
+            totalCount={missions?.progress.totalMissionCount ?? 0}
+          />
+
+          <HomeQuestCard
             missions={missionRows}
             onComplete={(mission: DailyMission) => void complete(mission)}
             pendingId={pendingId}
-            requiredXp={missions?.progress.requiredXp ?? 0}
-            testID="home-missions"
+            testID="home-quest-card"
+          />
+
+          {/*
+            The streak of the day and the door to its history.
+          */}
+          <HomeStreakCard
+            days={missions?.streak.streak.currentStreak ?? 0}
+            onPressHistory={() => router.push("/home/streak")}
+            testID="home-streak-card"
           />
 
           <TodayNutritionCard

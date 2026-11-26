@@ -322,6 +322,41 @@ export type SkipScheduleItemRequest = {
 };
 
 /**
+ * The request of `POST /schedule/conflicts/resolve`.
+ *
+ * The request names the day to fix. The engine decides what moves: the
+ * client never sends a time of its own, so the day can never be moved into
+ * a moment the user is not free.
+ */
+export type ResolveScheduleConflictsRequest = {
+  /** The local day to fix, as `YYYY-MM-DD`. */
+  date: string;
+  /** The timezone the day lives in. */
+  timeZone?: string;
+};
+
+/**
+ * The response of `POST /schedule/conflicts/resolve`.
+ *
+ * The answer carries the day as it stands after the resolution, so the
+ * client never has to guess what the engine did.
+ */
+export type ResolveScheduleConflictsResponse = {
+  /** The day after the resolution. */
+  day: ScheduleDayResponse;
+  /** The number of activities the engine moved. */
+  movedItems: number;
+  /**
+   * The conflicts the engine could not clear.
+   *
+   * A conflict stays when the activity is locked or when no window of the
+   * user is long enough and free. The client shows them, so the user is
+   * never told everything is fixed when it is not.
+   */
+  remainingConflicts: ScheduleConflict[];
+};
+
+/**
  * Stable, public schedule error codes.
  *
  * These are safe to expose to clients. Internal failures must always map to

@@ -8,15 +8,8 @@ import {
   type ScrollViewInstance,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, {
-  Easing,
-  ReduceMotion,
-  useAnimatedStyle,
-  useSharedValue,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
 import { formatNumber } from "@aivo/i18n";
+import { scheduleDayProgress } from "@aivo/analytics";
 import type { ExerciseId, ScheduleItem } from "@aivo/types";
 import {
   scheduleItemIdOfQuery,
@@ -31,7 +24,8 @@ import { ScreenHeader } from "@/components/screen-header";
 import { Typography } from "@/constants/typography";
 import { useLocale } from "@/features/settings/locale-provider";
 
-import { SkipConfirmSheet, SkipReasonPicker } from "../components/skip-confirm-sheet";
+import { SkipConfirmSheet } from "../components/skip-confirm-sheet";
+import { ScheduleTimeline } from "../components/schedule-timeline";
 import { UndoNotice } from "../components/undo-notice";
 import { useScheduleToday } from "../hooks/use-schedule";
 import {
@@ -42,23 +36,16 @@ import {
   ScheduleRadius,
   ScheduleSpacing,
 } from "../scale";
-import {
-  exerciseNameKey,
-  itemActions,
-  itemCaloriesBurned,
-  itemExplanation,
-  itemMealSuggestion,
-  itemSession,
-  itemState,
-  itemStatusKey,
-  itemTitleKey,
-} from "../view-model";
 
 /**
  * The schedule of the day.
  *
  * The screen shows the plan the API built: the activities of the day, the
  * reason why each of them sits where it sits and the actions the user owns.
+ *
+ * The day is a timeline, the way the design of the Stitch project draws it:
+ * a progress bar, the energy of the day, the banner of the conflicts and the
+ * moments of the day below.
  *
  * Every number comes from the server. The screen never places an activity,
  * never decides whether an activity is missed and never rewrites the plan.
@@ -78,6 +65,10 @@ export function ScheduleTodayScreen() {
   const styles = useStyles();
   const { locale, t } = useLocale();
   const [pendingSkip, setPendingSkip] = useState<PendingSkip | null>(null);
+  const [resolution, setResolution] = useState<{
+    movedItems: number;
+    remainingConflicts: number;
+  } | null>(null);
   const {
     day,
     isLoading,
@@ -85,6 +76,7 @@ export function ScheduleTodayScreen() {
     pendingId,
     suggestion,
     undoable,
+    isResolving,
     reload,
     complete,
     skip,
@@ -92,6 +84,7 @@ export function ScheduleTodayScreen() {
     dismissUndo,
     swapExercise,
     swapMeal,
+    resolveConflicts,
   } = useScheduleToday({ explain: true });
 
   /**
@@ -157,6 +150,9 @@ export function ScheduleTodayScreen() {
   // never "left to do".
   const remaining = day.summary.remainingItems;
 
+  // The share of the day is a formula of the engine, not of the screen.
+  const progress = scheduleDayProgress(day.summary);
+
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -171,117 +167,215 @@ export function ScheduleTodayScreen() {
         style={styles.screen}
         testID="schedule-today"
       >
-      <ScreenHeader
-        description={t("schedule.today.summary", {
-          completed: day.summary.completedItems,
-          total: day.summary.totalItems,
-        })}
-        eyebrow={t("navigation.plan")}
-        title={t("schedule.today.title")}
-      />
-
-      {day.summary.missedItems > 0 ? (
-        <AivoText style={[styles.mutedText, { color: colors.muted }]}>
-          {t("schedule.today.missed", { count: day.summary.missedItems })}
-        </AivoText>
-      ) : null}
-
-      {day.energy?.targetCalories != null && day.energy.remainingCalories != null ? (
-        <AivoText
-          style={[styles.calorieSummary, { color: colors.ink }]}
-          testID="schedule-energy"
-        >
-          {t("schedule.energy.summary", {
-            consumed: formatNumber(locale, day.energy.consumedCalories),
-            target: formatNumber(locale, day.energy.targetCalories),
-            remaining: formatNumber(locale, day.energy.remainingCalories),
+        <ScreenHeader
+          description={t("schedule.today.summary", {
+            completed: day.summary.completedItems,
+            total: day.summary.totalItems,
           })}
-        </AivoText>
-      ) : null}
+          eyebrow={t("navigation.plan")}
+          title={t("schedule.today.title")}
+        />
 
-      {day.summary.caloriesBurned !== null && day.summary.caloriesBurned > 0 ? (
-        <AivoText
-          style={[styles.calorieSummary, { color: colors.ink }]}
-          testID="schedule-calories"
-        >
-          {t("schedule.today.caloriesBurned", {
-            kcal: formatNumber(locale, day.summary.caloriesBurned),
-          })}
-        </AivoText>
-      ) : null}
+        {/*
+          The progress of the day.
 
-      {day.conflicts.length > 0 ? (
-        <View
-          style={[styles.conflict, { borderColor: colors.danger }]}
-          testID="schedule-conflicts"
-        >
-          <AivoText style={[styles.conflictTitle, { color: colors.danger }]}>
-            {t("schedule.conflict.title")}
-          </AivoText>
-
-          {day.conflicts.map((conflict) => (
-            <AivoText
-              key={`${conflict.firstItemId}-${conflict.secondItemId}`}
-              style={[styles.mutedText, { color: colors.ink }]}
-            >
-              {t("schedule.conflict.description", {
-                start: conflict.startTime,
-                end: conflict.endTime,
+          The share comes from the engine, so the bar and the sentence can
+          never disagree with each other.
+        */}
+        <View style={styles.progressBlock} testID="schedule-today-progress">
+          <View style={styles.progressHeader}>
+            <AivoText style={[styles.progressLabel, { color: colors.muted }]}>
+              {t("stitch.schedule.progress", {
+                completed: progress.completed,
+                total: progress.total,
               })}
             </AivoText>
-          ))}
-        </View>
-      ) : null}
 
-      {day.items.length === 0 ? (
-        <View style={[styles.card, { backgroundColor: colors.surface }]}>
-          <AivoText style={[styles.title, { color: colors.ink }]}>
-            {t("schedule.empty.title")}
-          </AivoText>
+            <AivoText style={[styles.progressPercent, { color: colors.brand }]}>
+              {t("stitch.schedule.progressPercent", { percent: progress.percent })}
+            </AivoText>
+          </View>
 
-          <AivoText style={[styles.mutedText, { color: colors.muted }]}>
-            {t("schedule.empty.hint")}
-          </AivoText>
-        </View>
-      ) : (
-        <View testID="schedule-today-list">
-          {day.items.map((item) => (
-            <ScheduleRow
-              busy={pendingId === item.id}
-              item={item}
-              key={item.id}
-              onComplete={() => void complete(item)}
-              onSkip={(reason) => setPendingSkip({ item, reason })}
-              onSwap={(exerciseId) => swapExercise(item, exerciseId)}
-              onSwapMeal={() => swapMeal(item)}
+          <View
+            accessibilityLabel={t("stitch.schedule.progress", {
+              completed: progress.completed,
+              total: progress.total,
+            })}
+            accessibilityRole="progressbar"
+            accessibilityValue={{ min: 0, max: 100, now: progress.percent }}
+            style={[styles.progressTrack, { backgroundColor: colors.mist }]}
+          >
+            <View
+              style={[
+                styles.progressFill,
+                {
+                  backgroundColor: colors.brandSurface,
+                  width: `${progress.percent}%`,
+                },
+              ]}
             />
-          ))}
+          </View>
         </View>
-      )}
 
-      {suggestion ? (
-        <View
-          style={[styles.card, { backgroundColor: colors.mist }]}
-          testID="schedule-suggestion"
-        >
-          <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
-            {t("schedule.suggestion.title").toUpperCase()}
+        {day.summary.missedItems > 0 ? (
+          <AivoText style={[styles.mutedText, { color: colors.muted }]}>
+            {t("schedule.today.missed", { count: day.summary.missedItems })}
           </AivoText>
+        ) : null}
 
-          <AivoText style={[styles.body, { color: colors.ink }]}>
-            {t("schedule.suggestion.description", {
-              start: suggestion.startTime,
-              end: suggestion.endTime,
+        {day.energy?.targetCalories != null && day.energy.remainingCalories != null ? (
+          <AivoText
+            style={[styles.calorieSummary, { color: colors.ink }]}
+            testID="schedule-energy"
+          >
+            {t("schedule.energy.summary", {
+              consumed: formatNumber(locale, day.energy.consumedCalories),
+              target: formatNumber(locale, day.energy.targetCalories),
+              remaining: formatNumber(locale, day.energy.remainingCalories),
             })}
           </AivoText>
-        </View>
-      ) : null}
+        ) : null}
 
-      {remaining > 0 ? (
-        <AivoText style={[styles.mutedText, { color: colors.muted }]}>
-          {t("schedule.today.remaining", { count: remaining })}
-        </AivoText>
-      ) : null}
+        {day.summary.caloriesBurned !== null && day.summary.caloriesBurned > 0 ? (
+          <AivoText
+            style={[styles.calorieSummary, { color: colors.ink }]}
+            testID="schedule-calories"
+          >
+            {t("schedule.today.caloriesBurned", {
+              kcal: formatNumber(locale, day.summary.caloriesBurned),
+            })}
+          </AivoText>
+        ) : null}
+
+        {/*
+          The banner of the conflicts.
+
+          The button lets the engine move the activities that can move. It is
+          never a model: the resolution is a deterministic function of the
+          day and of the availability of the user.
+        */}
+        {day.conflicts.length > 0 ? (
+          <View
+            style={[styles.conflict, { borderColor: colors.danger }]}
+            testID="schedule-conflicts"
+          >
+            <View style={styles.conflictHeader}>
+              <AivoText style={[styles.conflictTitle, { color: colors.danger }]}>
+                {t("schedule.conflict.title")}
+              </AivoText>
+
+              <Pressable
+                accessibilityLabel={t("stitch.schedule.conflict.autoFixLabel")}
+                accessibilityRole="button"
+                disabled={isResolving}
+                onPress={() => {
+                  void resolveConflicts().then((result) => {
+                    if (result) {
+                      setResolution(result);
+                    }
+                  });
+                }}
+                style={({ pressed }) => [
+                  styles.autoFix,
+                  { borderColor: colors.brand },
+                  pressed && styles.pressed,
+                ]}
+                testID="schedule-resolve-conflicts"
+              >
+                <AivoText style={[styles.autoFixText, { color: colors.brand }]}>
+                  {isResolving
+                    ? t("stitch.schedule.conflict.busy")
+                    : t("stitch.schedule.conflict.autoFix")}
+                </AivoText>
+              </Pressable>
+            </View>
+
+            {day.conflicts.map((conflict) => (
+              <AivoText
+                key={`${conflict.firstItemId}-${conflict.secondItemId}`}
+                style={[styles.mutedText, { color: colors.ink }]}
+              >
+                {t("schedule.conflict.description", {
+                  start: conflict.startTime,
+                  end: conflict.endTime,
+                })}
+              </AivoText>
+            ))}
+          </View>
+        ) : null}
+
+        {/*
+          The answer of the resolution.
+
+          The screen says what the engine did, so the user is never told
+          everything is fine when it is not.
+        */}
+        {resolution ? (
+          <AivoText
+            accessibilityLiveRegion="polite"
+            style={[styles.resolution, { color: colors.brand }]}
+            testID="schedule-resolution"
+          >
+            {resolution.remainingConflicts > 0
+              ? t("stitch.schedule.conflict.remaining", {
+                  count: resolution.remainingConflicts,
+                })
+              : resolution.movedItems > 0
+                ? t("stitch.schedule.conflict.resolved", {
+                    count: resolution.movedItems,
+                  })
+                : t("stitch.schedule.conflict.resolvedNone")}
+          </AivoText>
+        ) : null}
+
+        {day.items.length === 0 ? (
+          <View style={[styles.card, { backgroundColor: colors.surface }]}>
+            <AivoText style={[styles.title, { color: colors.ink }]}>
+              {t("schedule.empty.title")}
+            </AivoText>
+
+            <AivoText style={[styles.mutedText, { color: colors.muted }]}>
+              {t("schedule.empty.hint")}
+            </AivoText>
+          </View>
+        ) : (
+          <ScheduleTimeline
+            busyId={pendingId}
+            conflicts={day.conflicts}
+            items={day.items}
+            onComplete={(item) => void complete(item)}
+            onSkip={(item, reason) => setPendingSkip({ item, reason })}
+            onSwapExercise={(item: ScheduleItem, exerciseId: string) =>
+              void swapExercise(item, exerciseId as ExerciseId)
+            }
+            onSwapMeal={(item) => void swapMeal(item)}
+            testID="schedule-today-list"
+          />
+        )}
+
+        {suggestion ? (
+          <View
+            style={[styles.card, { backgroundColor: colors.mist }]}
+            testID="schedule-suggestion"
+          >
+            <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
+              {t("schedule.suggestion.title").toUpperCase()}
+            </AivoText>
+
+            <AivoText style={[styles.body, { color: colors.ink }]}>
+              {t("schedule.suggestion.description", {
+                start: suggestion.startTime,
+                end: suggestion.endTime,
+              })}
+            </AivoText>
+          </View>
+        ) : null}
+
+        {remaining > 0 ? (
+          <AivoText style={[styles.mutedText, { color: colors.muted }]}>
+            {t("schedule.today.remaining", { count: remaining })}
+          </AivoText>
+        ) : null}
       </ScrollView>
 
       {/*
@@ -329,411 +423,6 @@ export function ScheduleTodayScreen() {
 }
 
 /**
- * One activity of the day.
- *
- * The row is a timeline: the moment is the anchor on the left, the activity
- * fills the rest. A completed activity recedes instead of disappearing, so
- * the user sees the shape of the day they lived.
- *
- * The row carries three things and no more: the title, the status and the
- * actions. The reason why the activity sits where it sits is behind a "Why?"
- * button, so the day reads at a glance.
- */
-function ScheduleRow({
-  item,
-  busy,
-  onComplete,
-  onSkip,
-  onSwap,
-  onSwapMeal,
-}: {
-  item: ScheduleItem;
-  busy: boolean;
-  onComplete: () => void;
-  onSkip: (reason: ScheduleSkipReason) => void;
-  onSwap: (exerciseId: ExerciseId) => Promise<boolean>;
-  onSwapMeal: () => Promise<boolean>;
-}) {
-  const colors = useScheduleColors();
-  const styles = useStyles();
-  const { locale, t } = useLocale();
-  const [skipping, setSkipping] = useState(false);
-  const [swapFailed, setSwapFailed] = useState(false);
-  const [whyOpen, setWhyOpen] = useState(false);
-  const [justDone, setJustDone] = useState(false);
-
-  const state = itemState(item);
-  const titleKey = itemTitleKey(item);
-  const explanation = itemExplanation(item);
-  const actions = itemActions(item);
-  const session = itemSession(item);
-  const calories = itemCaloriesBurned(item);
-  const meal = itemMealSuggestion(item);
-  const canSwap = item.status === "PLANNED";
-
-  /**
-   * The micro-feedback of a completed activity.
-   *
-   * The tick settles in place for a moment, so the user sees that the tap
-   * landed without a banner and without losing the place in the day.
-   */
-  const settle = useSharedValue(1);
-
-  useEffect(() => {
-    if (!justDone) {
-      return;
-    }
-
-    settle.value = withSequence(
-      withTiming(1.18, {
-        duration: 140,
-        easing: Easing.out(Easing.quad),
-        reduceMotion: ReduceMotion.System,
-      }),
-      withTiming(1, {
-        duration: 260,
-        easing: Easing.out(Easing.cubic),
-        reduceMotion: ReduceMotion.System,
-      }),
-    );
-  }, [justDone, settle]);
-
-  const markerStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: settle.get() }],
-  }));
-
-  /**
-   * Complete the activity and acknowledge the tap.
-   */
-  const complete = () => {
-    setJustDone(true);
-    onComplete();
-
-    setTimeout(() => setJustDone(false), 600);
-  };
-
-  return (
-    <View
-      style={[styles.row, { borderTopColor: colors.line }]}
-      testID={`schedule-item-${item.id}`}
-    >
-      <View style={styles.moment}>
-        <AivoText style={[styles.momentTime, { color: colors.ink }]}>
-          {item.startTime}
-        </AivoText>
-        <AivoText style={[styles.momentDuration, { color: colors.muted }]}>
-          {item.durationMinutes}′
-        </AivoText>
-      </View>
-
-      <View style={styles.rowBody}>
-        {/*
-          The title of the activity and its status.
-
-          The status is a chip, so the row carries one line and the day reads
-          as a list of moments instead of a wall of text.
-        */}
-        <View style={styles.rowHeader}>
-          {/*
-            The marker of the activity.
-
-            It settles for a moment when the user completes the activity, so
-            the tap is acknowledged without a banner.
-          */}
-          <Animated.View style={markerStyle}>
-            <AivoText
-              style={[
-                styles.marker,
-                {
-                  color:
-                    state === "done"
-                      ? colors.brand
-                      : state === "missed"
-                        ? colors.danger
-                        : colors.muted,
-                },
-              ]}
-            >
-              {state === "done" ? "✓" : state === "missed" ? "–" : "○"}
-            </AivoText>
-          </Animated.View>
-
-          <AivoText
-            style={[
-              styles.itemTitle,
-              {
-                color:
-                  state === "planned" || state === "active"
-                    ? colors.ink
-                    : colors.muted,
-                textDecorationLine: state === "done" ? "line-through" : "none",
-              },
-            ]}
-          >
-            {titleKey ? t(titleKey) : item.title}
-          </AivoText>
-
-          <View style={[styles.chip, { backgroundColor: colors.mist }]}>
-            <AivoText style={[styles.chipText, { color: colors.muted }]}>
-              {t(itemStatusKey(item.status))}
-            </AivoText>
-          </View>
-        </View>
-
-        {/*
-          The reason why the activity sits where it sits.
-
-          The reason is behind a button, so the day reads at a glance and the
-          user can still ask why.
-        */}
-        {explanation ? (
-          <View testID={`schedule-why-${item.id}`}>
-            <Pressable
-              accessibilityLabel={t("schedule.action.whyLabel")}
-              accessibilityRole="button"
-              onPress={() => setWhyOpen((open) => !open)}
-              style={({ pressed }) => [
-                styles.whyAction,
-                pressed && styles.pressed,
-              ]}
-              testID={`schedule-why-toggle-${item.id}`}
-            >
-              <AivoText style={[styles.whyActionText, { color: colors.brand }]}>
-                {t("schedule.action.why")}
-              </AivoText>
-            </Pressable>
-
-            {whyOpen ? (
-              <AivoText style={[styles.mutedText, { color: colors.muted }]}>
-                {explanation.kind === "wording"
-                  ? explanation.text
-                  : t(explanation.key)}
-              </AivoText>
-            ) : null}
-          </View>
-        ) : null}
-
-        {item.description ? (
-          <AivoText style={[styles.mutedText, { color: colors.muted }]}>
-            {item.description}
-          </AivoText>
-        ) : null}
-
-        {session ? (
-          <View
-            style={[styles.session, { backgroundColor: colors.mist }]}
-            testID={`schedule-session-${item.id}`}
-          >
-            <AivoText style={[styles.sessionTitle, { color: colors.brand }]}>
-              {t("schedule.session.title")}
-            </AivoText>
-
-            {session.warmUpMinutes !== null ? (
-              <View style={styles.sessionRow}>
-                <AivoText style={[styles.mutedText, { color: colors.muted }]}>
-                  {t("schedule.session.warmUp")}
-                </AivoText>
-                <AivoText style={[styles.mutedText, { color: colors.muted }]}>
-                  {t("schedule.session.minutes", {
-                    minutes: session.warmUpMinutes,
-                  })}
-                </AivoText>
-              </View>
-            ) : null}
-
-            {session.exercises.map((block) => {
-              const name = t(exerciseNameKey(block.exerciseId));
-
-              return (
-                <View
-                  key={block.exerciseId}
-                  style={[styles.sessionRow, { borderTopColor: colors.line }]}
-                >
-                  <View style={styles.sessionText}>
-                    <AivoText style={[styles.exerciseName, { color: colors.ink }]}>
-                      {name}
-                    </AivoText>
-                    <AivoText style={[styles.caption, { color: colors.muted }]}>
-                      {block.reps !== null
-                        ? t("schedule.session.reps", {
-                            sets: block.sets,
-                            reps: block.reps,
-                          })
-                        : t("schedule.session.hold", {
-                            sets: block.sets,
-                            seconds: block.holdSeconds ?? 0,
-                          })}
-                      {" · "}
-                      {t("schedule.session.minutes", { minutes: block.minutes })}
-                    </AivoText>
-                  </View>
-
-                  {canSwap ? (
-                    <Pressable
-                      accessibilityLabel={t("schedule.action.swapExerciseLabel", {
-                        name,
-                      })}
-                      accessibilityRole="button"
-                      disabled={busy}
-                      onPress={() => {
-                        setSwapFailed(false);
-                        void onSwap(block.exerciseId).then((swapped) =>
-                          setSwapFailed(!swapped),
-                        );
-                      }}
-                      style={({ pressed }) => [
-                        styles.swapAction,
-                        { borderColor: colors.line },
-                        pressed && styles.pressed,
-                      ]}
-                      testID={`schedule-swap-${item.id}-${block.exerciseId}`}
-                    >
-                      <AivoText
-                        style={[styles.secondaryActionText, { color: colors.ink }]}
-                      >
-                        {t("schedule.action.swapExercise")}
-                      </AivoText>
-                    </Pressable>
-                  ) : null}
-                </View>
-              );
-            })}
-
-            {swapFailed ? (
-              <AivoText
-                accessibilityLiveRegion="polite"
-                style={[styles.caption, { color: colors.danger }]}
-              >
-                {t("schedule.swap.failed")}
-              </AivoText>
-            ) : null}
-          </View>
-        ) : null}
-
-        {calories !== null && calories > 0 ? (
-          <AivoText style={[styles.caption, { color: colors.muted }]}>
-            {t("schedule.session.calories", {
-              kcal: formatNumber(locale, calories),
-            })}
-          </AivoText>
-        ) : null}
-
-        {meal ? (
-          <View
-            style={[styles.session, { backgroundColor: colors.mist }]}
-            testID={`schedule-meal-${item.id}`}
-          >
-            <View style={styles.sessionRow}>
-              <View style={styles.sessionText}>
-                <AivoText style={[styles.exerciseName, { color: colors.ink }]}>
-                  {t("schedule.meal.suggestion", { name: meal.name })}
-                </AivoText>
-                <AivoText style={[styles.caption, { color: colors.muted }]}>
-                  {t("schedule.meal.nutrition", {
-                    kcal: formatNumber(locale, meal.calories),
-                    protein: formatNumber(locale, meal.protein),
-                  })}
-                </AivoText>
-                {meal.isEstimate ? (
-                  <AivoText style={[styles.caption, { color: colors.muted }]}>
-                    {t("schedule.meal.estimate")}
-                  </AivoText>
-                ) : null}
-              </View>
-
-              {canSwap ? (
-                <Pressable
-                  accessibilityLabel={t("schedule.action.swapMealLabel", {
-                    name: meal.name,
-                  })}
-                  accessibilityRole="button"
-                  disabled={busy}
-                  onPress={() => {
-                    setSwapFailed(false);
-                    void onSwapMeal().then((swapped) => setSwapFailed(!swapped));
-                  }}
-                  style={({ pressed }) => [
-                    styles.swapAction,
-                    { borderColor: colors.line },
-                    pressed && styles.pressed,
-                  ]}
-                  testID={`schedule-swap-meal-${item.id}`}
-                >
-                  <AivoText
-                    style={[styles.secondaryActionText, { color: colors.ink }]}
-                  >
-                    {t("schedule.action.swapMeal")}
-                  </AivoText>
-                </Pressable>
-              ) : null}
-            </View>
-
-            {swapFailed ? (
-              <AivoText
-                accessibilityLiveRegion="polite"
-                style={[styles.caption, { color: colors.danger }]}
-              >
-                {t("schedule.meal.swapFailed")}
-              </AivoText>
-            ) : null}
-          </View>
-        ) : null}
-
-        {skipping ? (
-          <SkipReasonPicker
-            onPick={(reason) => {
-              setSkipping(false);
-              onSkip(reason);
-            }}
-          />
-        ) : (
-          <View style={styles.actionRow}>
-            {actions.canComplete ? (
-              <Pressable
-                accessibilityRole="button"
-                disabled={busy}
-                onPress={complete}
-                style={({ pressed }) => [
-                  styles.primaryAction,
-                  { backgroundColor: colors.brandSurface },
-                  pressed && styles.pressed,
-                ]}
-                testID={`schedule-complete-${item.id}`}
-              >
-                <AivoText
-                  style={[
-                    styles.primaryActionText,
-                    { color: colors.onBrandSurface },
-                  ]}
-                >
-                  {t("schedule.action.complete")}
-                </AivoText>
-              </Pressable>
-            ) : null}
-
-            {actions.canSkip ? (
-              <Pressable
-                accessibilityRole="button"
-                disabled={busy}
-                onPress={() => setSkipping(true)}
-                style={[styles.secondaryAction, { borderColor: colors.line }]}
-                testID={`schedule-skip-${item.id}`}
-              >
-                <AivoText
-                  style={[styles.secondaryActionText, { color: colors.ink }]}
-                >
-                  {t("schedule.action.skip")}
-                </AivoText>
-              </Pressable>
-            ) : null}
-          </View>
-        )}
-      </View>
-    </View>
-  );
-}
-
-/**
  * The styles of the schedule screen.
  *
  * The colors follow the theme of the app, so the stylesheet is rebuilt when
@@ -775,143 +464,70 @@ function useStyles() {
           padding: ScheduleSpacing.lg,
           gap: ScheduleSpacing.sm,
         },
+        progressBlock: {
+          gap: ScheduleSpacing.xs,
+        },
+        progressHeader: {
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: ScheduleSpacing.sm,
+        },
+        progressLabel: {
+          ...Typography.small,
+        },
+        progressPercent: {
+          ...Typography.small,
+          fontWeight: "700",
+        },
+        progressTrack: {
+          height: 6,
+          borderRadius: ScheduleRadius.pill,
+          overflow: "hidden",
+        },
+        progressFill: {
+          height: "100%",
+          borderRadius: ScheduleRadius.pill,
+        },
         conflict: {
           borderWidth: 1,
           borderRadius: ScheduleRadius.xl,
           padding: ScheduleSpacing.lg,
           gap: ScheduleSpacing.xs,
         },
+        conflictHeader: {
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: ScheduleSpacing.sm,
+        },
         conflictTitle: {
           ...Typography.small,
           fontWeight: "700",
         },
-        row: {
-          flexDirection: "row",
-          gap: ScheduleSpacing.md,
-          borderTopWidth: 1,
-          paddingTop: ScheduleSpacing.lg,
-          marginTop: ScheduleSpacing.lg,
-        },
-        moment: {
-          width: 56,
-          gap: 2,
-        },
-        momentTime: {
-          ...Typography.subheading,
-          fontWeight: "700",
-        },
-        momentDuration: {
-          ...Typography.caption,
-        },
-        rowBody: {
-          flex: 1,
-          gap: 4,
-        },
-        rowHeader: {
-          flexDirection: "row",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: ScheduleSpacing.sm,
-        },
-        marker: {
-          fontSize: 15,
-        },
-        itemTitle: {
-          ...Typography.body,
-          flexShrink: 1,
-          fontWeight: "600",
-        },
-        chip: {
-          borderRadius: ScheduleRadius.pill,
-          paddingHorizontal: ScheduleSpacing.sm,
-          paddingVertical: 2,
-        },
-        chipText: {
-          ...Typography.caption,
-        },
-        whyAction: {
+        autoFix: {
           minHeight: 36,
+          borderRadius: ScheduleRadius.md,
+          borderWidth: 1,
+          paddingHorizontal: ScheduleSpacing.md,
+          alignItems: "center",
           justifyContent: "center",
-          alignSelf: "flex-start",
         },
-        whyActionText: {
+        autoFixText: {
           ...Typography.caption,
           fontWeight: "700",
         },
-        actionRow: {
-          flexDirection: "row",
-          flexWrap: "wrap",
-          gap: ScheduleSpacing.sm,
-          marginTop: ScheduleSpacing.xs,
-        },
-        primaryAction: {
-          minHeight: MIN_TOUCH_TARGET,
-          borderRadius: ScheduleRadius.pill,
-          paddingHorizontal: ScheduleSpacing.lg,
-          alignItems: "center",
-          justifyContent: "center",
-        },
-        primaryActionText: {
-          ...Typography.small,
+        resolution: {
+          ...Typography.caption,
           fontWeight: "700",
-        },
-        secondaryAction: {
-          minHeight: MIN_TOUCH_TARGET,
-          borderRadius: ScheduleRadius.pill,
-          borderWidth: 1,
-          paddingHorizontal: ScheduleSpacing.lg,
-          alignItems: "center",
-          justifyContent: "center",
-        },
-        secondaryActionText: {
-          ...Typography.small,
-          fontWeight: "600",
         },
         calorieSummary: {
           ...Typography.small,
           fontWeight: "700",
         },
-        caption: {
-          ...Typography.caption,
-        },
-        session: {
-          borderRadius: ScheduleRadius.lg,
-          paddingHorizontal: ScheduleSpacing.md,
-          paddingVertical: ScheduleSpacing.sm,
-          marginTop: ScheduleSpacing.xs,
-          gap: 2,
-        },
-        sessionTitle: {
-          ...Typography.caption,
-          fontWeight: "700",
-        },
-        sessionRow: {
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: ScheduleSpacing.sm,
-          paddingVertical: ScheduleSpacing.xs,
-          borderTopWidth: StyleSheet.hairlineWidth,
-          borderTopColor: "transparent",
-        },
-        sessionText: {
-          flex: 1,
-          gap: 2,
-        },
-        exerciseName: {
-          ...Typography.small,
-          fontWeight: "600",
-        },
-        swapAction: {
-          minHeight: MIN_TOUCH_TARGET,
-          minWidth: MIN_TOUCH_TARGET,
-          borderRadius: ScheduleRadius.pill,
-          borderWidth: 1,
-          paddingHorizontal: ScheduleSpacing.md,
-          alignItems: "center",
-          justifyContent: "center",
-        },
-        pressed: {          opacity: 0.7,
+        pressed: {
+          opacity: 0.7,
         },
         retry: {
           borderWidth: 1,

@@ -329,6 +329,7 @@ change, so it cannot drift.
 | ------ | ------------------------------------------------- | ------------------------------ |
 | `POST` | `/nutrition/scans`                                 | Scan a photo of a meal         |
 | `GET`  | `/nutrition/scans/:id`                             | Read a scan                    |
+| `GET`  | `/nutrition/scans/policy`                          | Read the scan policy of the plan |
 | `POST` | `/nutrition/meals`                                 | Log a meal                     |
 | `PUT`  | `/nutrition/meals/:id`                             | Update a meal                  |
 | `DELETE` | `/nutrition/meals/:id`                          | Delete a meal                  |
@@ -422,6 +423,7 @@ The query of the dashboard takes:
 | `POST` | `/schedule/items/:id/skip` | Skip an activity               |
 | `POST` | `/schedule/items/:id/swap-meal` | Swap the meal of an activity |
 | `POST` | `/schedule/items/:id/swap-exercise` | Swap the exercise of an activity |
+| `POST` | `/schedule/conflicts/resolve`     | Resolve the conflicts of the day |
 
 ### Weekly Report — `/reports`
 

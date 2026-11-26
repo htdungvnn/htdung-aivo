@@ -1,5 +1,6 @@
 import type {
   Currency,
+  MealImage,
   MealPlan,
   MealPlanDay,
   MealPlanMeal,
@@ -11,6 +12,7 @@ import { MEALS, MEAL_BY_ID, mealNutrition } from "@aivo/nutrition-content";
 import type { CuratedMeal } from "@aivo/nutrition-content";
 
 import type {
+  CatalogRepository,
   NutritionRepository,
   OnboardingRepository,
 } from "../../../db/types";
@@ -35,6 +37,14 @@ export type MealPlanServiceContext = {
   onboardingRepository: OnboardingRepository;
   targetService: NutritionTargetService;
   now: () => Date;
+  /**
+   * The catalog of the common data of the product.
+   *
+   * The catalog holds the pictures of the dishes. It is optional so that the
+   * service stays usable without it: a dish without a picture is still a
+   * valid dish of a plan.
+   */
+  catalogRepository?: CatalogRepository | null;
   /**
    * The guard of the paid features.
    *
@@ -335,6 +345,36 @@ export class MealPlanService {
   }
 
   /**
+   * The pictures of the dishes, by the id of the dish.
+   *
+   * The catalog is optional and the list can be empty, so the map is empty
+   * in both cases: a plan without a picture is still a valid plan.
+   */
+  private async readImages(
+    mealIds: string[],
+  ): Promise<Map<string, MealImage>> {
+    const catalog = this.ctx.catalogRepository;
+
+    if (!catalog || mealIds.length === 0) {
+      return new Map();
+    }
+
+    const rows = await catalog.listMealImages(mealIds);
+
+    return new Map(
+      rows.map((row) => [
+        row.mealId,
+        {
+          url: row.publicUrl,
+          mediaType: row.mediaType,
+          width: row.width,
+          height: row.height,
+        } satisfies MealImage,
+      ]),
+    );
+  }
+
+  /**
    * Read the restrictions of the user.
    */
   private async readRestrictions(userId: string): Promise<{
@@ -370,6 +410,18 @@ export class MealPlanService {
   }): Promise<MealPlan> {
     const stored = await this.ctx.repository.listMealPlanMeals(row.id);
 
+    /**
+     * The pictures of the dishes of the plan.
+     *
+     * The pictures are read once for the dishes that the plan really
+     * carries, so a read never loads the whole catalog. A dish without a
+     * picture is simply absent from the map, so the client draws a
+     * placeholder instead of a broken picture.
+     */
+    const images = await this.readImages(
+      stored.map((meal) => meal.curatedMealId),
+    );
+
     const days: MealPlanDay[] = [];
     const start = row.createdAt.slice(0, 10);
     for (
@@ -398,6 +450,7 @@ export class MealPlanService {
           prepMinutes: meal.prepMinutes,
           completed: meal.completed,
           completedMealId: meal.completedMealId,
+          image: images.get(meal.curatedMealId) ?? null,
         }));
 
       days.push({

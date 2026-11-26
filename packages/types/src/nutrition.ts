@@ -6,6 +6,8 @@
  * submit it.
  */
 
+import type { SubscriptionPlan } from "./subscription";
+
 /** The meal slots of a day. */
 export type MealType = "BREAKFAST" | "LUNCH" | "DINNER" | "SNACK";
 
@@ -274,7 +276,49 @@ export type FoodScan = {
   /** The confidence of the analysis as a whole. */
   confidence: ConfidenceLevel;
   model: string;
+  /**
+   * True when the photo of the scan is kept.
+   *
+   * The Free plan analyses the photo and drops it right away, so the client
+   * can tell the user the truth instead of promising a photo it will never
+   * show again.
+   */
+  photoKept: boolean;
+  /**
+   * The number of days the photo of the scan is kept.
+   *
+   * It is `0` when the photo is dropped right away, and `null` when the
+   * server does not know: the client then says nothing about a duration.
+   */
+  photoRetentionDays: number | null;
   createdAt: string;
+};
+
+/**
+ * What the plan of the user does with the photo of a scan.
+ *
+ * The screen of the scan shows the retention before the photo is taken, so it
+ * needs to read it from the server instead of guessing it from the plan.
+ */
+export type FoodScanPolicy = {
+  /** The plan of the user right now. */
+  plan: SubscriptionPlan;
+  /**
+   * True when the photo of a scan is kept.
+   *
+   * The Free plan analyses the photo and drops it right away, so the client
+   * can tell the truth instead of promising a photo it will never show again.
+   */
+  photoKept: boolean;
+  /**
+   * The number of days the photo of a scan is kept.
+   *
+   * It is `0` when the photo is dropped right away, and `null` when the
+   * server does not know: the client then says nothing about a duration.
+   */
+  photoRetentionDays: number | null;
+  /** True when the plan of the user may still run a scan. */
+  scanEnabled: boolean;
 };
 
 /** A food the user can pick from the curated library. */
@@ -410,6 +454,15 @@ export type MealPlanMeal = {
   prepMinutes: number;
   completed: boolean;
   completedMealId: string | null;
+  /**
+   * The picture of the dish, when it has one.
+   *
+   * The field is `null` while the library has no picture for the dish, so a
+   * client draws a placeholder instead of a broken picture. It is the same
+   * shape as the picture of a recommendation: the address of the object in
+   * the bucket of the media, never the bytes themselves.
+   */
+  image: MealImage | null;
 };
 
 /** A day inside a plan. */

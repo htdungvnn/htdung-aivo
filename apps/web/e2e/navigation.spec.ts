@@ -385,6 +385,57 @@ test.describe("the navigation", () => {
     await expect(page).toHaveURL(/\/progress$/);
   });
 
+  test("answers the addresses of the Mobile app with a redirect", async ({
+    page,
+  }) => {
+    // The Mobile app moved the analysis, the reports and the streak of the
+    // Progress into the assistant, and the plan of the meals into the Meals
+    // destination. The Web app keeps its six destinations, so the addresses
+    // redirect instead of answering with a 404.
+    await page.goto("/coach/analysis");
+    await expect(page).toHaveURL(/\/progress\/analysis$/);
+
+    await page.goto("/coach/analysis/body");
+    await expect(page).toHaveURL(/\/progress\/analysis\/body$/);
+
+    await page.goto("/coach/reports");
+    await expect(page).toHaveURL(/\/progress\/reports\/weekly$/);
+
+    await page.goto("/coach/reports/preferences");
+    await expect(page).toHaveURL(/\/progress\/reports\/preferences$/);
+
+    await page.goto("/coach/streak");
+    await expect(page).toHaveURL(/\/progress\/streak$/);
+
+    await page.goto("/meals/plan");
+    await expect(page).toHaveURL(/\/plan\/nutrition\/meal-plan$/);
+
+    await page.goto("/profile/notifications/report");
+    await expect(page).toHaveURL(/\/progress\/reports\/preferences$/);
+  });
+
+  test("answers every address of the shared tree", async ({ page }) => {
+    // A route of the tree that the Web app does not answer is a 404 for a
+    // user who follows a link of the Mobile app, of an email or of a shared
+    // address.
+    for (const path of [
+      "/plan/workout/history",
+      "/plan/nutrition",
+      "/coach/chat",
+      "/progress/analysis",
+      "/profile/notifications",
+      "/profile/support",
+      "/user-info",
+    ]) {
+      const response = await page.goto(path);
+
+      expect(response?.status(), path).not.toBe(404);
+      await expect(
+        page.getByRole("navigation", { name: "Điều hướng chính" }),
+      ).toBeVisible();
+    }
+  });
+
   test("opens the meal plan on its own path", async ({ page }) => {
     // The meal plan is reached from the Meals destination. A redirect from
     // this path back to the Meals destination would trap the user in a loop,
