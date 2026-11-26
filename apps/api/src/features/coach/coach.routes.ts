@@ -34,6 +34,7 @@ import {
 import type { AuthConfig } from "../auth/auth.config";
 import type { AuthRepository } from "../../db/types";
 import type { FeatureGuard } from "../billing/billing.guard";
+import { SubscriptionError } from "../billing/billing.errors";
 import type { HealthSnapshotService } from "../health/health-snapshot.service";
 import type { CoachChatAiProvider } from "./chat.ai.provider";
 import { CoachChatContextBuilder } from "./chat.context";
@@ -647,6 +648,17 @@ export function createCoachRoutes(options: CoachRoutesOptions) {
 
   app.onError((error) => {
     if (error instanceof CoachError) {
+      return errorResponse(error.code, error.message, error.status);
+    }
+
+    /*
+     * The guard of the paid features refuses a question with a
+     * `SubscriptionError`, and it is not a `CoachError`. Without this branch
+     * the refusal was reported as an internal error, so the client showed a
+     * failure instead of the prompt that explains what happened and what to
+     * do. The code of the plan keeps its code and its status.
+     */
+    if (error instanceof SubscriptionError) {
       return errorResponse(error.code, error.message, error.status);
     }
 

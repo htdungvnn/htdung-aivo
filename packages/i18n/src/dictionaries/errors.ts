@@ -77,6 +77,8 @@ export const errors = {
     "errors.COACH_RATE_LIMITED":
       "Bạn hỏi hơi nhiều. Vui lòng đợi một chút.",
     "errors.COACH_INTERNAL_ERROR": "Đã xảy ra lỗi. Vui lòng thử lại.",
+    "errors.API_TIMEOUT":
+      "Yêu cầu mất quá nhiều thời gian. Vui lòng thử lại.",
     "errors.ONBOARDING_INCOMPLETE": "Bạn chưa hoàn tất thiết lập.",
     "errors.ONBOARDING_ALREADY_COMPLETED": "Bạn đã hoàn tất thiết lập rồi.",
     "errors.PLAN_GENERATION_FAILED":
@@ -162,6 +164,8 @@ export const errors = {
     "errors.COACH_RATE_LIMITED":
       "You are asking a lot. Please wait a moment.",
     "errors.COACH_INTERNAL_ERROR": "Something went wrong. Please try again.",
+    "errors.API_TIMEOUT":
+      "The request took too long. Please try again.",
     "errors.ONBOARDING_INCOMPLETE": "You have not finished the setup yet.",
     "errors.ONBOARDING_ALREADY_COMPLETED": "You have already finished the setup.",
     "errors.PLAN_GENERATION_FAILED":

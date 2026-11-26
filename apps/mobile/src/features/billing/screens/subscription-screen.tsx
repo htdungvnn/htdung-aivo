@@ -5,6 +5,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { TranslationKey } from "@aivo/i18n";
@@ -47,6 +48,7 @@ import {
  */
 export function SubscriptionScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { t, locale } = useLocale();
   const colors = useSettingsColors();
   const state = useSubscription();
@@ -355,6 +357,24 @@ export function SubscriptionScreen() {
       ) : null}
 
       <ReferralPanel />
+
+      {/*
+        The screen of the program.
+
+        The panel above shows the code of the user. The screen carries the
+        plan, the program and the privileges of Pro on one page, so the
+        panel offers the way to it.
+      */}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push("/profile/referral")}
+        style={[styles.referralLink, { borderColor: colors.hairline }]}
+        testID="subscription-referral-link"
+      >
+        <AivoText style={[styles.retryText, { color: colors.ink }]}>
+          {t("referral.openProgram")}
+        </AivoText>
+      </Pressable>
       </ScrollView>
     </SettingsField>
   );
@@ -442,6 +462,16 @@ const styles = StyleSheet.create({
   retryText: {
     fontSize: 14,
     fontWeight: "600",
+  },
+  referralLink: {
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    alignSelf: "flex-start",
+    minHeight: 44,
+    justifyContent: "center",
+    marginTop: 12,
   },
   usageRow: {
     marginTop: 12,

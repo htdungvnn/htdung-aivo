@@ -15,7 +15,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 import type { ScheduleConflict, ScheduleItem } from "@aivo/types";
-import { formatNumber } from "@aivo/i18n";
+import { formatNumber, type TranslationKey } from "@aivo/i18n";
 
 import type { ScheduleSkipReason } from "@aivo/schedule-content";
 
@@ -80,6 +80,7 @@ export function ScheduleTimeline({
 }) {
   const colors = useScheduleColors();
   const styles = useStyles();
+  const { t } = useLocale();
 
   /**
    * The activities that are in a conflict.
@@ -97,6 +98,45 @@ export function ScheduleTimeline({
 
     return ids;
   }, [conflicts]);
+
+  /**
+   * The partner of every activity that clashes.
+   *
+   * The design shows the name of the other activity next to the clash, so
+   * the user reads "clashes with: Team meeting" instead of two identifiers.
+   * The name is the title the server sent, localized when the activity
+   * carries a key of its own.
+   */
+  const partners = useMemo(() => {
+    const byId = new Map(items.map((item) => [item.id, item]));
+    const found = new Map<
+      string,
+      { title: string; startTime: string; endTime: string }
+    >();
+
+    for (const conflict of conflicts ?? []) {
+      const first = byId.get(conflict.firstItemId);
+      const second = byId.get(conflict.secondItemId);
+
+      if (first && !found.has(first.id)) {
+        found.set(first.id, {
+          title: titleOf(second, t),
+          startTime: conflict.startTime,
+          endTime: conflict.endTime,
+        });
+      }
+
+      if (second && !found.has(second.id)) {
+        found.set(second.id, {
+          title: titleOf(first, t),
+          startTime: conflict.startTime,
+          endTime: conflict.endTime,
+        });
+      }
+    }
+
+    return found;
+  }, [conflicts, items, t]);
 
   if (items.length === 0) {
     return null;
@@ -126,10 +166,29 @@ export function ScheduleTimeline({
           onSkip={onSkip}
           onSwapExercise={onSwapExercise}
           onSwapMeal={onSwapMeal}
+          partner={partners.get(item.id) ?? null}
         />
       ))}
     </View>
   );
+}
+
+/**
+ * The title of an activity, as the screen shows it.
+ *
+ * A generated activity carries the key of its own title, so the client
+ * localizes it. An activity the user typed carries no key and keeps the
+ * title the user gave.
+ */
+function titleOf(
+  item: ScheduleItem | undefined,
+  t: (key: TranslationKey) => string,
+): string {
+  if (!item) {
+    return "";
+  }
+
+  return item.titleKey ? t(item.titleKey as TranslationKey) : item.title;
 }
 
 /**
@@ -143,6 +202,7 @@ function TimelineRow({
   item,
   busy,
   conflicting,
+  partner,
   onComplete,
   onSkip,
   onSwapExercise,
@@ -151,6 +211,13 @@ function TimelineRow({
   item: ScheduleItem;
   busy: boolean;
   conflicting: boolean;
+  /**
+   * The activity this one clashes with, when it clashes with one.
+   *
+   * The row names the other activity, so the user reads a clash in words and
+   * not in two identifiers.
+   */
+  partner: { title: string; startTime: string; endTime: string } | null;
   onComplete?: (item: ScheduleItem) => void;
   onSkip?: (item: ScheduleItem, reason: ScheduleSkipReason) => void;
   onSwapExercise?: (item: ScheduleItem, exerciseId: string) => void;
@@ -255,6 +322,26 @@ function TimelineRow({
             </View>
           )}
         </View>
+
+        {/*
+          The activity this one clashes with.
+
+          The name of the partner makes the clash readable: the user sees
+          "clashes with: Team meeting (18:00 - 18:15)" instead of two
+          identifiers and a window.
+        */}
+        {partner ? (
+          <AivoText
+            style={[styles.partner, { color: colors.muted }]}
+            testID={`schedule-conflict-partner-${item.id}`}
+          >
+            {t("stitch.schedule.conflict.partner", {
+              title: partner.title,
+              start: partner.startTime,
+              end: partner.endTime,
+            })}
+          </AivoText>
+        ) : null}
 
         {/*
           The reason why the activity sits where it sits.
@@ -571,6 +658,9 @@ function useStyles() {
         },
         muted: {
           ...Typography.small,
+        },
+        partner: {
+          ...Typography.caption,
         },
         caption: {
           ...Typography.caption,

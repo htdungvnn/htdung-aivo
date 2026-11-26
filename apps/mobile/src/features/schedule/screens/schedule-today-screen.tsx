@@ -1,15 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocalSearchParams } from "expo-router";
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   View,
   type ScrollViewInstance,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { formatNumber } from "@aivo/i18n";
-import { scheduleDayProgress } from "@aivo/analytics";
 import type { ExerciseId, ScheduleItem } from "@aivo/types";
 import {
   scheduleItemIdOfQuery,
@@ -22,8 +19,11 @@ import { AivoText } from "@/components/aivo-text";
 import { ErrorState } from "@/components/error-state";
 import { ScreenHeader } from "@/components/screen-header";
 import { Typography } from "@/constants/typography";
+import { FeaturePaywall } from "@/features/billing/components/feature-paywall";
 import { useLocale } from "@/features/settings/locale-provider";
 
+import { ScheduleConflictBanner } from "../components/schedule-conflict-banner";
+import { ScheduleProgressPanel } from "../components/schedule-progress-panel";
 import { SkipConfirmSheet } from "../components/skip-confirm-sheet";
 import { ScheduleTimeline } from "../components/schedule-timeline";
 import { UndoNotice } from "../components/undo-notice";
@@ -63,7 +63,7 @@ export function ScheduleTodayScreen() {
   const insets = useSafeAreaInsets();
   const colors = useScheduleColors();
   const styles = useStyles();
-  const { locale, t } = useLocale();
+  const { t } = useLocale();
   const [pendingSkip, setPendingSkip] = useState<PendingSkip | null>(null);
   const [resolution, setResolution] = useState<{
     movedItems: number;
@@ -85,6 +85,7 @@ export function ScheduleTodayScreen() {
     swapExercise,
     swapMeal,
     resolveConflicts,
+    paywallReason,
   } = useScheduleToday({ explain: true });
 
   /**
@@ -150,9 +151,6 @@ export function ScheduleTodayScreen() {
   // never "left to do".
   const remaining = day.summary.remainingItems;
 
-  // The share of the day is a formula of the engine, not of the screen.
-  const progress = scheduleDayProgress(day.summary);
-
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -179,71 +177,19 @@ export function ScheduleTodayScreen() {
         {/*
           The progress of the day.
 
-          The share comes from the engine, so the bar and the sentence can
-          never disagree with each other.
+          The panel carries the share of the activities that are done and the
+          energy of the day. Every number of it comes from the engine, so
+          the bar, the sentence and the timeline can never disagree.
         */}
-        <View style={styles.progressBlock} testID="schedule-today-progress">
-          <View style={styles.progressHeader}>
-            <AivoText style={[styles.progressLabel, { color: colors.muted }]}>
-              {t("stitch.schedule.progress", {
-                completed: progress.completed,
-                total: progress.total,
-              })}
-            </AivoText>
-
-            <AivoText style={[styles.progressPercent, { color: colors.brand }]}>
-              {t("stitch.schedule.progressPercent", { percent: progress.percent })}
-            </AivoText>
-          </View>
-
-          <View
-            accessibilityLabel={t("stitch.schedule.progress", {
-              completed: progress.completed,
-              total: progress.total,
-            })}
-            accessibilityRole="progressbar"
-            accessibilityValue={{ min: 0, max: 100, now: progress.percent }}
-            style={[styles.progressTrack, { backgroundColor: colors.mist }]}
-          >
-            <View
-              style={[
-                styles.progressFill,
-                {
-                  backgroundColor: colors.brandSurface,
-                  width: `${progress.percent}%`,
-                },
-              ]}
-            />
-          </View>
-        </View>
+        <ScheduleProgressPanel
+          energy={day.energy}
+          summary={day.summary}
+          testID="schedule-today-progress"
+        />
 
         {day.summary.missedItems > 0 ? (
           <AivoText style={[styles.mutedText, { color: colors.muted }]}>
             {t("schedule.today.missed", { count: day.summary.missedItems })}
-          </AivoText>
-        ) : null}
-
-        {day.energy?.targetCalories != null && day.energy.remainingCalories != null ? (
-          <AivoText
-            style={[styles.calorieSummary, { color: colors.ink }]}
-            testID="schedule-energy"
-          >
-            {t("schedule.energy.summary", {
-              consumed: formatNumber(locale, day.energy.consumedCalories),
-              target: formatNumber(locale, day.energy.targetCalories),
-              remaining: formatNumber(locale, day.energy.remainingCalories),
-            })}
-          </AivoText>
-        ) : null}
-
-        {day.summary.caloriesBurned !== null && day.summary.caloriesBurned > 0 ? (
-          <AivoText
-            style={[styles.calorieSummary, { color: colors.ink }]}
-            testID="schedule-calories"
-          >
-            {t("schedule.today.caloriesBurned", {
-              kcal: formatNumber(locale, day.summary.caloriesBurned),
-            })}
           </AivoText>
         ) : null}
 
@@ -255,53 +201,18 @@ export function ScheduleTodayScreen() {
           day and of the availability of the user.
         */}
         {day.conflicts.length > 0 ? (
-          <View
-            style={[styles.conflict, { borderColor: colors.danger }]}
+          <ScheduleConflictBanner
+            conflicts={day.conflicts}
+            isResolving={isResolving}
+            onResolve={() => {
+              void resolveConflicts().then((result) => {
+                if (result) {
+                  setResolution(result);
+                }
+              });
+            }}
             testID="schedule-conflicts"
-          >
-            <View style={styles.conflictHeader}>
-              <AivoText style={[styles.conflictTitle, { color: colors.danger }]}>
-                {t("schedule.conflict.title")}
-              </AivoText>
-
-              <Pressable
-                accessibilityLabel={t("stitch.schedule.conflict.autoFixLabel")}
-                accessibilityRole="button"
-                disabled={isResolving}
-                onPress={() => {
-                  void resolveConflicts().then((result) => {
-                    if (result) {
-                      setResolution(result);
-                    }
-                  });
-                }}
-                style={({ pressed }) => [
-                  styles.autoFix,
-                  { borderColor: colors.brand },
-                  pressed && styles.pressed,
-                ]}
-                testID="schedule-resolve-conflicts"
-              >
-                <AivoText style={[styles.autoFixText, { color: colors.brand }]}>
-                  {isResolving
-                    ? t("stitch.schedule.conflict.busy")
-                    : t("stitch.schedule.conflict.autoFix")}
-                </AivoText>
-              </Pressable>
-            </View>
-
-            {day.conflicts.map((conflict) => (
-              <AivoText
-                key={`${conflict.firstItemId}-${conflict.secondItemId}`}
-                style={[styles.mutedText, { color: colors.ink }]}
-              >
-                {t("schedule.conflict.description", {
-                  start: conflict.startTime,
-                  end: conflict.endTime,
-                })}
-              </AivoText>
-            ))}
-          </View>
+          />
         ) : null}
 
         {/*
@@ -377,6 +288,15 @@ export function ScheduleTodayScreen() {
           </AivoText>
         ) : null}
       </ScrollView>
+
+      {/*
+        The paywall of the resolution of the conflicts.
+
+        The resolution is metered: a plan that does not carry the adaptive
+        schedule, or a period whose quota is used up, refuses the call. The
+        refusal is a prompt of the upgrade and not a failure.
+      */}
+      <FeaturePaywall reason={paywallReason} testID="schedule-today-paywall" />
 
       {/*
         The confirmation of a skip.
@@ -464,70 +384,9 @@ function useStyles() {
           padding: ScheduleSpacing.lg,
           gap: ScheduleSpacing.sm,
         },
-        progressBlock: {
-          gap: ScheduleSpacing.xs,
-        },
-        progressHeader: {
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: ScheduleSpacing.sm,
-        },
-        progressLabel: {
-          ...Typography.small,
-        },
-        progressPercent: {
-          ...Typography.small,
-          fontWeight: "700",
-        },
-        progressTrack: {
-          height: 6,
-          borderRadius: ScheduleRadius.pill,
-          overflow: "hidden",
-        },
-        progressFill: {
-          height: "100%",
-          borderRadius: ScheduleRadius.pill,
-        },
-        conflict: {
-          borderWidth: 1,
-          borderRadius: ScheduleRadius.xl,
-          padding: ScheduleSpacing.lg,
-          gap: ScheduleSpacing.xs,
-        },
-        conflictHeader: {
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: ScheduleSpacing.sm,
-        },
-        conflictTitle: {
-          ...Typography.small,
-          fontWeight: "700",
-        },
-        autoFix: {
-          minHeight: 36,
-          borderRadius: ScheduleRadius.md,
-          borderWidth: 1,
-          paddingHorizontal: ScheduleSpacing.md,
-          alignItems: "center",
-          justifyContent: "center",
-        },
-        autoFixText: {
-          ...Typography.caption,
-          fontWeight: "700",
-        },
         resolution: {
           ...Typography.caption,
           fontWeight: "700",
-        },
-        calorieSummary: {
-          ...Typography.small,
-          fontWeight: "700",
-        },
-        pressed: {
-          opacity: 0.7,
         },
         retry: {
           borderWidth: 1,

@@ -6,7 +6,7 @@ import type {
   ScheduleWeekResponse,
 } from "@aivo/types";
 
-import { API_BASE_URL } from "@/features/auth/constants";
+import { boundedFetch } from "@/features/api/bounded-fetch";
 
 /**
  * The schedule client for the AIVO API.
@@ -15,6 +15,9 @@ import { API_BASE_URL } from "@/features/auth/constants";
  * never decides whether an activity is missed: the server owns the plan, the
  * numbers and the reasons, so the mobile app and the web app always show
  * the same day.
+ *
+ * Every call carries a deadline, so a screen never waits for ever: the user
+ * presses a button and the interface always comes back.
  */
 
 /**
@@ -83,7 +86,7 @@ export async function getScheduleToday(
     parameters.set("explain", "true");
   }
 
-  const response = await fetch(`${API_BASE_URL}/schedule/today?${parameters}`, {
+  const response = await boundedFetch(`/schedule/today?${parameters}`, {
     headers: { authorization: `Bearer ${token}` },
   });
 
@@ -110,7 +113,7 @@ export async function getScheduleWeek(
     parameters.set("from", from);
   }
 
-  const response = await fetch(`${API_BASE_URL}/schedule/week?${parameters}`, {
+  const response = await boundedFetch(`/schedule/week?${parameters}`, {
     headers: { authorization: `Bearer ${token}` },
   });
 
@@ -127,7 +130,7 @@ export async function getScheduleWeek(
 export async function getSchedulePreferences(
   token: string,
 ): Promise<SchedulePreferences> {
-  const response = await fetch(`${API_BASE_URL}/schedule/preferences`, {
+  const response = await boundedFetch("/schedule/preferences", {
     headers: { authorization: `Bearer ${token}` },
   });
 
@@ -150,7 +153,7 @@ export async function saveSchedulePreferences(
   token: string,
   preferences: Partial<SchedulePreferences>,
 ): Promise<SchedulePreferences> {
-  const response = await fetch(`${API_BASE_URL}/schedule/preferences`, {
+  const response = await boundedFetch("/schedule/preferences", {
     method: "PUT",
     headers: {
       authorization: `Bearer ${token}`,
@@ -194,7 +197,7 @@ export async function createScheduleItem(
     durationMinutes: number;
   },
 ): Promise<ScheduleItemMutation> {
-  const response = await fetch(`${API_BASE_URL}/schedule/items`, {
+  const response = await boundedFetch("/schedule/items", {
     method: "POST",
     headers: {
       authorization: `Bearer ${token}`,
@@ -224,8 +227,8 @@ export async function updateScheduleItem(
     isLocked?: boolean;
   },
 ): Promise<ScheduleItemMutation> {
-  const response = await fetch(
-    `${API_BASE_URL}/schedule/items/${encodeURIComponent(itemId)}`,
+  const response = await boundedFetch(
+    `/schedule/items/${encodeURIComponent(itemId)}`,
     {
       method: "PUT",
       headers: {
@@ -257,8 +260,8 @@ export async function moveScheduleItem(
   date: string,
   startTime: string,
 ): Promise<ScheduleItemMutation> {
-  const response = await fetch(
-    `${API_BASE_URL}/schedule/items/${encodeURIComponent(itemId)}/move`,
+  const response = await boundedFetch(
+    `/schedule/items/${encodeURIComponent(itemId)}/move`,
     {
       method: "POST",
       headers: {
@@ -289,8 +292,8 @@ export async function swapScheduleMeal(
   token: string,
   itemId: string,
 ): Promise<ScheduleItemMutation> {
-  const response = await fetch(
-    `${API_BASE_URL}/schedule/items/${encodeURIComponent(itemId)}/swap-meal`,
+  const response = await boundedFetch(
+    `/schedule/items/${encodeURIComponent(itemId)}/swap-meal`,
     { method: "POST", headers: { authorization: `Bearer ${token}` } },
   );
 
@@ -310,8 +313,8 @@ export async function swapScheduleExercise(
   itemId: string,
   exerciseId: string,
 ): Promise<ScheduleItemMutation> {
-  const response = await fetch(
-    `${API_BASE_URL}/schedule/items/${encodeURIComponent(itemId)}/swap-exercise`,
+  const response = await boundedFetch(
+    `/schedule/items/${encodeURIComponent(itemId)}/swap-exercise`,
     {
       method: "POST",
       headers: {
@@ -340,8 +343,8 @@ export async function skipScheduleItem(
   itemId: string,
   reason?: "BUSY" | "TIRED" | "SORE" | "UNMOTIVATED" | "OTHER",
 ): Promise<ScheduleItemMutation> {
-  const response = await fetch(
-    `${API_BASE_URL}/schedule/items/${encodeURIComponent(itemId)}/skip`,
+  const response = await boundedFetch(
+    `/schedule/items/${encodeURIComponent(itemId)}/skip`,
     {
       method: "POST",
       headers: {
@@ -370,7 +373,7 @@ export async function resolveScheduleConflicts(
   token: string,
   date: string,
 ): Promise<ResolveScheduleConflictsResponse> {
-  const response = await fetch(`${API_BASE_URL}/schedule/conflicts/resolve`, {
+  const response = await boundedFetch("/schedule/conflicts/resolve", {
     method: "POST",
     headers: {
       authorization: `Bearer ${token}`,

@@ -1,5 +1,5 @@
 import type { CoachChatMessage, CoachConversation } from "@aivo/types";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { PaywallReason } from "@aivo/billing-content";
 
@@ -120,6 +120,15 @@ export function useCoachConversation(conversationId: string): CoachConversationS
   const [nonce, setNonce] = useState(0);
   // `read` is stable; the object of the hook is new on every render.
   const { reason: paywallReason, read: readPaywall } = usePaywall();
+  /**
+   * The guard of the double tap.
+   *
+   * The state of the question arrives on the next render, so two taps in the
+   * same frame would both pass the check of the state and would send two
+   * questions. The lock answers in the same frame, so the second tap is
+   * refused.
+   */
+  const sending = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -158,7 +167,7 @@ export function useCoachConversation(conversationId: string): CoachConversationS
     async (message: string) => {
       const trimmed = message.trim();
 
-      if (!trimmed) {
+      if (!trimmed || sending.current) {
         return false;
       }
 
@@ -167,6 +176,7 @@ export function useCoachConversation(conversationId: string): CoachConversationS
         return false;
       }
 
+      sending.current = true;
       setIsSending(true);
       setSendError(null);
 
@@ -189,6 +199,7 @@ export function useCoachConversation(conversationId: string): CoachConversationS
         }
         return false;
       } finally {
+        sending.current = false;
         setIsSending(false);
       }
     },

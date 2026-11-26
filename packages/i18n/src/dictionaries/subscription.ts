@@ -139,6 +139,26 @@ export const subscription = {
     "subscription.error.quotaExceeded":
       "Bạn đã dùng hết mức của tính năng này trong chu kỳ này. Nâng cấp để dùng tiếp.",
     "subscription.error.internal": "Đã có lỗi xảy ra. Vui lòng thử lại.",
+    "subscription.plan.expiredBadge": "Đã hết hạn",
+    "subscription.plan.expiredNote":
+      "Thời hạn Pro đã kết thúc vào {date}.",
+    "subscription.plan.historyQuota": "Lịch sử phân tích hình ảnh AI",
+    "subscription.plan.historyQuotaValue": "{used} / {limit} lượt",
+    "subscription.plan.historyQuotaResets":
+      "Làm mới miễn phí vào {date}.",
+    "subscription.plan.upgrade": "Nâng cấp Pro",
+    "subscription.plan.cancelRenewal": "Huỷ gia hạn",
+    "subscription.proBenefits.title": "Đặc quyền AIVO Pro",
+    "subscription.proBenefits.unlockAll": "Mở khóa toàn bộ",
+    "subscription.proBenefits.scanTitle": "Quét Calo & Dinh dưỡng không giới hạn",
+    "subscription.proBenefits.scanBody":
+      "Phân tích đa nguyên liệu chuẩn xác qua camera AI chỉ trong vài giây.",
+    "subscription.proBenefits.formTitle": "Chấm điểm tư thế tập luyện Real-Time",
+    "subscription.proBenefits.formBody":
+      "Cảnh báo sai tư thế phòng ngừa chấn thương cột sống và khớp gối.",
+    "subscription.proBenefits.reportTitle": "Báo cáo Sinh trắc học & Lịch thích ứng",
+    "subscription.proBenefits.reportBody":
+      "Tự động cân bằng chế độ ăn khi bạn vận động nhiều hơn bình thường.",
   },
   en: {
     "subscription.title": "Your plan",
@@ -249,6 +269,24 @@ export const subscription = {
     "subscription.error.quotaExceeded":
       "You used up the limit of this feature for this period. Upgrade to keep going.",
     "subscription.error.internal": "Something went wrong. Please try again.",
+    "subscription.plan.expiredBadge": "Expired",
+    "subscription.plan.expiredNote": "Your Pro period ended on {date}.",
+    "subscription.plan.historyQuota": "AI image analysis history",
+    "subscription.plan.historyQuotaValue": "{used} / {limit} uses",
+    "subscription.plan.historyQuotaResets": "Refreshes for free on {date}.",
+    "subscription.plan.upgrade": "Upgrade to Pro",
+    "subscription.plan.cancelRenewal": "Cancel renewal",
+    "subscription.proBenefits.title": "AIVO Pro privileges",
+    "subscription.proBenefits.unlockAll": "Unlocks everything",
+    "subscription.proBenefits.scanTitle": "Unlimited calorie & nutrition scan",
+    "subscription.proBenefits.scanBody":
+      "Accurate multi-ingredient analysis through the AI camera in a few seconds.",
+    "subscription.proBenefits.formTitle": "Real-time exercise form scoring",
+    "subscription.proBenefits.formBody":
+      "Form warnings that prevent injuries to your spine and your knees.",
+    "subscription.proBenefits.reportTitle": "Body reports & adaptive schedule",
+    "subscription.proBenefits.reportBody":
+      "Your meals balance themselves when you train more than usual.",
   },
 } as const;
 

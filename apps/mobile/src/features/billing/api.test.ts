@@ -41,7 +41,10 @@ describe("the billing api client", () => {
       .calls[0];
 
     expect(url).toContain("/billing/plans");
-    expect(init).toBeUndefined();
+    // The catalogue is public: the call carries no credential, only the
+    // deadline of the bounded call.
+    expect(init.headers?.authorization).toBeUndefined();
+    expect(init.signal).toBeDefined();
   });
 
   it("reads the subscription with the bearer credential", async () => {
