@@ -7,7 +7,7 @@ import type {
   UsageResponse,
 } from "@aivo/types";
 
-import { API_BASE_URL } from "@/features/auth/constants";
+import { boundedFetch } from "@/features/api/bounded-fetch";
 
 /**
  * The subscription client for the AIVO API.
@@ -15,6 +15,9 @@ import { API_BASE_URL } from "@/features/auth/constants";
  * The mobile app never decides whether a feature is available and never
  * prices a plan: the catalogue, the entitlements and the usage come from the
  * server, so the mobile app and the web app always show the same thing.
+ *
+ * Every call carries a deadline, so the screen of the plan never waits for
+ * ever when the network of the device stalls.
  */
 
 /**
@@ -57,11 +60,11 @@ async function toBillingApiError(response: Response): Promise<BillingApiError> {
 /**
  * Read the catalogue of the plans.
  *
- * The catalogue is public: the pricing screen is built from it, so a price
- * is never hardcoded in the app.
+ * The catalogue is public: the pricing screen is built from it, so a price is
+ * never hardcoded in the app.
  */
 export async function getBillingPlans(): Promise<PlanListResponse> {
-  const response = await fetch(`${API_BASE_URL}/billing/plans`);
+  const response = await boundedFetch("/billing/plans");
 
   if (!response.ok) {
     throw await toBillingApiError(response);
@@ -76,7 +79,7 @@ export async function getBillingPlans(): Promise<PlanListResponse> {
 export async function getSubscription(
   token: string,
 ): Promise<SubscriptionResponse> {
-  const response = await fetch(`${API_BASE_URL}/billing/subscription`, {
+  const response = await boundedFetch("/billing/subscription", {
     headers: { authorization: `Bearer ${token}` },
   });
 
@@ -93,7 +96,7 @@ export async function getSubscription(
 export async function getEntitlements(
   token: string,
 ): Promise<EntitlementsResponse> {
-  const response = await fetch(`${API_BASE_URL}/billing/entitlements`, {
+  const response = await boundedFetch("/billing/entitlements", {
     headers: { authorization: `Bearer ${token}` },
   });
 
@@ -108,7 +111,7 @@ export async function getEntitlements(
  * Read the usage of the signed in user.
  */
 export async function getUsage(token: string): Promise<UsageResponse> {
-  const response = await fetch(`${API_BASE_URL}/billing/usage`, {
+  const response = await boundedFetch("/billing/usage", {
     headers: { authorization: `Bearer ${token}` },
   });
 
@@ -123,7 +126,7 @@ export async function getUsage(token: string): Promise<UsageResponse> {
  * Read the state of the trial of the signed in user.
  */
 export async function getTrial(token: string): Promise<TrialState> {
-  const response = await fetch(`${API_BASE_URL}/billing/trial`, {
+  const response = await boundedFetch("/billing/trial", {
     headers: { authorization: `Bearer ${token}` },
   });
 
@@ -140,7 +143,7 @@ export async function getTrial(token: string): Promise<TrialState> {
  * Read the invite code and the referral program of the signed in user.
  */
 export async function getReferral(token: string): Promise<ReferralSummary> {
-  const response = await fetch(`${API_BASE_URL}/billing/referral`, {
+  const response = await boundedFetch("/billing/referral", {
     headers: { authorization: `Bearer ${token}` },
   });
 
@@ -158,7 +161,7 @@ export async function redeemReferral(
   token: string,
   code: string,
 ): Promise<ReferralSummary> {
-  const response = await fetch(`${API_BASE_URL}/billing/referral/redeem`, {
+  const response = await boundedFetch("/billing/referral/redeem", {
     method: "POST",
     headers: {
       authorization: `Bearer ${token}`,
@@ -180,7 +183,7 @@ export async function redeemReferral(
 export async function cancelSubscription(
   token: string,
 ): Promise<SubscriptionResponse> {
-  const response = await fetch(`${API_BASE_URL}/billing/cancel`, {
+  const response = await boundedFetch("/billing/cancel", {
     method: "POST",
     headers: { authorization: `Bearer ${token}` },
   });
@@ -198,7 +201,7 @@ export async function cancelSubscription(
 export async function resumeSubscription(
   token: string,
 ): Promise<SubscriptionResponse> {
-  const response = await fetch(`${API_BASE_URL}/billing/resume`, {
+  const response = await boundedFetch("/billing/resume", {
     method: "POST",
     headers: { authorization: `Bearer ${token}` },
   });
