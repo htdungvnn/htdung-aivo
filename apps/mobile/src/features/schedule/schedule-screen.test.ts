@@ -17,6 +17,8 @@ const TIMELINE = "src/features/schedule/components/schedule-timeline.tsx";
 const SHEET = "src/features/schedule/components/skip-confirm-sheet.tsx";
 const NOTICE = "src/features/schedule/components/undo-notice.tsx";
 const PLAN = "src/features/plan/components/plan-of-day.tsx";
+const PANEL = "src/features/schedule/components/schedule-progress-panel.tsx";
+const BANNER = "src/features/schedule/components/schedule-conflict-banner.tsx";
 
 describe("the schedule row of the mobile app", () => {
   const source = readFileSync(join(process.cwd(), SCREEN), "utf8");
@@ -50,7 +52,32 @@ describe("the schedule row of the mobile app", () => {
   it("draws the day as one timeline", () => {
     expect(source).toContain("ScheduleTimeline");
     // The share of the day is a formula of the engine, not of the screen.
+    expect(source).toContain("ScheduleProgressPanel");
+  });
+});
+
+describe("the progress panel of the day", () => {
+  const source = readFileSync(join(process.cwd(), PANEL), "utf8");
+
+  it("takes the share of the day from the engine", () => {
     expect(source).toContain("scheduleDayProgress");
+    // The panel never counts an activity of its own.
+    expect(source).not.toContain("completedItems +");
+  });
+
+  it("shows the energy of the day from the balance of the server", () => {
+    expect(source).toContain("energy.consumed");
+    expect(source).toContain("energy.remaining");
+    expect(source).toContain("energy.burn");
+  });
+});
+
+describe("the banner of the conflicts", () => {
+  const source = readFileSync(join(process.cwd(), BANNER), "utf8");
+
+  it("says when the clash sits and offers the engine", () => {
+    expect(source).toContain("stitch.schedule.conflict.detail");
+    expect(source).toContain("stitch.schedule.conflict.autoFix");
   });
 });
 

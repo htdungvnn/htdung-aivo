@@ -14,6 +14,9 @@ import {
 } from "@aivo/schedule-content";
 
 import { useAuth } from "@/features/auth/hooks/use-auth";
+import { usePaywall } from "@/features/billing/hooks/use-paywall";
+
+import type { PaywallReason } from "@aivo/billing-content";
 
 import {
   getScheduleToday,
@@ -83,6 +86,15 @@ export type ScheduleTodayState = {
   resolveConflicts: () => Promise<ScheduleConflictResolution | null>;
   /** True while the conflicts of the day are being resolved. */
   isResolving: boolean;
+  /**
+   * The reason of the paywall, when the last resolution was refused by it.
+   *
+   * The resolution of the conflicts is metered: a plan that does not carry
+   * the adaptive schedule, or a period whose quota is used up, refuses the
+   * call with a code of the plan. The refusal is a paywall and not a
+   * failure, so the screen shows the prompt of the upgrade.
+   */
+  paywallReason: PaywallReason | null;
 };
 
 /**
@@ -113,6 +125,8 @@ export function useScheduleToday(
 ): ScheduleTodayState {
   const explain = options.explain === true;
   const { getToken } = useAuth();
+  // `read` is stable; the object of the hook is new on every render.
+  const { reason: paywallReason, read: readPaywall } = usePaywall();
 
   const [day, setDay] = useState<ScheduleDayResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -362,14 +376,18 @@ export function useScheduleToday(
         movedItems: result.movedItems,
         remainingConflicts: result.remainingConflicts.length,
       };
-    } catch {
-      // The day keeps its conflicts and the user can try again: a failed
-      // resolution never shows a banner.
+    } catch (caught) {
+      // A locked adaptive schedule or an exhausted quota is a paywall and
+      // not a failure: the hook keeps the reason and the screen shows the
+      // prompt of the upgrade. Any other failure leaves the day as it was,
+      // so the user can try again and never sees a banner.
+      readPaywall(caught);
+
       return null;
     } finally {
       setIsResolving(false);
     }
-  }, [day, getToken]);
+  }, [day, getToken, readPaywall]);
 
   return {
     day,
@@ -379,6 +397,7 @@ export function useScheduleToday(
     suggestion,
     undoable,
     isResolving,
+    paywallReason,
     reload: () => setReloadToken((token) => token + 1),
     complete,
     skip,

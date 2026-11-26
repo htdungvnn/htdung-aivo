@@ -31,6 +31,15 @@ export const mobileStitch = {
     "stitch.schedule.item.hydrationVolume": "({volume}ml)",
     "stitch.schedule.item.intensity": "Cường độ vừa",
     "stitch.schedule.item.swapTime": "Đổi giờ",
+    "stitch.schedule.energy.consumed": "Đã ăn {consumed} / {target} kcal",
+    "stitch.schedule.energy.remaining": "còn {remaining} kcal",
+    "stitch.schedule.energy.burn": "Hôm nay dự kiến đốt khoảng {kcal} kcal",
+    "stitch.schedule.conflict.detail":
+      "Hoạt động này trùng với một hoạt động khác ({start} – {end}).",
+    "stitch.schedule.conflict.partner":
+      "Trùng với: {title} ({start} - {end})",
+    "stitch.schedule.item.hydrationNote": "Duy trì hydrat hóa buổi chiều",
+    "stitch.schedule.item.suggestionLabel": "Gợi ý: {name}",
     "stitch.missions.title": "Nhiệm vụ hôm nay",
     "stitch.missions.greeting": "Khởi đầu ngày mới",
     "stitch.missions.xpProgress": "Đã tích lũy {earned} / {required} XP",
@@ -125,6 +134,15 @@ export const mobileStitch = {
     "stitch.schedule.item.hydrationVolume": "({volume}ml)",
     "stitch.schedule.item.intensity": "Moderate intensity",
     "stitch.schedule.item.swapTime": "Change the time",
+    "stitch.schedule.energy.consumed": "Eaten {consumed} / {target} kcal",
+    "stitch.schedule.energy.remaining": "{remaining} kcal left",
+    "stitch.schedule.energy.burn": "About {kcal} kcal planned to burn today",
+    "stitch.schedule.conflict.detail":
+      "This activity clashes with another one ({start} – {end}).",
+    "stitch.schedule.conflict.partner":
+      "Clashes with: {title} ({start} - {end})",
+    "stitch.schedule.item.hydrationNote": "Keep your hydration up in the afternoon",
+    "stitch.schedule.item.suggestionLabel": "Suggested: {name}",
     "stitch.missions.title": "Today's missions",
     "stitch.missions.greeting": "A new day starts",
     "stitch.missions.xpProgress": "Earned {earned} / {required} XP",
