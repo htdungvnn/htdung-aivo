@@ -11,7 +11,7 @@ import type {
   WorkoutSessionListResponse,
 } from "@aivo/types";
 
-import { API_BASE_URL } from "@/features/auth/constants";
+import { boundedFetch } from "@/features/api/bounded-fetch";
 
 /**
  * The coach client for the AIVO API.
@@ -103,7 +103,7 @@ export async function uploadWorkoutSession(
   token: string,
   upload: WorkoutSessionUpload,
 ): Promise<WorkoutSession> {
-  const response = await fetch(`${API_BASE_URL}/coach/workout-sessions`, {
+  const response = await boundedFetch("/coach/workout-sessions", {
     method: "POST",
     headers: {
       authorization: `Bearer ${token}`,
@@ -125,7 +125,7 @@ export async function uploadWorkoutSession(
 export async function listWorkoutSessions(
   token: string,
 ): Promise<WorkoutSession[]> {
-  const response = await fetch(`${API_BASE_URL}/coach/workout-sessions`, {
+  const response = await boundedFetch("/coach/workout-sessions", {
     headers: { authorization: `Bearer ${token}` },
   });
 
@@ -149,8 +149,8 @@ export async function getWorkoutSession(
   token: string,
   sessionId: string,
 ): Promise<WorkoutSession> {
-  const response = await fetch(
-    `${API_BASE_URL}/coach/workout-sessions/${encodeURIComponent(sessionId)}`,
+  const response = await boundedFetch(
+    `/coach/workout-sessions/${encodeURIComponent(sessionId)}`,
     { headers: { authorization: `Bearer ${token}` } },
   );
 
@@ -165,7 +165,7 @@ export async function getWorkoutSession(
  * The body state of the user.
  */
 export async function getBodyState(token: string): Promise<BodyStateResponse> {
-  const response = await fetch(`${API_BASE_URL}/coach/body-state`, {
+  const response = await boundedFetch("/coach/body-state", {
     headers: { authorization: `Bearer ${token}` },
   });
 
@@ -182,7 +182,7 @@ export async function getBodyState(token: string): Promise<BodyStateResponse> {
 export async function getRecommendations(
   token: string,
 ): Promise<CoachRecommendationResponse> {
-  const response = await fetch(`${API_BASE_URL}/coach/recommendations`, {
+  const response = await boundedFetch("/coach/recommendations", {
     headers: { authorization: `Bearer ${token}` },
   });
 
@@ -199,7 +199,7 @@ export async function getRecommendations(
 export async function listConversations(
   token: string,
 ): Promise<CoachConversation[]> {
-  const response = await fetch(`${API_BASE_URL}/coach/chat/conversations`, {
+  const response = await boundedFetch("/coach/chat/conversations", {
     headers: { authorization: `Bearer ${token}` },
   });
 
@@ -219,8 +219,8 @@ export async function getConversation(
   token: string,
   conversationId: string,
 ): Promise<CoachConversationResponse> {
-  const response = await fetch(
-    `${API_BASE_URL}/coach/chat/conversations/${encodeURIComponent(conversationId)}`,
+  const response = await boundedFetch(
+    `/coach/chat/conversations/${encodeURIComponent(conversationId)}`,
     { headers: { authorization: `Bearer ${token}` } },
   );
 
@@ -245,7 +245,7 @@ export async function askCoach(
     locale: "vi" | "en";
   },
 ): Promise<CoachChatResponse> {
-  const response = await fetch(`${API_BASE_URL}/coach/chat`, {
+  const response = await boundedFetch("/coach/chat", {
     method: "POST",
     headers: {
       authorization: `Bearer ${token}`,

@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -60,6 +60,15 @@ export function CoachChatScreen() {
   const history = useCoachConversations();
 
   /**
+   * The guard of the double tap.
+   *
+   * The state of the question arrives on the next render, so two taps in the
+   * same frame would both pass the check of the state. The lock answers in
+   * the same frame, so the second tap is refused.
+   */
+  const sending = useRef(false);
+
+  /**
    * The moment a conversation happened, in the language of the visitor.
    *
    * The helper of the shared package names the distance between the moment
@@ -78,7 +87,7 @@ export function CoachChatScreen() {
     async (text: string) => {
       const trimmed = text.trim();
 
-      if (!trimmed || isSending) {
+      if (!trimmed || sending.current) {
         return;
       }
 
@@ -87,6 +96,7 @@ export function CoachChatScreen() {
         return;
       }
 
+      sending.current = true;
       setIsSending(true);
       setErrorMessage(null);
 
@@ -108,10 +118,11 @@ export function CoachChatScreen() {
           setErrorMessage(failureMessage(caught, "coach.chat.failed"));
         }
       } finally {
+        sending.current = false;
         setIsSending(false);
       }
     },
-    [failureMessage, getToken, isSending, locale, readPaywall, router],
+    [failureMessage, getToken, locale, readPaywall, router],
   );
 
   return (
@@ -299,12 +310,15 @@ export function CoachChatScreen() {
           {COACH_CHAT_SAMPLES.map((sample) => (
             <Pressable
               accessibilityRole="button"
+              accessibilityState={{ disabled: isSending }}
+              disabled={isSending}
               key={sample.key}
               onPress={() => void ask(t(sample.key))}
               style={({ pressed }) => [
                 styles.row,
                 { backgroundColor: colors.surfaceLow },
                 pressed ? styles.pressed : null,
+                isSending ? styles.disabled : null,
               ]}
               testID={`coach-chat-sample-${sample.key}`}
             >
@@ -457,5 +471,8 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.6,
+  },
+  disabled: {
+    opacity: 0.5,
   },
 });
