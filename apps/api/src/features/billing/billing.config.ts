@@ -74,7 +74,7 @@ const FREE_ENTITLEMENTS: Entitlement[] = [
   { feature: "MEAL_PLAN", enabled: false, limit: null, window: "MONTHLY" },
   { feature: "MEAL_REPLACEMENT", enabled: false, limit: null, window: "MONTHLY" },
   { feature: "AI_SCHEDULE", enabled: true, limit: 1, window: "WEEKLY" },
-  { feature: "ADAPTIVE_SCHEDULE", enabled: false, limit: null, window: "MONTHLY" },
+  { feature: "ADAPTIVE_SCHEDULE", enabled: true, limit: 1, window: "WEEKLY" },
   { feature: "ADVANCED_ANALYTICS", enabled: false, limit: null, window: "NONE" },
   { feature: "AI_WEEKLY_REPORT", enabled: false, limit: null, window: "MONTHLY" },
   { feature: "HEALTH_AI", enabled: true, limit: 10, window: "WEEKLY" },

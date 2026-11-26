@@ -560,6 +560,11 @@ export class ScheduleService {
    * The answer carries the day as it stands after the resolution, together
    * with the conflicts the engine could not clear, so the client never has
    * to guess what happened.
+   *
+   * The resolution is a paid feature: it costs a unit of the quota of the
+   * period, so the plan of the user decides how many days it may settle.
+   * The unit is given back when nothing moved, because a day without a
+   * conflict never did the work.
    */
   async resolveConflicts(
     userId: string,
@@ -569,6 +574,59 @@ export class ScheduleService {
     const date = request.date;
     const timeZone = request.timeZone;
 
+    const reservation = await this.reserveAdaptiveSchedule(userId);
+
+    try {
+      const result = await this.settleConflicts(
+        userId,
+        date,
+        timeZone,
+        now,
+      );
+
+      if (result.movedItems === 0) {
+        // Nothing moved: the day had no conflict to settle, so the unit goes
+        // back to the user.
+        await reservation?.release();
+      } else {
+        await reservation?.commit();
+      }
+
+      return result;
+    } catch (error) {
+      await reservation?.release();
+
+      throw error;
+    }
+  }
+
+  /**
+   * Reserve one unit of the quota of the adaptive schedule.
+   *
+   * The reservation is optional, so the service stays usable without
+   * billing. A plan that does not carry the feature, or a period whose quota
+   * is used up, refuses the resolution with the code of the plan, and the
+   * client shows the prompt of the upgrade.
+   */
+  private async reserveAdaptiveSchedule(
+    userId: string,
+  ): Promise<Awaited<ReturnType<FeatureGuard["reserve"]>> | null> {
+    if (!this.guard) {
+      return null;
+    }
+
+    return this.guard.reserve(userId, "ADAPTIVE_SCHEDULE");
+  }
+
+  /**
+   * Move the activities of a day and answer with the day as it stands.
+   */
+  private async settleConflicts(
+    userId: string,
+    date: string,
+    timeZone: string,
+    now: Date,
+  ): Promise<ResolveScheduleConflictsResponse> {
     const preferences = this.toPreferences(
       await this.repository.findPreferences(userId),
     );
