@@ -4,6 +4,7 @@ import { app } from "./app";
 import { auth } from "./auth";
 import { body } from "./body";
 import { coach } from "./coach";
+import { coachGuide } from "./coach-guide";
 import { common } from "./common";
 import { dashboard } from "./dashboard";
 import { engineCopy } from "./engine-copy";
@@ -52,6 +53,7 @@ export const vi = {
   ...mobile.vi,
   ...mobileStitch.vi,
   ...coach.vi,
+  ...coachGuide.vi,
   ...analysis.vi,
   ...dashboard.vi,
   ...engineCopy.vi,
@@ -96,6 +98,7 @@ export const en: Record<TranslationKey, string> = {
   ...mobile.en,
   ...mobileStitch.en,
   ...coach.en,
+  ...coachGuide.en,
   ...analysis.en,
   ...dashboard.en,
   ...engineCopy.en,

@@ -1,7 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { copyText } from "@aivo/i18n";
-import type { Locale } from "@aivo/i18n";
+import { copyText, copyTextParts, type Locale } from "@aivo/i18n";
 import type {
   ExerciseCameraSummary,
   ExerciseGuidePhase,
@@ -9,10 +8,9 @@ import type {
 
 import { AivoText } from "@/components/aivo-text";
 import { Typography } from "@/constants/typography";
-import { paletteFor } from "@aivo/theme";
 import { useLocale } from "@/features/settings/locale-provider";
-import { useThemeMode } from "@/features/settings/theme-provider";
 
+import { useGuideColors } from "../guide-theme";
 import { CoachRadius, CoachSpacing } from "../scale";
 
 /**
@@ -33,8 +31,7 @@ export function ExercisePhasesSection({
   locale: Locale;
 }) {
   const { t } = useLocale();
-  const { mode } = useThemeMode();
-  const colors = paletteFor(mode);
+  const colors = useGuideColors();
 
   if (phases.length === 0) {
     return null;
@@ -68,19 +65,54 @@ export function ExercisePhasesSection({
           ]}
           testID={`exercise-guide-phase-${phase.id}`}
         >
-          <View style={[styles.badge, { backgroundColor: colors.mist }]}>
+          <View style={[styles.badge, { backgroundColor: colors.surfaceHigh }]}>
             <AivoText style={[styles.badgeText, { color: colors.brand }]}>
               {index + 1}
             </AivoText>
           </View>
 
           <View style={styles.phaseBody}>
-            <AivoText style={[styles.phaseTitle, { color: colors.ink }]}>
-              {copyText(locale, phase.title)}
-            </AivoText>
+            <View style={styles.phaseHeader}>
+              <AivoText style={[styles.phaseTitle, { color: colors.brand }]}>
+                {copyText(locale, phase.title)}
+              </AivoText>
 
-            <AivoText style={[styles.phaseText, { color: colors.muted }]}>
-              {copyText(locale, phase.body)}
+              {/*
+                The tag of the phase.
+
+                It carries the one number that matters in the phase, so the
+                reader can check it without reading the whole sentence.
+              */}
+              {phase.tag ? (
+                <View
+                  style={[
+                    styles.tag,
+                    {
+                      backgroundColor: colors.surfaceHigh,
+                      borderColor: colors.line,
+                    },
+                  ]}
+                >
+                  <AivoText style={[styles.tagText, { color: colors.brand }]}>
+                    {copyText(locale, phase.tag)}
+                  </AivoText>
+                </View>
+              ) : null}
+            </View>
+
+            <AivoText style={[styles.phaseText, { color: colors.ink }]}>
+              {copyTextParts(locale, phase.body).map((part, partIndex) => (
+                <AivoText
+                  key={`${phase.id}-${partIndex}`}
+                  style={
+                    part.highlighted
+                      ? { color: colors.highlight, fontWeight: "700" }
+                      : undefined
+                  }
+                >
+                  {part.text}
+                </AivoText>
+              ))}
             </AivoText>
           </View>
         </View>
@@ -104,8 +136,7 @@ export function ExerciseCameraSummarySection({
   /** The language of the reader. */
   locale: Locale;
 }) {
-  const { mode } = useThemeMode();
-  const colors = paletteFor(mode);
+  const colors = useGuideColors();
 
   if (!camera) {
     return null;
@@ -119,7 +150,7 @@ export function ExerciseCameraSummarySection({
       ]}
       testID="exercise-guide-camera-summary"
     >
-      <View style={[styles.cameraBadge, { backgroundColor: colors.mist }]}>
+      <View style={[styles.cameraBadge, { backgroundColor: colors.surfaceHigh }]}>
         <Ionicons color={colors.brand} name="locate" size={16} />
       </View>
 
@@ -127,7 +158,6 @@ export function ExerciseCameraSummarySection({
         <AivoText style={[styles.cameraTitle, { color: colors.brand }]}>
           {copyText(locale, camera.angle)}
         </AivoText>
-
         <AivoText style={[styles.cameraText, { color: colors.ink }]}>
           {copyText(locale, camera.body)}
         </AivoText>
@@ -186,10 +216,26 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: CoachSpacing.xs,
   },
+  phaseHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: CoachSpacing.sm,
+  },
   phaseTitle: {
     ...Typography.caption,
+    fontWeight: "800",
+    flexShrink: 1,
+  },
+  tag: {
+    borderRadius: CoachRadius.xs,
+    borderWidth: 1,
+    paddingHorizontal: CoachSpacing.sm,
+    paddingVertical: 2,
+  },
+  tagText: {
+    fontSize: 10,
     fontWeight: "700",
-    textTransform: "uppercase",
   },
   phaseText: {
     ...Typography.small,

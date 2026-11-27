@@ -617,7 +617,19 @@ The answer is the guide, never a sentence of it:
       { "muscleGroup": "hamstrings", "share": 0.2083 }
     ],
     "phases": [
-      { "id": "start", "title": { "key": "coach.guide.phase.start.title" }, "body": { "key": "coach.guide.phase.start.body" } }
+      {
+        "id": "start",
+        "title": { "key": "coach.guide.phase.start.title" },
+        "body": { "key": "coach.guide.phase.start.body" },
+        "tag": { "key": "coach.guide.phase.start.tag" }
+      }
+    ],
+    "mistakes": [
+      {
+        "id": "squat_excessive_lean",
+        "title": { "key": "coach.guide.squat_excessive_lean" },
+        "body": { "key": "coach.guide.mistake.squat_excessive_lean.body" }
+      }
     ],
     "camera": {
       "angle": { "key": "stitch.coach.guide.view.leftSide" },
@@ -633,6 +645,36 @@ of a muscle is its weight divided by the weight of the muscles that carry
 the movement, so the list the user reads is the whole headline of the
 exercise.
 
+The mistakes are the rules of the exercise, so the guide warns about
+exactly what the coach corrects. The body of a mistake says what the
+mistake costs, so the reader knows why it matters and not only what it is.
+
+### The design of the guide (2026-11-27)
+
+The screen was rebuilt on the design of the Stitch project `htdung-aivo`,
+screen `AIVO - Hướng dẫn tập & Đặt camera Squat (Tối ưu)`.
+
+The screen carries its own field, the deep forest of the design, so it
+does not read the navy canvas of the product. The palette lives in
+`packages/theme/src/guide-colors.ts`, so the Web app and the Mobile app
+read the same values.
+
+The screen shows, in this order:
+
+1. the title of the guide, the name of the exercise and the badge of the
+   camera the exercise is calibrated with;
+2. the switch between the camera and the technique;
+3. the picture of the anatomy and the shares of the muscles;
+4. the phases of the movement, each one with its tag;
+5. the mistakes the coach corrects;
+6. the banner of the voice of the coach;
+7. the action that starts the session.
+
+The emphasis of a sentence travels in the copy itself, between two
+asterisks, and `copyTextParts` of `@aivo/i18n` splits a sentence into its
+parts. The client never has to know which words are the important ones, and
+the emphasis of the Web app and of the Mobile app can never drift apart.
+
 ### The files
 
 | File | Responsibility |
@@ -646,6 +688,12 @@ exercise.
 | `apps/mobile/src/features/coach/hooks/use-exercise-guide.ts` | The read of the guide of the server. |
 | `apps/mobile/src/features/coach/components/exercise-anatomy-card.tsx` | The picture of the anatomy and the muscles. |
 | `apps/mobile/src/features/coach/components/exercise-phases-card.tsx` | The phases of the movement and the summary of the camera. |
+| `apps/mobile/src/features/coach/components/exercise-guide-card.tsx` | The setup of the camera, the mistakes and the banner of the voice. |
+| `apps/mobile/src/features/coach/guide-theme.ts` | The bridge between the palette of the guide and the theme of the device. |
+| `apps/mobile/src/features/coach/screens/exercise-guide-screen.tsx` | The screen of the guide, built on the design of the Stitch project. |
+| `packages/theme/src/guide-colors.ts` | The palette of the guide: the forest field of the design. |
+| `packages/i18n/src/dictionaries/coach-guide.ts` | The copy of the guide: the camera, the tags of the phases and the body of the mistakes. |
+| `packages/i18n/src/copy-parts.ts` | The split of a sentence into its parts, so the emphasis travels in the copy. |
 
 ### The deviations from the design
 
@@ -654,6 +702,8 @@ exercise.
 | The picture of the anatomy is hosted by the design platform. | The picture lives in R2, in the bucket of the exercises of the product, and the public address of the bucket is stored in D1. A design platform is not a storage of the product. |
 | The shares of the muscles are written in the design (70 %, 20 %, 10 %). | The shares are calculated by the deterministic engine from the catalogue of the exercises, so they are the same on every client and they never contradict the load of the body state. The design numbers are an illustration, not a measurement. |
 | The summary of the camera names a distance of 1,5 m and an angle of 90°. | The summary names the angle the exercise is calibrated with, and the angle comes from the profile of the exercise. AIVO has no calibrated distance, so the guide never claims one. |
+| The mistakes of the design are written one by one, each one with its explanation. | The mistakes are the rules of the exercise, so the guide warns about exactly what the coach corrects. A rule added to the profile shows up in the guide without anyone touching the guide. |
+| The tag of a phase is written in the design (Góc hông 180°, Độ sâu ≤ 90°). | The tag is stored next to the phase, as the key of a sentence, so it travels with the phase and the client never writes a number the server does not send. |
 
 ---
 

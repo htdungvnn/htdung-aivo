@@ -134,3 +134,54 @@ describe("the anatomy of the guide", () => {
     expect(anatomy).not.toContain("exerciseTargetMuscles");
   });
 });
+
+describe("the design of the guide", () => {
+  it("carries the forest field of the design", () => {
+    const screen = readFileSync(join(process.cwd(), GUIDE_SCREEN), "utf8");
+    const anatomy = readFileSync(join(process.cwd(), ANATOMY_CARD), "utf8");
+    const phases = readFileSync(join(process.cwd(), PHASES_CARD), "utf8");
+    const card = readFileSync(join(process.cwd(), GUIDE_CARD), "utf8");
+
+    // Every part of the guide reads the palette of the guide, so the screen
+    // never mixes the field of the design with the field of the product.
+    for (const source of [screen, anatomy, phases, card]) {
+      expect(source).toContain("useGuideColors");
+      expect(source).not.toContain("useCoachColors");
+      expect(source).not.toContain("paletteFor");
+    }
+  });
+
+  it("names the muscles, the phases and the mistakes of the design", () => {
+    const anatomy = readFileSync(join(process.cwd(), ANATOMY_CARD), "utf8");
+    const phases = readFileSync(join(process.cwd(), PHASES_CARD), "utf8");
+    const card = readFileSync(join(process.cwd(), GUIDE_CARD), "utf8");
+
+    expect(anatomy).toContain("coach.guide.anatomy.title");
+    expect(phases).toContain("stitch.coach.guide.techniqueTitle");
+    expect(card).toContain("stitch.coach.guide.mistakesTitle");
+  });
+
+  it("shows the body of a phase with the words the copy highlights", () => {
+    const phases = readFileSync(join(process.cwd(), PHASES_CARD), "utf8");
+
+    // The emphasis of a sentence travels in the copy itself, so the client
+    // never has to know which words are the important ones.
+    expect(phases).toContain("copyTextParts");
+    expect(phases).toContain("highlighted");
+  });
+
+  it("shows the tag of a phase next to its title", () => {
+    const phases = readFileSync(join(process.cwd(), PHASES_CARD), "utf8");
+
+    expect(phases).toContain("phase.tag");
+  });
+
+  it("shows the mistakes the server read, with their body", () => {
+    const card = readFileSync(join(process.cwd(), GUIDE_CARD), "utf8");
+    const screen = readFileSync(join(process.cwd(), GUIDE_SCREEN), "utf8");
+
+    expect(card).toContain("ExerciseGuideMistake");
+    expect(card).toContain("mistake.body");
+    expect(screen).toContain("remoteGuide?.mistakes");
+  });
+});

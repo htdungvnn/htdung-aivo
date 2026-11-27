@@ -25,7 +25,7 @@ import {
 } from "../components/exercise-phases-card";
 import { cameraViewKey } from "../guide-view-model";
 import { useExerciseGuide } from "../hooks/use-exercise-guide";
-import { useCoachColors } from "../theme";
+import { useGuideColors } from "../guide-theme";
 import { CoachRadius, CoachSpacing } from "../scale";
 
 /**
@@ -57,7 +57,7 @@ const TABS: {
  */
 export function ExerciseGuideScreen() {
   const insets = useSafeAreaInsets();
-  const colors = useCoachColors();
+  const colors = useGuideColors();
   const router = useRouter();
   const { locale, t } = useLocale();
   const { exercise } = useLocalSearchParams<{ exercise?: string }>();
@@ -107,38 +107,42 @@ export function ExerciseGuideScreen() {
           },
         ]}
       >
-        <ScreenHeader
-          description={t("stitch.coach.guide.title")}
-          eyebrow={t("coach.guide.formTitle")}
-          title={name}
-        />
-
         {/*
-          The camera the exercise needs.
+          The header of the guide.
 
-          The badge carries the angle the exercise is calibrated with. It is
-          read from the profile of the exercise, so the guide never claims a
-          camera the coach does not track.
+          The eyebrow names the kind of screen, the title names the exercise
+          and the badge names the camera the exercise is calibrated with, so
+          the reader knows the angle before the first tap.
         */}
-        {angle ? (
-          <View
-            style={[
-              styles.cameraBadge,
-              {
-                backgroundColor: colors.mist,
-                borderColor: colors.line,
-              },
-            ]}
-            testID="exercise-guide-camera-badge"
-          >
-            <Ionicons color={colors.brand} name="videocam-outline" size={14} />
-            <AivoText style={[styles.cameraBadgeText, { color: colors.brand }]}>
-              {t("stitch.coach.guide.cameraBadge", {
-                view: t(cameraViewKey(angle)),
-              })}
+        <View style={styles.titleRow}>
+          <View style={styles.titleBlock}>
+            <AivoText style={[styles.eyebrow, { color: colors.brand }]}>
+              {t("stitch.coach.guide.title")}
             </AivoText>
+
+            <AivoText style={[styles.title, { color: colors.ink }]}>{name}</AivoText>
           </View>
-        ) : null}
+
+          {angle ? (
+            <View
+              style={[
+                styles.cameraBadge,
+                {
+                  backgroundColor: colors.surfaceHigh,
+                  borderColor: colors.brand,
+                },
+              ]}
+              testID="exercise-guide-camera-badge"
+            >
+              <Ionicons color={colors.brand} name="videocam-outline" size={14} />
+              <AivoText style={[styles.cameraBadgeText, { color: colors.brand }]}>
+                {t("stitch.coach.guide.cameraBadge", {
+                  view: t(cameraViewKey(angle)),
+                })}
+              </AivoText>
+            </View>
+          ) : null}
+        </View>
 
         {/*
           The switch between the camera and the technique.
@@ -146,7 +150,16 @@ export function ExerciseGuideScreen() {
           The tabs show one section at a time: the guide is read before the
           session, not during it.
         */}
-        <View style={styles.tabs} testID="exercise-guide-tabs">
+        <View
+          style={[
+            styles.tabs,
+            {
+              backgroundColor: colors.surfaceLow,
+              borderColor: colors.line,
+            },
+          ]}
+          testID="exercise-guide-tabs"
+        >
           {TABS.map((candidate) => {
             const active = candidate.id === tab;
 
@@ -262,10 +275,17 @@ export function ExerciseGuideScreen() {
         <View
           style={[
             styles.card,
-            { backgroundColor: colors.surface, borderColor: colors.line },
+            {
+              backgroundColor: colors.dangerSurface,
+              borderColor: colors.dangerLine,
+            },
           ]}
         >
-          <ExerciseMistakesSection guide={guide} />
+          <ExerciseMistakesSection
+            guide={guide}
+            locale={locale}
+            mistakes={remoteGuide?.mistakes ?? []}
+          />
         </View>
 
         <ExerciseAudioCueBanner />
@@ -310,9 +330,26 @@ const styles = StyleSheet.create({
     padding: CoachSpacing.xl,
     gap: CoachSpacing.lg,
   },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: CoachSpacing.md,
+  },
+  titleBlock: {
+    flex: 1,
+    gap: CoachSpacing.xs,
+  },
+  eyebrow: {
+    ...Typography.eyebrow,
+  },
+  title: {
+    ...Typography.title,
+  },
   tabs: {
     flexDirection: "row",
     borderRadius: CoachRadius.lg,
+    borderWidth: 1,
     padding: 4,
     gap: 4,
   },

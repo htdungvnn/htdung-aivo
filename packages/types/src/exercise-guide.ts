@@ -59,6 +59,14 @@ export type ExerciseGuidePhase = {
   title: CopyDescriptor;
   /** The body of the phase. */
   body: CopyDescriptor;
+  /**
+   * The short tag of the phase.
+   *
+   * The tag is the one number that matters in the phase: the angle of the
+   * hip in the start, the depth in the bottom, the lockout at the top. It is
+   * `null` when the phase has no number to show.
+   */
+  tag: CopyDescriptor | null;
 };
 
 /**
@@ -71,6 +79,25 @@ export type ExerciseCameraSummary = {
   /** The name of the angle. */
   angle: CopyDescriptor;
   /** The explanation of the setup. */
+  body: CopyDescriptor;
+};
+
+/**
+ * One mistake of the movement of an exercise.
+ *
+ * A mistake is exactly one rule of the exercise: the rule the coach
+ * corrects is the mistake the guide warns about, so the two can never drift
+ * apart.
+ *
+ * The title names the mistake and the body says what it costs, so the
+ * reader knows why it matters and not only what it is.
+ */
+export type ExerciseGuideMistake = {
+  /** The stable identifier of the rule of the exercise. */
+  id: string;
+  /** The name of the mistake. */
+  title: CopyDescriptor;
+  /** What the mistake costs. */
   body: CopyDescriptor;
 };
 
@@ -90,6 +117,8 @@ export type ExerciseGuideContent = {
   targetMuscles: ExerciseMuscleTarget[];
   /** The phases of the movement. */
   phases: ExerciseGuidePhase[];
+  /** The mistakes the coach corrects, the main one first. */
+  mistakes: ExerciseGuideMistake[];
   /** The summary of the setup of the camera. */
   camera: ExerciseCameraSummary | null;
   /**

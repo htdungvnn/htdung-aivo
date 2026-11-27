@@ -1,13 +1,12 @@
 import { StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { CAMERA_SETUP_STEPS, type ExerciseGuide } from "@aivo/coach-content";
-import type { CameraView } from "@aivo/types";
+import { copyText, type Locale } from "@aivo/i18n";
+import type { CameraView, ExerciseGuideMistake } from "@aivo/types";
 
 import { AivoText } from "@/components/aivo-text";
 import { Typography } from "@/constants/typography";
-import { paletteFor } from "@aivo/theme";
 import { useLocale } from "@/features/settings/locale-provider";
-import { useThemeMode } from "@/features/settings/theme-provider";
 
 import {
   bottomCueKey,
@@ -16,6 +15,8 @@ import {
   mistakeCueKey,
   startCueKey,
 } from "../guide-view-model";
+import { useGuideColors } from "../guide-theme";
+import { CoachRadius, CoachSpacing } from "../scale";
 
 /**
  * The camera section of the guide.
@@ -34,8 +35,7 @@ export function ExerciseCameraSection({
   cameraView: CameraView | null;
 }) {
   const { t } = useLocale();
-  const { mode } = useThemeMode();
-  const colors = paletteFor(mode);
+  const colors = useGuideColors();
 
   return (
     <View style={styles.section} testID="exercise-guide-camera">
@@ -49,7 +49,7 @@ export function ExerciseCameraSection({
 
       {CAMERA_SETUP_STEPS.map((step, index) => (
         <View key={step} style={styles.step}>
-          <View style={[styles.stepBadge, { backgroundColor: colors.mist }]}>
+          <View style={[styles.stepBadge, { backgroundColor: colors.surfaceHigh }]}>
             <AivoText style={[styles.stepNumber, { color: colors.brand }]}>
               {index + 1}
             </AivoText>
@@ -69,7 +69,7 @@ export function ExerciseCameraSection({
         shown: AIVO has no calibrated value for it.
       */}
       {cameraView ? (
-        <View style={[styles.viewCard, { backgroundColor: colors.mist }]}>
+        <View style={[styles.viewCard, { backgroundColor: colors.surfaceLow }]}>
           <Ionicons color={colors.brand} name="videocam-outline" size={18} />
           <AivoText style={[styles.viewText, { color: colors.muted }]}>
             {cameraView === "LEFT_SIDE" || cameraView === "RIGHT_SIDE"
@@ -102,8 +102,7 @@ export function ExerciseTechniqueSection({
   exerciseName: string;
 }) {
   const { t } = useLocale();
-  const { mode } = useThemeMode();
-  const colors = paletteFor(mode);
+  const colors = useGuideColors();
 
   return (
     <View style={styles.section} testID="exercise-guide-form">
@@ -146,37 +145,67 @@ export function ExerciseTechniqueSection({
  * The mistakes section of the guide.
  *
  * The mistakes are exactly the ones the coach corrects, because they come
- * from the rules of the exercise.
+ * from the rules of the exercise. When the server has read them, they carry
+ * their body, so the reader knows what the mistake costs. When the server
+ * has no guide, the section falls back to the titles of the catalogue.
  */
-export function ExerciseMistakesSection({ guide }: { guide: ExerciseGuide }) {
+export function ExerciseMistakesSection({
+  guide,
+  mistakes,
+  locale,
+}: {
+  /** The guide of the exercise, as the catalogue of the product stores it. */
+  guide: ExerciseGuide;
+  /** The mistakes the server read, when it has a guide for the exercise. */
+  mistakes: readonly ExerciseGuideMistake[];
+  /** The language of the reader. */
+  locale: Locale;
+}) {
   const { t } = useLocale();
-  const { mode } = useThemeMode();
-  const colors = paletteFor(mode);
+  const colors = useGuideColors();
 
-  if (guide.mistakeCueIds.length === 0) {
+  if (mistakes.length === 0 && guide.mistakeCueIds.length === 0) {
     return null;
   }
 
   return (
     <View style={styles.section} testID="exercise-guide-mistakes">
       <View style={styles.mistakeHeader}>
-        <AivoText style={[styles.eyebrow, { color: colors.danger }]}>
-          {t("stitch.coach.guide.mistakesTitle")}
-        </AivoText>
+        <View style={styles.mistakeHeaderTitle}>
+          <View style={[styles.dot, { backgroundColor: colors.danger }]} />
+          <AivoText style={[styles.eyebrow, { color: colors.danger }]}>
+            {t("stitch.coach.guide.mistakesTitle")}
+          </AivoText>
+        </View>
 
         <AivoText style={[styles.mistakeHint, { color: colors.muted }]}>
           {t("stitch.coach.guide.mistakesHint")}
         </AivoText>
       </View>
 
-      {guide.mistakeCueIds.map((mistakeId) => (
-        <View key={mistakeId} style={styles.mistake}>
-          <Ionicons color={colors.danger} name="alert-circle" size={18} />
-          <AivoText style={[styles.mistakeText, { color: colors.ink }]}>
-            {t(mistakeCueKey(mistakeId))}
-          </AivoText>
-        </View>
-      ))}
+      {mistakes.length > 0
+        ? mistakes.map((mistake) => (
+            <View key={mistake.id} style={styles.mistake}>
+              <Ionicons color={colors.danger} name="warning" size={16} />
+
+              <View style={styles.mistakeBody}>
+                <AivoText style={[styles.mistakeTitle, { color: colors.ink }]}>
+                  {copyText(locale, mistake.title)}
+                </AivoText>
+                <AivoText style={[styles.mistakeText, { color: colors.muted }]}>
+                  {copyText(locale, mistake.body)}
+                </AivoText>
+              </View>
+            </View>
+          ))
+        : guide.mistakeCueIds.map((mistakeId) => (
+            <View key={mistakeId} style={styles.mistake}>
+              <Ionicons color={colors.danger} name="alert-circle" size={18} />
+              <AivoText style={[styles.mistakeText, { color: colors.ink }]}>
+                {t(mistakeCueKey(mistakeId))}
+              </AivoText>
+            </View>
+          ))}
     </View>
   );
 }
@@ -188,12 +217,11 @@ export function ExerciseMistakesSection({ guide }: { guide: ExerciseGuide }) {
  */
 export function ExerciseAudioCueBanner() {
   const { t } = useLocale();
-  const { mode } = useThemeMode();
-  const colors = paletteFor(mode);
+  const colors = useGuideColors();
 
   return (
     <View
-      style={[styles.audio, { backgroundColor: colors.mist }]}
+      style={[styles.audio, { backgroundColor: colors.surfaceLow }]}
       testID="exercise-guide-audio"
     >
       <Ionicons color={colors.brand} name="headset" size={20} />
@@ -242,17 +270,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    borderRadius: 12,
-    padding: 12,
+    borderRadius: CoachRadius.md,
+    padding: CoachSpacing.md,
     marginTop: 4,
   },
   viewText: {
     ...Typography.caption,
     flex: 1,
-  },
-  distance: {
-    ...Typography.caption,
-    fontWeight: "700",
   },
   cue: {
     flexDirection: "row",
@@ -276,6 +300,16 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 8,
   },
+  mistakeHeaderTitle: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: CoachSpacing.xs,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
   mistakeHint: {
     ...Typography.caption,
   },
@@ -284,16 +318,26 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: 10,
   },
-  mistakeText: {
-    ...Typography.body,
+  mistakeBody: {
     flex: 1,
+    gap: 2,
+  },
+  mistakeTitle: {
+    ...Typography.small,
+    fontWeight: "700",
+    lineHeight: 20,
+  },
+  mistakeText: {
+    ...Typography.caption,
+    flex: 1,
+    lineHeight: 18,
   },
   audio: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    borderRadius: 12,
-    padding: 12,
+    borderRadius: CoachRadius.md,
+    padding: CoachSpacing.md,
   },
   audioText: {
     ...Typography.caption,

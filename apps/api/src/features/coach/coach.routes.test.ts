@@ -39,16 +39,19 @@ const SQUAT_GUIDE_ROW: ExerciseGuideRow = {
       id: "start",
       title: { key: "coach.guide.phase.start.title" },
       body: { key: "coach.guide.phase.start.body" },
+      tag: { key: "coach.guide.phase.start.tag" },
     },
     {
       id: "bottom",
       title: { key: "coach.guide.phase.bottom.title" },
       body: { key: "coach.guide.phase.bottom.body" },
+      tag: { key: "coach.guide.phase.bottom.tag" },
     },
     {
       id: "lockout",
       title: { key: "coach.guide.phase.lockout.title" },
       body: { key: "coach.guide.phase.lockout.body" },
+      tag: { key: "coach.guide.phase.lockout.tag" },
     },
   ]),
   camera: JSON.stringify({
@@ -751,6 +754,7 @@ describe("the guide of an exercise", () => {
         anatomy: { url: string; mediaType: string } | null;
         targetMuscles: { muscleGroup: string; share: number }[];
         phases: { id: string; title: { key: string } }[];
+        mistakes: { id: string; title: { key: string }; body: { key: string } }[];
         camera: { angle: { key: string }; body: { key: string } } | null;
         cameraAngle: string | null;
       };
@@ -775,6 +779,37 @@ describe("the guide of an exercise", () => {
     expect(body.guide.phases[0]?.title.key).toBe("coach.guide.phase.start.title");
     expect(body.guide.camera?.angle.key).toBe("stitch.coach.guide.view.leftSide");
     expect(body.guide.cameraAngle).toBe("LEFT_SIDE");
+  });
+
+  it("returns the mistakes the coach corrects, with their body", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const response = await context.app.request("/exercises/SQUAT/guide", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    const body = (await response.json()) as {
+      guide: {
+        mistakes: { id: string; title: { key: string }; body: { key: string } }[];
+      };
+    };
+
+    // The mistakes are the rules of the exercise, so the guide warns about
+    // exactly what the coach corrects.
+    expect(body.guide.mistakes.map((mistake) => mistake.id)).toEqual([
+      "squat_excessive_lean",
+      "squat_heel_lift",
+      "squat_knee_alignment",
+      "squat_incomplete_lockout",
+    ]);
+
+    expect(body.guide.mistakes[0]?.title.key).toBe(
+      "coach.guide.squat_excessive_lean",
+    );
+    expect(body.guide.mistakes[0]?.body.key).toBe(
+      "coach.guide.mistake.squat_excessive_lean.body",
+    );
   });
 
   it("does not answer with a sentence of the guide", async () => {
