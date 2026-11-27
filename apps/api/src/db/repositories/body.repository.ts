@@ -4,11 +4,7 @@ import type {
   CreateBodyWeightMeasurementInput,
 } from "../types";
 
-type D1Result<T> = { results?: T[] } | undefined;
-
-function firstRow<T>(result: D1Result<T>): T | null {
-  return result?.results?.[0] ?? null;
-}
+import { firstRow, rowsOf } from "./shared";
 
 function mapMeasurement(
   row: Record<string, unknown>,
@@ -127,7 +123,7 @@ export function createD1BodyRepository(db: D1Database): BodyRepository {
         .bind(...bindings)
         .all<Record<string, unknown>>();
 
-      return (result.results ?? []).map(mapMeasurement);
+      return rowsOf(result).map(mapMeasurement);
     },
 
     async findOldestMeasurement(

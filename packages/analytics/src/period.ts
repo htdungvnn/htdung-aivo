@@ -201,3 +201,24 @@ export function startOfWeek(dateKey: DateKey): DateKey {
 export function weekLabel(dateKey: DateKey): string {
   return dateKey;
 }
+
+/**
+ * The moments that cover a range of local days, in any timezone.
+ *
+ * The rows are stored with UTC moments and the reports work in local days. A
+ * local day never starts more than 14 hours away from UTC, so one day of
+ * margin on each side covers every timezone; the rows are then filtered by
+ * their local day, which keeps the result exact.
+ *
+ * The window is what a range of local days means as a range of moments, so
+ * every feature that reads a range of days asks for the same window.
+ */
+export function momentWindow(
+  fromDate: DateKey,
+  toDate: DateKey,
+): { from: string; to: string } {
+  const from = new Date(dateKeyToUtc(fromDate) - DAY_MS);
+  const to = new Date(dateKeyToUtc(toDate) + DAY_MS + DAY_MS - 1);
+
+  return { from: from.toISOString(), to: to.toISOString() };
+}

@@ -281,11 +281,9 @@ export class RecommendationService {
   private async readStoredRecommendations(
     userId: string,
   ): Promise<CoachRecommendation[]> {
-    const sessions = await this.repository.listSessions(userId, null, null);
-
-    const latest = sessions.sort((left, right) =>
-      right.completedAt.localeCompare(left.completedAt),
-    )[0];
+    // The latest session is read as one row, not as every session of the
+    // user sorted in the memory of the Worker.
+    const latest = await this.repository.findLatestSession(userId);
 
     if (!latest) {
       return [];

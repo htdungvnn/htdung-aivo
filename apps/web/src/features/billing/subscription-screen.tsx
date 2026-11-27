@@ -27,7 +27,7 @@ import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 import { ApiError } from "@/src/lib/api";
 
-import { ErrorState } from "@aivo/ui";
+import { ErrorScreen, LoadingScreen } from "@aivo/ui";
 
 import {
   cancelSubscription,
@@ -255,30 +255,21 @@ export function SubscriptionScreen() {
   }, [subscription, failureMessage]);
 
   if (loadState === "loading") {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas">
-        <p className="text-sm text-muted">{t("subscription.loading")}</p>
-      </div>
-    );
+    return <LoadingScreen label={t("subscription.loading")} />;
   }
 
   if (loadState === "error") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-6">
-        <div className="max-w-md">
-          <ErrorState
-            headingLevel={1}
-            title={t("subscription.loadFailed")}
-            description={
-              errorMessage && errorMessage !== t("subscription.loadFailed")
-                ? errorMessage
-                : undefined
-            }
-            onRetry={() => load()}
-            retryLabel={t("subscription.retry")}
-          />
-        </div>
-      </div>
+      <ErrorScreen
+        title={t("subscription.loadFailed")}
+        description={
+          errorMessage && errorMessage !== t("subscription.loadFailed")
+            ? errorMessage
+            : undefined
+        }
+        onRetry={() => load()}
+        retryLabel={t("subscription.retry")}
+      />
     );
   }
 

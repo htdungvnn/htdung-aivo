@@ -195,9 +195,24 @@ export function fitHistory<T extends { content: string }>(
  *
  * They are written once, in one short line, instead of a paragraph in every
  * provider.
+ *
+ * The rules are the contract of the platform, and they are ordered from the
+ * strongest to the weakest so that a small model, which reads the beginning
+ * of the prompt more reliably than the end, keeps the most important rule:
+ *
+ * 1. the facts are the only truth, so a model never invents a number;
+ * 2. a missing fact is said to be missing, so a model never guesses;
+ * 3. the safety rule, so a model never gives medical advice and never
+ *    shames a user.
+ *
+ * The rules are kept short on purpose. The system message of a prompt of
+ * AIVO must stay far below the budget of its task, and every word of it is
+ * paid for on every call.
  */
 const SHARED_RULES =
-  "Use only given facts; never invent or change numbers or times. No medical advice, diagnosis or supplements; no shaming.";
+  "Use only given facts; never invent or change numbers or times. Missing = unknown.";
+
+const SAFETY_RULES = "No medical advice or supplements; no shaming.";
 
 const LANGUAGES: Record<"vi" | "en", string> = {
   vi: "Vietnamese",
@@ -207,11 +222,21 @@ const LANGUAGES: Record<"vi" | "en", string> = {
 /**
  * Build a compact prompt.
  *
+ * The prompt is two messages: a system message that carries the role, the
+ * rules of the platform, the rules of the task and the language, and a user
+ * message that carries the task and the facts of the deterministic engine.
+ *
+ * The facts travel as compact JSON, and the task travels as one line, so a
+ * prompt of AIVO stays far below the budget of its task.
+ *
  * @param input.role Who the model is, in a few words, e.g. `coach`.
  * @param input.task What the model must do with the facts.
  * @param input.rules The rules of the task, each one a few words.
  * @param input.facts The facts of the deterministic engine.
  * @param input.locale The language of the answer.
+ * @param input.format The shape of the answer, when the task needs one
+ * that is not JSON. The default is JSON, because every task of AIVO that
+ * calls a model reads a structured answer.
  */
 export function buildCompactPrompt(input: {
   role: string;
@@ -219,12 +244,19 @@ export function buildCompactPrompt(input: {
   rules?: readonly string[];
   facts: Fact;
   locale: "vi" | "en";
+  format?: "json" | "text";
 }): { system: string; user: string } {
+  const format =
+    input.format === "text"
+      ? `Reply in ${LANGUAGES[input.locale]}, plain text only.`
+      : `Reply in ${LANGUAGES[input.locale]}, JSON only.`;
+
   const system = [
     `You are the ${input.role} of AIVO, a fitness app in Vietnam.`,
     SHARED_RULES,
+    SAFETY_RULES,
     ...(input.rules ?? []),
-    `Reply in ${LANGUAGES[input.locale]}, JSON only.`,
+    format,
   ].join(" ");
 
   return {

@@ -7,11 +7,7 @@ import type {
 } from "../types";
 import type { CoachChatRole } from "@aivo/types";
 
-type D1Result<T> = { results?: T[] } | undefined;
-
-function firstRow<T>(result: D1Result<T>): T | null {
-  return result?.results?.[0] ?? null;
-}
+import { firstRow, rowsOf } from "./shared";
 
 /**
  * Map a stored conversation.
@@ -132,7 +128,7 @@ export function createD1CoachChatRepository(
               .bind(userId, limit)
               .all<Record<string, unknown>>();
 
-      return (result.results ?? []).map(mapConversation);
+      return rowsOf(result).map(mapConversation);
     },
 
     async touchConversation(
@@ -211,7 +207,7 @@ export function createD1CoachChatRepository(
               .bind(userId, conversationId, limit)
               .all<Record<string, unknown>>();
 
-      return (result.results ?? []).map(mapMessage);
+      return rowsOf(result).map(mapMessage);
     },
 
     async countMessages(

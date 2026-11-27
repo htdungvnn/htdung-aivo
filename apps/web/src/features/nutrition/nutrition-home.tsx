@@ -13,7 +13,7 @@ import { CalorieHeadline, MacroRows } from "./components/nutrition-progress";
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
-import { ErrorState } from "@aivo/ui";
+import { ErrorScreen, LoadingScreen } from "@aivo/ui";
 
 /**
  * The nutrition home screen.
@@ -77,30 +77,21 @@ export function NutritionHome() {
   );
 
   if (loadState === "loading") {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas">
-        <p className="text-sm text-muted">{t("nutrition.loading")}</p>
-      </div>
-    );
+    return <LoadingScreen label={t("nutrition.loading")} />;
   }
 
   if (loadState === "error") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-6">
-        <div className="max-w-md">
-          <ErrorState
-            headingLevel={1}
-            title={t("nutrition.loadFailed")}
-            description={
-              errorMessage && errorMessage !== t("nutrition.loadFailed")
-                ? errorMessage
-                : undefined
-            }
-            onRetry={() => window.location.reload()}
-            retryLabel={t("common.tryAgain")}
-          />
-        </div>
-      </div>
+      <ErrorScreen
+        title={t("nutrition.loadFailed")}
+        description={
+          errorMessage && errorMessage !== t("nutrition.loadFailed")
+            ? errorMessage
+            : undefined
+        }
+        onRetry={() => window.location.reload()}
+        retryLabel={t("common.tryAgain")}
+      />
     );
   }
 

@@ -270,6 +270,66 @@ POST /internal/ai/enable
 They are absent from the OpenAPI document and carry no CORS header: an
 operator calls them from a terminal, never from a browser.
 
+### One prompt contract for every model (2026-11-28)
+
+`buildCompactPrompt` of `@aivo/ai` is the only place that builds a system
+message. The vision provider used to carry its own prompt line, so the food
+scanner did not read the rules every other model reads.
+
+The rules of the platform are now two short lines, kept apart so the order
+matters: the facts are the only truth, and the safety rule. They are ordered
+from the strongest to the weakest, because a small model reads the beginning
+of a prompt more reliably than the end.
+
+```text
+Use only given facts; never invent or change numbers or times. Missing = unknown.
+No medical advice or supplements; no shaming.
+```
+
+The two lines cost 30 estimated tokens. The budget of a prompt of `@aivo/ai`
+asserts that the system message stays under 60 tokens, so a rule that grows
+past the budget fails a test instead of a bill.
+
+The rules are also the reason the facts of a prompt are compacted: a fact that
+is `null` says nothing to a model, so it is removed instead of being paid
+for.
+
+### The reads of a context are bounded everywhere (2026-11-28)
+
+Every service that reads the context of a feature now reads a window instead
+of the whole history of the user. The shared window is `momentWindow` of
+`@aivo/analytics`, which covers a range of local days with one day of margin
+on each side.
+
+| Service             | Before                                                | After                                          |
+| ------------------- | ----------------------------------------------------- | ---------------------------------------------- |
+| Dashboard           | every measurement and every meal ever                 | the window of the period and of the one before |
+| Analysis            | every measurement and every meal ever                 | the window of the period and of the one before |
+| Missions            | every meal, every session and every measurement ever  | the day, in three parallel reads               |
+| Coach chat          | every meal ever                                       | the meals of today                              |
+| Diary               | every meal ever, three times                          | the window of the day or of the range          |
+| Health snapshot     | every session ever                                    | the last session, as one row                    |
+| Weekly report       | every snapshot of the period                          | the last snapshot of the period, as one row     |
+| Coach recommendation| every session ever, sorted in memory                  | the last session, as one row                    |
+
+Two reads that answered "the oldest one" became one row each:
+`findOldestSession` and `findOldestMeasurement`.
+
+The exercises of the sessions of a period are read in one query
+(`listExercisesForSessions`) and grouped by `groupExercisesBySession`, so a
+period of thirty sessions costs one query instead of thirty.
+
+### A defect found while bounding the reads (2026-11-28)
+
+`resolveGoalStartWeight` of the analysis took the **last** row of the
+measurements of the user to mean the **oldest** one, because the list is
+sorted ascending. It sent the newest weight of the user as the weight their
+goal started from.
+
+The weight of the start of a goal is now read on its own, with
+`findOldestMeasurement`, and the function no longer takes a list it cannot
+read correctly.
+
 ## The models
 
 The prices are the estimated prices of a million tokens, and they change over

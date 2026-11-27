@@ -555,7 +555,6 @@ export interface NutritionRepository {
    * names of many meals in one query instead of one query per meal.
    */
   listFirstMealFoodNames(mealIds: string[]): Promise<Map<string, string>>;
-  listMealsByUser(userId: string): Promise<MealRow[]>;
   /**
    * The meals of a user consumed inside a range of moments, most recent
    * first.
@@ -806,6 +805,22 @@ export interface CoachRepository {
     from: string | null,
     to: string | null,
   ): Promise<WorkoutSessionRow[]>;
+  /**
+   * The latest session of the user.
+   *
+   * It is the one read that a screen needs when it only shows the last
+   * session: reading every session of the user and sorting it in the
+   * memory of the Worker costs more than the row it returns.
+   */
+  findLatestSession(userId: string): Promise<WorkoutSessionRow | null>;
+  /**
+   * The oldest session of the user.
+   *
+   * The week of the program of the user starts at the first session they
+   * ever did, so reading every session of a user who trained for years only
+   * to take the oldest one is a waste.
+   */
+  findOldestSession(userId: string): Promise<WorkoutSessionRow | null>;
   listSessionExercises(
     sessionId: string,
   ): Promise<WorkoutExerciseRow[]>;
@@ -1685,12 +1700,17 @@ export type HealthSnapshotRow = {
 export interface HealthRepository {
   /** The latest snapshot of a user, if there is one. */
   findLatestSnapshot(userId: string): Promise<HealthSnapshotRow | null>;
-  /** The snapshots of a user of a range of local days. */
-  listSnapshotsBetween(
+  /**
+   * The last snapshot of a range of local days.
+   *
+   * A report reads the conclusion of the period, not its history, so the
+   * last row is enough and the rows before it are never read.
+   */
+  findLastSnapshotBetween(
     userId: string,
     from: string,
     to: string,
-  ): Promise<HealthSnapshotRow[]>;
+  ): Promise<HealthSnapshotRow | null>;
   /** Store a snapshot. */
   saveSnapshot(input: {
     id: string;

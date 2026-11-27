@@ -16,31 +16,7 @@ import type {
   WorkoutSessionRow,
 } from "../types";
 
-type D1Result<T> = { results?: T[] } | undefined;
-
-function firstRow<T>(result: D1Result<T>): T | null {
-  return result?.results?.[0] ?? null;
-}
-
-/**
- * Parse a stored JSON payload.
- *
- * A corrupted payload must not crash the request; an empty object is used
- * instead so that the rest of the record stays usable.
- */
-function parseJsonObject(value: unknown): Record<string, unknown> {
-  try {
-    const parsed = JSON.parse(String(value ?? "{}")) as unknown;
-
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return parsed as Record<string, unknown>;
-    }
-  } catch {
-    // Fall through to the empty object below.
-  }
-
-  return {};
-}
+import { firstRow, parseJsonObject, rowsOf } from "./shared";
 
 /**
  * Parse the stored summary of a session.
@@ -296,7 +272,35 @@ export function createD1CoachRepository(db: D1Database): CoachRepository {
         .bind(...bindings)
         .all<Record<string, unknown>>();
 
-      return (result.results ?? []).map(mapSession);
+      return rowsOf(result).map(mapSession);
+    },
+
+    async findLatestSession(userId: string): Promise<WorkoutSessionRow | null> {
+      const row = firstRow(
+        await db
+          .prepare(
+            `SELECT * FROM "coach_workout_session"
+             WHERE "user_id" = ? ORDER BY "completed_at" DESC LIMIT 1`,
+          )
+          .bind(userId)
+          .all<Record<string, unknown>>(),
+      );
+
+      return row ? mapSession(row) : null;
+    },
+
+    async findOldestSession(userId: string): Promise<WorkoutSessionRow | null> {
+      const row = firstRow(
+        await db
+          .prepare(
+            `SELECT * FROM "coach_workout_session"
+             WHERE "user_id" = ? ORDER BY "completed_at" ASC LIMIT 1`,
+          )
+          .bind(userId)
+          .all<Record<string, unknown>>(),
+      );
+
+      return row ? mapSession(row) : null;
     },
 
     async listSessionExercises(
@@ -310,7 +314,7 @@ export function createD1CoachRepository(db: D1Database): CoachRepository {
         .bind(sessionId)
         .all<Record<string, unknown>>();
 
-      return (result.results ?? []).map(mapExercise);
+      return rowsOf(result).map(mapExercise);
     },
 
     async listExercisesForSessions(
@@ -337,7 +341,7 @@ export function createD1CoachRepository(db: D1Database): CoachRepository {
           .bind(...chunk)
           .all<Record<string, unknown>>();
 
-        rows.push(...(result.results ?? []).map(mapExercise));
+        rows.push(...rowsOf(result).map(mapExercise));
       }
 
       return rows;
@@ -451,7 +455,7 @@ export function createD1CoachRepository(db: D1Database): CoachRepository {
         .bind(userId, sessionId)
         .all<Record<string, unknown>>();
 
-      return (result.results ?? []).map(mapRecommendation);
+      return rowsOf(result).map(mapRecommendation);
     },
 
     async findLatestRecommendation(

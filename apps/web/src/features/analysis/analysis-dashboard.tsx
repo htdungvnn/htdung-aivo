@@ -13,7 +13,7 @@ import {
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
-import { ErrorState } from "@aivo/ui";
+import { ErrorScreen, LoadingScreen } from "@aivo/ui";
 
 import { ANALYSIS_PERIODS, getAnalysisOverview } from "./api";
 import {
@@ -79,30 +79,21 @@ export function AnalysisDashboard() {
   useEffect(() => load(period), [load, period]);
 
   if (loadState === "loading") {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas">
-        <p className="text-sm text-muted">{t("analysis.loading")}</p>
-      </div>
-    );
+    return <LoadingScreen label={t("analysis.loading")} />;
   }
 
   if (loadState === "error") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-6">
-        <div className="max-w-md">
-          <ErrorState
-            headingLevel={1}
-            title={t("analysis.loadFailed")}
-            description={
-              errorMessage && errorMessage !== t("analysis.loadFailed")
-                ? errorMessage
-                : undefined
-            }
-            onRetry={() => load(period)}
-            retryLabel={t("common.tryAgain")}
-          />
-        </div>
-      </div>
+      <ErrorScreen
+        title={t("analysis.loadFailed")}
+        description={
+          errorMessage && errorMessage !== t("analysis.loadFailed")
+            ? errorMessage
+            : undefined
+        }
+        onRetry={() => load(period)}
+        retryLabel={t("common.tryAgain")}
+      />
     );
   }
 

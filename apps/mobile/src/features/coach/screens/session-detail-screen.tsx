@@ -6,9 +6,10 @@ import { paletteFor } from "@aivo/theme";
 
 import { AivoText } from "@/components/aivo-text";
 import { ErrorState } from "@/components/error-state";
+import { Metric } from "@/components/metric";
 import { Panel } from "@/components/panel";
 import { ScreenHeader } from "@/components/screen-header";
-import { FeatureRadius, FeatureSpacing } from "@/constants/feature-scale";
+import { FeatureSpacing } from "@/constants/feature-scale";
 import { Typography } from "@/constants/typography";
 import { useLocale } from "@/features/settings/locale-provider";
 import { useThemeMode } from "@/features/settings/theme-provider";
@@ -145,25 +146,6 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
   );
 }
 
-/**
- * One metric of the session.
- */
-function Metric({ label, value }: { label: string; value: string }) {
-  const { mode } = useThemeMode();
-  const colors = paletteFor(mode);
-
-  return (
-    <View style={[styles.metric, { backgroundColor: colors.mist }]}>
-      <AivoText style={[styles.metricLabel, { color: colors.muted }]}>
-        {label}
-      </AivoText>
-      <AivoText style={[styles.metricValue, { color: colors.ink }]}>
-        {value}
-      </AivoText>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   content: {
     gap: FeatureSpacing.md,
@@ -173,20 +155,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: FeatureSpacing.sm,
-  },
-  metric: {
-    flexGrow: 1,
-    flexBasis: "45%",
-    padding: FeatureSpacing.md,
-    borderRadius: FeatureRadius.md,
-    gap: 2,
-  },
-  metricLabel: {
-    ...Typography.caption,
-  },
-  metricValue: {
-    ...Typography.subheading,
-    fontWeight: "700",
   },
   exercise: {
     gap: 2,

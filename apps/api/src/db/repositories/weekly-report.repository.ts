@@ -22,31 +22,7 @@ import type {
   WeeklyReportRow,
 } from "../types";
 
-type D1Result<T> = { results?: T[] } | undefined;
-
-function firstRow<T>(result: D1Result<T>): T | null {
-  return result?.results?.[0] ?? null;
-}
-
-/**
- * Parse a JSON column.
- *
- * A malformed column never breaks the whole report: the caller receives the
- * fallback, so the user still sees the parts that are intact.
- */
-function parseJson<T>(value: unknown, fallback: T): T {
-  try {
-    const parsed = JSON.parse(String(value ?? "")) as unknown;
-
-    if (parsed !== null && parsed !== undefined) {
-      return parsed as T;
-    }
-  } catch {
-    // The column is not valid JSON: the fallback is used.
-  }
-
-  return fallback;
-}
+import { firstRow, parseJson, rowsOf } from "./shared";
 
 /**
  * Map a row of the weekly report table onto the row of the domain.
@@ -143,7 +119,7 @@ export function createD1WeeklyReportRepository(
         .bind(userId, limit)
         .all<Record<string, unknown>>();
 
-      return (result?.results ?? []).map(mapReport);
+      return rowsOf(result).map(mapReport);
     },
 
     async findReportByPeriod(

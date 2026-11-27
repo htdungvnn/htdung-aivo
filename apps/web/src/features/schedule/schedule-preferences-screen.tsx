@@ -8,7 +8,7 @@ import { scheduleDayKey, scheduleWorkoutTimeKey } from "@aivo/i18n";
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
-import { Button, ErrorState, Panel } from "@aivo/ui";
+import { Button, ErrorScreen, LoadingScreen, Panel } from "@aivo/ui";
 
 import { getSchedulePreferences, saveSchedulePreferences } from "./api";
 
@@ -90,25 +90,16 @@ export function SchedulePreferencesScreen() {
   );
 
   if (loadState === "loading") {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas">
-        <p className="text-sm text-muted">{t("schedule.loading")}</p>
-      </div>
-    );
+    return <LoadingScreen label={t("schedule.loading")} />;
   }
 
   if (loadState === "error" || !preferences) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-6">
-        <div className="max-w-md">
-          <ErrorState
-            headingLevel={1}
-            title={loadError ?? t("schedule.loadFailed")}
-            onRetry={() => load()}
-            retryLabel={t("common.tryAgain")}
-          />
-        </div>
-      </div>
+      <ErrorScreen
+        title={loadError ?? t("schedule.loadFailed")}
+        onRetry={() => load()}
+        retryLabel={t("common.tryAgain")}
+      />
     );
   }
 

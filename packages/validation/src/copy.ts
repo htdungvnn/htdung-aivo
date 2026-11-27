@@ -12,6 +12,3 @@ export const copyDescriptorSchema: z.ZodType<CopyDescriptor> = z.object({
   key: z.string().min(1),
   vars: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
 });
-
-/** The validation of a list of copy descriptors. */
-export const copyDescriptorListSchema = z.array(copyDescriptorSchema);

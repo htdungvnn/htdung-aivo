@@ -16,11 +16,7 @@ import type {
   UserRow,
 } from "../types";
 
-type D1Result<T> = { results?: T[] } | undefined;
-
-function firstRow<T>(result: D1Result<T>): T | null {
-  return result?.results?.[0] ?? null;
-}
+import { firstRow } from "./shared";
 
 const userColumns = `id, email, display_name, avatar_url, created_at, updated_at`;
 const identityColumns = `id, user_id, provider, provider_user_id, email, email_verified, created_at, updated_at`;

@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+import {
+  localDateSchema,
+  requireBoundedRange,
+  requireBothRangeEnds,
+  requireOrderedRange,
+} from "./date-range";
+
 /**
  * The shared analysis request validation.
  *
@@ -28,11 +35,6 @@ export const MAX_ANALYSIS_RANGE_DAYS = 366;
 
 /** The default period of the analysis. */
 export const DEFAULT_ANALYSIS_PERIOD = "30d" as const;
-
-/** A local date, as `YYYY-MM-DD`. */
-const localDateSchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "The date must be in the YYYY-MM-DD format.");
 
 /**
  * The timezone of the client.
@@ -80,46 +82,15 @@ export const analysisQuerySchema = z
       return;
     }
 
-    if (query.from && query.to) {
-      const from = Date.parse(`${query.from}T00:00:00Z`);
-      const to = Date.parse(`${query.to}T00:00:00Z`);
-
-      if (Number.isNaN(from) || Number.isNaN(to)) {
-        context.addIssue({
-          code: "custom",
-          path: ["from"],
-          message: "The range is not a valid date range.",
-        });
-        return;
-      }
-
-      if (from > to) {
-        context.addIssue({
-          code: "custom",
-          path: ["from"],
-          message: "The start of the range must not be after its end.",
-        });
-        return;
-      }
-
-      const days = Math.round((to - from) / 86_400_000) + 1;
-
-      if (days > MAX_ANALYSIS_RANGE_DAYS) {
-        context.addIssue({
-          code: "custom",
-          path: ["from"],
-          message: `The range must not cover more than ${MAX_ANALYSIS_RANGE_DAYS} days.`,
-        });
-      }
+    if (!requireBothRangeEnds(query, context)) {
+      return;
     }
 
-    if ((query.from && !query.to) || (!query.from && query.to)) {
-      context.addIssue({
-        code: "custom",
-        path: ["from"],
-        message: "An explicit range needs both a start and an end.",
-      });
+    if (!requireOrderedRange(query, context)) {
+      return;
     }
+
+    requireBoundedRange(query, context, MAX_ANALYSIS_RANGE_DAYS);
   });
 
 /** The weight the user measured, in kilograms. */
@@ -157,23 +128,11 @@ export const bodyMeasurementQuerySchema = z
     limit: z.coerce.number().int().min(1).max(500).optional(),
   })
   .superRefine((query, context) => {
-    // An explicit range needs both of its ends: a range without a start or
-    // without an end would silently read the whole history.
-    if ((query.from && !query.to) || (!query.from && query.to)) {
-      context.addIssue({
-        code: "custom",
-        path: ["from"],
-        message: "An explicit range needs both a start and an end.",
-      });
+    if (!requireBothRangeEnds(query, context)) {
+      return;
     }
 
-    if (query.from && query.to && query.from > query.to) {
-      context.addIssue({
-        code: "custom",
-        path: ["from"],
-        message: "The start of the range must not be after its end.",
-      });
-    }
+    requireOrderedRange(query, context);
   });
 
 export type AnalysisPeriodInput = z.infer<typeof analysisPeriodSchema>;

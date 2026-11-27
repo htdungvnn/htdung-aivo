@@ -197,18 +197,6 @@ export function exerciseNameKey(exerciseId: ExerciseId): TranslationKey {
   return `coach.exercise.${exerciseId}.name` as TranslationKey;
 }
 
-/**
- * True when the skip of an activity changes the day: a workout skipped
- * because the user is tired or sore is replaced by a recovery session, so
- * the day is read again.
- */
-export function skipChangesDay(
-  item: ScheduleItem,
-  reason: string | undefined,
-): boolean {
-  return item.type === "WORKOUT" && (reason === "TIRED" || reason === "SORE");
-}
-
 /** The dish the engine suggested for a meal, as stored in the metadata. */
 export type ScheduleMealSuggestionView = {
   mealId: string;

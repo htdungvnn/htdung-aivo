@@ -8,31 +8,7 @@ import type {
   ProgramTemplateRow,
 } from "../types";
 
-type D1Result<T> = { results?: T[] } | undefined;
-
-function firstRow<T>(result: D1Result<T>): T | null {
-  return result?.results?.[0] ?? null;
-}
-
-/**
- * Parse a JSON column.
- *
- * A malformed column never breaks the whole read: the caller receives the
- * fallback, so one broken row never costs the product its catalog.
- */
-function parseJson<T>(value: unknown, fallback: T): T {
-  try {
-    const parsed = JSON.parse(String(value ?? "")) as unknown;
-
-    if (parsed !== null && parsed !== undefined) {
-      return parsed as T;
-    }
-  } catch {
-    // The column is not valid JSON: the fallback is used.
-  }
-
-  return fallback;
-}
+import { firstRow, parseJson, rowsOf } from "./shared";
 
 /**
  * Map a row of the table of the observations onto the row of the domain.
@@ -144,7 +120,7 @@ export function createD1CatalogRepository(db: D1Database): CatalogRepository {
         .bind(foodId)
         .all<Record<string, unknown>>();
 
-      return (result?.results ?? []).map(mapPrice);
+      return rowsOf(result).map(mapPrice);
     },
 
     async listPriceObservationsFor(foodIds: string[]) {
@@ -164,7 +140,7 @@ export function createD1CatalogRepository(db: D1Database): CatalogRepository {
         .bind(...foodIds)
         .all<Record<string, unknown>>();
 
-      return (result?.results ?? []).map(mapPrice);
+      return rowsOf(result).map(mapPrice);
     },
 
     async listMealImages(mealIds: string[]) {
@@ -183,7 +159,7 @@ export function createD1CatalogRepository(db: D1Database): CatalogRepository {
         .bind(...mealIds)
         .all<Record<string, unknown>>();
 
-      return (result?.results ?? []).map(mapMealImage);
+      return rowsOf(result).map(mapMealImage);
     },
 
     async findExerciseGuide(exerciseId: ExerciseId) {
@@ -217,7 +193,7 @@ export function createD1CatalogRepository(db: D1Database): CatalogRepository {
         .bind(...exerciseIds)
         .all<Record<string, unknown>>();
 
-      return (result?.results ?? []).map(mapExerciseGuide);
+      return rowsOf(result).map(mapExerciseGuide);
     },
 
     async listProgramTemplates() {
@@ -229,7 +205,7 @@ export function createD1CatalogRepository(db: D1Database): CatalogRepository {
         )
         .all<Record<string, unknown>>();
 
-      return (result?.results ?? []).map(mapTemplate);
+      return rowsOf(result).map(mapTemplate);
     },
   };
 }

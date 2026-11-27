@@ -31,6 +31,8 @@ import type {
   SaveMealInput,
 } from "../types";
 
+import { firstRow, rowsOf } from "./shared";
+
 function mapAiMeal(row: Record<string, unknown>): AiMealRow {
   return {
     id: String(row["id"]),
@@ -47,12 +49,6 @@ function mapAiMeal(row: Record<string, unknown>): AiMealRow {
     promptVersion: String(row["prompt_version"]),
     createdAt: String(row["created_at"]),
   };
-}
-
-type D1Result<T> = { results?: T[] } | undefined;
-
-function firstRow<T>(result: D1Result<T>): T | null {
-  return result?.results?.[0] ?? null;
 }
 
 /**
@@ -315,7 +311,7 @@ export function createD1NutritionRepository(
         )
         .bind(scanId)
         .all<Record<string, unknown>>();
-      return (result?.results ?? []).map(mapCandidate);
+      return rowsOf(result).map(mapCandidate);
     },
 
     async markScanConfirmed(
@@ -425,7 +421,7 @@ export function createD1NutritionRepository(
         )
         .bind(mealId)
         .all<Record<string, unknown>>();
-      return (result?.results ?? []).map(mapMealFood);
+      return rowsOf(result).map(mapMealFood);
     },
 
     async listFirstMealFoodNames(
@@ -461,14 +457,6 @@ export function createD1NutritionRepository(
       return names;
     },
 
-    async listMealsByUser(userId: string): Promise<MealRow[]> {
-      const result = await db
-        .prepare(`${selectMeal} WHERE user_id = ?1 ORDER BY consumed_at DESC`)
-        .bind(userId)
-        .all<Record<string, unknown>>();
-      return (result?.results ?? []).map(mapMeal);
-    },
-
     async listMealsBetween(
       userId: string,
       from: string,
@@ -483,7 +471,7 @@ export function createD1NutritionRepository(
         )
         .bind(userId, from, to)
         .all<Record<string, unknown>>();
-      return (result?.results ?? []).map(mapMeal);
+      return rowsOf(result).map(mapMeal);
     },
 
     async deleteMeal(userId: string, mealId: string): Promise<boolean> {
@@ -599,7 +587,7 @@ export function createD1NutritionRepository(
         )
         .bind(userId)
         .all<Record<string, unknown>>();
-      return (result?.results ?? []).map(mapPlan);
+      return rowsOf(result).map(mapPlan);
     },
 
     async listMealPlanMeals(planId: string): Promise<MealPlanMealRow[]> {
@@ -614,7 +602,7 @@ export function createD1NutritionRepository(
         )
         .bind(planId)
         .all<Record<string, unknown>>();
-      return (result?.results ?? []).map(mapPlanMeal);
+      return rowsOf(result).map(mapPlanMeal);
     },
 
     async replaceMealPlanMeal(input: ReplaceMealPlanMealInput): Promise<void> {
@@ -695,7 +683,7 @@ export function createD1NutritionRepository(
         )
         .bind(userId)
         .all<Record<string, unknown>>();
-      return (result?.results ?? []).map(mapPreference);
+      return rowsOf(result).map(mapPreference);
     },
 
     async findFoodEstimates(nameKeys: string[]): Promise<FoodEstimateRow[]> {
@@ -716,7 +704,7 @@ export function createD1NutritionRepository(
         .bind(...nameKeys)
         .all<Record<string, unknown>>();
 
-      return (result?.results ?? []).map((row) => ({
+      return rowsOf(result).map((row) => ({
         nameKey: String(row["name_key"]),
         name: String(row["name"]),
         per100g: {
@@ -746,7 +734,7 @@ export function createD1NutritionRepository(
         )
         .bind(mealType, Math.max(1, Math.floor(limit)))
         .all<Record<string, unknown>>();
-      return (result?.results ?? []).map(mapAiMeal);
+      return rowsOf(result).map(mapAiMeal);
     },
 
     async saveAiMeal(input: SaveAiMealInput): Promise<AiMealRow> {

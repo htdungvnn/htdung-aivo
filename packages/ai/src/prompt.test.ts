@@ -137,6 +137,30 @@ describe("buildCompactPrompt", () => {
     expect(prompt.system).toContain("English");
   });
 
+  it("says a missing fact is unknown, so a model never guesses", () => {
+    const prompt = buildCompactPrompt({
+      role: "coach",
+      task: "Explain.",
+      facts: {},
+      locale: "vi",
+    });
+
+    expect(prompt.system).toMatch(/missing/i);
+  });
+
+  it("asks for plain text when the task is not JSON", () => {
+    const prompt = buildCompactPrompt({
+      role: "coach",
+      task: "Explain.",
+      facts: {},
+      locale: "vi",
+      format: "text",
+    });
+
+    expect(prompt.system).toContain("plain text only");
+    expect(prompt.system).not.toContain("JSON only");
+  });
+
   it("stays far below the old prompts", () => {
     const prompt = buildCompactPrompt({
       role: "coach",

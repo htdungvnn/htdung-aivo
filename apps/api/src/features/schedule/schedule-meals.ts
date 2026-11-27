@@ -18,7 +18,7 @@ import type {
 } from "../../db/types";
 import type { FeatureGuard } from "../billing/billing.guard";
 import { SubscriptionError } from "../billing/billing.errors";
-import { momentWindow } from "../weekly-report/weekly-report.service";
+import { momentWindow } from "@aivo/analytics";
 import {
   isPlausibleMeal,
   SCHEDULE_MEAL_PROMPT_VERSION,

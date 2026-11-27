@@ -5,6 +5,7 @@ import {
   evaluateMissions,
   generateMissions,
   levelForXp,
+  momentWindow,
   settleDay,
   streakMilestones,
   summarizeProgress,
@@ -612,22 +613,34 @@ export class MissionsService {
     date: string,
     timeZone: string,
   ): Promise<MissionObservationInput> {
-    const meals = await this.nutritionRepository.listMealsByUser(userId);
+    // The reads are bounded by the day: the observation of a day used to
+    // read every meal, every session and every measurement the user ever
+    // produced before it answered.
+    const window = momentWindow(date, date);
+
+    const [meals, sessions, measurements] = await Promise.all([
+      this.nutritionRepository.listMealsBetween(
+        userId,
+        window.from,
+        window.to,
+      ),
+      this.coachRepository.listSessions(userId, window.from, window.to),
+      this.bodyRepository.listMeasurements(
+        userId,
+        window.from,
+        window.to,
+        null,
+      ),
+    ]);
+
     const mealsOfDay = meals.filter(
       (meal) => this.localDate(meal.consumedAt, timeZone) === date,
     );
 
-    const sessions = await this.coachRepository.listSessions(userId, null, null);
     const sessionsOfDay = sessions.filter(
       (session) => this.localDate(session.startedAt, timeZone) === date,
     );
 
-    const measurements = await this.bodyRepository.listMeasurements(
-      userId,
-      null,
-      null,
-      null,
-    );
     const measuredOnDay = measurements.some(
       (measurement) =>
         this.localDate(measurement.measuredAt, timeZone) === date,

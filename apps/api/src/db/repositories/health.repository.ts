@@ -10,31 +10,7 @@ import type {
   HealthSnapshotRow,
 } from "../types";
 
-type D1Result<T> = { results?: T[] } | undefined;
-
-function firstRow<T>(result: D1Result<T>): T | null {
-  return result?.results?.[0] ?? null;
-}
-
-/**
- * Parse a JSON column.
- *
- * A malformed column never breaks the whole snapshot: the caller receives the
- * fallback, so the state of the user is never lost because of one column.
- */
-function parseJson<T>(value: unknown, fallback: T): T {
-  try {
-    const parsed = JSON.parse(String(value ?? "")) as unknown;
-
-    if (parsed !== null && parsed !== undefined) {
-      return parsed as T;
-    }
-  } catch {
-    // The column is not valid JSON: the fallback is used.
-  }
-
-  return fallback;
-}
+import { firstRow, parseJson, rowsOf } from "./shared";
 
 /**
  * Map a row of the snapshot table onto the row of the domain.
@@ -99,18 +75,21 @@ export function createD1HealthRepository(db: D1Database): HealthRepository {
       return row ? mapSnapshot(row) : null;
     },
 
-    async listSnapshotsBetween(userId: string, from: string, to: string) {
-      const result = await db
-        .prepare(
-          `SELECT ${SNAPSHOT_COLUMNS}
-           FROM "user_health_snapshot"
-           WHERE "user_id" = ? AND "date" >= ? AND "date" <= ?
-           ORDER BY "computed_at" ASC`,
-        )
-        .bind(userId, from, to)
-        .all<Record<string, unknown>>();
+    async findLastSnapshotBetween(userId: string, from: string, to: string) {
+      const row = firstRow(
+        await db
+          .prepare(
+            `SELECT ${SNAPSHOT_COLUMNS}
+             FROM "user_health_snapshot"
+             WHERE "user_id" = ? AND "date" >= ? AND "date" <= ?
+             ORDER BY "computed_at" DESC
+             LIMIT 1`,
+          )
+          .bind(userId, from, to)
+          .all<Record<string, unknown>>(),
+      );
 
-      return (result?.results ?? []).map(mapSnapshot);
+      return row ? mapSnapshot(row) : null;
     },
 
     async saveSnapshot(input) {

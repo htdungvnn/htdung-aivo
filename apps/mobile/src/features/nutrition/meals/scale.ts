@@ -10,11 +10,7 @@
  * card of the Meals is a step larger and the chip of a filter is a pill.
  */
 
-import {
-  FOREST_MIN_TOUCH_TARGET,
-  ForestRadius,
-  ForestSpacing,
-} from "@/constants/forest-scale";
+import { ForestRadius, ForestSpacing } from "@/constants/forest-scale";
 
 /** The spacing scale of the Meals destination. */
 export const MealsSpacing = ForestSpacing;
@@ -29,6 +25,3 @@ export const MealsRadius = {
   /** 16 px. The radius of a chip of a filter. */
   chip: 16,
 };
-
-/** The minimum height of a touch target of the Meals destination. */
-export const MEALS_MIN_TOUCH_TARGET = FOREST_MIN_TOUCH_TARGET;

@@ -120,10 +120,6 @@ describe("the context of the chat", () => {
 
     const tracked: NutritionRepository = {
       ...nutritionRepository,
-      listMealsByUser: async (userId) => {
-        calls.push("all");
-        return nutritionRepository.listMealsByUser(userId);
-      },
       listMealsBetween: async (userId, from, to) => {
         calls.push(`between:${from}:${to}`);
         return nutritionRepository.listMealsBetween(userId, from, to);

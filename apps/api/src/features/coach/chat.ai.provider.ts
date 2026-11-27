@@ -118,6 +118,11 @@ const MAX_QUESTION_CHARS = 600;
  * The conversation is the expensive part of a chat: every turn is paid for
  * again on every question. Only the most recent turns travel, each one
  * clamped, and the facts travel once, compacted, with the question.
+ *
+ * The answer is read by the interface, so it asks for a shape the interface
+ * can render: the sentence first, then the action, and nothing else. A model
+ * that answers with a paragraph and a trailing remark is a model whose
+ * answer has to be cut again on the client.
  */
 export function buildCoachChatMessages(input: {
   question: string;

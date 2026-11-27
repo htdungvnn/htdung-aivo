@@ -564,11 +564,6 @@ export function createMemoryNutritionRepository(): NutritionRepository {
 
       return names;
     },
-    async listMealsByUser(userId) {
-      return [...meals.values()]
-        .filter((meal) => meal.userId === userId)
-        .sort((a, b) => b.consumedAt.localeCompare(a.consumedAt));
-    },
     async listMealsBetween(userId, from, to) {
       return [...meals.values()]
         .filter((meal) => meal.userId === userId)
@@ -844,6 +839,24 @@ export function createMemoryCoachRepository(): CoachRepository {
         .filter((session) => !from || session.completedAt >= from)
         .filter((session) => !to || session.completedAt <= to)
         .sort((left, right) => right.completedAt.localeCompare(left.completedAt));
+    },
+    async findLatestSession(userId) {
+      return (
+        [...sessions.values()]
+          .filter((session) => session.userId === userId)
+          .sort((left, right) =>
+            right.completedAt.localeCompare(left.completedAt),
+          )[0] ?? null
+      );
+    },
+    async findOldestSession(userId) {
+      return (
+        [...sessions.values()]
+          .filter((session) => session.userId === userId)
+          .sort((left, right) =>
+            left.completedAt.localeCompare(right.completedAt),
+          )[0] ?? null
+      );
     },
     async listSessionExercises(sessionId) {
       return exercises.get(sessionId) ?? [];
@@ -1740,11 +1753,13 @@ export function createMemoryHealthRepository(): HealthRepository {
         right.computedAt.localeCompare(left.computedAt),
       )[0]!;
     },
-    async listSnapshotsBetween(userId: string, from: string, to: string) {
-      return [...snapshots.values()]
+    async findLastSnapshotBetween(userId: string, from: string, to: string) {
+      const rows = [...snapshots.values()]
         .filter((row) => row.userId === userId)
         .filter((row) => row.date >= from && row.date <= to)
-        .sort((left, right) => left.computedAt.localeCompare(right.computedAt));
+        .sort((left, right) => right.computedAt.localeCompare(left.computedAt));
+
+      return rows[0] ?? null;
     },
     async saveSnapshot(input) {
       const row: HealthSnapshotRow = {

@@ -8,7 +8,7 @@ import { weeklyDeliveryDayKey, weeklyDetailLevelKey } from "@aivo/i18n";
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
-import { ErrorState, Panel } from "@aivo/ui";
+import { ErrorScreen, LoadingScreen, Panel } from "@aivo/ui";
 
 import { getWeeklyReportPreferences, saveWeeklyReportPreferences } from "./api";
 
@@ -94,30 +94,21 @@ export function WeeklyReportPreferencesScreen() {
   );
 
   if (loadState === "loading") {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas">
-        <p className="text-sm text-muted">{t("weeklyReport.loading")}</p>
-      </div>
-    );
+    return <LoadingScreen label={t("weeklyReport.loading")} />;
   }
 
   if (loadState === "error" || !preferences) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-6">
-        <div className="max-w-md">
-          <ErrorState
-            headingLevel={1}
-            title={t("weeklyReport.loadFailed")}
-            description={
-              errorMessage && errorMessage !== t("weeklyReport.loadFailed")
-                ? errorMessage
-                : undefined
-            }
-            onRetry={() => load()}
-            retryLabel={t("common.tryAgain")}
-          />
-        </div>
-      </div>
+      <ErrorScreen
+        title={t("weeklyReport.loadFailed")}
+        description={
+          errorMessage && errorMessage !== t("weeklyReport.loadFailed")
+            ? errorMessage
+            : undefined
+        }
+        onRetry={() => load()}
+        retryLabel={t("common.tryAgain")}
+      />
     );
   }
 

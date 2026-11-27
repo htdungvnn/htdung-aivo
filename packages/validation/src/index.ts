@@ -57,6 +57,7 @@ export type ExchangeCodeRequest = z.infer<typeof exchangeCodeSchema>;
 export * from "./analysis";
 export * from "./body";
 export * from "./copy";
+export * from "./date-range";
 export * from "./onboarding";
 export * from "./profile";
 export * from "./nutrition";
