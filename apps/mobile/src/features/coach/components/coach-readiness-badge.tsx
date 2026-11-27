@@ -8,6 +8,8 @@ import { ForestRadius, ForestSpacing } from "@/constants/forest-scale";
 import { useForestColors } from "@/hooks/use-forest-colors";
 import { useLocale } from "@/features/settings/locale-provider";
 
+import { ReadinessDot } from "./readiness-dot";
+
 /**
  * The badge of the readiness of the coach.
  *
@@ -46,7 +48,7 @@ export function CoachReadinessBadge({
       style={[styles.badge, { backgroundColor: colors.surface }]}
       testID={testID ?? "coach-readiness-badge"}
     >
-      <View style={[styles.dot, { backgroundColor: tone }]} />
+      <ReadinessDot color={tone} />
       <AivoText style={[styles.label, { color: tone }]}>{label}</AivoText>
     </View>
   );
@@ -60,11 +62,6 @@ const styles = StyleSheet.create({
     borderRadius: ForestRadius.pill,
     paddingHorizontal: ForestSpacing.md,
     paddingVertical: 6,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
   },
   label: {
     ...Typography.caption,

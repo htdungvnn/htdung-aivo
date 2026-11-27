@@ -18,6 +18,7 @@ const VIEW = "src/features/coach/screens/workout-picker-view.tsx";
 const LIST = "src/features/coach/components/exercise-picker-list.tsx";
 const CHIPS = "src/features/coach/components/exercise-filter-chips.tsx";
 const BADGE = "src/features/coach/components/coach-readiness-badge.tsx";
+const DOT = "src/features/coach/components/readiness-dot.tsx";
 const READINESS = "src/features/coach/hooks/use-coach-readiness.ts";
 
 describe("the workout view of the Plan", () => {
@@ -43,6 +44,16 @@ describe("the workout view of the Plan", () => {
 
     // The static label of the design is never shown as such.
     expect(view).not.toContain('t("stitch.workout.ready")');
+  });
+
+  it("pulses the dot of the readiness, the way the design draws it", () => {
+    const badge = readFileSync(join(process.cwd(), BADGE), "utf8");
+    const dot = readFileSync(join(process.cwd(), DOT), "utf8");
+
+    expect(badge).toContain("ReadinessDot");
+    expect(dot).toContain("withRepeat");
+    // The pulse respects the setting of the system for less motion.
+    expect(dot).toContain("ReduceMotion.System");
   });
 
   it("keeps the history of the sessions one tap away", () => {
