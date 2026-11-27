@@ -11,7 +11,7 @@
  */
 
 import { authErrorMessage } from "./auth-error";
-import { copyKey, copyText, copyTextList } from "./copy-text";
+import { copyKey, copyText, copyTextList, copyTextParts } from "./copy-text";
 import { dictionaries, en, vi, type TranslationKey } from "./dictionaries";
 import { apiErrorKey, apiErrorMessage } from "./error-message";
 import { formatDate, formatNumber, formatWeight, formatWeightChange } from "./format";
@@ -55,6 +55,7 @@ import {
   type Locale,
 } from "./locale";
 import { translate, type TranslationVars } from "./translate";
+import { copyParts, copyPartsOf, type CopyPart } from "./copy-parts";
 import {
   weeklyComparisonLabel,
   weeklyMetricLabel,
@@ -67,8 +68,11 @@ export {
   apiErrorMessage,
   authErrorMessage,
   copyKey,
+  copyParts,
+  copyPartsOf,
   copyText,
   copyTextList,
+  copyTextParts,
   dictionaries,
   en,
   formatDate,
@@ -109,7 +113,14 @@ export {
   weeklyTrendKey,
   weeklyUnitKey,
 };
-export type { Locale, RelativeTimeInput, SubscriptionCopyKey, TranslationKey, TranslationVars };
+export type {
+  CopyPart,
+  Locale,
+  RelativeTimeInput,
+  SubscriptionCopyKey,
+  TranslationKey,
+  TranslationVars,
+};
 
 /**
  * Translate a key into the given locale.

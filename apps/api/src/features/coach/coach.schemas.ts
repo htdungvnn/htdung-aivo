@@ -211,6 +211,14 @@ export const exerciseGuidePhaseSchema = z.object({
   id: z.string(),
   title: copyDescriptorSchema,
   body: copyDescriptorSchema,
+  tag: copyDescriptorSchema.nullable(),
+});
+
+/** One mistake of the movement of an exercise. */
+export const exerciseGuideMistakeSchema = z.object({
+  id: z.string(),
+  title: copyDescriptorSchema,
+  body: copyDescriptorSchema,
 });
 
 /** The summary of the setup of the camera of an exercise. */
@@ -225,6 +233,7 @@ export const exerciseGuideSchema = z.object({
   anatomy: exerciseAnatomySchema.nullable(),
   targetMuscles: z.array(exerciseMuscleTargetSchema),
   phases: z.array(exerciseGuidePhaseSchema),
+  mistakes: z.array(exerciseGuideMistakeSchema),
   camera: exerciseCameraSummarySchema.nullable(),
   cameraAngle: z.enum([
     "FRONT",

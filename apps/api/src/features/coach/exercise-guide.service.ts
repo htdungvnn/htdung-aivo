@@ -2,12 +2,13 @@ import type {
   ApiErrorCode,
   CopyDescriptor,
   ExerciseGuideContent,
+  ExerciseGuideMistake,
   ExerciseGuidePhase,
   ExerciseId,
   ExerciseMuscleTarget,
 } from "@aivo/types";
 import { exerciseTargetMuscles } from "@aivo/analytics";
-import { cameraSetupOf } from "@aivo/coach-content";
+import { cameraSetupOf, EXERCISE_PROFILES } from "@aivo/coach-content";
 
 import type { CatalogRepository } from "../../db/types";
 
@@ -123,6 +124,7 @@ function readPhases(value: unknown): ExerciseGuidePhase[] {
     const record = entry as Record<string, unknown>;
     const title = readCopy(record["title"]);
     const body = readCopy(record["body"]);
+    const tag = readCopy(record["tag"]);
 
     if (!title) {
       continue;
@@ -132,6 +134,7 @@ function readPhases(value: unknown): ExerciseGuidePhase[] {
       id: String(record["id"] ?? phases.length),
       title,
       body: body ?? { key: "" },
+      tag,
     });
   }
 
@@ -159,6 +162,36 @@ function readCamera(value: unknown): ExerciseGuideContent["camera"] {
   }
 
   return { angle, body };
+}
+
+/**
+ * Read the mistakes of the movement out of the profile of the exercise.
+ *
+ * A mistake is exactly one rule of the exercise: the rule the coach
+ * corrects is the mistake the guide warns about. The title names the
+ * mistake and the body says what it costs.
+ *
+ * A rule without a body in the dictionary is dropped: a mistake the reader
+ * cannot act on is noise.
+ */
+function readMistakes(exerciseId: ExerciseId): ExerciseGuideMistake[] {
+  const profile = EXERCISE_PROFILES[exerciseId];
+
+  if (!profile) {
+    return [];
+  }
+
+  const mistakes: ExerciseGuideMistake[] = [];
+
+  for (const rule of profile.formRules) {
+    mistakes.push({
+      id: rule.id,
+      title: { key: `coach.guide.${rule.id}` },
+      body: { key: `coach.guide.mistake.${rule.id}.body` },
+    });
+  }
+
+  return mistakes;
 }
 
 /**
@@ -206,6 +239,7 @@ export class ExerciseGuideService {
       anatomy,
       targetMuscles,
       phases: readPhases(row.phases),
+      mistakes: readMistakes(exerciseId),
       camera: readCamera(row.camera),
       // The angle of the setup of the camera is read from the profile of the
       // exercise, so the badge of the guide never contradicts the session
