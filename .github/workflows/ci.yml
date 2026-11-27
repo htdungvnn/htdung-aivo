@@ -335,6 +335,17 @@ jobs:
       - name: Audit the dependencies
         run: pnpm audit --audit-level=high
 
+      # The repository is a pnpm workspace, and the lock file of the tree that
+      # is really built is `pnpm-lock.yaml` at the root.
+      #
+      # A lock file of another package manager describes a tree that nothing
+      # installs. It drifts away from the real one, it hides the advisories
+      # of the real tree from `pnpm audit`, and Dependabot opens its security
+      # updates against it, where the `workspace:` protocol cannot be resolved
+      # and the whole security run fails with `security_update_not_possible`.
+      - name: Check the lock files of the repository
+        run: node scripts/ci/check-lock-files.mjs
+
       - name: Scan the committed history for secrets
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
         env:

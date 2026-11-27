@@ -105,7 +105,8 @@ and the architecture of authentication, AI routing and subscription.
 pnpm docs:check
 ```
 
-The command runs the six scripts of `scripts/ci/`, which CI also runs:
+The command runs the six scripts of `scripts/ci/` that check the
+documentation, plus the check of the lock files, which CI also runs:
 
 | Script | Checks |
 | --- | --- |
@@ -115,3 +116,4 @@ The command runs the six scripts of `scripts/ci/`, which CI also runs:
 | `check-doc-migrations.mjs` | Every migration a document names exists. |
 | `check-navigation-routes.mjs` | The route table of the navigation note equals `packages/navigation`. |
 | `check-seed-data.mjs` | The files of the seed equal the packages they are generated from, and the seed applies to a fresh database. |
+| `check-lock-files.mjs` | The repository holds the one lock file of the workspace, `pnpm-lock.yaml` at the root. |
