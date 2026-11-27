@@ -16,6 +16,8 @@ import { COACH_SAMPLE_ICONS } from "./sample-icons";
  */
 const CHAT = "src/features/coach/screens/coach-chat-screen.tsx";
 const PICKER = "src/features/coach/screens/exercise-picker-screen.tsx";
+const PICKER_LIST = "src/features/coach/components/exercise-picker-list.tsx";
+const EXERCISE_CARD = "src/features/coach/components/exercise-card.tsx";
 const GUIDE_CARD = "src/features/coach/components/exercise-guide-card.tsx";
 const GUIDE_SCREEN = "src/features/coach/screens/exercise-guide-screen.tsx";
 const ANATOMY_CARD = "src/features/coach/components/exercise-anatomy-card.tsx";
@@ -53,9 +55,12 @@ describe("the sample messages of the coach", () => {
 describe("the guide of an exercise", () => {
   it("is one tap away from the picker", () => {
     const picker = readFileSync(join(process.cwd(), PICKER), "utf8");
+    const list = readFileSync(join(process.cwd(), PICKER_LIST), "utf8");
+    const card = readFileSync(join(process.cwd(), EXERCISE_CARD), "utf8");
 
-    expect(picker).toContain("guideOf");
-    expect(picker).toContain("/plan/workout/exercise/guide");
+    expect(picker).toContain("ExercisePickerList");
+    expect(list).toContain("/plan/workout/exercise/guide");
+    expect(card).toContain("guideOf");
   });
 
   it("shows the camera setup, the movement and the mistakes", () => {

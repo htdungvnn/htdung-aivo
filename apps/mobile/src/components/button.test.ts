@@ -20,8 +20,10 @@ const BUTTON = "src/components/button.tsx";
  */
 // The home screen left this list when its two buttons were removed at the
 // request of the product owner: it no longer carries an action of its own.
+// The workout home left this list when the "Tập luyện" tab of the Plan
+// page became the picker of the exercises: the cards of the picker are
+// rows, not actions of their own.
 const SCREENS = [
-  "src/features/coach/screens/coach-home-screen.tsx",
   "src/features/nutrition/screens/nutrition-home-screen.tsx",
 ];
 
@@ -55,23 +57,28 @@ describe("the button of the Mobile app", () => {
  * The accent marks exactly one action per screen. It is never a large
  * background and never two actions at the same time.
  */
-describe("the accent of the coach home", () => {
-  it("marks only the button that starts the session", () => {
-    const content = readFileSync(
+describe("the accent of the workout view", () => {
+  it("marks no action, because the view is a list of rows", () => {
+    const view = readFileSync(
       join(
         process.cwd(),
-        "src/features/coach/screens/coach-home-screen.tsx",
+        "src/features/coach/screens/workout-picker-view.tsx",
+      ),
+      "utf8",
+    );
+    const badge = readFileSync(
+      join(
+        process.cwd(),
+        "src/features/coach/components/coach-readiness-badge.tsx",
       ),
       "utf8",
     );
 
     // The badge of the readiness reads the brand, never the accent.
-    expect(content).toContain(
-      'style={[styles.readinessBadgeText, { color: badgeColor }]}',
-    );
-    expect(content).toContain("? colors.brand");
+    expect(badge).toContain("colors.brand");
+    expect(badge).not.toContain("variant=\"accent\"");
 
-    // The one action of the screen wears the accent.
-    expect(content).toContain('variant="accent"');
+    // The view carries no action of its own, so it marks no accent.
+    expect(view).not.toContain('variant="accent"');
   });
 });
