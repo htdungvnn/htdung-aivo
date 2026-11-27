@@ -331,33 +331,48 @@ The progress of a goal is measured against the weight the goal started from.
 That weight is read from the profile of the onboarding, and it falls back to
 the oldest measurement of the user when the profile does not carry one.
 
-### 6.7 The charts never draw on a device without a GPU
+### 6.7 The app stays on Skia 2, because Skia 3 breaks the iOS build
 
-Skia 3 renders with Graphite: Vulkan on Android and Metal on iOS. A device
-without a GPU Skia can render with still runs the app, but every canvas stays
-blank, so a chart would show nothing at all and the user would think there is
-no data.
+The app depends on `react-native-skia` `2.15.7`, and it must not move to Skia 3
+while `expo-mediapipe-pose` is installed.
 
-Two things follow from that, and both are build-time decisions of the app:
+Skia 3 renders with Graphite, which draws through Dawn, the WebGPU
+implementation. Dawn and MediaPipe each bundle their own Abseil, and the two
+copies do not agree on the layout of `raw_hash_set`: Dawn reads the H2 marker
+of the control byte at bit 23, MediaPipe at bit 20. The linker keeps one copy
+of the library, so the code of the other reads a control byte with the wrong
+bit positions.
 
-1. `apps/mobile/app.json` sets `android.minSdkVersion` to `26` through
-   `expo-build-properties`, because the Graphite binaries of Skia 3 are built
-   for API level 26. The default of React Native 0.88 is `24`.
-2. `apps/mobile/plugins/with-vulkan-optional.js` removes the declaration of
-   `android.hardware.vulkan.version` from the manifest of the app. The library
-   declares Vulkan as a required feature, and the Play Store would then stop
-   serving the app to every device without Vulkan 1.1.
+Dawn builds its map of the toggles when the first GPU is created, and the
+corrupted map makes the allocator see a pointer that was never allocated:
 
-The app therefore serves broadly and checks at runtime instead.
-`apps/mobile/src/features/analysis/charts/use-gpu-availability.ts` reads
-`Skia.gpu.isAvailable` once, and the charts render
-`ChartGpuNotice` instead of a canvas when the device cannot draw. The notice
-holds the numbers of the chart in the table below it, so the user never loses
-the data.
+```
+*** ___BUG_IN_CLIENT_OF_LIBMALLOC_POINTER_BEING_FREED_WAS_NOT_ALLOCATED
+    absl::container_internal::PrepareInsertSmallNonSoo
+    dawn::native::TogglesInfo::EnsureToggleNameToEnumMapInitialized
+    dawn::native::InstanceBase::Create
+    RNSkia::DawnContext::DawnContext
+    RNSkia::JsiSkApi::getGpu
+```
 
-A chart must not draw before the answer of the check is known, and it must not
-show the notice before it either: the notice would flash before the chart on
-every device. The chart shows nothing while the check runs.
+The process aborts with `SIGABRT` and the app dies on launch. Skia 2 renders
+with Ganesh and ships no Dawn at all, so there is only ever one Abseil in the
+binary and the two libraries never meet.
+
+Three guards keep this out:
+
+1. `apps/mobile/package.json` pins `react-native-skia` to a version of the 2
+   line.
+2. The lockfile must resolve no Dawn. `pnpm why react-native-webgpu-dawn` must
+   print nothing, and `grep -c dawn apps/mobile/ios/Podfile.lock` must print
+   `0`.
+3. Nothing may read `Skia.gpu`. The API only exists in Skia 3, and reading it
+   is what creates the Dawn instance that crashes.
+
+The constraint is removed when either library drops its bundled Abseil, or
+when the app stops using one of them. A future bump of `react-native-skia` to
+the 3 line must therefore be treated as a breaking change and checked against
+MediaPipe before it reaches `main`.
 
 ---
 

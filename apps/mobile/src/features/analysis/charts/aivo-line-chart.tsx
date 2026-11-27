@@ -17,8 +17,6 @@ import { AivoText } from "@/components/aivo-text";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { axisFont } from "./chart-font";
-import { ChartGpuNotice } from "./chart-gpu-notice";
-import { useGpuAvailability } from "./use-gpu-availability";
 import type { TranslationKey } from "@aivo/i18n";
 
 import {
@@ -104,7 +102,6 @@ export function AivoLineChart({
   const font = axisFont();
 
   const [pressedIndex, setPressedIndex] = useState<number | null>(null);
-  const { isChecking, canDraw } = useGpuAvailability();
 
   const pressState = useChartPressState({
     x: "",
@@ -134,13 +131,6 @@ export function AivoLineChart({
 
   if (rows.length === 0) {
     return null;
-  }
-
-  // A device without a GPU would draw a blank canvas, so the chart says it
-  // cannot be drawn instead of showing an empty box. While the check runs the
-  // chart shows nothing, because the notice would flash before the chart.
-  if (!canDraw) {
-    return isChecking ? null : <ChartGpuNotice height={height} />;
   }
 
   const yDomain = domainFor(domain, target);
