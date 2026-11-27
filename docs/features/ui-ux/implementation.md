@@ -41,8 +41,8 @@ apps/mobile      the Mobile interface and its theme constants
 | Copy (errors) | `packages/i18n/src/error-message.ts` | The mapping of an API error code to a localized sentence. |
 | Layout | `apps/web/src/features/navigation/app-shell.tsx` | The sidebar, the rail and the bottom navigation. |
 | Layout (Mobile) | `apps/mobile/src/app/(tabs)/_layout.tsx` | The bottom tab bar. |
-| Primitives (Web) | `packages/ui/src/*` | `Button`, `Card`, `Panel`, `EmptyState`, `ErrorState`. |
-| Primitives (Mobile) | `apps/mobile/src/components/{panel,empty-state,error-state}.tsx` | The Mobile equivalents. |
+| Primitives (Web) | `packages/ui/src/*` | `Button`, `Card`, `Panel`, `EmptyState`, `ErrorState`, `Metric`, `LoadingScreen`, `ErrorScreen`. |
+| Primitives (Mobile) | `apps/mobile/src/components/{panel,empty-state,error-state,metric}.tsx` | The Mobile equivalents. |
 | Scale (Mobile) | `apps/mobile/src/constants/feature-scale.ts` | `FeatureSpacing` and `FeatureRadius`, re-exported per feature. |
 
 ### 2.1 The tokens
@@ -116,8 +116,9 @@ screen calls instead of catching an error by hand.
 
 ### 3.1 The shared primitives are Web-only
 
-`packages/ui` holds `Button`, `Card`, `Panel`, `EmptyState` and `ErrorState`.
-They render DOM elements, so the Mobile client cannot import them.
+`packages/ui` holds `Button`, `Card`, `Panel`, `EmptyState`, `ErrorState`,
+`Metric`, `LoadingScreen` and `ErrorState`. They render DOM elements, so the
+Mobile client cannot import them.
 
 The Mobile equivalents live in `apps/mobile/src/components/`:
 
@@ -125,6 +126,7 @@ The Mobile equivalents live in `apps/mobile/src/components/`:
 packages/ui/src/panel.tsx                 →  apps/mobile/src/components/panel.tsx
 packages/ui/src/empty-state.tsx            →  apps/mobile/src/components/empty-state.tsx
 packages/ui/src/error-state.tsx            →  apps/mobile/src/components/error-state.tsx
+packages/ui/src/metric.tsx                 →  apps/mobile/src/components/metric.tsx
 ```
 
 The duplication is deliberate and it is the direct consequence of the
@@ -245,6 +247,20 @@ the source of the app, and found twelve defects. They are closed as well.
 | **U-30** | The empty state had no action and the error state was a centered title. | The empty state takes a label and an action, and both primitives follow the contract of the Web. |
 | **U-31** | The rows of the profile were bare `Pressable`s with a label and a `→` written as a text arrow. | The rows live in a panel and carry an icon of the Ionicons set and a real chevron. |
 | **U-32** | The numbers of the dashboard were formatted with a template literal, so a Vietnamese reader got `1234` where the Web gives `1.234`. | The dashboard formats its numbers with `formatNumber` of `@aivo/i18n`. |
+
+### 4.3 The primitives that were copied (2026-11-28)
+
+The same shape was written again and again, in one screen and then in
+another. The copies are now one primitive each.
+
+| # | What it was | What it became |
+| - | ----------- | --------------- |
+| **U-33** | The `Metric` component was written three times in the Web app — the detail of a session, the streak and the weekly report — and once more in the Mobile app. The four copies were the same four lines of Tailwind and the same two styles. | `packages/ui/src/metric.tsx` holds the Web primitive and `apps/mobile/src/components/metric.tsx` holds the Mobile one. They keep the same contract. |
+| **U-34** | The loading state and the failure state of a whole screen were written out in thirteen places: the same centered `<div>`, the same `<p>`, the same `max-w-md` wrapper. | `packages/ui/src/screen-state.tsx` holds `LoadingScreen` and `ErrorScreen`. The screens ask for a primitive and pass their own sentence. |
+
+The failure state that replaces a whole screen opens a heading of level one.
+The failure state that sits inside a screen keeps the level two of
+`ErrorState`.
 
 ---
 

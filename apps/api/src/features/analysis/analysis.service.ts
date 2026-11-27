@@ -9,6 +9,7 @@ import {
   calculateWorkoutAnalytics,
   countDays,
   enumerateDays,
+  momentWindow,
   previousRange,
   rangeFromStart,
   resolvePeriod,
@@ -59,6 +60,7 @@ import type {
 
 import type { AnalysisConfig } from "./analysis.config";
 import type { FeatureGuard } from "../billing/billing.guard";
+import { groupExercisesBySession } from "../coach/exercises-by-session";
 
 /**
  * The dependencies of the analysis service.
@@ -341,13 +343,6 @@ export class AnalysisService {
     const profile = await this.onboardingRepository.findProfile(userId);
     const plan = await this.onboardingRepository.findInitialPlan(userId);
 
-    const measurements = await this.bodyRepository.listMeasurements(
-      userId,
-      null,
-      null,
-      null,
-    );
-
     const oldest = await this.bodyRepository.findOldestMeasurement(userId);
     const firstDate = oldest
       ? toLocalDateKey(new Date(oldest.measuredAt), timeZone)
@@ -355,6 +350,18 @@ export class AnalysisService {
 
     const range = await this.resolveRange(userId, request, timeZone, now, firstDate);
     const previous = previousRange(range);
+
+    // Only the measurements of the window are read: the period of the
+    // request and the period before it, which the trend compares. The
+    // history of a user is never scanned to answer one request.
+    const window = momentWindow(previous.from, range.to);
+    const measurements = await this.bodyRepository.listMeasurements(
+      userId,
+      window.from,
+      window.to,
+      null,
+    );
+
     const weightMeasurements = measurements
       .map((measurement) => this.toWeightMeasurement(measurement, timeZone))
       .filter((measurement): measurement is WeightMeasurement => measurement !== null)
@@ -381,8 +388,7 @@ export class AnalysisService {
     const goal = calculateGoalAnalytics(body, this.resolveGoalType(profile?.data.primaryGoal), {
       startWeightKg: this.resolveGoalStartWeight(
         profile?.data.weightKg ?? null,
-        measurements,
-        timeZone,
+        oldest,
       ),
     });
 
@@ -554,7 +560,15 @@ export class AnalysisService {
     timeZone: string,
     plan: InitialPlanRow | null,
   ): Promise<NutritionAnalysis> {
-    const meals = await this.nutritionRepository.listMealsByUser(userId);
+    // The meals are read for the window of the period, not for the whole
+    // history: an analysis of a month used to read every meal the user ever
+    // logged before it answered.
+    const window = momentWindow(range.from, range.to);
+    const meals = await this.nutritionRepository.listMealsBetween(
+      userId,
+      window.from,
+      window.to,
+    );
 
     const days = this.aggregateMealsPerDay(meals, timeZone).filter(
       (day) => day.date >= range.from && day.date <= range.to,
@@ -682,6 +696,15 @@ export class AnalysisService {
   ): Promise<SessionContext[]> {
     const rows = await this.coachRepository.listSessions(userId, from, to);
 
+    // The exercises of every session are read in one query, not one query
+    // per session: an analysis of a month used to run a query per session
+    // before it answered.
+    const exercisesBySession = groupExercisesBySession(
+      await this.coachRepository.listExercisesForSessions(
+        rows.map((row) => row.id),
+      ),
+    );
+
     const sessions: SessionContext[] = [];
 
     for (const row of rows) {
@@ -692,9 +715,7 @@ export class AnalysisService {
       }
 
       const date = toLocalDateKey(moment, timeZone);
-      const exercises = await this.coachRepository.listSessionExercises(
-        row.id,
-      );
+      const exercises = exercisesBySession.get(row.id) ?? [];
 
       sessions.push({
         row,
@@ -848,31 +869,19 @@ export class AnalysisService {
    * typed then is the start of the goal. When the onboarding carries no
    * weight, the oldest measurement is the start instead: a goal without a
    * start has no progress to show.
+   *
+   * The oldest measurement is read on its own, because the read of the
+   * window of the request does not contain it.
    */
   private resolveGoalStartWeight(
     onboardingWeightKg: number | null,
-    measurements: { weightKg: number; measuredAt: string }[],
-    timeZone: string,
+    oldestMeasurement: { weightKg: number } | null,
   ): number | null {
     if (onboardingWeightKg !== null) {
       return onboardingWeightKg;
     }
 
-    const oldest = measurements[measurements.length - 1];
-
-    if (!oldest) {
-      return null;
-    }
-
-    const moment = new Date(oldest.measuredAt);
-
-    if (Number.isNaN(moment.getTime())) {
-      return null;
-    }
-
-    void timeZone;
-
-    return oldest.weightKg;
+    return oldestMeasurement?.weightKg ?? null;
   }
 
   /**

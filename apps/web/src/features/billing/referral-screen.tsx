@@ -7,7 +7,7 @@ import type { ReferralSummary } from "@aivo/types";
 
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
-import { ErrorState } from "@aivo/ui";
+import { ErrorScreen, LoadingScreen } from "@aivo/ui";
 
 import { getReferral, redeemReferral } from "./api";
 import { normalizeReferralCode, readReferralCode } from "./referral-storage";
@@ -121,25 +121,16 @@ export function ReferralScreen() {
   };
 
   if (loadState === "loading") {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas">
-        <p className="text-sm text-muted">{t("referral.loading")}</p>
-      </div>
-    );
+    return <LoadingScreen label={t("referral.loading")} />;
   }
 
   if (loadState === "error" || !summary) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-6">
-        <div className="max-w-md">
-          <ErrorState
-            headingLevel={1}
-            onRetry={() => load()}
-            retryLabel={t("common.tryAgain")}
-            title={t("referral.loadFailed")}
-          />
-        </div>
-      </div>
+      <ErrorScreen
+        onRetry={() => load()}
+        retryLabel={t("common.tryAgain")}
+        title={t("referral.loadFailed")}
+      />
     );
   }
 

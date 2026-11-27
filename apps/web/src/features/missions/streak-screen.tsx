@@ -9,7 +9,7 @@ import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
 import { shareLink } from "@aivo/navigation";
-import { ErrorState, Panel } from "@aivo/ui";
+import { ErrorScreen, LoadingScreen, Metric, Panel } from "@aivo/ui";
 
 import { getStreak, getStreakCalendar } from "./api";
 
@@ -130,25 +130,16 @@ export function StreakScreen() {
   useEffect(() => load(), [load]);
 
   if (loadState === "loading") {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas">
-        <p className="text-sm text-muted">{t("missions.loading")}</p>
-      </div>
-    );
+    return <LoadingScreen label={t("missions.loading")} />;
   }
 
   if (loadState === "error" || !calendar) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-6">
-        <div className="max-w-md">
-          <ErrorState
-            headingLevel={1}
-            title={errorMessage ?? t("missions.loadFailed")}
-            onRetry={() => load()}
-            retryLabel={t("common.tryAgain")}
-          />
-        </div>
-      </div>
+      <ErrorScreen
+        title={errorMessage ?? t("missions.loadFailed")}
+        onRetry={() => load()}
+        retryLabel={t("common.tryAgain")}
+      />
     );
   }
 
@@ -221,18 +212,6 @@ export function StreakScreen() {
           </ul>
         )}
       </Panel>
-    </div>
-  );
-}
-
-/**
- * One number of the summary of the streak.
- */
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-[var(--radius-card)] bg-mist px-4 py-3">
-      <dt className="text-xs tracking-wide text-muted">{label}</dt>
-      <dd className="mt-1 text-xl font-bold text-ink">{value}</dd>
     </div>
   );
 }

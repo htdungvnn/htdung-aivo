@@ -9,7 +9,7 @@ import { copyText } from "@aivo/i18n";
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
-import { ErrorState } from "@aivo/ui";
+import { ErrorScreen, LoadingScreen } from "@aivo/ui";
 
 import { getLatestWeeklyReport, getWeeklyReports } from "./api";
 import { periodTitle } from "./view-model";
@@ -85,30 +85,21 @@ export function WeeklyReportList() {
   useEffect(() => load(), [load]);
 
   if (loadState === "loading") {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas">
-        <p className="text-sm text-muted">{t("weeklyReport.loading")}</p>
-      </div>
-    );
+    return <LoadingScreen label={t("weeklyReport.loading")} />;
   }
 
   if (loadState === "error") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-6">
-        <div className="max-w-md">
-          <ErrorState
-            headingLevel={1}
-            title={t("weeklyReport.loadFailed")}
-            description={
-              errorMessage && errorMessage !== t("weeklyReport.loadFailed")
-                ? errorMessage
-                : undefined
-            }
-            onRetry={() => load()}
-            retryLabel={t("common.tryAgain")}
-          />
-        </div>
-      </div>
+      <ErrorScreen
+        title={t("weeklyReport.loadFailed")}
+        description={
+          errorMessage && errorMessage !== t("weeklyReport.loadFailed")
+            ? errorMessage
+            : undefined
+        }
+        onRetry={() => load()}
+        retryLabel={t("common.tryAgain")}
+      />
     );
   }
 

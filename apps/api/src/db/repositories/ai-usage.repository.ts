@@ -4,7 +4,7 @@ import type {
   CreateAiUsageInput,
 } from "../types";
 
-type D1Result<T> = { results?: T[] } | undefined;
+import { rowsOf } from "./shared";
 
 const USAGE_COLUMNS = `id, user_id, feature, task, model_tier, model, attempts,
   fallback_used, input_tokens, output_tokens, estimated_cost, actual_cost,
@@ -111,7 +111,7 @@ export function createD1AiUsageRepository(db: D1Database): AiUsageRepository {
         .bind(userId, limit)
         .all<Record<string, unknown>>();
 
-      return (result?.results ?? []).map(mapUsage);
+      return rowsOf(result).map(mapUsage);
     },
 
     async listUsageByFeature(
@@ -131,7 +131,7 @@ export function createD1AiUsageRepository(db: D1Database): AiUsageRepository {
         .bind(feature, from, to, limit)
         .all<Record<string, unknown>>();
 
-      return (result?.results ?? []).map(mapUsage);
+      return rowsOf(result).map(mapUsage);
     },
 
     async sumCostBetween(from: string, to: string) {

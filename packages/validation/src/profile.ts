@@ -79,4 +79,3 @@ export class ProfileError extends Error {
 }
 
 export type ProfilePreferencesInput = z.infer<typeof profilePreferencesSchema>;
-export type ProfileBodySchemaInput = z.infer<typeof profileBodySchema>;

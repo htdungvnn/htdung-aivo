@@ -23,7 +23,7 @@ import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 import { MealPhoto } from "@/src/features/nutrition/components/meal-photo";
 import { shortDateLabel } from "@/src/features/analysis/charts/chart-data";
 
-import { ErrorState, Paywall } from "@aivo/ui";
+import { ErrorScreen, LoadingScreen, Metric, Paywall } from "@aivo/ui";
 
 import { getWeeklyReport } from "./api";
 import { periodTitle, toMetricDisplay } from "./view-model";
@@ -78,30 +78,21 @@ export function WeeklyReportScreen({ reportId }: { reportId: string }) {
   useEffect(() => load(), [load]);
 
   if (loadState === "loading") {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas">
-        <p className="text-sm text-muted">{t("weeklyReport.loading")}</p>
-      </div>
-    );
+    return <LoadingScreen label={t("weeklyReport.loading")} />;
   }
 
   if (loadState === "error") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-6">
-        <div className="max-w-md">
-          <ErrorState
-            headingLevel={1}
-            title={t("weeklyReport.loadFailed")}
-            description={
-              errorMessage && errorMessage !== t("weeklyReport.loadFailed")
-                ? errorMessage
-                : undefined
-            }
-            onRetry={() => load()}
-            retryLabel={t("common.tryAgain")}
-          />
-        </div>
-      </div>
+      <ErrorScreen
+        title={t("weeklyReport.loadFailed")}
+        description={
+          errorMessage && errorMessage !== t("weeklyReport.loadFailed")
+            ? errorMessage
+            : undefined
+        }
+        onRetry={() => load()}
+        retryLabel={t("common.tryAgain")}
+      />
     );
   }
 
@@ -648,17 +639,5 @@ function MealPhotoGallery({ photos }: { photos: AnalysisMealPhoto[] }) {
         ))}
       </ul>
     </section>
-  );
-}
-
-/**
- * One metric of the report.
- */
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-[var(--radius-card)] bg-mist px-4 py-3">
-      <dt className="text-xs tracking-wide text-muted">{label}</dt>
-      <dd className="mt-1 text-xl font-bold text-ink">{value}</dd>
-    </div>
   );
 }

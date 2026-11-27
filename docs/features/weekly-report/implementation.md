@@ -137,6 +137,25 @@ email. §32, §40.1, §40.10.
 A report is sensitive wellness data. It is never written to the logs and it
 never leaves the API.
 
+### The reads of the report are bounded (2026-11-28)
+
+The report reads the state of the health of the user at the end of the
+period: the target that was in force and the recovery of the last day. It
+used to read every snapshot of the period and to pick the last one in the
+memory of the Worker.
+
+The read is now `findLastSnapshotBetween`, one row, and the index
+`(user_id, computed_at DESC)` of `user_health_snapshot` answers it in one
+step. The index `(user_id, date)` is no longer the answer to a query the
+product runs, and `migrations/0026_aivo_index_optimisation.sql` drops it.
+
+The index of the week of the program of the user is read with
+`findOldestSession`, one row, instead of every session of the user sorted in
+memory.
+
+The moments of a range of local days are `momentWindow` of `@aivo/analytics`,
+the shared window of every feature that reads days.
+
 ---
 
 ## 4. The API

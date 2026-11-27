@@ -167,16 +167,6 @@ export const missions = {
 } satisfies { vi: Record<string, string>; en: Record<string, string> };
 
 /**
- * The key of the title of a mission.
- *
- * The key is built from the kind of the mission, so the dictionary stays the
- * only place where the copy of a mission lives.
- */
-export function missionKindKey(kind: string): TranslationKey {
-  return `missions.kind.${kind}` as TranslationKey;
-}
-
-/**
  * The key of the title of a level.
  */
 export function missionLevelTitleKey(title: string): TranslationKey {

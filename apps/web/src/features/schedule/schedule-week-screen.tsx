@@ -9,7 +9,7 @@ import { scheduleDayKey, scheduleDayShortKey } from "@aivo/i18n";
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
-import { ErrorState } from "@aivo/ui";
+import { ErrorScreen, LoadingScreen } from "@aivo/ui";
 
 import { getScheduleWeek } from "./api";
 import { itemState, itemTitleKey } from "./view-model";
@@ -64,30 +64,21 @@ export function ScheduleWeekScreen() {
   useEffect(() => load(), [load]);
 
   if (loadState === "loading") {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas">
-        <p className="text-sm text-muted">{t("schedule.loading")}</p>
-      </div>
-    );
+    return <LoadingScreen label={t("schedule.loading")} />;
   }
 
   if (loadState === "error" || !week) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-6">
-        <div className="max-w-md">
-          <ErrorState
-            headingLevel={1}
-            title={t("schedule.loadFailed")}
-            description={
-              errorMessage && errorMessage !== t("schedule.loadFailed")
-                ? errorMessage
-                : undefined
-            }
-            onRetry={() => load()}
-            retryLabel={t("common.tryAgain")}
-          />
-        </div>
-      </div>
+      <ErrorScreen
+        title={t("schedule.loadFailed")}
+        description={
+          errorMessage && errorMessage !== t("schedule.loadFailed")
+            ? errorMessage
+            : undefined
+        }
+        onRetry={() => load()}
+        retryLabel={t("common.tryAgain")}
+      />
     );
   }
 

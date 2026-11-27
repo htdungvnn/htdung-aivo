@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { buildCompactPrompt } from "@aivo/ai";
+
 import type { AiModelRouter } from "../../ai/ai.router";
 import type { NutritionAIConfig } from "../nutrition.config";
 import type {
@@ -52,9 +54,22 @@ const visionAnswerSchema = z.object({
  * The prompt asks only for what the model can see. It explicitly forbids the
  * model from producing nutrition values, because the nutrition values must
  * come from the curated library and never from a model's guess.
+ *
+ * The prompt is built by the shared prompt layer, so the vision model reads
+ * the same rules as every other model of AIVO: it sees only what is in the
+ * picture, it never invents a number it cannot read, and a food it is unsure
+ * of is reported with a low confidence instead of a confident guess.
  */
-const VISION_PROMPT =
-  "List each food in the photo: name (English), localName (Vietnamese), estimated amount, confidence 0-1 (low if unsure). No nutrition values. JSON only.";
+const VISION_PROMPT = buildCompactPrompt({
+  role: "food scanner",
+  task: "Identify the food.",
+  rules: [
+    "List each food: name (English), localName (Vietnamese), estimated amount, confidence 0-1.",
+    "A food you cannot read clearly gets a low confidence. Never give nutrition values.",
+  ],
+  facts: {},
+  locale: "vi",
+}).system;
 
 /** The version of the prompt, recorded with the usage. */
 export const VISION_PROMPT_VERSION = "food-vision-v2";

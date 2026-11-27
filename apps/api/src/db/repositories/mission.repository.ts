@@ -17,11 +17,7 @@ import type {
   UserStreakRow,
 } from "../types";
 
-type D1Result<T> = { results?: T[] } | undefined;
-
-function firstRow<T>(result: D1Result<T>): T | null {
-  return result?.results?.[0] ?? null;
-}
+import { firstRow, rowsOf } from "./shared";
 
 /**
  * Map a row of the mission table onto the row of the domain.
@@ -105,7 +101,7 @@ export function createD1MissionRepository(db: D1Database): MissionRepository {
         .bind(userId, date)
         .all<Record<string, unknown>>();
 
-      return (result?.results ?? []).map(mapMission);
+      return rowsOf(result).map(mapMission);
     },
 
     async listMissionsBetween(userId: string, from: string, to: string) {
@@ -120,7 +116,7 @@ export function createD1MissionRepository(db: D1Database): MissionRepository {
         .bind(userId, from, to)
         .all<Record<string, unknown>>();
 
-      return (result?.results ?? []).map(mapMission);
+      return rowsOf(result).map(mapMission);
     },
 
     async findMission(userId: string, missionId: string) {
@@ -232,7 +228,7 @@ export function createD1MissionRepository(db: D1Database): MissionRepository {
         .bind(userId, from, to)
         .all<Record<string, unknown>>();
 
-      return (result?.results ?? []).map(mapProgress);
+      return rowsOf(result).map(mapProgress);
     },
 
     async saveProgress(input: SaveDailyProgressInput) {

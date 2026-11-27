@@ -15,11 +15,7 @@ import type {
   UsageReservationResult,
 } from "../types";
 
-type D1Result<T> = { results?: T[] } | undefined;
-
-function firstRow<T>(result: D1Result<T>): T | null {
-  return result?.results?.[0] ?? null;
-}
+import { firstRow, rowsOf } from "./shared";
 
 /**
  * Map a row of the subscription table onto the row of the domain.
@@ -225,7 +221,7 @@ export function createD1SubscriptionRepository(
         .bind(userId, limit)
         .all<Record<string, unknown>>();
 
-      return (result?.results ?? []).map(mapEvent);
+      return rowsOf(result).map(mapEvent);
     },
 
     async saveEvent(input: SaveSubscriptionEventInput) {
@@ -298,7 +294,7 @@ export function createD1SubscriptionRepository(
         .bind(userId)
         .all<Record<string, unknown>>();
 
-      return (result?.results ?? []).map(mapUsage);
+      return rowsOf(result).map(mapUsage);
     },
 
     async reserveUsage(input): Promise<UsageReservationResult> {
@@ -486,7 +482,7 @@ export function createD1SubscriptionRepository(
         .bind(...claims.map((claim) => claim.key))
         .all<{ user_id: string }>();
 
-      const owners = (result?.results ?? []).map((row) => String(row.user_id));
+      const owners = rowsOf(result).map((row) => String(row.user_id));
 
       return { conflict: owners.some((owner) => owner !== userId) };
     },

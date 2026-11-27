@@ -16,6 +16,7 @@ import {
   scaleToGrams,
   sumNutrition,
 } from "@aivo/nutrition-content";
+import { momentWindow } from "@aivo/analytics";
 
 import type { NutritionRepository } from "../../../db/types";
 import { generateToken } from "../../auth/crypto";
@@ -258,7 +259,10 @@ export class MealService {
     date: string,
     timeZone?: string,
   ): Promise<DailyNutrition> {
-    const meals = await this.ctx.repository.listMealsByUser(userId);
+    const meals = await this.ctx.repository.listMealsBetween(
+      userId,
+      ...this.dayWindow(date),
+    );
     const consumed = sumNutrition(
       meals
         .filter((meal) => localDate(meal.consumedAt, timeZone) === date)
@@ -279,7 +283,10 @@ export class MealService {
    * The meals of the user in a date range, newest first.
    */
   async listHistory(userId: string, from: string, to: string): Promise<Meal[]> {
-    const meals = await this.ctx.repository.listMealsByUser(userId);
+    const meals = await this.ctx.repository.listMealsBetween(
+      userId,
+      ...this.dayWindow(from, to),
+    );
 
     const inRange = meals.filter((meal) => {
       const date = localDate(meal.consumedAt);
@@ -304,7 +311,10 @@ export class MealService {
     date: string,
     timeZone?: string,
   ): Promise<Meal[]> {
-    const meals = await this.ctx.repository.listMealsByUser(userId);
+    const meals = await this.ctx.repository.listMealsBetween(
+      userId,
+      ...this.dayWindow(date),
+    );
 
     const ofDay = meals.filter(
       (meal) => localDate(meal.consumedAt, timeZone) === date,
@@ -561,6 +571,18 @@ export class MealService {
       source: input.source ?? "USER_ENTERED",
       confidence: null,
     };
+  }
+
+  /**
+   * The moments that cover a range of local days.
+   *
+   * The diary reads the meals of a day, never the whole history: a read of
+   * the diary used to load every meal the user ever logged.
+   */
+  private dayWindow(from: string, to?: string): [string, string] {
+    const window = momentWindow(from, to ?? from);
+
+    return [window.from, window.to];
   }
 
   /**

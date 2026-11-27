@@ -13,11 +13,7 @@ import type {
   UpdateOnboardingProfileInput,
 } from "../types";
 
-type D1Result<T> = { results?: T[] } | undefined;
-
-function firstRow<T>(result: D1Result<T>): T | null {
-  return result?.results?.[0] ?? null;
-}
+import { firstRow } from "./shared";
 
 /**
  * Parse the stored JSON payload.

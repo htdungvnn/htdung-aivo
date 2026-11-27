@@ -14,29 +14,7 @@ import type {
   ScheduleRepository,
 } from "../types";
 
-type D1Result<T> = { results?: T[] } | undefined;
-
-function firstRow<T>(result: D1Result<T>): T | null {
-  return result?.results?.[0] ?? null;
-}
-
-/**
- * Parse a JSON column of the database.
- *
- * A malformed document is treated as a missing one: the domain then falls
- * back to its defaults instead of failing the whole request.
- */
-function parseJson<T>(value: unknown, fallback: T): T {
-  if (typeof value !== "string" || value.trim().length === 0) {
-    return fallback;
-  }
-
-  try {
-    return JSON.parse(value) as T;
-  } catch {
-    return fallback;
-  }
-}
+import { firstRow, parseJson, rowsOf } from "./shared";
 
 /**
  * Map a row of the schedule table onto the row of the domain.
@@ -123,7 +101,7 @@ export function createD1ScheduleRepository(db: D1Database): ScheduleRepository {
         .bind(userId, date)
         .all<Record<string, unknown>>();
 
-      return (result?.results ?? []).map(mapItem);
+      return rowsOf(result).map(mapItem);
     },
 
     async listItemsBetween(userId: string, from: string, to: string) {
@@ -140,7 +118,7 @@ export function createD1ScheduleRepository(db: D1Database): ScheduleRepository {
         .bind(userId, from, to)
         .all<Record<string, unknown>>();
 
-      return (result?.results ?? []).map(mapItem);
+      return rowsOf(result).map(mapItem);
     },
 
     async findItem(userId: string, itemId: string) {

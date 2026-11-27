@@ -279,13 +279,6 @@ export type MissionRow = {
 };
 
 /**
- * The key of the name of a mission.
- */
-export function missionTitleKey(kind: string): TranslationKey {
-  return `missions.kind.${kind}` as TranslationKey;
-}
-
-/**
  * The insight of the period, as the card of the AI shows it.
  */
 export type InsightRow = {

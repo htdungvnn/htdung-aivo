@@ -2,6 +2,7 @@ import {
   addDays,
   buildWeeklyReport,
   enumerateDays,
+  momentWindow,
   previousWeekRange,
   resolveWeekRange,
   startOfWeek,
@@ -47,33 +48,14 @@ import type {
   WeeklyReportPreferenceRow,
   WeeklyReportRepository,
   WeeklyReportRow,
-  WorkoutExerciseRow,
   WorkoutSessionRow,
 } from "../../db/types";
 
 import type { WeeklyReportConfig } from "./weekly-report.config";
 import { WeeklyReportError } from "./weekly-report.errors";
 import type { FeatureGuard } from "../billing/billing.guard";
+import { groupExercisesBySession } from "../coach/exercises-by-session";
 import type { ProgramService } from "../program/program.service";
-
-/**
- * The moments that cover a range of local days, in any timezone.
- *
- * The rows are stored with UTC moments and the report works in local days. A
- * local day never starts more than 14 hours away from UTC, so one day of
- * margin on each side covers every timezone; the rows are then filtered by
- * their local day, which keeps the result exact.
- */
-export function momentWindow(
-  fromDate: string,
-  toDate: string,
-): { from: string; to: string } {
-  const day = 24 * 60 * 60 * 1000;
-  const from = new Date(Date.parse(`${fromDate}T00:00:00.000Z`) - day);
-  const to = new Date(Date.parse(`${toDate}T23:59:59.999Z`) + day);
-
-  return { from: from.toISOString(), to: to.toISOString() };
-}
 
 /**
  * The headline of a report that was stored before the copy became a
@@ -699,7 +681,7 @@ export class WeeklyReportService {
       windowMeasurements,
       latestMeasurement,
       oldestMeasurement,
-      snapshots,
+      lastSnapshot,
     ] = await Promise.all([
       this.onboardingRepository.findProfile(userId),
       this.onboardingRepository.findInitialPlan(userId),
@@ -710,11 +692,11 @@ export class WeeklyReportService {
       this.bodyRepository.listMeasurements(userId, window.from, window.to, null),
       this.bodyRepository.findLatestMeasurement(userId),
       this.bodyRepository.findOldestMeasurement(userId),
-      this.      healthRepository?.listSnapshotsBetween(
+      this.      healthRepository?.findLastSnapshotBetween(
         userId,
         previous.from,
         period.to,
-      ) ?? Promise.resolve([]),
+      ) ?? Promise.resolve(null),
     ]);
 
     const daysPerWeek = plan?.data.training.daysPerWeek ?? 3;
@@ -796,11 +778,11 @@ export class WeeklyReportService {
       // period. The plan is the baseline, and it is the fallback of a user
       // who never had an event.
       targetCalories:
-        this.lastTargetOfPeriod(snapshots, period)?.calories ??
+        this.targetOfLastSnapshot(lastSnapshot)?.calories ??
         plan?.data.nutrition?.dailyCalories ??
         null,
       targetProteinGrams:
-        this.lastTargetOfPeriod(snapshots, period)?.proteinGrams ??
+        this.targetOfLastSnapshot(lastSnapshot)?.proteinGrams ??
         plan?.data.nutrition?.proteinGrams ??
         null,
       missionDays: missionDays.filter(
@@ -829,7 +811,7 @@ export class WeeklyReportService {
       // The recovery of the week is the recovery of the last snapshot of the
       // period. A user who never had an event has no state, and the report
       // says so instead of guessing one.
-      recoveryState: this.recoveryOfPeriod(snapshots, period),
+      recoveryState: this.recoveryOfLastSnapshot(lastSnapshot),
       averageSleepMinutes: null,
       // AIVO has no source of sleep yet, so the target comes from the
       // questionnaire and the measurement stays missing.
@@ -851,20 +833,10 @@ export class WeeklyReportService {
    * The snapshot is the conclusion of the engine at a moment, so the last
    * snapshot of the period carries the target the user actually followed.
    */
-  private lastTargetOfPeriod(
-    snapshots: HealthSnapshotRow[],
-    period: { from: string; to: string },
+  private targetOfLastSnapshot(
+    snapshot: HealthSnapshotRow | null,
   ): HealthSnapshotNutritionTarget | null {
-    const ofPeriod = snapshots.filter(
-      (snapshot) =>
-        snapshot.date >= period.from &&
-        snapshot.date <= period.to &&
-        snapshot.nutritionTarget !== null,
-    );
-
-    const last = ofPeriod[ofPeriod.length - 1] ?? null;
-
-    return last?.nutritionTarget ?? null;
+    return snapshot?.nutritionTarget ?? null;
   }
 
   /**
@@ -873,18 +845,10 @@ export class WeeklyReportService {
    * The recovery is the one of the last snapshot of the period. A period
    * without a snapshot has no recovery, and the report says so.
    */
-  private recoveryOfPeriod(
-    snapshots: HealthSnapshotRow[],
-    period: { from: string; to: string },
+  private recoveryOfLastSnapshot(
+    snapshot: HealthSnapshotRow | null,
   ): WeeklyReportEngineInput["recoveryState"] {
-    const ofPeriod = snapshots.filter(
-      (snapshot) =>
-        snapshot.date >= period.from && snapshot.date <= period.to,
-    );
-
-    const last = ofPeriod[ofPeriod.length - 1] ?? null;
-
-    switch (last?.recovery) {
+    switch (snapshot?.recovery) {
       case "GOOD":
         return "mostly_ready";
       case "MODERATE":
@@ -914,15 +878,11 @@ export class WeeklyReportService {
 
     // The exercises of every session in one read, instead of one read per
     // session.
-    const allExercises = await this.coachRepository.listExercisesForSessions(
-      rows.map((row) => row.id),
+    const exercisesBySession = groupExercisesBySession(
+      await this.coachRepository.listExercisesForSessions(
+        rows.map((row) => row.id),
+      ),
     );
-    const exercisesBySession = new Map<string, WorkoutExerciseRow[]>();
-    for (const exercise of allExercises) {
-      const list = exercisesBySession.get(exercise.sessionId) ?? [];
-      list.push(exercise);
-      exercisesBySession.set(exercise.sessionId, list);
-    }
 
     const sessions: WeeklySessionInput[] = [];
 
@@ -1214,21 +1174,13 @@ export class WeeklyReportService {
     userId: string,
     period: { from: string; to: string },
   ): Promise<number> {
-    const rows = await this.coachRepository.listSessions(userId, null, null);
-
-    if (rows.length === 0) {
-      return 0;
-    }
-
-    const first = rows
-      .map((row) => row.completedAt)
-      .sort((left, right) => left.localeCompare(right))[0];
+    const first = await this.coachRepository.findOldestSession(userId);
 
     if (!first) {
       return 0;
     }
 
-    const start = startOfWeek(first.slice(0, 10));
+    const start = startOfWeek(first.completedAt.slice(0, 10));
     const current = startOfWeek(period.from);
 
     const weeks = Math.floor(

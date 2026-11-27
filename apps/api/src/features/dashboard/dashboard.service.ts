@@ -10,6 +10,7 @@ import {
   calculateWorkoutAnalytics,
   countDays,
   enumerateDays,
+  momentWindow,
   prepareSeries,
   previousRange,
   resolvePeriod,
@@ -57,6 +58,7 @@ import type {
 } from "../../db/types";
 
 import type { DashboardConfig } from "./dashboard.config";
+import { groupExercisesBySession } from "../coach/exercises-by-session";
 
 /**
  * The dependencies of the dashboard service.
@@ -169,10 +171,14 @@ export class DashboardService {
     const profile = await this.onboardingRepository.findProfile(userId);
     const plan = await this.onboardingRepository.findInitialPlan(userId);
 
+    // Only the measurements of the window are read: the period of the
+    // request and the period before it, which the trend compares. The
+    // history of a user is never scanned to answer one request.
+    const measurementWindow = momentWindow(previous.from, range.to);
     const measurements = await this.bodyRepository.listMeasurements(
       userId,
-      null,
-      null,
+      measurementWindow.from,
+      measurementWindow.to,
       null,
     );
 
@@ -217,7 +223,15 @@ export class DashboardService {
       },
     );
 
-    const meals = await this.nutritionRepository.listMealsByUser(userId);
+    // The meals are read for the window of the period and of the previous
+    // one, not for the whole history: a dashboard used to read every meal the
+    // user ever logged before it answered.
+    const mealsWindow = momentWindow(previous.from, range.to);
+    const meals = await this.nutritionRepository.listMealsBetween(
+      userId,
+      mealsWindow.from,
+      mealsWindow.to,
+    );
     const mealsPerDay = this.aggregateMealsPerDay(meals, timeZone);
 
     const nutritionPlan = plan?.data.nutrition ?? null;
@@ -748,6 +762,15 @@ export class DashboardService {
   ): Promise<SessionContext[]> {
     const rows = await this.coachRepository.listSessions(userId, from, to);
 
+    // The exercises of every session are read in one query, not one query
+    // per session: a dashboard of a month used to run a query per session
+    // before it answered.
+    const exercisesBySession = groupExercisesBySession(
+      await this.coachRepository.listExercisesForSessions(
+        rows.map((row) => row.id),
+      ),
+    );
+
     const sessions: SessionContext[] = [];
 
     for (const row of rows) {
@@ -758,7 +781,7 @@ export class DashboardService {
       }
 
       const date = toLocalDateKey(moment, timeZone);
-      const exercises = await this.coachRepository.listSessionExercises(row.id);
+      const exercises = exercisesBySession.get(row.id) ?? [];
 
       sessions.push({
         row,

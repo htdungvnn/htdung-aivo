@@ -11,7 +11,7 @@ import { ApiError, getWorkoutSession } from "./api";
 import { useLocale } from "@/src/features/settings/locale-provider";
 import { useFailureMessage } from "@/src/features/settings/use-failure-message";
 
-import { ErrorState, Panel } from "@aivo/ui";
+import { ErrorState, Metric, Panel } from "@aivo/ui";
 
 /**
  * The detail of one workout session.
@@ -202,18 +202,6 @@ export function SessionDetailScreen({ sessionId }: { sessionId: string }) {
           )}
         </section>
       </div>
-    </div>
-  );
-}
-
-/**
- * One metric of the session.
- */
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-[var(--radius-card)] bg-mist px-4 py-3">
-      <dt className="text-xs tracking-wide text-muted">{label}</dt>
-      <dd className="mt-1 text-xl font-bold text-ink">{value}</dd>
     </div>
   );
 }

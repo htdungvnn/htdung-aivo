@@ -16,6 +16,7 @@ export {
   countDays,
   dateKeyToUtc,
   enumerateDays,
+  momentWindow,
   previousRange,
   rangeFromStart,
   resolvePeriod,

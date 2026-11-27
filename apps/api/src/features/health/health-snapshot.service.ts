@@ -155,13 +155,7 @@ export class HealthSnapshotService {
   async ensureLatest(userId: string): Promise<HealthSnapshot | null> {
     const latest = await this.getLatest(userId);
 
-    const sessions = await this.coachRepository.listSessions(
-      userId,
-      null,
-      null,
-    );
-
-    const lastSession = sessions[0];
+    const lastSession = await this.coachRepository.findLatestSession(userId);
 
     // The user never trained: there is no state to compute.
     if (!lastSession) {
