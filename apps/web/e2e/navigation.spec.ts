@@ -425,6 +425,7 @@ test.describe("the navigation", () => {
       "/progress/analysis",
       "/profile/notifications",
       "/profile/support",
+      "/profile/referral",
       "/user-info",
     ]) {
       const response = await page.goto(path);

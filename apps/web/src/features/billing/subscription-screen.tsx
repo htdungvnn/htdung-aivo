@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import Link from "next/link";
+
 import type {
   EntitlementsResponse,
   FeatureUsage,
@@ -607,6 +609,25 @@ export function SubscriptionScreen() {
         ) : null}
 
         <ReferralPanel />
+
+        {/*
+          The screen of the program.
+
+          The panel above shows the code of the user. The screen carries the
+          program of the invitation, so the panel offers the way to it.
+        */}
+        <Link
+          className="flex items-center justify-between rounded-[var(--radius-panel)] border border-line bg-surface px-6 py-5 transition-colors hover:bg-mist"
+          data-testid="subscription-referral-link"
+          href="/profile/referral"
+        >
+          <span className="text-[1.0625rem] font-semibold text-ink">
+            {t("referral.openProgram")}
+          </span>
+          <span aria-hidden="true" className="text-muted">
+            &rarr;
+          </span>
+        </Link>
 
         <section
           className="rounded-[var(--radius-panel)] border border-line bg-surface p-8"

@@ -120,6 +120,7 @@ A route outside the app belongs to no destination.
 /profile/privacy
 /profile/support
 /profile/subscription
+/profile/referral
 /user-info
 ```
 
@@ -127,7 +128,7 @@ Every route carries a `placeholder` flag. A route whose feature is not
 implemented yet keeps the flag `true`, and both clients answer it with the
 placeholder screen instead of a 404, so a deep link never leads nowhere.
 
-At the time of writing, 52 of the 59 routes are implemented and 7 are
+At the time of writing, 54 of the 61 routes are implemented and 7 are
 placeholders.
 
 | Placeholder route | Why it is a placeholder |
@@ -610,6 +611,30 @@ screens and the two clients do not have to look the same.
 
 The `Panel` of `apps/mobile/src/components/panel.tsx` is untouched: the
 screens that are not the settings keep the palette of the product.
+
+---
+
+## 10.7 The program of the invitation (2026-11-27)
+
+The program of the invitation has an address of its own on both clients:
+`/profile/referral`. It belongs to the **Profile** destination, because it is
+a part of the plan of the user, and it opens from the subscription screen of
+both clients.
+
+The Web app had the panel of the program but not the address: the route was
+in the tree and the screen answered with a 404, and the test of the shared
+tree and the check of the route table of this note both failed.
+
+| Part | Where |
+| --- | --- |
+| The route | `packages/navigation/src/routes.ts`: `/profile/referral` belongs to the `profile` destination |
+| The screen on Mobile | `apps/mobile/src/app/(tabs)/profile/referral/index.tsx`, `apps/mobile/src/features/billing/screens/referral-screen.tsx` |
+| The screen on the Web | `apps/web/app/(app)/profile/referral/page.tsx`, `apps/web/src/features/billing/referral-screen.tsx` |
+| The way in | The subscription screen of both clients: `referral.openProgram` opens the address |
+| The tests | `apps/web/src/features/navigation/routes.test.ts`, `apps/web/e2e/navigation.spec.ts` |
+
+The numbers of the program come from the server on both clients, so the
+rules of the program are never written twice.
 
 ---
 
