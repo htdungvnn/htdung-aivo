@@ -63,7 +63,16 @@
             "./assets/fonts/PlusJakartaSans.ttf"
           ]
         }
-      ]
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
+        }
+      ],
+      "./plugins/with-vulkan-optional"
     ],
     "experiments": {
       "typedRoutes": true,

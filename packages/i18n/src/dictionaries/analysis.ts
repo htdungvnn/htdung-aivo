@@ -108,6 +108,8 @@ export const analysis = {
     "analysis.chart.recoveryTitle": "Trạng thái hồi phục",
     "analysis.chart.summary": "Biểu đồ {label} từ {from} đến {to}.",
     "analysis.chart.noValue": "Chưa có dữ liệu",
+    "analysis.chart.gpuUnavailable":
+      "Thiết bị này không hỗ trợ vẽ biểu đồ. Số liệu vẫn hiển thị bên dưới.",
     "analysis.insights.empty":
       "Chưa có nhận xét nào. Hãy ghi nhận cân nặng, bữa ăn và buổi tập để bắt đầu.",
     "analysis.insights.attention": "Cần chú ý",
@@ -224,6 +226,8 @@ export const analysis = {
     "analysis.chart.recoveryTitle": "Recovery state",
     "analysis.chart.summary": "The {label} chart from {from} to {to}.",
     "analysis.chart.noValue": "No data",
+    "analysis.chart.gpuUnavailable":
+      "This device cannot draw a chart. The numbers are still below.",
     "analysis.insights.empty":
       "No insight yet. Log your weight, your meals and your sessions to get started.",
     "analysis.insights.attention": "Needs attention",
