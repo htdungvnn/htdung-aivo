@@ -3,8 +3,8 @@ name: CI
 # The quality gate for pull requests and for pushes to main.
 #
 # Every job in this workflow is required: the branch protection rules should
-# require `Quality`, `Security`, `Web end-to-end tests` and `Mobile CI` to
-# pass before a pull request can be merged.
+# require `Quality`, `Docs`, `Database`, `Security`, `Web end-to-end tests` and
+# `Mobile CI` to pass before a pull request can be merged.
 
 on:
   pull_request:
@@ -230,11 +230,72 @@ jobs:
         run: node scripts/ci/check-navigation-routes.mjs
 
       # The curated food library carries the prices and the program library
-      # carries the templates of the weeks. The generated migration is
-      # committed, so a package that changed without regenerating it leaves
-      # the seed and the packages silently disagreeing.
-      - name: Check the seed of the common data
+      # carries the templates of the weeks. The files of the seed are
+      # generated, so a package that changed without regenerating them leaves
+      # the seed and the packages silently disagreeing. The check also builds
+      # a fresh database and asserts that the seed is applied to it.
+      - name: Check the seed of AIVO
         run: node scripts/ci/check-seed-data.mjs
+
+  # The gate of the database.
+  #
+  # The check of the seed builds a database in memory with `node:sqlite`,
+  # which proves that the SQL of the seed is valid. It does not prove that
+  # the seed applies to the schema the migrations really create, because the
+  # in-memory database runs the migrations of the repository and not the
+  # migrations of Wrangler.
+  #
+  # This job applies the migrations and the seed to a local D1 database with
+  # Wrangler, the tool that runs in production. A seed that fails here would
+  # fail in the release, and the release is the wrong place to find out.
+  database:
+    name: Database
+    needs: changes
+    if: needs.changes.outputs.any == 'true'
+    runs-on: >-
+      ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
+          && '["ubuntu-latest"]'
+          || '["self-hosted","macOS","ARM64","aivo"]') }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
+
+      # The script applies the migrations and then the seed to a local
+      # database. It is the same script the release runs against the remote
+      # database, so the two never drift apart.
+      #
+      # The local database starts empty on every run, so the job proves that
+      # the seed builds a database that does not exist yet.
+      - name: Build the database from the migrations and the seed
+        run: node scripts/apply-seed.mjs --local
+
+      # The rows are asserted after the seed, so a seed that applies without
+      # writing anything is a failure and not a silent success.
+      - name: Assert the rows of the seed
+        working-directory: apps/api
+        run: |
+          set -euo pipefail
+          pnpm exec wrangler d1 execute aivo --local --command \
+            "SELECT (SELECT count(*) FROM nutrition_price_observation) AS prices,
+                    (SELECT count(*) FROM catalog_program_template) AS templates,
+                    (SELECT count(*) FROM catalog_exercise_guide) AS guides,
+                    (SELECT count(*) FROM ai_control) AS ai_control;" \
+            --json > "$RUNNER_TEMP/seed.json"
+          cat "$RUNNER_TEMP/seed.json"
+          prices="$(jq -r '.[0].results[0].prices // 0' < "$RUNNER_TEMP/seed.json")"
+          templates="$(jq -r '.[0].results[0].templates // 0' < "$RUNNER_TEMP/seed.json")"
+          guides="$(jq -r '.[0].results[0].guides // 0' < "$RUNNER_TEMP/seed.json")"
+          controls="$(jq -r '.[0].results[0].ai_control // 0' < "$RUNNER_TEMP/seed.json")"
+          if [ "$prices" -eq 0 ] || [ "$templates" -eq 0 ] || [ "$guides" -eq 0 ] || [ "$controls" -eq 0 ]; then
+            echo "::error::The seed did not write every table. prices=$prices templates=$templates guides=$guides ai_control=$controls"
+            exit 1
+          fi
+          echo "The seed wrote $prices prices, $templates templates, $guides guides and $controls switches."
 
   security:
     name: Security

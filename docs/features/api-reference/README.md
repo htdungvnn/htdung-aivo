@@ -354,6 +354,7 @@ change, so it cannot drift.
 | `GET`  | `/coach/workout-sessions/:sessionId` | Read a workout session     |
 | `GET`  | `/coach/body-state`              | Read the body state            |
 | `GET`  | `/coach/recommendations`         | Read the recommendations       |
+| `GET`  | `/coach/exercises/:exerciseId/guide` | Read the guide of an exercise |
 | `POST` | `/coach/chat`                    | Ask the coach a question       |
 | `GET`  | `/coach/chat/conversations`      | List the conversations         |
 | `GET`  | `/coach/chat/conversations/:conversationId` | Read a conversation   |

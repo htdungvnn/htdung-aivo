@@ -7,6 +7,7 @@ import {
   createClock,
   createMemoryAuthRepository,
   createMemoryBodyRepository,
+  createMemoryCatalogRepository,
   createMemoryCoachChatRepository,
   createMemoryCoachRepository,
   createMemoryHealthRepository,
@@ -58,6 +59,7 @@ function createApp() {
     repository,
     chatRepository,
     healthRepository,
+    catalogRepository: createMemoryCatalogRepository(),
     contextBuilder: new CoachChatContextBuilder({
       bodyRepository: createMemoryBodyRepository(),
       coachRepository: repository,

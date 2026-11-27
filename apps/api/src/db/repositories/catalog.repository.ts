@@ -1,7 +1,8 @@
-import type { ProgramDay, ProgramFocus, PriceSource } from "@aivo/types";
+import type { ExerciseId, ProgramDay, ProgramFocus, PriceSource } from "@aivo/types";
 
 import type {
   CatalogRepository,
+  ExerciseGuideRow,
   MealImageRow,
   PriceObservationRow,
   ProgramTemplateRow,
@@ -77,9 +78,48 @@ function mapMealImage(row: Record<string, unknown>): MealImageRow {
   };
 }
 
+/**
+ * Map a row of the table of the guides of the exercises onto the row of the
+ * domain.
+ */
+function mapExerciseGuide(row: Record<string, unknown>): ExerciseGuideRow {
+  return {
+    exerciseId: String(row["exercise_id"]) as ExerciseId,
+    anatomyKey:
+      row["anatomy_key"] === null || row["anatomy_key"] === undefined
+        ? null
+        : String(row["anatomy_key"]),
+    anatomyUrl:
+      row["anatomy_url"] === null || row["anatomy_url"] === undefined
+        ? null
+        : String(row["anatomy_url"]),
+    anatomyMediaType:
+      row["anatomy_media_type"] === null ||
+      row["anatomy_media_type"] === undefined
+        ? null
+        : String(row["anatomy_media_type"]),
+    anatomyWidth:
+      row["anatomy_width"] === null || row["anatomy_width"] === undefined
+        ? null
+        : Number(row["anatomy_width"]),
+    anatomyHeight:
+      row["anatomy_height"] === null || row["anatomy_height"] === undefined
+        ? null
+        : Number(row["anatomy_height"]),
+    phases: String(row["phases"] ?? "[]"),
+    camera:
+      row["camera"] === null || row["camera"] === undefined
+        ? null
+        : String(row["camera"]),
+    createdAt: String(row["created_at"]),
+  };
+}
+
 const PRICE_COLUMNS = `id, food_id, price_vnd, observed_at, source, created_at`;
 
 const MEAL_IMAGE_COLUMNS = `meal_id, object_key, public_url, media_type, width, height, created_at`;
+
+const EXERCISE_GUIDE_COLUMNS = `exercise_id, anatomy_key, anatomy_url, anatomy_media_type, anatomy_width, anatomy_height, phases, camera, created_at`;
 
 const TEMPLATE_COLUMNS = `id, focus, days_per_week, days, version, created_at`;
 
@@ -146,6 +186,40 @@ export function createD1CatalogRepository(db: D1Database): CatalogRepository {
       return (result?.results ?? []).map(mapMealImage);
     },
 
+    async findExerciseGuide(exerciseId: ExerciseId) {
+      const row = firstRow(
+        await db
+          .prepare(
+            `SELECT ${EXERCISE_GUIDE_COLUMNS}
+             FROM "catalog_exercise_guide"
+             WHERE "exercise_id" = ?1`,
+          )
+          .bind(exerciseId)
+          .all<Record<string, unknown>>(),
+      );
+
+      return row ? mapExerciseGuide(row) : null;
+    },
+
+    async listExerciseGuides(exerciseIds: ExerciseId[]) {
+      if (exerciseIds.length === 0) {
+        return [];
+      }
+
+      const placeholders = exerciseIds.map((_, index) => `?${index + 1}`).join(", ");
+
+      const result = await db
+        .prepare(
+          `SELECT ${EXERCISE_GUIDE_COLUMNS}
+           FROM "catalog_exercise_guide"
+           WHERE "exercise_id" IN (${placeholders})`,
+        )
+        .bind(...exerciseIds)
+        .all<Record<string, unknown>>();
+
+      return (result?.results ?? []).map(mapExerciseGuide);
+    },
+
     async listProgramTemplates() {
       const result = await db
         .prepare(
@@ -156,21 +230,6 @@ export function createD1CatalogRepository(db: D1Database): CatalogRepository {
         .all<Record<string, unknown>>();
 
       return (result?.results ?? []).map(mapTemplate);
-    },
-
-    async findProgramTemplate(id: string) {
-      const row = firstRow(
-        await db
-          .prepare(
-            `SELECT ${TEMPLATE_COLUMNS}
-             FROM "catalog_program_template"
-             WHERE "id" = ?1`,
-          )
-          .bind(id)
-          .all<Record<string, unknown>>(),
-      );
-
-      return row ? mapTemplate(row) : null;
     },
   };
 }

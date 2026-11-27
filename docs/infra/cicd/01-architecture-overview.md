@@ -73,6 +73,7 @@ push to `main` is never cancelled, so a release is never interrupted.
 | `changes`   | —          | always                                    | Classifies the changed workspaces with `scripts/ci/detect-changes.sh` |
 | `quality`   | `changes`  | any workspace changed                     | `turbo run lint`, `check-types`, `test` and `build` with `--filter=...[$base]` |
 | `docs`      | `changes`  | any workspace, document or script changed | The six checks of the documentation, described below       |
+| `database`  | `changes`  | any workspace changed                     | Builds a local D1 database from the migrations and the seed |
 | `security`  | —          | always                                    | `pnpm audit`, gitleaks scan, secret-file check              |
 | `web-e2e`   | `changes`  | `apps/web/**` or `packages/**` changed    | Playwright suite against `vite preview`                     |
 | `mobile-ci` | `changes`  | `apps/mobile/**` or `packages/**` changed | Mobile type check, unit tests and Expo dependency check     |
@@ -280,7 +281,7 @@ documentation with the code:
 | `scripts/ci/check-doc-paths.mjs`        | Every path the documentation names with the tree of the repository. |
 | `scripts/ci/check-doc-migrations.mjs`   | Every migration the documentation names with `apps/api/migrations`. |
 | `scripts/ci/check-navigation-routes.mjs`| The route table of the navigation note with `packages/navigation/src/routes.ts`. |
-| `scripts/ci/check-seed-data.mjs`        | The generated seed migration with the curated food library and the program templates of the packages. |
+| `scripts/ci/check-seed-data.mjs`        | The files of the seed with the packages they are generated from, and the database the seed applies to. |
 
 The language check is deliberately narrow. AIVO is a Vietnam-first product,
 so the documentation quotes the copy of the interface, the names of the
@@ -331,6 +332,31 @@ file. It performs four checks:
 > API. Without the permission the action failed with
 > `RequestError [HttpError]: Resource not accessible by integration` and the
 > secret scan never ran on a pull request.
+
+**The database job builds the database.** The seed of AIVO is the data the
+product reads but never writes: the observed prices of the curated library,
+the templates of the programs, the guides of the exercises and the state of
+the switch of the AI.
+
+The job applies the migrations of `apps/api/migrations` and the files of
+`packages/seed/sql` to a local D1 database with Wrangler, the tool that runs
+in production, and asserts that every table of the seed holds a row. The
+local database starts empty on every run, so the job proves that the seed
+builds a database that does not exist yet.
+
+```bash
+# The same command the release runs, against the remote database.
+node scripts/apply-seed.mjs --remote --seed-only
+```
+
+The check of the docs job, `scripts/ci/check-seed-data.mjs`, compares the
+committed files with the output of the builders of `packages/seed` and builds
+the same database in memory with `node:sqlite`. The two checks are
+complementary: the first proves that the seed and the packages agree, the
+second proves that the seed applies to the schema the migrations create.
+
+The details are in the runbook, section 9.4 of
+[`03-the-preview-flow.md`](03-the-preview-flow.md).
 
 **The gitleaks allow list lives in `.gitleaks.toml`.** It extends the default
 ruleset and only adds path exclusions and a few placeholder patterns:

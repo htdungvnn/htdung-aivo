@@ -148,6 +148,7 @@ export * from "./body";
 export * from "./coach";
 export * from "./copy";
 export * from "./dashboard";
+export * from "./exercise-guide";
 export * from "./health";
 export * from "./missions";
 export * from "./navigation";

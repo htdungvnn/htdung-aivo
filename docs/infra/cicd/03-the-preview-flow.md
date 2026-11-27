@@ -159,6 +159,55 @@ schema change is a manual operation.
 Because step 4 is destructive and manual, the preferred path is always to fix
 the code and move forward, not to revert the schema.
 
+### 9.4 The seed of AIVO
+
+The seed is the data the product reads but never writes: the observed prices
+of the curated library, the templates of the programs, the guides of the
+exercises and the state of the switch of the AI.
+
+**The seed is data, never schema.** The tables are created by the migrations
+of `apps/api/migrations`, and the rows are written by the files of
+`packages/seed/sql`. A migration and a seed file never travel together, so a
+change of the schema never rewrites the rows and a release can apply them in
+the order it needs.
+
+**The seed is generated, never written by hand.** The files of
+`packages/seed/sql` are the output of the builders of `packages/seed`, and
+the output is committed. A deploy never depends on the generator running.
+
+```bash
+# Regenerate the files after a change of the packages.
+node scripts/generate-seed-data.mjs
+```
+
+**The seed is idempotent.** Every statement is `INSERT OR IGNORE`, so
+applying the seed twice writes the same rows and never fails. A row an
+operator changed by hand is never overwritten by the seed.
+
+**The release applies the seed after the migrations.** The step is skipped
+when no file of the seed changed, so a release that touches nothing of the
+seed does not write to the database for nothing.
+
+```bash
+# Apply the migrations and the seed to the local database.
+node scripts/apply-seed.mjs --local
+
+# Apply the rows only, to the remote database.
+node scripts/apply-seed.mjs --remote --seed-only
+```
+
+**The gate of the database.** The `Database` job of `ci.yml` applies the
+migrations and the seed to a local D1 database with Wrangler, and asserts
+that every table of the seed holds a row. The local database starts empty on
+every run, so the job proves that the seed builds a database that does not
+exist yet.
+
+The check of the docs job, `scripts/ci/check-seed-data.mjs`, compares the
+committed files with the output of the builders and builds the same database
+in memory with `node:sqlite`. The two checks are complementary: the first
+proves that the seed and the packages agree, the second proves that the seed
+applies to the schema the migrations create.
+
 ---
 
 ## 10. Rollback

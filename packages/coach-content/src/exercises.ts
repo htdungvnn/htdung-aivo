@@ -1326,20 +1326,6 @@ export const EXERCISE_PROFILES: Record<ExerciseId, ExerciseProfile> = {
   PLANK_SHOULDER_TAP,
 };
 
-/**
- * The version of every profile.
- *
- * The version is part of the tracking result, so a session can be traced back
- * to the calibration it was measured with.
- */
-export const EXERCISE_PROFILE_VERSIONS: Record<ExerciseId, string> =
-  Object.fromEntries(
-    (Object.keys(EXERCISE_PROFILES) as ExerciseId[]).map((id) => [
-      id,
-      EXERCISE_PROFILES[id].version,
-    ]),
-  ) as Record<ExerciseId, string>;
-
 /** The exercises the coach advertises. */
 export const SUPPORTED_EXERCISE_IDS = Object.keys(
   EXERCISE_PROFILES,

@@ -26,6 +26,7 @@ import {
 import { resolver } from "hono-openapi";
 
 import { currentMealSlot, hourInTimeZone } from "@aivo/analytics";
+import { effectivePrice } from "@aivo/nutrition-content";
 
 import type {
   CatalogRepository,
@@ -195,6 +196,14 @@ export type NutritionRouteDependencies = {
   scanService: FoodScanService;
   recommendationService: RecommendationService;
   planService: MealPlanService;
+  /**
+   * The catalog of the common data of the product.
+   *
+   * The catalog holds the observations of the prices. It is optional so that
+   * the routes stay usable without it: a food without an observation falls
+   * back to the price of the package.
+   */
+  catalogRepository: CatalogRepository | null;
   /**
    * The store of the photos of the meals.
    *
@@ -830,24 +839,46 @@ export const NUTRITION_ROUTES: RouteSpecification<
       const query = c.req.query("query") ?? "";
       const foods = await deps.mealService.searchFoods(query);
 
+      // The price of a food is the latest observation of the seed, and the
+      // price of the package is the fallback. The rule is a pure function of
+      // `packages/nutrition-content`, so the route only reads the rows and
+      // never decides which price wins.
+      const observations = await deps.catalogRepository
+        ?.listPriceObservationsFor(foods.map((food) => food.id))
+        .catch(() => []);
+
+      const prices = new Map(
+        (observations ?? []).map((observation) => [
+          observation.foodId,
+          observation,
+        ]),
+      );
+
       return c.json({
-        foods: foods.map((food) => ({
-          id: food.id,
-          name: food.name,
-          nameEn: food.nameEn,
-          category: food.category,
-          typicalServingGrams: food.typicalServingGrams,
-          nutritionPer100g: food.per100g,
-          price:
-            food.priceVnd === undefined
-              ? null
-              : {
-                  amount: food.priceVnd,
-                  currency: "VND",
-                  source: "CURATED_ESTIMATE",
-                  observedAt: food.priceObservedAt ?? null,
-                },
-        })),
+        foods: foods.map((food) => {
+          const price = effectivePrice(
+            food,
+            prices.get(food.id) ? [prices.get(food.id)!] : [],
+          );
+
+          return {
+            id: food.id,
+            name: food.name,
+            nameEn: food.nameEn,
+            category: food.category,
+            typicalServingGrams: food.typicalServingGrams,
+            nutritionPer100g: food.per100g,
+            price:
+              price === null
+                ? null
+                : {
+                    amount: price.priceVnd,
+                    currency: "VND",
+                    source: price.source,
+                    observedAt: price.observedAt,
+                  },
+          };
+        }),
       });
     },
   },
@@ -1265,6 +1296,7 @@ export function createNutritionRoutes(options: NutritionRoutesOptions) {
       guard: options.guard ?? null,
     }),
     planService,
+    catalogRepository: options.catalogRepository ?? null,
     authOptions: {
       repository: options.authRepository,
       sessionSecret: options.config.sessionSecret,

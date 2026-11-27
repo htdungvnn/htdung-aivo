@@ -415,3 +415,9 @@ export {
   type WeeklyReportEngineInput,
   type WeeklySessionInput,
 } from "./weekly-report";
+
+export {
+  exerciseTargetMuscles,
+  MINIMUM_TARGET_SHARE,
+  TARGET_MUSCLE_COUNT,
+} from "./exercise-guide";

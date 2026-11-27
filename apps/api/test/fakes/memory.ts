@@ -74,6 +74,8 @@ import type {
   WorkoutExerciseRow,
   WorkoutSessionRow,
 } from "../../src/db/types";
+import type { ExerciseGuideRow } from "../../src/db/types";
+import type { ExerciseId } from "@aivo/types";
 import type { EmailService } from "../../src/features/auth/email.service";
 
 /**
@@ -1778,11 +1780,13 @@ export function createMemoryCatalogRepository(
     prices?: PriceObservationRow[];
     images?: MealImageRow[];
     templates?: ProgramTemplateRow[];
+    guides?: ExerciseGuideRow[];
   } = {},
 ): CatalogRepository {
   const prices = [...(seed.prices ?? [])];
   const images = [...(seed.images ?? [])];
   const templates = [...(seed.templates ?? [])];
+  const guides = [...(seed.guides ?? [])];
 
   return {
     async listPriceObservations(foodId: string) {
@@ -1798,11 +1802,14 @@ export function createMemoryCatalogRepository(
     async listMealImages(mealIds: string[]) {
       return images.filter((row) => mealIds.includes(row.mealId));
     },
+    async findExerciseGuide(exerciseId: ExerciseId) {
+      return guides.find((row) => row.exerciseId === exerciseId) ?? null;
+    },
+    async listExerciseGuides(exerciseIds: ExerciseId[]) {
+      return guides.filter((row) => exerciseIds.includes(row.exerciseId));
+    },
     async listProgramTemplates() {
       return templates;
-    },
-    async findProgramTemplate(id: string) {
-      return templates.find((row) => row.id === id) ?? null;
     },
   };
 }
