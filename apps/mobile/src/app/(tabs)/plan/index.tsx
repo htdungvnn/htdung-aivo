@@ -8,7 +8,7 @@ import { PageTabsHeader, TABBED_CONTENT_TOP } from "@/components/page-tabs-heade
 import { UserInfoButton } from "@/components/user-info-button";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { Typography } from "@/constants/typography";
-import { CoachHomeContent } from "@/features/coach/screens/coach-home-screen";
+import { WorkoutPickerView } from "@/features/coach/screens/workout-picker-view";
 import { StreakCard } from "@/features/missions/components/streak-card";
 import { FinishSetupPrompt } from "@/features/onboarding/components/finish-setup-prompt";
 import { GoalOfDay } from "@/features/plan/components/goal-of-day";
@@ -79,23 +79,15 @@ export default function PlanScreen() {
         >
           {/* A change of tab mounts the other view and fades it in. */}
           {view === "workout" ? (
+            /*
+              The workout view.
+
+              The view is the picker of the design: the question of the
+              header, the readiness of the body and the list of the
+              exercises of the catalogue.
+            */
             <ViewFade key={view}>
-              {/*
-                The hero of the workout: the title of the view and the
-                question it answers. The forest palette paints both, so the
-                view belongs to the Plan page.
-              */}
-              <View style={styles.hero}>
-                <AivoText style={[styles.heroTitle, { color: colors.ink }]}>
-                  {t("plan.workout.title")}
-                </AivoText>
-
-                <AivoText style={[styles.heroSubtitle, { color: colors.muted }]}>
-                  {t("plan.workout.subtitle")}
-                </AivoText>
-              </View>
-
-              <CoachHomeContent />
+              <WorkoutPickerView />
             </ViewFade>
           ) : (
             <ViewFade key="plan">
@@ -142,8 +134,5 @@ const styles = StyleSheet.create({
   },
   heroTitle: {
     ...Typography.heading,
-  },
-  heroSubtitle: {
-    ...Typography.small,
   },
 });

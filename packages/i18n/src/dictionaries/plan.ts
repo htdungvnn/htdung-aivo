@@ -39,12 +39,8 @@ export const plan = {
     "plan.goal.level": "Cấp {level}",
     "plan.goal.xp": "{earned} / {required} XP",
     "plan.goal.xpTarget": "/ {required} XP",
-    "plan.workout.title": "Bắt đầu buổi tập",
-    "plan.workout.subtitle": "Nên làm gì và vì sao?",
     "plan.workout.suggestions": "GỢI Ý ({count} bài)",
     "plan.workout.suggestionsHint": "Phù hợp thể trạng",
-    "plan.workout.tip":
-      "AIVO sẽ tự động căn chỉnh khối lượng bài tập theo mức năng lượng tức thì của bạn.",
     "plan.workout.duration": "{minutes} phút",
   },
   en: {
@@ -80,12 +76,8 @@ export const plan = {
     "plan.goal.level": "Level {level}",
     "plan.goal.xp": "{earned} / {required} XP",
     "plan.goal.xpTarget": "/ {required} XP",
-    "plan.workout.title": "Start a session",
-    "plan.workout.subtitle": "What should I do and why?",
     "plan.workout.suggestions": "SUGGESTIONS ({count})",
     "plan.workout.suggestionsHint": "Fits your condition",
-    "plan.workout.tip":
-      "AIVO adjusts the weight of the exercises to your energy level as it is right now.",
     "plan.workout.duration": "{minutes} min",
   },
 } as const;

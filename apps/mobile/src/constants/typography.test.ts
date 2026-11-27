@@ -18,7 +18,7 @@ const SOURCES = [
   "src/app/(tabs)/profile/index.tsx",
   "src/features/analysis/screens/analysis-screen.tsx",
   "src/features/billing/screens/subscription-screen.tsx",
-  "src/features/coach/screens/coach-home-screen.tsx",
+  "src/features/coach/screens/workout-picker-view.tsx",
   "src/features/coach/screens/exercise-picker-screen.tsx",
   "src/features/coach/screens/exercise-guide-screen.tsx",
   "src/features/coach/screens/coach-chat-screen.tsx",

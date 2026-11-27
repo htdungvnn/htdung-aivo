@@ -126,8 +126,8 @@ deployed before the clients read them.
 | `POST /coach/workout-sessions` | — | not used (the session by camera is a Mobile feature) | `workout-session-screen.tsx` → `/plan/workout/session` |
 | `GET /coach/workout-sessions` | — | `/coach`, `/coach/history` | `useWorkoutSessions` → `/plan/workout/history` |
 | `GET /coach/workout-sessions/:id` | — | `/plan/workout/session/:sessionId` | `useWorkoutSession` → same URL |
-| `GET /coach/body-state` | — | `/coach` | `CoachHomeContent` (`/plan?view=workout`), `/plan/workout/summary` |
-| `GET /coach/recommendations` | — (see §9) | `/coach` | `CoachHomeContent`, `/plan/workout/summary` |
+| `GET /coach/body-state` | — | `/coach` | `useCoachReadiness` → the badge of the workout view (`/plan?view=workout`), `/plan/workout/summary` |
+| `GET /coach/recommendations` | — (see §9) | `/coach` | `CoachSuggestions` (`/plan?view=workout`), `/plan/workout/summary` |
 | `POST /coach/chat` | `AI_COACH` | `/coach/chat/new`, `/coach/chat/:id` with paywall | `useCoachConversation`, `CoachChatScreen` with paywall |
 | `GET /coach/chat/conversations` | — | `/coach/chat` | `useCoachConversations` → `/coach`, `/coach/chat` |
 | `GET /coach/chat/conversations/:id` | — | `/coach/chat/:id` | `useCoachConversation` → `/coach/chat/:id` |
