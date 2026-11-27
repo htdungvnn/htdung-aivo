@@ -286,7 +286,7 @@ the app share one visual language. The palette lives in
 | --- | --- |
 | The palette of the field | `@aivo/theme`, through `useForestColors` |
 | The blocks of the plan | `apps/mobile/src/features/plan/components/*` |
-| The view of the workout | `apps/mobile/src/features/coach/screens/coach-home-screen.tsx` |
+| The view of the workout | `apps/mobile/src/features/coach/screens/workout-picker-view.tsx` |
 | The switch of the two views | `apps/mobile/src/components/page-tabs-header.tsx` |
 | The copy of the new blocks | `packages/i18n/src/dictionaries/plan.ts` |
 
@@ -294,6 +294,15 @@ The workout view renders inside the forest field, so it reads the palette of
 the page and not the palette of the coach screens. The shared `Button` accepts
 a palette for the same reason: the one action of the view wears the solid
 green of the brand.
+
+The "Tập luyện" tab of the page is the picker of the exercises, the design
+of the Stitch project `htdung-aivo` (`4deb61ad81a940e3a9a8a6d2a94d93cc`).
+The list is read from the catalogue of `@aivo/coach-content`, the filter of
+the family is read from the same catalogue, and the badge of the header
+carries the readiness the engine of the server calculated. The design shows a
+static `AI Sẵn sàng`; the app shows what it knows. The history of the
+sessions stays one tap away under the list, so the route of the log is never
+orphaned.
 
 The navigation of the app is a floating pill that hides itself when the
 screen is quiet. §4 of the note of the navigation.

@@ -31,7 +31,7 @@ describe("the Plan destination", () => {
     const page = readFileSync(join(process.cwd(), PLAN), "utf8");
 
     expect(page).toContain("<PageTabsHeader");
-    expect(page).toContain("CoachHomeContent");
+    expect(page).toContain("WorkoutPickerView");
     expect(PLAN_SECTIONS.map((section) => section.href)).not.toContain(
       "/plan/workout",
     );

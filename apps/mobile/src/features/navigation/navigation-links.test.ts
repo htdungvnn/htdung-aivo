@@ -138,9 +138,9 @@ describe("the links that used to switch the tab", () => {
   });
 
   it("opens the workout history inside the Plan", () => {
-    expect(read("features/coach/screens/coach-home-screen.tsx")).toContain(
-      'router.push("/plan/workout/history")',
-    );
+    expect(
+      read("features/coach/screens/workout-picker-view.tsx"),
+    ).toContain('router.push("/plan/workout/history")');
   });
 
   it("opens the meal plan of the diary inside the Plan", () => {
