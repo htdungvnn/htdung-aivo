@@ -1,6 +1,7 @@
 import type { CopyDescriptor, CopyVars } from "@aivo/types";
 
 import { dictionaries, type TranslationKey } from "./dictionaries";
+import { copyParts, type CopyPart } from "./copy-parts";
 import { translate, type TranslationVars } from "./translate";
 import type { Locale } from "./locale";
 
@@ -61,6 +62,27 @@ export function copyKey(
 }
 
 /**
+ * The rendering of a copy descriptor, as the parts of its sentence.
+ *
+ * A descriptor whose key is unknown renders as the key itself, so a missing
+ * translation is visible instead of silently empty. The parts of the
+ * sentence carry the emphasis the copy wrote in them, so the client never
+ * has to know which words are the important ones.
+ */
+export function copyTextParts(
+  locale: Locale,
+  descriptor: CopyDescriptor | null | undefined,
+): CopyPart[] {
+  if (!descriptor) {
+    return [];
+  }
+
+  return copyParts(
+    translate(dictionaries, locale, descriptor.key, resolveVars(locale, descriptor.vars)),
+  );
+}
+
+/**
  * The variables of a descriptor, with the nested keys resolved.
  *
  * A variable may carry the key of another sentence, so a sentence can name
@@ -94,4 +116,4 @@ function isKnownKey(value: string): boolean {
   return Object.prototype.hasOwnProperty.call(dictionaries.vi, value);
 }
 
-export type { CopyDescriptor, CopyVars };
+export type { CopyDescriptor, CopyVars, CopyPart };

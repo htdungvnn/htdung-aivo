@@ -58,6 +58,13 @@ export {
 } from "./home-colors";
 
 export {
+  darkGuidePalette,
+  guidePaletteFor,
+  lightGuidePalette,
+  type GuidePalette,
+} from "./guide-colors";
+
+export {
   AIVO_BADGE_FILL_OPACITY,
   AIVO_BADGE_RADIUS,
   AIVO_BADGE_STROKE,

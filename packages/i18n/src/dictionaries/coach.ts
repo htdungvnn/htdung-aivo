@@ -250,13 +250,13 @@ export const coach = {
     "coach.guide.anatomy.share": "{percent}%",
     "coach.guide.phase.start.title": "Giai đoạn 1: Chuẩn bị & Tư thế bắt đầu",
     "coach.guide.phase.start.body":
-      "Đứng thẳng, chân rộng bằng vai, mũi chân hơi xoay mở ra ngoài góc 15° - 30°. Giữ ngực ưỡn tự nhiên, hóp nhẹ cơ bụng.",
+      "Đứng thẳng, chân rộng bằng vai, mũi chân hơi xoay mở ra ngoài góc *15° - 30°*. Giữ ngực ưỡn tự nhiên, hóp nhẹ cơ bụng.",
     "coach.guide.phase.bottom.title": "Giai đoạn 2: Hạ trọng tâm / Điểm thấp nhất",
     "coach.guide.phase.bottom.body":
-      "Hạ hông xuống ngang hoặc sâu hơn đầu gối 90°. Đầu gối mở chủ động thẳng hướng ngón chân, trọng tâm giữ ổn định ở giữa bàn chân.",
+      "Hạ hông xuống *ngang hoặc sâu hơn đầu gối 90°*. Đầu gối mở chủ động *thẳng hướng ngón chân*, trọng tâm giữ ổn định ở giữa bàn chân.",
     "coach.guide.phase.lockout.title": "Giai đoạn 3: Đẩy thẳng đứng dậy & Khóa hông",
     "coach.guide.phase.lockout.body":
-      "Thở ra, dùng lực gót chân và cơ đùi để đẩy người vươn đứng thẳng dậy, siết mở cơ mông ở đỉnh động tác.",
+      "Thở ra, dùng *lực gót chân và cơ đùi* để đẩy người vươn đứng thẳng dậy, siết mở cơ mông ở đỉnh động tác.",
     "coach.guide.phase.count": "{count} giai đoạn vận động",
     "coach.muscle.quadriceps": "Đùi trước",
     "coach.muscle.quadriceps.latin": "Quadriceps",
@@ -645,13 +645,13 @@ export const coach = {
     "coach.guide.anatomy.share": "{percent}%",
     "coach.guide.phase.start.title": "Phase 1: Set up & start position",
     "coach.guide.phase.start.body":
-      "Stand tall, feet as wide as your shoulders, toes turned out slightly at 15° - 30°. Keep your chest naturally lifted and brace your core.",
+      "Stand tall, feet as wide as your shoulders, toes turned out slightly at *15° - 30°*. Keep your chest naturally lifted and brace your core.",
     "coach.guide.phase.bottom.title": "Phase 2: Lower the centre of gravity / Bottom",
     "coach.guide.phase.bottom.body":
-      "Lower your hips to parallel or deeper than 90°. Push your knees open and in line with your toes, and keep your weight centred over your midfoot.",
+      "Lower your hips to *parallel or deeper than 90°*. Push your knees open *and in line with your toes*, and keep your weight centred over your midfoot.",
     "coach.guide.phase.lockout.title": "Phase 3: Drive up & lock out the hips",
     "coach.guide.phase.lockout.body":
-      "Exhale, drive through your heels and your thighs to stand all the way up, and squeeze your glutes at the top of the movement.",
+      "Exhale, drive through *your heels and your thighs* to stand all the way up, and squeeze your glutes at the top of the movement.",
     "coach.guide.phase.count": "{count} phases of movement",
     "coach.muscle.quadriceps": "Front thighs",
     "coach.muscle.quadriceps.latin": "Quadriceps",

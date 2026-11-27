@@ -7,10 +7,9 @@ import type { ExerciseAnatomy, ExerciseMuscleTarget } from "@aivo/types";
 import { AivoText } from "@/components/aivo-text";
 import { Typography } from "@/constants/typography";
 import { useLocale } from "@/features/settings/locale-provider";
-import { useThemeMode } from "@/features/settings/theme-provider";
-import { paletteFor } from "@aivo/theme";
 
 import { muscleCueKey, muscleLatinCueKey } from "../guide-view-model";
+import { useGuideColors } from "../guide-theme";
 import { CoachRadius, CoachSpacing } from "../scale";
 
 /**
@@ -37,8 +36,7 @@ export function ExerciseAnatomySection({
   exerciseName: string;
 }) {
   const { t } = useLocale();
-  const { mode } = useThemeMode();
-  const colors = paletteFor(mode);
+  const colors = useGuideColors();
   const [failed, setFailed] = useState(false);
 
   return (
@@ -59,7 +57,7 @@ export function ExerciseAnatomySection({
       <View
         style={[
           styles.picture,
-          { backgroundColor: colors.mist, borderColor: colors.line },
+          { backgroundColor: colors.surfaceLowest, borderColor: colors.line },
         ]}
       >
         {anatomy && !failed ? (
@@ -91,7 +89,10 @@ export function ExerciseAnatomySection({
         <View
           style={[
             styles.badge,
-            { backgroundColor: colors.canvas, borderColor: colors.line },
+            {
+              backgroundColor: colors.surfaceLowest,
+              borderColor: colors.brand,
+            },
           ]}
         >
           <Ionicons color={colors.brand} name="sparkles" size={10} />
@@ -116,7 +117,7 @@ export function ExerciseAnatomySection({
                 styles.muscle,
                 {
                   backgroundColor:
-                    index === 0 ? colors.brandSurface : colors.mist,
+                    index === 0 ? colors.surfaceHigh : colors.surfaceLow,
                   borderColor: index === 0 ? colors.brand : colors.line,
                 },
               ]}

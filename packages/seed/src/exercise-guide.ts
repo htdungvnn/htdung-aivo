@@ -58,16 +58,19 @@ const SQUAT_PHASES = [
     id: "start",
     title: { key: "coach.guide.phase.start.title" },
     body: { key: "coach.guide.phase.start.body" },
+    tag: { key: "coach.guide.phase.start.tag" },
   },
   {
     id: "bottom",
     title: { key: "coach.guide.phase.bottom.title" },
     body: { key: "coach.guide.phase.bottom.body" },
+    tag: { key: "coach.guide.phase.bottom.tag" },
   },
   {
     id: "lockout",
     title: { key: "coach.guide.phase.lockout.title" },
     body: { key: "coach.guide.phase.lockout.body" },
+    tag: { key: "coach.guide.phase.lockout.tag" },
   },
 ] as const;
 
