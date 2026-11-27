@@ -12,6 +12,8 @@ import { paletteFor, type ThemeMode } from "@aivo/theme";
 import { useLocale } from "@/features/settings/locale-provider";
 
 import { axisFont } from "./chart-font";
+import { ChartGpuNotice } from "./chart-gpu-notice";
+import { useGpuAvailability } from "./use-gpu-availability";
 import {
   pivotSeries,
   shortDateLabel,
@@ -75,8 +77,16 @@ export function AivoBarChart({
   const { rows, slots } = useMemo(() => pivotSeries(series), [series]);
   const domain = yDomainOf(series);
   const font = axisFont();
+  const { isChecking, canDraw } = useGpuAvailability();
   if (rows.length === 0) {
     return null;
+  }
+
+  // A device without a GPU would draw a blank canvas, so the chart says it
+  // cannot be drawn instead of showing an empty box. While the check runs the
+  // chart shows nothing, because the notice would flash before the chart.
+  if (!canDraw) {
+    return isChecking ? null : <ChartGpuNotice height={height} />;
   }
 
   return (

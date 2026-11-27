@@ -331,6 +331,34 @@ The progress of a goal is measured against the weight the goal started from.
 That weight is read from the profile of the onboarding, and it falls back to
 the oldest measurement of the user when the profile does not carry one.
 
+### 6.7 The charts never draw on a device without a GPU
+
+Skia 3 renders with Graphite: Vulkan on Android and Metal on iOS. A device
+without a GPU Skia can render with still runs the app, but every canvas stays
+blank, so a chart would show nothing at all and the user would think there is
+no data.
+
+Two things follow from that, and both are build-time decisions of the app:
+
+1. `apps/mobile/app.json` sets `android.minSdkVersion` to `26` through
+   `expo-build-properties`, because the Graphite binaries of Skia 3 are built
+   for API level 26. The default of React Native 0.88 is `24`.
+2. `apps/mobile/plugins/with-vulkan-optional.js` removes the declaration of
+   `android.hardware.vulkan.version` from the manifest of the app. The library
+   declares Vulkan as a required feature, and the Play Store would then stop
+   serving the app to every device without Vulkan 1.1.
+
+The app therefore serves broadly and checks at runtime instead.
+`apps/mobile/src/features/analysis/charts/use-gpu-availability.ts` reads
+`Skia.gpu.isAvailable` once, and the charts render
+`ChartGpuNotice` instead of a canvas when the device cannot draw. The notice
+holds the numbers of the chart in the table below it, so the user never loses
+the data.
+
+A chart must not draw before the answer of the check is known, and it must not
+show the notice before it either: the notice would flash before the chart on
+every device. The chart shows nothing while the check runs.
+
 ---
 
 ## 7. How to verify
