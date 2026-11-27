@@ -3,6 +3,19 @@
 # dependencies
 node_modules/
 
+# The lock file of another package manager.
+#
+# The workspace is a pnpm workspace: the root `package.json` pins the package
+# manager, every job installs with `pnpm install --frozen-lockfile`, and the
+# lock file of the tree that is really built is `pnpm-lock.yaml` at the root.
+#
+# A lock file of npm here describes a tree that nothing installs. It drifts
+# away from the real one, it hides the advisories of the real tree from
+# `pnpm audit`, and Dependabot opens its security updates against it, where
+# the `workspace:` protocol of the workspace cannot be resolved and the
+# update fails.
+package-lock.json
+
 # Expo
 .expo/
 dist/

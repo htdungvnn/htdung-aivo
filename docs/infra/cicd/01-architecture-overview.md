@@ -283,6 +283,11 @@ documentation with the code:
 | `scripts/ci/check-navigation-routes.mjs`| The route table of the navigation note with `packages/navigation/src/routes.ts`. |
 | `scripts/ci/check-seed-data.mjs`        | The files of the seed with the packages they are generated from, and the database the seed applies to. |
 
+The check of the lock files, `scripts/ci/check-lock-files.mjs`, does not
+compare the documentation with the code: it asserts that the repository holds
+the one lock file of the workspace. It runs in the security job, and the
+`docs:check` script of the root runs it as well.
+
 The language check is deliberately narrow. AIVO is a Vietnam-first product,
 so the documentation quotes the copy of the interface, the names of the
 dishes of the food library and the names of the Vietnamese legal texts. Those
@@ -291,7 +296,8 @@ no English at all, outside of a quoted literal and outside of a table.
 
 Each script runs on its own and needs nothing but Node.js, so a developer can
 run it locally before pushing. The `docs:check` script of the root runs all
-six in one command:
+six in one command, together with the check of the lock files that the
+security job runs:
 
 ```bash
 pnpm docs:check
@@ -306,18 +312,20 @@ formatted once.
 
 **The security job always runs.** It is the one job that does not depend on the
 `changes` job, because a dependency or a credential can be introduced by any
-file. It performs four checks:
+file. It performs five checks:
 
 1. `pnpm audit --audit-level=high` — fails on a high or critical advisory.
    The advisories that no published version fixes are listed in the
    `auditConfig.ignoreGhsas` of `pnpm-workspace.yaml`, and the reasoning of
    every entry is written next to it.
-2. `gitleaks/gitleaks-action` — scans the committed git history.
-3. A tracked-secret-file check — asserts that `apps/api/.dev.vars`,
+2. `scripts/ci/check-lock-files.mjs` — asserts that the repository holds the
+   one lock file of the workspace, `pnpm-lock.yaml` at the root.
+3. `gitleaks/gitleaks-action` — scans the committed git history.
+4. A tracked-secret-file check — asserts that `apps/api/.dev.vars`,
    `apps/api/.dev.vars.local`, `.dev.vars`, `.env` and `.env.local` are not
    tracked, that `apps/api/.dev.vars.example` **is** tracked, and that the
    example file contains no assigned values.
-4. A working-tree gitleaks scan — downloads the official release, verifies it
+5. A working-tree gitleaks scan — downloads the official release, verifies it
    against the published SHA-256 checksum, and scans the **tracked** files of
    the checkout. This catches a credential that was added to a tracked file
    without being committed yet.
@@ -326,6 +334,33 @@ file. It performs four checks:
    so it never sees the dependencies, the build output or the local agent
    state of the runner. Scanning the checkout directly reported false
    positives, for example the OAuth token of a local agent configuration.
+
+**The repository holds one lock file.** The workspace is a pnpm workspace:
+the root `package.json` pins the package manager with the `packageManager`
+field, every job of every workflow installs with `pnpm install
+--frozen-lockfile`, and EAS reads the same field to choose pnpm for the
+mobile build. The lock file of the tree that is really built is therefore
+`pnpm-lock.yaml`, at the root, and it is the only lock file of the
+repository.
+
+A lock file of another package manager is not merely redundant. It describes
+a tree that nothing installs, so it drifts away from the tree that is built,
+and it hides the advisories of that tree from `pnpm audit`.
+
+It also breaks Dependabot. The npm ecosystem of Dependabot reads the npm
+lock file of a directory, and the security update of an advisory it finds in
+that file is opened against it. The updater then runs `npm update` in that
+directory, where the `workspace:` protocol of the pnpm workspace cannot be
+resolved, so the update is impossible and the security run fails with
+`security_update_not_possible`.
+
+The run of the 24th of November 2026 failed that way, on the `glob` and the
+`minimatch` advisories of a lock file of npm that was left over from the
+monorepo of the 11th of November and that no install had used since. The
+`exclude-paths` of `.github/dependabot.yml` keeps the updater away from a
+lock file of npm, and `scripts/ci/check-lock-files.mjs` fails the gate when
+one is committed. The two are one line of defence each: the first protects
+the run of Dependabot, the second protects the tree that is built.
 
 > The `security` job needs the `pull-requests: read` permission.
 > `gitleaks/gitleaks-action` reads the commits of a pull request through the

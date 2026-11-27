@@ -16,6 +16,31 @@ updates:
           - "minor"
           - "patch"
 
+    # The workspace is a pnpm workspace.
+    #
+    # The lock file of the tree that is really built is `pnpm-lock.yaml` at
+    # the root, and it is the only lock file of the repository. The exclusion
+    # keeps the updater away from a lock file of npm that would be committed
+    # by mistake.
+    #
+    # The reason is the way the security updates work. Dependabot opens the
+    # update of an advisory it finds in a lock file against that file, and
+    # the updater then runs `npm update` in the directory of the lock file.
+    # In a workspace of pnpm the `workspace:` protocol of the dependencies
+    # cannot be resolved by npm, so the update is impossible and the whole
+    # security run fails with `security_update_not_possible`.
+    #
+    # The run of the 24th of November 2026 failed that way, on the `glob` and
+    # the `minimatch` advisories of a lock file of npm that was left over from
+    # the monorepo of the 11th of November and that no install had used
+    # since.
+    #
+    # The check `scripts/ci/check-lock-files.mjs` fails the gate when a lock
+    # file of another package manager is committed, so this exclusion is the
+    # second line of defence and not the only one.
+    exclude-paths:
+      - "**/package-lock.json"
+
     ignore:
       # TEMPORARY:
       # Transitive tooling dependencies cannot currently resolve
