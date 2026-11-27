@@ -671,7 +671,7 @@ The rules are in the "Referral Program" section of `subscription.md`.
 | Contract and schema | `ReferralSummary` in `packages/types/src/subscription.ts`, `referralRedeemSchema` in `packages/validation/src/subscription.ts` |
 | Invite link | `inviteLink` in `packages/navigation/src/public-links.ts` |
 | Copy | `packages/i18n/src/dictionaries/referral.ts` |
-| Web | `apps/web/src/features/billing/referral-panel.tsx`, `referral-storage.ts`, `redeem-stored-referral.ts` |
+| Web | `apps/web/src/features/billing/referral-panel.tsx`, `referral-screen.tsx`, `referral-storage.ts`, `redeem-stored-referral.ts` |
 | Mobile | `apps/mobile/src/features/billing/components/referral-panel.tsx`, `hooks/use-referral.ts` |
 
 Notes:
@@ -681,4 +681,5 @@ Notes:
 - A user without a trial who receives inviter days gets a `TRIALING` row on AIVO Pro. Its `trial_started_at` is set, which closes the trial for that account: an inviter is an existing user, so this matches "one trial per user".
 - The web client keeps the code of `?ref=` in `localStorage` and redeems it right after `POST /onboarding/complete`. A refused code never blocks the onboarding and is forgotten after one attempt.
 - The mobile app cannot read the code of a link opened before the install, so a friend on mobile types the code on the subscription screen.
+- The program itself has an address of its own on both clients: `/profile/referral`. The Mobile app opens it from the subscription screen, and the Web app does the same with a link to `apps/web/app/(app)/profile/referral/page.tsx`.
 - Deviation: `TrialState.trialDays` still reports the catalogue length (7). After a referral, `endsAt` and `daysRemaining` are the source of truth.
