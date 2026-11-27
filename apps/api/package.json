@@ -9,7 +9,9 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "db:migrate:local": "wrangler d1 migrations apply aivo --local",
-    "db:migrate": "wrangler d1 migrations apply aivo --remote"
+    "db:migrate": "wrangler d1 migrations apply aivo --remote",
+    "db:seed:local": "node ../../scripts/apply-seed.mjs --local",
+    "db:seed": "node ../../scripts/apply-seed.mjs --remote"
   },
   "dependencies": {
     "@aivo/ai": "workspace:*",

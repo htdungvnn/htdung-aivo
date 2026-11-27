@@ -191,6 +191,7 @@ pnpm --filter mobile start
 | `@aivo/nutrition-content` | The food library, the meals, the diary and the calorie pages |
 | `@aivo/onboarding-content` | The flow, the answers and the copy of the onboarding |
 | `@aivo/settings-content` | The preferences of the settings |
+| `@aivo/seed` | The seed of the database: the rows the product reads but never writes |
 | `@aivo/eslint-config` | The shared ESLint configuration |
 | `@aivo/typescript-config` | The shared `tsconfig` bases |
 
@@ -279,7 +280,26 @@ through `apps/api/src/db/repositories`.
 ```bash
 pnpm --filter api db:migrate:local   # local D1
 pnpm --filter api db:migrate         # remote D1
+pnpm --filter api db:seed:local      # apply the migrations and the seed to the local D1
+pnpm --filter api db:seed            # apply the seed to the remote D1
 ```
+
+The **seed** of AIVO is the data the product reads but never writes: the
+observed prices of the curated library, the templates of the programs, the
+guides of the exercises and the state of the switch of the AI. It lives in
+`packages/seed`, its SQL files are in `packages/seed/sql` and they hold rows
+only: the tables they write are created by the migrations above.
+
+The files are generated, never written by hand:
+
+```bash
+node scripts/generate-seed-data.mjs   # regenerate the files of the seed
+```
+
+The CI check `scripts/ci/check-seed-data.mjs` re-runs the generator and
+compares the files, and the `Database` job of `ci.yml` applies the
+migrations and the seed to a local D1 database, so a seed that does not
+apply never reaches a release.
 
 ---
 
@@ -294,7 +314,8 @@ pnpm --filter api db:migrate         # remote D1
 | `pnpm test` | Vitest in every workspace |
 | `pnpm format` | Prettier |
 | `pnpm audit` | Fails on a high severity advisory |
-| `pnpm docs:check` | The five documentation checks of `scripts/ci/` |
+| `pnpm docs:check` | The documentation checks of `scripts/ci/` |
+| `node scripts/generate-seed-data.mjs` | Regenerates the SQL files of the seed of AIVO |
 
 ---
 
@@ -302,8 +323,8 @@ pnpm --filter api db:migrate         # remote D1
 
 | Workflow | Trigger | Does |
 | --- | --- | --- |
-| `ci.yml` | Pull request | Lint, types, tests, build, security, docs checks, web E2E, mobile CI |
-| `deploy-production.yml` | Push to `main` | Validates, migrates D1, deploys the API and the web, then smoke tests |
+| `ci.yml` | Pull request | Lint, types, tests, build, security, docs checks, database build, web E2E, mobile CI |
+| `deploy-production.yml` | Push to `main` | Validates, migrates D1, applies the seed, deploys the API and the web, then smoke tests |
 | `mobile.yml` | Manual | Builds the mobile app with EAS |
 
 The runbook, the secrets and the rollback are in

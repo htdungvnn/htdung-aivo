@@ -161,13 +161,6 @@ export function mealNutrition(
 }
 
 /**
- * The estimated cost of a curated meal, in VND.
- */
-export function mealCost(meal: CuratedMeal): number {
-  return meal.priceVnd;
-}
-
-/**
  * The price that is in force for a food.
  *
  * The rule is simple: the latest observation wins, and the price of the
@@ -214,13 +207,6 @@ export function effectivePrice(
     source: "CURATED_ESTIMATE",
     observedAt: food.priceObservedAt ?? "",
   };
-}
-
-/**
- * The total time a curated meal takes, in minutes.
- */
-export function mealPrepMinutes(meal: CuratedMeal): number {
-  return meal.prepMinutes;
 }
 
 /**

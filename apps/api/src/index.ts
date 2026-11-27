@@ -328,6 +328,7 @@ function buildCoachRoutes(env: CloudflareBindings) {
     config,
     authRepository: createD1AuthRepository(env.DB),
     repository: createD1CoachRepository(env.DB),
+    catalogRepository: createD1CatalogRepository(env.DB),
     healthRepository: createD1HealthRepository(env.DB),
     healthSnapshotService: buildHealthSnapshotService(env),
     chatAiProvider: env.AI

@@ -6,6 +6,8 @@ import type {
   CoachConversationListResponse,
   CoachConversationResponse,
   CoachRecommendationResponse,
+  ExerciseGuideContent,
+  ExerciseGuideResponse,
   ExerciseId,
   WorkoutSession,
   WorkoutSessionListResponse,
@@ -263,6 +265,31 @@ export async function askCoach(
   }
 
   return (await response.json()) as CoachChatResponse;
+}
+
+/**
+ * The guide of one exercise.
+ *
+ * The guide is an asset of the product, so it is the same for every user. The
+ * server returns the keys of the sentences and the numbers they are based on,
+ * and the client writes the words in the language of the reader.
+ */
+export async function getExerciseGuide(
+  token: string,
+  exerciseId: ExerciseId,
+): Promise<ExerciseGuideContent> {
+  const response = await boundedFetch(
+    `/coach/exercises/${encodeURIComponent(exerciseId)}/guide`,
+    { headers: { authorization: `Bearer ${token}` } },
+  );
+
+  if (!response.ok) {
+    throw await toCoachApiError(response);
+  }
+
+  const body = (await response.json()) as ExerciseGuideResponse;
+
+  return body.guide;
 }
 
 /**

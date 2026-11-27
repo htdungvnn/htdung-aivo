@@ -5,6 +5,9 @@
 -- so a deployment never resets it.
 
 -- The state of the switch. The table holds exactly one row.
+--
+-- The row itself is written by the seed of AIVO, under `packages/seed/sql`,
+-- so the schema and the data never travel together.
 CREATE TABLE IF NOT EXISTS "ai_control" (
   "id" integer not null primary key check ("id" = 1),
   -- 1 when the models may be called, 0 when every call is refused.
@@ -13,9 +16,6 @@ CREATE TABLE IF NOT EXISTS "ai_control" (
   "reason" text,
   "updated_at" text not null
 );
-
-INSERT OR IGNORE INTO "ai_control" ("id", "enabled", "reason", "updated_at")
-VALUES (1, 1, null, '1970-01-01T00:00:00.000Z');
 
 -- The spending of a day.
 --

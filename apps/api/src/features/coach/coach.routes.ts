@@ -9,12 +9,14 @@ import {
 
 import type {
   BodyRepository,
+  CatalogRepository,
   CoachChatRepository,
   CoachRepository,
   HealthRepository,
   NutritionRepository,
   OnboardingRepository,
 } from "../../db/types";
+import type { ExerciseId } from "@aivo/types";
 import { getAuthContext, requireAuth } from "../../middleware/auth.middleware";
 import type { AuthVariables } from "../../middleware/auth.middleware";
 import { errorResponse } from "../../middleware/error.middleware";
@@ -48,7 +50,9 @@ import {
   coachRecommendationsResponseSchema,
   coachWorkoutSessionListSchema,
   coachWorkoutSessionSchema,
+  exerciseGuideResponseSchema,
 } from "./coach.schemas";
+import { ExerciseGuideService, GuideError } from "./exercise-guide.service";
 import { RecommendationService } from "./recommendation.service";
 import { SessionService } from "./session.service";
 
@@ -105,6 +109,13 @@ export type CoachRouteDependencies = {
    * The repository of the conversations of the coach.
    */
   chatRepository: CoachChatRepository;
+  /**
+   * The repository of the catalogue of the product.
+   *
+   * It holds the guide of the exercises: the picture of the anatomy and the
+   * text of the phases and of the camera setup.
+   */
+  catalogRepository: CatalogRepository;
   /**
    * The builder of the facts the coach may talk about.
    *
@@ -409,6 +420,53 @@ export const COACH_ROUTES: RouteSpecification<
   },
 
   /**
+   * The guide of one exercise.
+   */
+  {
+    method: "get",
+    path: "/exercises/:exerciseId/guide",
+    spec: {
+      operationId: "readExerciseGuide",
+      summary: "Read the guide of an exercise",
+      description:
+        "Returns the guide of an exercise: the picture of the anatomy, the muscle groups the exercise trains with their share, the phases of the movement and the setup of the camera. The guide is an asset of the product, so the same guide is shown to every user. The API never returns a sentence: it returns the key of the sentence and the numbers it is based on, and the client writes the words.",
+      tags: ["Coach"],
+      security: SESSION_SECURITY,
+      parameters: pathParameters(["exerciseId"]),
+      responses: {
+        200: jsonResponse("The guide of the exercise.", exerciseGuideResponseSchema),
+        401: errorResponses[401],
+        404: errorResponses[404],
+        500: errorResponses[500],
+      },
+    },
+    handler: (deps) => async (c) => {
+      const unauthenticated = await requireAuth(c, deps.authOptions);
+      if (unauthenticated) {
+        return unauthenticated;
+      }
+
+      const exerciseId = pathParameter(c, "exerciseId") as ExerciseId;
+
+      const service = new ExerciseGuideService({
+        repository: deps.catalogRepository,
+      });
+
+      try {
+        const guide = await service.get(exerciseId);
+
+        return c.json({ guide });
+      } catch (caught) {
+        if (caught instanceof GuideError) {
+          return errorResponse(caught.code, caught.message, caught.status);
+        }
+
+        throw caught;
+      }
+    },
+  },
+
+  /**
    * Ask the coach a question.
    */
   {
@@ -623,6 +681,12 @@ export type CoachRoutesOptions = {
   chatAiProvider?: CoachChatAiProvider | null;
   /** The repository of the conversations of the coach. */
   chatRepository: CoachChatRepository;
+  /**
+   * The repository of the catalogue of the product.
+   *
+   * It holds the guide of the exercises.
+   */
+  catalogRepository: CatalogRepository;
   /** The builder of the facts the coach may talk about. */
   contextBuilder: CoachChatContextBuilder;
   /** The rate limit of the chat. */
@@ -648,6 +712,10 @@ export function createCoachRoutes(options: CoachRoutesOptions) {
 
   app.onError((error) => {
     if (error instanceof CoachError) {
+      return errorResponse(error.code, error.message, error.status);
+    }
+
+    if (error instanceof GuideError) {
       return errorResponse(error.code, error.message, error.status);
     }
 
@@ -682,6 +750,7 @@ export function createCoachRoutes(options: CoachRoutesOptions) {
     },
     chatAiProvider: options.chatAiProvider ?? null,
     chatRepository: options.chatRepository,
+    catalogRepository: options.catalogRepository,
     contextBuilder: options.contextBuilder,
     rateLimitContext: options.rateLimitContext,
     now: options.now,

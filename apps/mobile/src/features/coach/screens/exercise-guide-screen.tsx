@@ -18,7 +18,13 @@ import {
   ExerciseMistakesSection,
   ExerciseTechniqueSection,
 } from "../components/exercise-guide-card";
+import { ExerciseAnatomySection } from "../components/exercise-anatomy-card";
+import {
+  ExerciseCameraSummarySection,
+  ExercisePhasesSection,
+} from "../components/exercise-phases-card";
 import { cameraViewKey } from "../guide-view-model";
+import { useExerciseGuide } from "../hooks/use-exercise-guide";
 import { useCoachColors } from "../theme";
 import { CoachRadius, CoachSpacing } from "../scale";
 
@@ -41,19 +47,24 @@ const TABS: {
  * The screen of the guide of an exercise.
  *
  * The screen answers the two questions a user has before a session: how do I
- * put the phone, and how does the movement look. The guide comes from the
- * profile of the exercise, so the screen never describes a movement the coach
- * does not measure.
+ * put the phone, and how does the movement look.
+ *
+ * The guide comes from the server: the picture of the anatomy lives in R2 and
+ * the text of the phases lives in the catalogue of the product, in D1. When
+ * the server has no guide for the exercise, the screen falls back to the
+ * profile of the exercise of the catalogue of the package, so the guide is
+ * never empty.
  */
 export function ExerciseGuideScreen() {
   const insets = useSafeAreaInsets();
   const colors = useCoachColors();
   const router = useRouter();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const { exercise } = useLocalSearchParams<{ exercise?: string }>();
-  const [tab, setTab] = useState<"camera" | "technique">("camera");
+  const [tab, setTab] = useState<"camera" | "technique">("technique");
 
   const exerciseId = (exercise ?? "SQUAT") as ExerciseId;
+  const { guide: remoteGuide } = useExerciseGuide(exerciseId);
   const guide = guideOf(exerciseId);
   const setup = cameraSetupOf(exerciseId);
 
@@ -81,6 +92,7 @@ export function ExerciseGuideScreen() {
   }
 
   const name = t(`coach.exercise.${exerciseId}.name` as TranslationKey);
+  const angle = remoteGuide?.cameraAngle ?? setup?.preferredCameraView ?? null;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.canvas }]}>
@@ -108,7 +120,7 @@ export function ExerciseGuideScreen() {
           read from the profile of the exercise, so the guide never claims a
           camera the coach does not track.
         */}
-        {setup ? (
+        {angle ? (
           <View
             style={[
               styles.cameraBadge,
@@ -122,7 +134,7 @@ export function ExerciseGuideScreen() {
             <Ionicons color={colors.brand} name="videocam-outline" size={14} />
             <AivoText style={[styles.cameraBadgeText, { color: colors.brand }]}>
               {t("stitch.coach.guide.cameraBadge", {
-                view: t(cameraViewKey(setup.preferredCameraView)),
+                view: t(cameraViewKey(angle)),
               })}
             </AivoText>
           </View>
@@ -173,6 +185,28 @@ export function ExerciseGuideScreen() {
           })}
         </View>
 
+        {/*
+          The anatomy of the exercise.
+
+          The picture is the same for every user, so it is loaded from the
+          public address of R2 and the shares of the muscles come from the
+          server.
+        */}
+        {remoteGuide ? (
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.surface, borderColor: colors.line },
+            ]}
+          >
+            <ExerciseAnatomySection
+              anatomy={remoteGuide.anatomy}
+              exerciseName={name}
+              targetMuscles={remoteGuide.targetMuscles}
+            />
+          </View>
+        ) : null}
+
         {tab === "camera" ? (
           <View
             style={[
@@ -180,8 +214,18 @@ export function ExerciseGuideScreen() {
               { backgroundColor: colors.surface, borderColor: colors.line },
             ]}
           >
+            {/*
+              The summary of the setup comes from the catalogue of the
+              product when the server has one. The steps of the setup come
+              from the profile of the exercise, so they are always shown.
+            */}
+            <ExerciseCameraSummarySection
+              camera={remoteGuide?.camera ?? null}
+              locale={locale}
+            />
+
             <ExerciseCameraSection
-              cameraView={setup?.preferredCameraView ?? null}
+              cameraView={angle}
               guide={guide}
             />
           </View>
@@ -192,7 +236,20 @@ export function ExerciseGuideScreen() {
               { backgroundColor: colors.surface, borderColor: colors.line },
             ]}
           >
-            <ExerciseTechniqueSection exerciseName={name} guide={guide} />
+            {/*
+              The phases of the movement come from the catalogue of the
+              product. When the exercise has no phases stored, the screen
+              falls back to the start and the bottom position of the profile
+              of the exercise.
+            */}
+            {remoteGuide && remoteGuide.phases.length > 0 ? (
+              <ExercisePhasesSection
+                locale={locale}
+                phases={remoteGuide.phases}
+              />
+            ) : (
+              <ExerciseTechniqueSection exerciseName={name} guide={guide} />
+            )}
           </View>
         )}
 
@@ -291,6 +348,7 @@ const styles = StyleSheet.create({
     borderRadius: CoachRadius.xl,
     borderWidth: 1,
     padding: CoachSpacing.lg,
+    gap: CoachSpacing.lg,
   },
   start: {
     flexDirection: "row",

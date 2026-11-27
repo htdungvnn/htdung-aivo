@@ -4,6 +4,7 @@ import {
   createClock,
   createMemoryAuthRepository,
   createMemoryBodyRepository,
+  createMemoryCatalogRepository,
   createMemoryCoachChatRepository,
   createMemoryCoachRepository,
   createMemoryHealthRepository,
@@ -12,11 +13,50 @@ import {
   createRecordingEmailService,
 } from "../../../test/fakes/memory";
 import { createTestConfig } from "../../../test/fakes/config";
+import type { ExerciseGuideRow } from "../../../src/db/types";
 import { createAuthRoutes } from "../auth/auth.routes";
 import { SubscriptionError } from "../billing/billing.errors";
 import { CoachChatContextBuilder } from "./chat.context";
 
 import { createCoachRoutes } from "./coach.routes";
+
+/**
+ * The guide of the squat, as the catalogue of the product stores it.
+ *
+ * The row carries the address of the picture of the anatomy and the keys of
+ * the sentences of the phases and of the camera setup. The API never returns
+ * a sentence: it returns these keys.
+ */
+const SQUAT_GUIDE_ROW: ExerciseGuideRow = {
+  exerciseId: "SQUAT",
+  anatomyKey: "exercises/squat/anatomy.webp",
+  anatomyUrl: "https://media.aivo.website/exercises/squat/anatomy.webp",
+  anatomyMediaType: "image/webp",
+  anatomyWidth: 1376,
+  anatomyHeight: 768,
+  phases: JSON.stringify([
+    {
+      id: "start",
+      title: { key: "coach.guide.phase.start.title" },
+      body: { key: "coach.guide.phase.start.body" },
+    },
+    {
+      id: "bottom",
+      title: { key: "coach.guide.phase.bottom.title" },
+      body: { key: "coach.guide.phase.bottom.body" },
+    },
+    {
+      id: "lockout",
+      title: { key: "coach.guide.phase.lockout.title" },
+      body: { key: "coach.guide.phase.lockout.body" },
+    },
+  ]),
+  camera: JSON.stringify({
+    angle: { key: "stitch.coach.guide.view.leftSide" },
+    body: { key: "coach.guide.camera.side" },
+  }),
+  createdAt: "2026-11-27",
+};
 
 /**
  * Build the coach routes and the authentication routes they share.
@@ -27,6 +67,9 @@ function createApp() {
   const repository = createMemoryCoachRepository();
   const chatRepository = createMemoryCoachChatRepository();
   const healthRepository = createMemoryHealthRepository();
+  const catalogRepository = createMemoryCatalogRepository({
+    guides: [SQUAT_GUIDE_ROW],
+  });
   const emailService = createRecordingEmailService();
   const config = createTestConfig();
 
@@ -48,6 +91,7 @@ function createApp() {
     repository,
     chatRepository,
     healthRepository,
+    catalogRepository,
     contextBuilder: new CoachChatContextBuilder({
       bodyRepository: createMemoryBodyRepository(),
       coachRepository: repository,
@@ -589,6 +633,9 @@ describe("the chat of the coach", () => {
       repository: context.repository,
       chatRepository: context.chatRepository,
       healthRepository: context.healthRepository,
+      catalogRepository: createMemoryCatalogRepository({
+        guides: [SQUAT_GUIDE_ROW],
+      }),
       contextBuilder: new CoachChatContextBuilder({
         bodyRepository: createMemoryBodyRepository(),
         coachRepository: context.repository,
@@ -642,6 +689,9 @@ describe("the chat of the coach", () => {
       repository: context.repository,
       chatRepository: context.chatRepository,
       healthRepository: context.healthRepository,
+      catalogRepository: createMemoryCatalogRepository({
+        guides: [SQUAT_GUIDE_ROW],
+      }),
       contextBuilder: new CoachChatContextBuilder({
         bodyRepository: createMemoryBodyRepository(),
         coachRepository: context.repository,
@@ -673,5 +723,88 @@ describe("the chat of the coach", () => {
     const body = (await response.json()) as { error: { code: string } };
 
     expect(body.error.code).toBe("BILLING_FEATURE_LOCKED");
+  });
+});
+
+describe("the guide of an exercise", () => {
+  it("refuses a reader without a session", async () => {
+    const context = createApp();
+
+    const response = await context.app.request("/exercises/SQUAT/guide");
+
+    expect(response.status).toBe(401);
+  });
+
+  it("returns the picture, the muscles and the phases of the exercise", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const response = await context.app.request("/exercises/SQUAT/guide", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as {
+      guide: {
+        exerciseId: string;
+        anatomy: { url: string; mediaType: string } | null;
+        targetMuscles: { muscleGroup: string; share: number }[];
+        phases: { id: string; title: { key: string } }[];
+        camera: { angle: { key: string }; body: { key: string } } | null;
+        cameraAngle: string | null;
+      };
+    };
+
+    expect(body.guide.exerciseId).toBe("SQUAT");
+    expect(body.guide.anatomy?.url).toBe(
+      "https://media.aivo.website/exercises/squat/anatomy.webp",
+    );
+    expect(body.guide.anatomy?.mediaType).toBe("image/webp");
+
+    // The shares are the weights of the catalogue of the exercises, so they
+    // always add up to one hundred percent.
+    const total = body.guide.targetMuscles.reduce(
+      (sum, muscle) => sum + muscle.share,
+      0,
+    );
+    expect(total).toBeCloseTo(1, 5);
+    expect(body.guide.targetMuscles[0]?.muscleGroup).toBe("quadriceps");
+
+    expect(body.guide.phases).toHaveLength(3);
+    expect(body.guide.phases[0]?.title.key).toBe("coach.guide.phase.start.title");
+    expect(body.guide.camera?.angle.key).toBe("stitch.coach.guide.view.leftSide");
+    expect(body.guide.cameraAngle).toBe("LEFT_SIDE");
+  });
+
+  it("does not answer with a sentence of the guide", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const response = await context.app.request("/exercises/SQUAT/guide", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    const raw = await response.text();
+
+    // The guide names the sentences of the dictionary instead of writing
+    // them, so the client renders them in the language of the reader.
+    expect(raw).not.toContain("Đứng thẳng");
+    expect(raw).not.toContain("Stand tall");
+  });
+
+  it("answers with a not found for an exercise without a guide", async () => {
+    const context = createApp();
+    const token = await signIn(context);
+
+    const response = await context.app.request("/exercises/LUNGE/guide", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    expect(response.status).toBe(404);
+
+    const body = (await response.json()) as { error: { code: string } };
+
+    expect(body.error.code).toBe("COACH_EXERCISE_NOT_FOUND");
   });
 });

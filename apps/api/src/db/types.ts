@@ -1743,6 +1743,34 @@ export type MealImageRow = {
 };
 
 /**
+ * The guide of an exercise, as stored in D1.
+ *
+ * The picture of the anatomy lives in R2: the row holds the address of the
+ * object and nothing else, so the catalogue never holds a byte. The text of
+ * the guide is copy, so it is stored as the keys of the sentences of the
+ * dictionary.
+ */
+export type ExerciseGuideRow = {
+  /** The exercise the guide belongs to. */
+  exerciseId: ExerciseId;
+  /** The key of the object of the picture in the bucket. */
+  anatomyKey: string | null;
+  /** The public address of the picture of the anatomy. */
+  anatomyUrl: string | null;
+  /** The media type of the picture, such as `image/webp`. */
+  anatomyMediaType: string | null;
+  /** The width of the picture, when it is known. */
+  anatomyWidth: number | null;
+  /** The height of the picture, when it is known. */
+  anatomyHeight: number | null;
+  /** The phases of the movement, as the JSON of the phases. */
+  phases: string;
+  /** The setup of the camera, as the JSON of the summary. */
+  camera: string | null;
+  createdAt: string;
+};
+
+/**
  * A program template, as stored in D1.
  */
 export type ProgramTemplateRow = {
@@ -1789,8 +1817,22 @@ export interface CatalogRepository {
    * whole table. A meal without a row is simply absent from the result.
    */
   listMealImages(mealIds: string[]): Promise<MealImageRow[]>;
+  /**
+   * The guide of one exercise, if it has one.
+   *
+   * An exercise without a row has no guide: the clients draw the exercise
+   * picker instead of a broken guide.
+   */
+  findExerciseGuide(exerciseId: ExerciseId): Promise<ExerciseGuideRow | null>;
+  /**
+   * The guides of several exercises, in one read.
+   *
+   * The read is bounded by the size of the list, so a caller never loads the
+   * whole table. An exercise without a row is simply absent from the result.
+   */
+  listExerciseGuides(
+    exerciseIds: ExerciseId[],
+  ): Promise<ExerciseGuideRow[]>;
   /** The templates of the programs, the newest first. */
   listProgramTemplates(): Promise<ProgramTemplateRow[]>;
-  /** The template of a program, if there is one. */
-  findProgramTemplate(id: string): Promise<ProgramTemplateRow | null>;
 }

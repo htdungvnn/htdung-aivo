@@ -48,6 +48,23 @@ export function mistakeCueKey(mistakeId: string): TranslationKey {
 }
 
 /**
+ * The key of the sentence of a muscle group.
+ *
+ * The muscle group comes from the catalogue of the exercises, so the key is
+ * built from a known set of names.
+ */
+export function muscleCueKey(muscleGroup: string): TranslationKey {
+  return `coach.muscle.${muscleGroup}` as TranslationKey;
+}
+
+/**
+ * The key of the latin name of a muscle group.
+ */
+export function muscleLatinCueKey(muscleGroup: string): TranslationKey {
+  return `coach.muscle.${muscleGroup}.latin` as TranslationKey;
+}
+
+/**
  * The key of the sentence of the angle of the camera.
  *
  * The angle comes from the profile of the exercise, so the badge of the

@@ -192,4 +192,52 @@ export const coachChatResponseSchema = z.object({
   aiUnavailable: z.boolean(),
 });
 
+/** The picture of the anatomy of an exercise. */
+export const exerciseAnatomySchema = z.object({
+  url: z.string(),
+  mediaType: z.string(),
+  width: z.number().nullable(),
+  height: z.number().nullable(),
+});
+
+/** A muscle group an exercise trains. */
+export const exerciseMuscleTargetSchema = z.object({
+  muscleGroup: z.string(),
+  share: z.number().min(0).max(1),
+});
+
+/** One phase of the movement of an exercise. */
+export const exerciseGuidePhaseSchema = z.object({
+  id: z.string(),
+  title: copyDescriptorSchema,
+  body: copyDescriptorSchema,
+});
+
+/** The summary of the setup of the camera of an exercise. */
+export const exerciseCameraSummarySchema = z.object({
+  angle: copyDescriptorSchema,
+  body: copyDescriptorSchema,
+});
+
+/** The guide of an exercise. */
+export const exerciseGuideSchema = z.object({
+  exerciseId: z.string(),
+  anatomy: exerciseAnatomySchema.nullable(),
+  targetMuscles: z.array(exerciseMuscleTargetSchema),
+  phases: z.array(exerciseGuidePhaseSchema),
+  camera: exerciseCameraSummarySchema.nullable(),
+  cameraAngle: z.enum([
+    "FRONT",
+    "LEFT_SIDE",
+    "RIGHT_SIDE",
+    "FRONT_DIAGONAL",
+  ])
+    .nullable(),
+});
+
+/** The response of `GET /coach/exercises/:exerciseId/guide`. */
+export const exerciseGuideResponseSchema = z.object({
+  guide: exerciseGuideSchema,
+});
+
 export { workoutSessionQuerySchema, workoutSessionUploadSchema, resolver };
