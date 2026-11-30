@@ -92,7 +92,15 @@ export const createAuthService = (deps: AuthDependencies) => {
     email: string,
     identifier: string,
   ): Promise<void> => {
-    await otp.checkRequestAllowed(email, identifier);
+    try {
+      await otp.checkRequestAllowed(email, identifier);
+    } catch (error) {
+      if (error instanceof OtpError) {
+        throw new AuthError("rate_limited");
+      }
+
+      throw error;
+    }
 
     const code = await otp.issue(email);
 
@@ -115,7 +123,15 @@ export const createAuthService = (deps: AuthDependencies) => {
     code: string,
     identifier: string,
   ): Promise<AuthSession> => {
-    await otp.checkVerifyAllowed(email, identifier);
+    try {
+      await otp.checkVerifyAllowed(email, identifier);
+    } catch (error) {
+      if (error instanceof OtpError) {
+        throw new AuthError("rate_limited");
+      }
+
+      throw error;
+    }
 
     try {
       await otp.verify(email, code);

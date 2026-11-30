@@ -229,4 +229,50 @@ describe("auth routes", () => {
 
     expect(response.status).toBe(400);
   });
+
+  it("answers a flooded OTP request with 429 instead of a server error", async () => {
+    // The route uses the KV rate limiter, so the address has to be flooded
+    // through the route itself.
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const response = await request(
+        "/auth/otp/request",
+        json({ email: "flood@example.com" }),
+      );
+
+      expect(response.status).toBe(200);
+    }
+
+    const response = await request(
+      "/auth/otp/request",
+      json({ email: "flood@example.com" }),
+    );
+
+    expect(response.status).toBe(429);
+
+    const body = (await response.json()) as { error: { code: string } };
+
+    expect(body.error.code).toBe("RATE_LIMITED");
+  });
+
+  it("answers a flooded OTP verification with 429 instead of a server error", async () => {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const response = await request(
+        "/auth/otp/verify",
+        json({ email: "flood@example.com", code: "000000" }),
+      );
+
+      expect(response.status).toBe(401);
+    }
+
+    const response = await request(
+      "/auth/otp/verify",
+      json({ email: "flood@example.com", code: "000000" }),
+    );
+
+    expect(response.status).toBe(429);
+
+    const body = (await response.json()) as { error: { code: string } };
+
+    expect(body.error.code).toBe("RATE_LIMITED");
+  });
 });
