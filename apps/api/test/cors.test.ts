@@ -51,6 +51,37 @@ describe("cors", () => {
     );
   });
 
+  it("allows the production web origin", async () => {
+    const response = await request("/auth/otp/request", {
+      ...json({ email: "user@example.com" }),
+      headers: {
+        "content-type": "application/json",
+        origin: "https://aivo.website",
+      },
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("access-control-allow-origin")).toBe(
+      "https://aivo.website",
+    );
+  });
+
+  it("answers the preflight request of the production web origin", async () => {
+    const response = await request("/auth/otp/request", {
+      method: "OPTIONS",
+      headers: {
+        origin: "https://aivo.website",
+        "access-control-request-method": "POST",
+        "access-control-request-headers": "content-type",
+      },
+    });
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get("access-control-allow-origin")).toBe(
+      "https://aivo.website",
+    );
+  });
+
   it("answers the preflight request of the local web origin", async () => {
     const response = await request("/auth/otp/request", {
       method: "OPTIONS",

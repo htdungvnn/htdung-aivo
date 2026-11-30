@@ -5,11 +5,25 @@
  * local API or at the deployed one.
  */
 
-const DEFAULT_API_URL = "http://localhost:8787";
+/**
+ * The deployed API.
+ *
+ * A production build reaches the real API. A development build falls back
+ * to the local worker, so a fresh checkout talks to `wrangler dev` without
+ * any configuration.
+ */
+const PRODUCTION_API_URL = "https://api.aivo.website";
+const LOCAL_API_URL = "http://localhost:8787";
 
 export const apiBaseUrl = (): string => {
   const configured =
     process.env.EXPO_PUBLIC_API_URL ?? process.env.EXPO_PUBLIC_AIVO_API_URL;
 
-  return (configured ?? DEFAULT_API_URL).replace(/\/$/, "");
+  if (configured) {
+    return configured.replace(/\/$/, "");
+  }
+
+  const isProduction = process.env.NODE_ENV === "production";
+
+  return isProduction ? PRODUCTION_API_URL : LOCAL_API_URL;
 };

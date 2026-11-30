@@ -15,10 +15,14 @@ import type { AuthEnv } from "../modules/auth/auth.types";
 /**
  * The origins that are always allowed.
  *
- * They are the local development origins. A deployed API points at its own
- * web app through the ALLOWED_ORIGINS binding.
+ * They are the local development origins and the production web app. A
+ * deployed API can narrow the list down with the ALLOWED_ORIGINS binding.
  */
-const LOCAL_ORIGINS = ["http://localhost:8788", "http://localhost:8081"];
+const LOCAL_ORIGINS = [
+  "http://localhost:8788",
+  "http://localhost:8081",
+  "https://aivo.website",
+];
 
 /**
  * Builds the allowlist from the binding and the local defaults.

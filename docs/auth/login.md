@@ -87,13 +87,15 @@ Authorization: Bearer <accessToken>
 
 ## CORS
 
-The web client runs on `http://localhost:8788` and the API runs on
-`http://localhost:8787`, so the API has to allow the browser to call it.
+The web client runs on `https://aivo.website` and the API runs on
+`https://api.aivo.website`, so the API has to allow the browser to call it.
 
-The allowlist lives in `apps/api/src/middleware/cors.middleware.ts`.
+The allowlist lives in `apps/api/src/middleware/cors.middleware.ts` and the
+`ALLOWED_ORIGINS` binding in `apps/api/wrangler.jsonc`.
 
+- The production web app is `https://aivo.website`.
 - The local development origins are `http://localhost:8788` and `http://localhost:8081`.
-- A deployed API sets the `ALLOWED_ORIGINS` binding to its own web app, as a comma separated list.
+- The `ALLOWED_ORIGINS` binding holds the comma separated list. It carries the production origin and the local ones, so the same binding works in development and in production.
 - An origin that is not on the list gets no `Access-Control-Allow-Origin` header, so the browser blocks the response.
 
 The middleware never answers with a wildcard, because a wildcard would let
@@ -132,8 +134,8 @@ apps/mobile/.env.example      →  apps/mobile/.env
 
 | Variable | Client | Purpose |
 | --- | --- | --- |
-| `EXPO_PUBLIC_API_URL` | mobile | The API base URL. Defaults to `http://localhost:8787`. |
-| `NEXT_PUBLIC_API_URL` | web | The API base URL. Defaults to `http://localhost:8787`. |
+| `EXPO_PUBLIC_API_URL` | mobile | The API base URL. Defaults to the local API in development and to `https://api.aivo.website` in production. |
+| `NEXT_PUBLIC_API_URL` | web | The API base URL. Defaults to the local API in development and to `https://api.aivo.website` in production. |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | web | The Google client id. The button stays disabled without it. |
 | `EXPO_PUBLIC_GOOGLE_CLIENT_ID` | mobile | The Google client id. The button stays disabled without it. |
 | `NEXT_PUBLIC_FACEBOOK_APP_ID` | web | The Facebook app id. The button stays disabled without it. |
@@ -146,6 +148,33 @@ apps/mobile/.env.example      →  apps/mobile/.env
 | `AUTH_EMAIL_FROM` | api | The address the OTP emails are sent from. |
 
 The client ids are public by design. The client secrets stay on the server.
+
+### The API URL follows the build mode
+
+The clients pick the API on their own, so one checkout serves both cases.
+
+| Build | API |
+| --- | --- |
+| development | `http://localhost:8787` |
+| production | `https://api.aivo.website` |
+
+The env file wins over the default. The mode specific files are the way to
+point a build somewhere else without editing the code.
+
+```text
+apps/web/.env.development.local    only loaded in development
+apps/web/.env.local                loaded in every mode
+```
+
+A `.env.local` is loaded in production too, so it must not hold a localhost
+URL. Leave it empty and let the mode decide, or set the production URL.
+
+### The hosts
+
+| App | Host |
+| --- | --- |
+| web | `https://aivo.website` |
+| api | `https://api.aivo.website` |
 
 ### Where each credential belongs
 
@@ -191,5 +220,9 @@ client id exactly:
 
 | Client | Redirect URI |
 | --- | --- |
-| web | `http://localhost:8788` |
+| web | `https://aivo.website` |
+| web (local) | `http://localhost:8788` |
 | mobile | `mobile://login` |
+
+The same URIs have to be registered in the Google Cloud console and in the
+Facebook developer app.
