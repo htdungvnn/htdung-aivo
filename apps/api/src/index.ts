@@ -1,16 +1,26 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { swaggerUI } from "@hono/swagger-ui";
 
+import { registerAuthRoutes, type AuthEnv } from "./modules/auth";
+import type { AuthVariables } from "./middleware/auth.middleware";
 import { getHealthRoute } from "./routes/system";
 
-type AppBindings = {
-  Bindings: CloudflareBindings;
-};
-
-const app = new OpenAPIHono<AppBindings>();
+const app = new OpenAPIHono<AuthEnv>();
 
 app.openapi(getHealthRoute, (c) => {
   return c.json({ status: "ok" }, 200);
+});
+
+registerAuthRoutes(app);
+
+/**
+ * The bearer scheme is registered on the registry, so the protected routes
+ * can reference it and the Swagger UI offers an "Authorize" button.
+ */
+app.openAPIRegistry.registerComponent("securitySchemes", "Bearer", {
+  type: "http",
+  scheme: "bearer",
+  bearerFormat: "JWT",
 });
 
 app.doc31("/openapi.json", (c) => ({

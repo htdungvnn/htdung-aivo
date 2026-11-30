@@ -11,6 +11,25 @@
     "binding": "ASSETS",
     "directory": "./public",
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aivo-users",
+      "database_id": "59dc930f-fe48-407d-a7ff-8551737d5dd4",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "AUTH_OTP",
+      "id": "3f2a9c1717164245afad9fd537d47aab"
+    }
+  ],
+  "send_email": [
+    {
+      "name": "SEND_EMAIL"
+    }
+  ],
   "observability": {
     "enabled": false,
     "head_sampling_rate": 1,
@@ -19,16 +38,16 @@
       "enabled": true,
       "head_sampling_rate": 1,
       "invocation_logs": true,
-      "persist": true,
+      "persist": true
     },
     "traces": {
       "enabled": true,
       "head_sampling_rate": 1,
-      "persist": true,
+      "persist": true
     },
     "issues": {
-      "enabled": true,
-    },
+      "enabled": true
+    }
   },
   "upload_source_maps": true,
   /**
@@ -37,10 +56,13 @@
    */
   // "placement": {  "mode": "smart" }
   /**
-   * Bindings
-   * Bindings allow your Worker to interact with resources on the Cloudflare Developer Platform, including
-   * databases, object storage, AI inference, real-time communication and more.
-   * https://developers.cloudflare.com/workers/runtime-apis/bindings/
+   * Secrets are set with `wrangler secret put <NAME>`:
+   *
+   * AUTH_SECRET          signs the access tokens and hashes the OTP codes
+   * GOOGLE_CLIENT_ID     Google OAuth client id
+   * FACEBOOK_APP_ID      Facebook app id
+   * FACEBOOK_APP_SECRET  Facebook app secret
+   * AUTH_EMAIL_FROM      the address the OTP emails are sent from
    */
   /**
    * Environment Variables

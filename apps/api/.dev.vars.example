@@ -1,0 +1,8 @@
+# Local secrets for `wrangler dev`. Never commit this file.
+#
+# Copy `.dev.vars.example` to `.dev.vars` and fill in the values.
+AUTH_SECRET="local-dev-secret-change-me"
+GOOGLE_CLIENT_ID=""
+FACEBOOK_APP_ID=""
+FACEBOOK_APP_SECRET=""
+AUTH_EMAIL_FROM="noreply@aivo.app"
