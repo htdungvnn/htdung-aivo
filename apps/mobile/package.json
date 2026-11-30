@@ -38,7 +38,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "dev": "expo run:ios -d"
+    "dev": "expo run:ios -d --port 8789"
   },
   "private": true
 }
