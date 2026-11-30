@@ -60,7 +60,9 @@ export const colors = {
   info: "#3B82F6",
 
   /** The brand accent used for the logo and the social actions. */
-  brand: "#10b981",
+  brand: "#F97316",
+  /** The lighter end of the brand gradient. */
+  brandLight: "#FB923C",
 } as const;
 
 export const radii = {

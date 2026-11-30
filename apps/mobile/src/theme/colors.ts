@@ -38,7 +38,8 @@ export const colors = {
   warning: "#F59E0B",
   info: "#3B82F6",
 
-  brand: "#10b981",
+  brand: "#F97316",
+  brandLight: "#FB923C",
 } as const;
 
 /**

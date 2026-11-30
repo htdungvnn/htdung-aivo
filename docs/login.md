@@ -17,9 +17,32 @@ Both clients render the same Vietnamese copy and the same brand mark.
 
 ## Shared Packages
 
-- `@aivo/theme` — the colour tokens, the radii, the spacing and the `AivoMark` geometry.
+- `@aivo/theme` — the colour tokens, the radii, the spacing, the `AivoMark` geometry and the `AivoLogo` lockup.
 - `@aivo/i18n` — the Vietnamese dictionary and the error mappers. The API never returns a sentence the user reads.
 - `@aivo/auth-client` — the typed HTTP client for the auth endpoints. It is framework agnostic, so the web and the mobile app call the API the same way.
+
+## Brand
+
+The mark comes from the Stitch logo designs. The geometry lives in
+`packages/theme`, so both clients draw the same logo.
+
+- `AivoMark` — the icon. A rounded square badge with a solid "A" glyph.
+- `AivoLogo` — the full lockup. The badge, the wordmark and the tagline.
+
+The web renders both as inline SVG. The mobile app renders the icon with
+`react-native-svg` and the lockup with native text, so the wordmark stays
+crisp and picks up the platform font weight.
+
+The brand colour is the orange from the designs.
+
+| Token | Value |
+| --- | --- |
+| `brand` | `#F97316` |
+| `brandLight` | `#FB923C` |
+
+The app icon, the splash image, the favicon and the Android adaptive icon
+layers are generated from the same SVG, so the installed app carries the
+same logo as the screens.
 
 ## Flow
 

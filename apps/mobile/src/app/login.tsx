@@ -21,7 +21,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AivoMark } from "@/components/aivo-mark";
+import { AivoLogo } from "@/components/aivo-mark";
 import { FacebookMark, GoogleMark } from "@/components/provider-marks";
 import { useAuth, type AuthErrorCode } from "@/hooks/use-auth";
 import { colors } from "@/theme/colors";
@@ -154,9 +154,7 @@ export default function LoginScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.brand}>
-            <View style={styles.logoFrame}>
-              <AivoMark size={56} />
-            </View>
+            <AivoLogo height={48} />
             <Text style={styles.title}>{vi.login.mobileTitle}</Text>
             <Text style={styles.subtitle}>{vi.login.mobileSubtitle}</Text>
           </View>
@@ -314,12 +312,6 @@ const styles = StyleSheet.create({
   brand: {
     alignItems: "center",
     marginBottom: 32,
-  },
-  logoFrame: {
-    backgroundColor: "rgba(16,185,129,0.18)",
-    borderRadius: 18,
-    marginBottom: 12,
-    padding: 2,
   },
   title: {
     color: colors.onSurface,

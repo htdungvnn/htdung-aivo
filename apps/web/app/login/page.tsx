@@ -9,7 +9,7 @@
 
 import { AuthApiError, createAuthClient } from "@aivo/auth-client";
 import { vi } from "@aivo/i18n";
-import { AivoMark } from "@aivo/theme";
+import { AivoLogo, AivoMark } from "@aivo/theme";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { FacebookMark, GoogleMark } from "@/components/provider-marks";
@@ -252,10 +252,7 @@ export default function LoginScreen() {
       <header className="fixed inset-x-0 top-0 z-50 bg-background/80 backdrop-blur-xl">
         <div className="flex h-16 w-full items-center justify-between px-6">
           <a className="group flex items-center gap-2" href="#">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-container transition-colors group-hover:bg-surface-container-high">
-              <AivoMark size={32} />
-            </div>
-            <span className="text-xl font-bold tracking-tight text-primary">AIVO</span>
+            <AivoLogo height={36} />
           </a>
         </div>
       </header>
@@ -345,7 +342,7 @@ export default function LoginScreen() {
                     {vi.login.otpLabel}
                   </label>
                   <button
-                    className="text-xs font-medium text-[#10b981] hover:underline focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                    className="text-xs font-medium text-brand hover:underline focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                     disabled={busy}
                     onClick={() => void handleSendOtp()}
                     type="button"
