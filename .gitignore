@@ -44,3 +44,4 @@ ios
 .vinext
 next-env.d.ts
 expo-env.d.ts
+*.tsbuildinfo

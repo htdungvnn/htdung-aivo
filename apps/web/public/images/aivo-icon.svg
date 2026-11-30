@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none">
+  <defs>
+    <linearGradient id="aivoIconGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FB923C" />
+      <stop offset="100%" stop-color="#F97316" />
+    </linearGradient>
+  </defs>
+  <!-- Base geometric squircle container / badge -->
+  <rect x="10" y="10" width="140" height="140" rx="42" fill="#F97316" fill-opacity="0.14" stroke="#F97316" stroke-width="3" stroke-opacity="0.5"/>
+  <!-- Minimalist Geometric Solid 'A' Glyph -->
+  <path d="M80 34 C82.8 34 85.3 35.7 86.4 38.3 L118 108 C119.2 110.8 117.5 114 114.5 114.4 C113.5 114.5 112.5 114.2 111.8 113.6 L91.5 101 C84.5 96.6 75.5 96.6 68.5 101 L48.2 113.6 C45.6 115.3 42 113.6 41.5 110.5 C41.3 109.6 41.5 108.7 42 108 L73.6 38.3 C74.7 35.7 77.2 34 80 34 Z" fill="url(#aivoIconGrad)"/>
+</svg>

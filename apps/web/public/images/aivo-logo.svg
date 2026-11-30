@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 80" width="280" height="80" fill="none">
+  <defs>
+    <linearGradient id="aivoOrangeCleanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FB923C" />
+      <stop offset="100%" stop-color="#F97316" />
+    </linearGradient>
+  </defs>
+  <!-- Icon Mark: Modern geometric glyph in vibrant orange -->
+  <g transform="translate(12, 10)">
+    <!-- Base geometric squircle badge / container -->
+    <rect width="60" height="60" rx="18" fill="#F97316" fill-opacity="0.14" stroke="#F97316" stroke-width="1.5" stroke-opacity="0.5"/>
+    <!-- Minimalist Geometric Solid 'A' Glyph -->
+    <path d="M30 14 C31.1 14 32.1 14.7 32.5 15.7 L45 44 C45.5 45.1 44.8 46.5 43.6 46.7 C43.2 46.8 42.8 46.7 42.5 46.5 L34.5 41.5 C31.7 39.8 28.3 39.8 25.5 41.5 L17.5 46.5 C16.4 47.2 14.9 46.5 14.7 45.2 C14.6 44.8 14.7 44.4 14.9 44 L27.5 15.7 C27.9 14.7 28.9 14 30 14 Z" fill="url(#aivoOrangeCleanGrad)"/>
+  </g>
+  <!-- Modern Geometric Typography -->
+  <text x="86" y="47" font-family="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" font-weight="800" font-size="32" letter-spacing="-0.02em" fill="#FFFFFF">
+    AIVO
+  </text>
+  <text x="88" y="61" font-family="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" font-weight="600" font-size="8.5" letter-spacing="0.22em" fill="#FB923C" opacity="0.95" text-transform="uppercase">
+    HEALTH INTELLIGENCE
+  </text>
+</svg>
