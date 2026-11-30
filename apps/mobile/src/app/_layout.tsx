@@ -16,12 +16,13 @@ export default function RootLayout() {
       <AnimatedSplashOverlay />
       <AuthGate>
         <Stack
+          initialRouteName="login"
           screenOptions={{
             contentStyle: { backgroundColor: colors.surface },
             headerShown: false,
           }}>
-          <Stack.Screen name="(tabs)" />
           <Stack.Screen name="login" />
+          <Stack.Screen name="(tabs)" />
         </Stack>
       </AuthGate>
     </ThemeProvider>

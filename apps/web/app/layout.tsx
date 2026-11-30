@@ -1,10 +1,15 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "AIVO — Đăng nhập",
   description:
     "AIVO là nền tảng AI cho thể hình, dinh dưỡng và sức khỏe. Việt Nam trước tiên.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#141313",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

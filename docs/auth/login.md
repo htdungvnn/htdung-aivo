@@ -44,6 +44,16 @@ The app icon, the splash image, the favicon and the Android adaptive icon
 layers are generated from the same SVG, so the installed app carries the
 same logo as the screens.
 
+The web tab icon follows the Next.js file conventions, so the framework
+emits the `<link rel="icon">` tags on its own.
+
+```text
+apps/web/app/
+├── icon.svg        the scalable icon, the first choice for a modern browser
+├── favicon.ico     the legacy fallback, 16/32/48 px
+└── apple-icon.png  the iOS home screen icon, 180 px
+```
+
 ## Flow
 
 The client never talks to the provider directly for the token exchange. It
@@ -103,9 +113,11 @@ app/
     └── explore.tsx
 ```
 
-The `AuthGate` reads the session before it renders. A signed in user lands
-on the tabs, everyone else lands on the login screen. The wait avoids a
-flash of the login screen on every cold start.
+The `AuthGate` reads the session before it renders. The root Stack declares
+`login` as its `initialRouteName`, so a cold start opens the login screen
+first. A signed in user is redirected to the tabs, everyone else stays on
+the login screen. The wait avoids a flash of the wrong screen on every cold
+start.
 
 ## Configuration
 
