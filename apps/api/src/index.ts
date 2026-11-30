@@ -1,17 +1,13 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { swaggerUI } from "@hono/swagger-ui";
 
-import { getHealthRoute, getMessageRoute } from "./routes/system";
+import { getHealthRoute } from "./routes/system";
 
 type AppBindings = {
   Bindings: CloudflareBindings;
 };
 
 const app = new OpenAPIHono<AppBindings>();
-
-app.openapi(getMessageRoute, (c) => {
-  return c.text("Hello Hono!", 200);
-});
 
 app.openapi(getHealthRoute, (c) => {
   return c.json({ status: "ok" }, 200);
