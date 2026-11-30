@@ -22,6 +22,10 @@ pnpm run test
 pnpm run cf-typegen
 ```
 
+The generated file only lists the bindings declared in `wrangler.jsonc`. The
+secrets are read from `.dev.vars` at runtime, so they are typed by the
+`AuthBindings` type in `src/modules/auth/auth.types.ts`.
+
 Pass the `CloudflareBindings` as generics when instantiating the app:
 
 ```ts
