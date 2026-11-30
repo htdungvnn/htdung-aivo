@@ -1,0 +1,35 @@
+{
+  "mcpServers": {
+    "context7": {
+      "url": "https://mcp.context7.com/mcp/oauth"
+    },
+
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest"]
+    },
+
+    "github": {
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer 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"
+      }
+    },
+
+    "cloudflare-api": {
+      "url": "https://mcp.cloudflare.com/mcp"
+    },
+
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["-y", "chrome-devtools-mcp@latest"]
+    },
+
+    "stitch": {
+      "url": "https://stitch.googleapis.com/mcp",
+      "headers": {
+        "X-Goog-Api-Key": "AQ.Ab8RN6IOd0EXQNs3gPMm3GXGzbNCZu9FjsIQv_UgqDvrMHwwFA"
+      }
+    }
+  }
+}
