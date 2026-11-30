@@ -26,6 +26,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
+    "build": "vite build",
     "deploy": "vinext-cloudflare deploy"
   }
 }

@@ -3,7 +3,8 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy --minify"
+    "deploy": "wrangler deploy --minify",
+    "build": "wrangler build"
   },
   "dependencies": {
     "@hono/swagger-ui": "^0.6.2",
