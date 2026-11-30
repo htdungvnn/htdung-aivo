@@ -1,0 +1,97 @@
+# AIVO Login — Web & Mobile Clients
+
+## Goal
+
+The Stitch screens `AIVO - Đăng nhập (Web Desktop Tối ưu)` and
+`AIVO - Đăng nhập (Mobile App Tối ưu)` are implemented as two clients that
+share the same API and the same copy.
+
+## Clients
+
+| Client | Stack | Screen | Session store |
+| --- | --- | --- | --- |
+| Web | Next.js App Router on vinext | `apps/web/app/login/page.tsx` | `localStorage` |
+| Mobile | Expo Router | `apps/mobile/src/app/login.tsx` | `expo-secure-store`, `localStorage` on web |
+
+Both clients render the same Vietnamese copy and the same brand mark.
+
+## Shared Packages
+
+- `@aivo/theme` — the colour tokens, the radii, the spacing and the `AivoMark` geometry.
+- `@aivo/i18n` — the Vietnamese dictionary and the error mappers. The API never returns a sentence the user reads.
+- `@aivo/auth-client` — the typed HTTP client for the auth endpoints. It is framework agnostic, so the web and the mobile app call the API the same way.
+
+## Flow
+
+The client never talks to the provider directly for the token exchange. It
+collects the credential, the API verifies it, and the API is the only place
+that issues a session.
+
+```text
+Email OTP
+  request → POST /auth/otp/request → the API mails a 6 digit code
+  verify  → POST /auth/otp/verify  → the API returns the session
+
+Google
+  the client reads the ID token  → POST /auth/google   → the API verifies it
+
+Facebook
+  the client reads the access token → POST /auth/facebook → the API verifies it
+```
+
+The mobile app uses `expo-auth-session` and `expo-web-browser` for the
+provider flows. The web app uses the Google Identity Services button and the
+Facebook SDK.
+
+## Authorization
+
+The session is a short lived bearer token. It is stored per client and
+attached to every protected request.
+
+```text
+Authorization: Bearer <accessToken>
+```
+
+## CORS
+
+The web client runs on `http://localhost:8788` and the API runs on
+`http://localhost:8787`, so the API has to allow the browser to call it.
+
+The allowlist lives in `apps/api/src/middleware/cors.middleware.ts`.
+
+- The local development origins are `http://localhost:8788` and `http://localhost:8081`.
+- A deployed API sets the `ALLOWED_ORIGINS` binding to its own web app, as a comma separated list.
+- An origin that is not on the list gets no `Access-Control-Allow-Origin` header, so the browser blocks the response.
+
+The middleware never answers with a wildcard, because a wildcard would let
+any site read the responses of an authenticated request.
+
+## Routing
+
+The mobile app keeps the login screen outside the tab bar.
+
+```text
+app/
+├── _layout.tsx      the root Stack, guarded by the AuthGate
+├── login.tsx        the login screen
+└── (tabs)/
+    ├── _layout.tsx  the native tab bar
+    ├── index.tsx
+    └── explore.tsx
+```
+
+The `AuthGate` reads the session before it renders. A signed in user lands
+on the tabs, everyone else lands on the login screen. The wait avoids a
+flash of the login screen on every cold start.
+
+## Configuration
+
+| Variable | Client | Purpose |
+| --- | --- | --- |
+| `EXPO_PUBLIC_API_URL` | mobile | The API base URL. Defaults to `http://localhost:8787`. |
+| `NEXT_PUBLIC_API_URL` | web | The API base URL. Defaults to `http://localhost:8787`. |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | web | The Google client id. The button stays disabled without it. |
+| `NEXT_PUBLIC_FACEBOOK_APP_ID` | web | The Facebook app id. The button stays disabled without it. |
+
+The client ids are public by design. The API keeps the secrets: the client
+secret, the token signing secret and the email credentials.

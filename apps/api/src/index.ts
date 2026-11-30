@@ -3,9 +3,16 @@ import { swaggerUI } from "@hono/swagger-ui";
 
 import { registerAuthRoutes, type AuthEnv } from "./modules/auth";
 import type { AuthVariables } from "./middleware/auth.middleware";
+import { corsMiddleware } from "./middleware/cors.middleware";
 import { getHealthRoute } from "./routes/system";
 
 const app = new OpenAPIHono<AuthEnv>();
+
+/**
+ * The web client runs on its own origin, so the API has to allow the
+ * browser to call it.
+ */
+app.use("*", corsMiddleware());
 
 app.openapi(getHealthRoute, (c) => {
   return c.json({ status: "ok" }, 200);

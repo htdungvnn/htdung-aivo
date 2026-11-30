@@ -47,3 +47,9 @@ ios
 .vinext
 next-env.d.ts
 expo-env.d.ts
+
+# TypeScript build info
+*.tsbuildinfo
+
+# Browser tooling
+.playwright-mcp/

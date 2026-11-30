@@ -4,24 +4,27 @@
   "private": true,
   "packageManager": "pnpm@11.25.0",
   "dependencies": {
+    "@aivo/auth-client": "workspace:*",
+    "@aivo/i18n": "workspace:*",
+    "@aivo/theme": "workspace:*",
+    "@vinext/cloudflare": "latest",
     "react": "latest",
     "react-dom": "latest",
-    "vinext": "latest",
     "react-server-dom-webpack": "latest",
-    "@vinext/cloudflare": "latest"
+    "vinext": "latest"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "beta",
     "@tailwindcss/postcss": "latest",
     "@types/node": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",
-    "tailwindcss": "latest",
-    "typescript": "latest",
-    "vite": "8.3.3",
     "@vitejs/plugin-react": "latest",
     "@vitejs/plugin-rsc": "latest",
-    "@cloudflare/vite-plugin": "beta",
-    "cf": "latest"
+    "cf": "latest",
+    "tailwindcss": "latest",
+    "typescript": "latest",
+    "vite": "8.3.3"
   },
   "type": "module",
   "scripts": {

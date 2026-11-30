@@ -18,6 +18,11 @@ export type AuthBindings = {
   AUTH_EMAIL_FROM?: string;
   /** Cloudflare Email binding used to deliver the OTP. */
   SEND_EMAIL?: SendEmail;
+  /**
+   * The comma separated list of origins the browser is allowed to call the
+   * API from. A deployed API sets it to its own web app.
+   */
+  ALLOWED_ORIGINS?: string;
 };
 
 export type AuthEnv = {
