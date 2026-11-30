@@ -113,20 +113,83 @@ app/
     └── explore.tsx
 ```
 
-The `AuthGate` reads the session before it renders. The root Stack declares
-`login` as its `initialRouteName`, so a cold start opens the login screen
-first. A signed in user is redirected to the tabs, everyone else stays on
-the login screen. The wait avoids a flash of the wrong screen on every cold
-start.
+The `AuthGate` reads the session before it renders. The root layout sets
+`unstable_settings.anchor` to `login`, so a cold start opens the login
+screen first. A signed in user is redirected to the tabs, everyone else
+stays on the login screen. The wait avoids a flash of the wrong screen on
+every cold start.
 
 ## Configuration
+
+Every client reads its configuration from an env file, and every file has a
+committed example next to it.
+
+```text
+apps/api/.dev.vars.example    →  apps/api/.dev.vars
+apps/web/.env.example         →  apps/web/.env.local
+apps/mobile/.env.example      →  apps/mobile/.env
+```
 
 | Variable | Client | Purpose |
 | --- | --- | --- |
 | `EXPO_PUBLIC_API_URL` | mobile | The API base URL. Defaults to `http://localhost:8787`. |
 | `NEXT_PUBLIC_API_URL` | web | The API base URL. Defaults to `http://localhost:8787`. |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | web | The Google client id. The button stays disabled without it. |
+| `EXPO_PUBLIC_GOOGLE_CLIENT_ID` | mobile | The Google client id. The button stays disabled without it. |
 | `NEXT_PUBLIC_FACEBOOK_APP_ID` | web | The Facebook app id. The button stays disabled without it. |
+| `EXPO_PUBLIC_FACEBOOK_APP_ID` | mobile | The Facebook app id. The button stays disabled without it. |
+| `GOOGLE_CLIENT_ID` | api | The Google client id. The provider is refused without it. |
+| `GOOGLE_CLIENT_SECRET` | api | The Google client secret. The provider is refused without it. |
+| `FACEBOOK_APP_ID` | api | The Facebook app id. The provider is refused without it. |
+| `FACEBOOK_APP_SECRET` | api | The Facebook app secret. The provider is refused without it. |
+| `AUTH_SECRET` | api | Signs the access tokens and hashes the OTP codes. |
+| `AUTH_EMAIL_FROM` | api | The address the OTP emails are sent from. |
 
-The client ids are public by design. The API keeps the secrets: the client
-secret, the token signing secret and the email credentials.
+The client ids are public by design. The client secrets stay on the server.
+
+### Where each credential belongs
+
+The four provider credentials split into two groups. A client id is public,
+so it reaches the browser or the app. A client secret is a secret, so it
+stays in the API and is never sent to a client.
+
+| Credential | Public | Lives in |
+| --- | --- | --- |
+| `GOOGLE_CLIENT_ID` | yes | `apps/api/.dev.vars`, `apps/web/.env.local`, `apps/mobile/.env` |
+| `GOOGLE_CLIENT_SECRET` | no | `apps/api/.dev.vars` only |
+| `FACEBOOK_APP_ID` | yes | `apps/api/.dev.vars`, `apps/web/.env.local`, `apps/mobile/.env` |
+| `FACEBOOK_APP_SECRET` | no | `apps/api/.dev.vars` only |
+
+The value of a client id is the same in all three places, because each side
+reads its own env file.
+
+```text
+apps/api/.dev.vars          GOOGLE_CLIENT_ID=...        the API checks the provider
+                            GOOGLE_CLIENT_SECRET=...    the API proves itself
+apps/web/.env.local         NEXT_PUBLIC_GOOGLE_CLIENT_ID=...   the browser starts the flow
+apps/mobile/.env            EXPO_PUBLIC_GOOGLE_CLIENT_ID=...   the app starts the flow
+```
+
+### Why the API needs both the id and the secret
+
+The client id says which application a credential must belong to. The
+client secret proves that the caller owns that application. The API checks
+both, so a credential minted for another application is refused.
+
+- Google: the API sends the client id and the client secret with the
+  `tokeninfo` request, and the audience that comes back has to match the
+  client id.
+- Facebook: the API sends the app secret as the `appsecret_proof`, so the
+  Graph API only accepts an access token that was minted for this app.
+
+Without the secret the provider answers `PROVIDER_UNAVAILABLE`. A client id
+that the browser has but the provider does not recognise makes Google reject
+the request with `The given client ID is not found`, and a client id that
+the provider knows but that is not registered for the redirect URI fails
+after the account chooser. The redirect URI therefore has to match the
+client id exactly:
+
+| Client | Redirect URI |
+| --- | --- |
+| web | `http://localhost:8788` |
+| mobile | `mobile://login` |

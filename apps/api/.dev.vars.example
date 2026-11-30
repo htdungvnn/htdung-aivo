@@ -1,8 +1,27 @@
 # Local secrets for `wrangler dev`. Never commit this file.
 #
 # Copy `.dev.vars.example` to `.dev.vars` and fill in the values.
+
+# Signs the access tokens and hashes the OTP codes.
 AUTH_SECRET="local-dev-secret-change-me"
+
+# The Google OAuth client id and client secret.
+#
+# The client id identifies the application. The client secret proves that
+# this server is allowed to exchange a Google credential. The same client id
+# has to reach the clients as NEXT_PUBLIC_GOOGLE_CLIENT_ID and
+# EXPO_PUBLIC_GOOGLE_CLIENT_ID.
 GOOGLE_CLIENT_ID=""
+GOOGLE_CLIENT_SECRET=""
+
+# The Facebook app id and app secret.
+#
+# The app secret is sent as the appsecret_proof, so the Graph API only
+# accepts an access token that was minted for this app. The same app id has
+# to reach the clients as NEXT_PUBLIC_FACEBOOK_APP_ID and
+# EXPO_PUBLIC_FACEBOOK_APP_ID.
 FACEBOOK_APP_ID=""
 FACEBOOK_APP_SECRET=""
+
+# The address the OTP emails are sent from.
 AUTH_EMAIL_FROM="noreply@aivo.app"

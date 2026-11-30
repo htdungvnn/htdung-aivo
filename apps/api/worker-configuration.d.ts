@@ -8,6 +8,7 @@ interface __BaseEnv_CloudflareBindings {
 	ASSETS: Fetcher;
 	AUTH_SECRET: string;
 	GOOGLE_CLIENT_ID: string;
+	GOOGLE_CLIENT_SECRET: string;
 	FACEBOOK_APP_ID: string;
 	FACEBOOK_APP_SECRET: string;
 	AUTH_EMAIL_FROM: string;
@@ -23,7 +24,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "AUTH_SECRET" | "GOOGLE_CLIENT_ID" | "FACEBOOK_APP_ID" | "FACEBOOK_APP_SECRET" | "AUTH_EMAIL_FROM">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "AUTH_SECRET" | "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET" | "FACEBOOK_APP_ID" | "FACEBOOK_APP_SECRET" | "AUTH_EMAIL_FROM">> {}
 }
 declare module "*.txt" {
 	const value: string;

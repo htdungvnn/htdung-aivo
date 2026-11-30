@@ -16,12 +16,19 @@ import {
 
 type GoogleResponse = {
   sub: string;
+  aud?: string;
   email: string;
   email_verified: boolean;
   name: string;
   picture: string;
   error_description?: string;
 };
+
+/**
+ * Captures the request the provider received, so a test can assert what
+ * the API sent to the provider.
+ */
+let lastProviderRequest: URL | null = null;
 
 const stubGoogle = (response: Partial<GoogleResponse>) => {
   const original = globalThis.fetch;
@@ -30,6 +37,8 @@ const stubGoogle = (response: Partial<GoogleResponse>) => {
     const url = String(input);
 
     if (url.includes("oauth2.googleapis.com")) {
+      lastProviderRequest = new URL(url);
+
       return new Response(JSON.stringify(response), { status: 200 });
     }
 
@@ -48,6 +57,8 @@ const stubFacebook = (response: Record<string, unknown>, status = 200) => {
     const url = String(input);
 
     if (url.includes("graph.facebook.com")) {
+      lastProviderRequest = new URL(url);
+
       return new Response(JSON.stringify(response), { status });
     }
 
@@ -66,6 +77,7 @@ const createService = () =>
     secret: testEnv().AUTH_SECRET,
     providerConfig: {
       googleClientId: "google-client-id",
+      googleClientSecret: "google-client-secret",
       facebookAppId: "facebook-app-id",
       facebookAppSecret: "facebook-app-secret",
     },
@@ -78,6 +90,8 @@ describe("provider sign-in", () => {
 
   beforeEach(async () => {
     await resetDatabase();
+
+    lastProviderRequest = null;
   });
 
   it("creates a user from a Google credential", async () => {
@@ -204,6 +218,84 @@ describe("provider sign-in", () => {
     ).rejects.toMatchObject({ reason: "provider_not_configured" });
   });
 
+  it("rejects a provider that is missing its client secret", async () => {
+    const service = createAuthService({
+      db: testEnv().DB,
+      kv: testEnv().AUTH_OTP,
+      secret: testEnv().AUTH_SECRET,
+      providerConfig: {
+        googleClientId: "google-client-id",
+        facebookAppId: "facebook-app-id",
+        facebookAppSecret: "facebook-app-secret",
+      },
+    });
+
+    // The Google client secret is missing.
+    await expect(
+      service.signInWithProvider("google", "credential"),
+    ).rejects.toMatchObject({ reason: "provider_not_configured" });
+  });
+
+  it("rejects Facebook when its app secret is missing", async () => {
+    const service = createAuthService({
+      db: testEnv().DB,
+      kv: testEnv().AUTH_OTP,
+      secret: testEnv().AUTH_SECRET,
+      providerConfig: {
+        googleClientId: "google-client-id",
+        googleClientSecret: "google-client-secret",
+        facebookAppId: "facebook-app-id",
+      },
+    });
+
+    await expect(
+      service.signInWithProvider("facebook", "credential"),
+    ).rejects.toMatchObject({ reason: "provider_not_configured" });
+  });
+
+  it("sends the Google client id and the client secret to the provider", async () => {
+    const restore = stubGoogle({
+      sub: "google-1",
+      aud: "google-client-id",
+      email: "user@example.com",
+      email_verified: true,
+      name: "Nguyen Van A",
+      picture: "",
+    });
+
+    try {
+      await createService().signInWithProvider("google", "credential");
+
+      expect(lastProviderRequest?.searchParams.get("client_id")).toBe(
+        "google-client-id",
+      );
+      expect(lastProviderRequest?.searchParams.get("client_secret")).toBe(
+        "google-client-secret",
+      );
+    } finally {
+      restore();
+    }
+  });
+
+  it("rejects a Google token that belongs to another application", async () => {
+    const restore = stubGoogle({
+      sub: "google-1",
+      aud: "another-client-id",
+      email: "user@example.com",
+      email_verified: true,
+      name: "Nguyen Van A",
+      picture: "",
+    });
+
+    try {
+      await expect(
+        createService().signInWithProvider("google", "credential"),
+      ).rejects.toMatchObject({ reason: "invalid_credential" });
+    } finally {
+      restore();
+    }
+  });
+
   it("creates a user from a Facebook credential", async () => {
     const restore = stubFacebook({
       id: "facebook-1",
@@ -231,6 +323,24 @@ describe("provider sign-in", () => {
       await expect(
         createService().signInWithProvider("facebook", "bad-credential"),
       ).rejects.toMatchObject({ reason: "invalid_credential" });
+    } finally {
+      restore();
+    }
+  });
+
+  it("sends the Facebook app secret proof to the provider", async () => {
+    const restore = stubFacebook({
+      id: "facebook-1",
+      email: "fb@example.com",
+      name: "Nguyen Van B",
+    });
+
+    try {
+      await createService().signInWithProvider("facebook", "credential");
+
+      expect(
+        lastProviderRequest?.searchParams.get("appsecret_proof"),
+      ).toBe("facebook-app-secret");
     } finally {
       restore();
     }

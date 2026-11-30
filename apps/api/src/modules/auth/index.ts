@@ -73,6 +73,7 @@ const createService = (env: AuthBindings) =>
     rateLimiter: createKvRateLimiter(env.AUTH_OTP),
     providerConfig: {
       googleClientId: env.GOOGLE_CLIENT_ID,
+      googleClientSecret: env.GOOGLE_CLIENT_SECRET,
       facebookAppId: env.FACEBOOK_APP_ID,
       facebookAppSecret: env.FACEBOOK_APP_SECRET,
     },

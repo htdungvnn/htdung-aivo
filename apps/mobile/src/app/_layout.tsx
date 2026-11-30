@@ -8,6 +8,16 @@ import { colors } from '@/theme/colors';
 
 SplashScreen.preventAutoHideAsync();
 
+/**
+ * The app opens on the login screen.
+ *
+ * `anchor` replaced `initialRouteName` in Expo Router v4. The AuthGate
+ * still sends a signed in user to the tabs.
+ */
+export const unstable_settings = {
+  anchor: 'login',
+};
+
 export default function RootLayout() {
   const colorScheme = useColorScheme();
 
@@ -16,7 +26,6 @@ export default function RootLayout() {
       <AnimatedSplashOverlay />
       <AuthGate>
         <Stack
-          initialRouteName="login"
           screenOptions={{
             contentStyle: { backgroundColor: colors.surface },
             headerShown: false,

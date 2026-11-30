@@ -12,6 +12,7 @@ export type AuthBindings = {
   /** Secret used to sign the access tokens and to hash the OTP codes. */
   AUTH_SECRET: string;
   GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
   FACEBOOK_APP_ID?: string;
   FACEBOOK_APP_SECRET?: string;
   /** The address the OTP emails are sent from. */
