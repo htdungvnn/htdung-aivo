@@ -36,3 +36,11 @@ yarn-error.log*
 # Misc
 .DS_Store
 *.pem
+
+.wrangler
+.expo
+ios
+.cloudflare
+.vinext
+next-env.d.ts
+expo-env.d.ts
