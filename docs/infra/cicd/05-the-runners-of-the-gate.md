@@ -26,9 +26,11 @@ The gate of AIVO runs on three kinds of machines.
 | The self-hosted Windows computer | `self-hosted`, `Windows`, `X64`, `aivo` | The Windows computer of the developer, registered for this repository only. |
 | The runner of GitHub | `ubuntu-latest`                          | A hosted runner of the plan of GitHub.                        |
 
-The Mac is the default. A self-hosted runner does not consume the hosted
-minutes of the plan, so the gate keeps running when the spending limit of the
-account is reached.
+The automatic mode is the default, and it prefers the self-hosted machines:
+the run only pays the hosted minutes when neither machine is online and
+idle. A self-hosted runner does not consume the hosted minutes of the plan,
+so the gate keeps running when the spending limit of the account is
+reached.
 
 The hosted runner is the fallback. It is a clean machine for every job, so it
 is slower, and it costs the minutes of the plan.
@@ -38,24 +40,133 @@ machine, so the log of a run is never split between two environments.
 
 ## 15. Choosing the runner
 
-Every workflow resolves the runner from one expression:
+Every workflow holds one small job that decides where the run goes:
 
 ```yaml
-runs-on: >-
-  ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
-      && '["ubuntu-latest"]'
-      || ((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
-      && '["self-hosted","Windows","X64","aivo"]')
-      || '["self-hosted","macOS","ARM64","aivo"]') }}
+runner:
+  name: Detect the runner
+  runs-on: ubuntu-latest
+  outputs:
+    runner: ${{ steps.detect.outputs.runner }}
+    labels: ${{ steps.detect.outputs.labels }}
+  steps:
+    - name: Select the runner
+      id: detect
+      uses: ./.github/actions/detect-runner
+      with:
+        runner-input: ${{ inputs.runner || '' }}
+        runner-variable: ${{ vars.AIVO_RUNNER || '' }}
+        runner-token: ${{ secrets.AIVO_RUNNER_TOKEN || '' }}
 ```
 
-The value is resolved in this order:
+The job runs on the hosted Ubuntu on every run, also when the choice is made
+by hand, because every other job of the run reads its two outputs. The policy
+of the choice lives in one place, the action
+[`.github/actions/detect-runner`](../../../.github/actions/detect-runner/action.yml),
+and the other jobs consume the decision:
+
+```yaml
+# The labels of the machine that the detection picked.
+runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
+
+# The same decision, for the setup actions.
+- name: Set up the workspace
+  uses: ./.github/actions/setup-workspace
+  with:
+    runner: ${{ needs.runner.outputs.runner }}
+```
+
+The mode is resolved in this order:
 
 | Order | Source                                  | Applies to                                    |
 | ----- | --------------------------------------- | --------------------------------------------- |
 | 1     | The input `runner` of a manual dispatch | A run started by hand from the Actions tab.    |
 | 2     | The repository variable `AIVO_RUNNER`   | An automatic run, so a push and a pull request. |
-| 3     | `macos`                                | The default, so the self-hosted Mac.           |
+| 3     | `auto`                                  | The default: the available runners are detected. |
+
+### The automatic mode
+
+`auto` needs no configuration. The action reads the registered runners of
+the repository through the REST API of GitHub:
+
+```text
+GET /repos/{owner}/{repo}/actions/runners
+```
+
+A runner can take the jobs when all three checks hold:
+
+| Check  | The value of the API   | Why                                                             |
+| ------ | ---------------------- | --------------------------------------------------------------- |
+| Online | `status` is `online`   | A machine that is off cannot take the job.                      |
+| Idle   | `busy` is `false`      | A runner executes one job at a time.                            |
+| Labels | the labels of the runner cover the labels of the job | GitHub dispatches a job to a runner whose labels cover the labels of `runs-on`. |
+
+The comparison of the labels is case-insensitive, like the matching of
+GitHub. The endpoint of the repository lists the runners that are registered
+for it, so a runner that the answer holds is a runner that the repository
+can use. A runner that is registered for the organization and only shared
+with the repository through a runner group is not in the answer.
+
+The first idle machine in this priority wins:
+
+| Priority | Machine                          | Labels                                        |
+| -------- | -------------------------------- | --------------------------------------------- |
+| 1        | The self-hosted Windows computer | `self-hosted`, `Windows`, `X64`, `aivo`       |
+| 2        | The self-hosted Mac              | `self-hosted`, `macOS`, `ARM64`, `aivo`       |
+| 3        | The hosted runners of GitHub     | `ubuntu-latest`                               |
+
+### The fallbacks of the automatic mode
+
+Every path that does not prove an idle self-hosted runner ends at the hosted
+runner. The hosted runner is slower and costs the minutes of the plan, but it
+is never wrong:
+
+| Situation                                        | Result                                    |
+| ------------------------------------------------ | ----------------------------------------- |
+| The API call fails                               | The hosted runner.                        |
+| The answer of the API is incomplete              | The hosted runner.                        |
+| The repository has no registered runner          | The hosted runner.                        |
+| Both machines are offline or busy                | The hosted runner.                        |
+| The pull request comes from a fork               | The hosted runner, never the self-hosted machines. |
+| The pull request was opened by a bot, so `dependabot[bot]` | The hosted runner, never the self-hosted machines. |
+
+The summary of the `Detect the runner` job holds the table of the runners
+that the API reported and the sentence that explains the decision.
+
+### The token of the detection
+
+The endpoint of the runners needs the read access of an administrator of the
+repository, and the token of the workflow does not carry it. The action
+therefore reads an optional repository secret:
+
+```text
+AIVO_RUNNER_TOKEN   a token with read access to the runners of the repository
+```
+
+A fine-grained personal access token with the repository permission
+**Administration: Read-only** and access to this repository is enough. When
+the secret is empty, the action calls the API with the token of the
+workflow, and a failure of the call falls back to the hosted runner.
+
+The token is used on the hosted runner only, inside the job that calls the
+API. It never reaches the self-hosted machines, and a pull request from a
+fork never sees it, because a fork carries no secrets.
+
+### The security of the self-hosted runners
+
+A self-hosted runner keeps the credentials and the caches of the repository
+on its disk between the jobs. Code of an untrusted pull request must never
+run on it, so the automatic mode sends two kinds of pull requests to the
+hosted runner: a pull request from a fork, and a pull request that a bot
+opened, whose actor ends in `[bot]`, so `dependabot[bot]` and its updates.
+
+The explicit modes are the decision of an operator. The input of a manual
+dispatch only exists for a person who can start a workflow, and a workflow
+can only be changed by a person with write access, but the risk is real:
+`macos` and `windows` run the pull request on the machines of the developer.
+While the untrusted pull requests of a repository are reviewed, set the
+repository variable `AIVO_RUNNER` to `github-hosted`, and pick the
+self-hosted machine by hand when a run needs it.
 
 ### For a manual run
 
@@ -64,10 +175,15 @@ the runner in the **Where the jobs run** field.
 
 | Choice          | Result                                                  |
 | --------------- | ------------------------------------------------------- |
-| Leave it empty  | The repository variable decides, and the Mac when that variable is empty too. |
-| `macos`         | The self-hosted Mac of the developer.                   |
-| `windows`       | The self-hosted Windows computer of the developer.      |
-| `github-hosted` | The hosted runners of GitHub.                            |
+| Leave it empty  | The repository variable decides, and the detection when that variable is empty too. |
+| `auto`          | The detection of the available runners.                 |
+| `macos`         | The self-hosted Mac of the developer, no detection.     |
+| `windows`       | The self-hosted Windows computer of the developer, no detection. |
+| `github-hosted` | The hosted runners of GitHub, no detection.             |
+
+An explicit choice is preserved: the value wins over the detection, so an
+operator who picks a machine always gets that machine, even when it is busy.
+A value that is none of the five lands on the hosted runner.
 
 ### For the automatic runs
 
@@ -81,30 +197,41 @@ gh variable set AIVO_RUNNER --body "github-hosted"
 # Move every automatic run to the self-hosted Windows computer.
 gh variable set AIVO_RUNNER --body "windows"
 
-# Go back to the self-hosted Mac.
+# Pin the automatic runs to the self-hosted Mac.
+gh variable set AIVO_RUNNER --body "macos"
+
+# Go back to the detection of the available runners.
 gh variable delete AIVO_RUNNER
 ```
 
-The variable is not set by default, so a fresh clone of the repository runs on
-the Mac.
+The value `auto` is equivalent to no variable at all.
 
 ### The input carries no default
 
 This is deliberate. A default of `macos` would never be empty, so it would
 always shadow the repository variable, and the variable could never move an
-automatic run to the hosted runners.
+automatic run anywhere.
 
-### The expression is repeated in every job
+### The race of the availability
 
-GitHub Actions parses the workflows with its own reader, and that reader
-supports neither the anchors nor the aliases of YAML. A workflow that uses
-them is rejected before a single job starts, with the message:
+The detection measures the availability, and GitHub dispatches the jobs
+afterwards. A job that is already queued is **never reassigned** to another
+runner. When the machine turns busy in between, the jobs wait for it in the
+queue, however long that takes, instead of moving to the other machine or to
+the hosted runner.
 
-```text
-The template is not valid. (.github/workflows/ci.yml (Line: 55, Col: 23)): A sequence was not expected
-```
+Two runs that run the detection at the same time can both see the same idle
+machine and both queue for it. The first takes it, and the second waits.
 
-The repetition is the price of a workflow that runs at all.
+There is no remedy inside GitHub Actions, so the limit is documented instead
+of hidden:
+
+- The summary of the `Detect the runner` job carries the note on every run
+  that picked a self-hosted machine.
+- When the machines are chronically busy, set the repository variable
+  `AIVO_RUNNER` to `github-hosted`, or pick the runner by hand.
+- The concurrency groups of the workflows already keep the parallel runs
+  low: one run per pull request and one release at a time.
 
 ### The array is the only form that works
 
@@ -118,6 +245,8 @@ runs-on: "self-hosted,macOS,ARM64,aivo"
 # Right. The runner looks for the four labels.
 runs-on: ${{ fromJSON('["self-hosted","macOS","ARM64","aivo"]') }}
 ```
+
+The array is written by the detection job, and no job writes it twice.
 
 ## 16. Setting up the self-hosted Mac
 
@@ -448,6 +577,26 @@ gh api repos/htdungvnn/htdung-aivo/actions/runners \
 A runner with the labels `self-hosted, macOS, ARM64, aivo` or with the labels
 `self-hosted, Windows, X64, aivo` matches every job of the gate.
 
+In the automatic mode a job can also stay queued because of the race of the
+availability: the detection saw the machine idle, and another run took it
+before the jobs were dispatched. A job that is already queued is never
+reassigned, so it waits for the machine instead of moving to the other one.
+When the machine frees up, the job runs.
+
+### The detection picked the hosted runner although a machine is idle
+
+Open the run and read the summary of the `Detect the runner` job. It holds
+the table of the runners that the API reported and the sentence that
+explains the decision. The usual causes:
+
+| Sentence in the summary                          | Cause                                                      |
+| ------------------------------------------------ | ---------------------------------------------------------- |
+| The detection failed (Resource not accessible by integration) | The token of the workflow cannot read the runners. Add the repository secret `AIVO_RUNNER_TOKEN`, a token with the repository permission Administration: Read-only. |
+| The pull request comes from a fork               | The policy of the security: the code of a fork never runs on a self-hosted machine. |
+| The pull request was opened by dependabot[bot]   | The same policy, for the pull requests of a bot.            |
+| No self-hosted runner is online and idle         | The machines were offline or busy at the moment of the detection. |
+| The value "..." is not one of macos, windows, github-hosted or auto | The repository variable `AIVO_RUNNER` holds a typo. Fix it or delete it. |
+
 ### The runner lost the connection to the server
 
 ```text
@@ -476,12 +625,16 @@ The job was not started because recent account payments have failed or your spen
 ```
 
 The account reached its spending limit. The hosted runners are unavailable
-until the limit is raised, and the gate keeps working on the Mac. Move the
-automatic runs back to the Mac:
+until the limit is raised, and the gate keeps working on the Mac. Pin the
+automatic runs to the Mac:
 
 ```bash
-gh variable delete AIVO_RUNNER
+gh variable set AIVO_RUNNER --body "macos"
 ```
+
+In the automatic mode the gate is on the hosted runner only when neither
+self-hosted machine is idle, so the same pin also keeps the billing message
+away from the runs that the machines can take.
 
 ### The workflow is rejected before a job starts
 
@@ -490,5 +643,5 @@ The template is not valid. (.github/workflows/ci.yml (Line: 55, Col: 23)): A seq
 ```
 
 The workflow uses a YAML anchor or a YAML alias. The reader of GitHub Actions
-does not support them, so the expression of the runner must be written in
-every `runs-on`.
+does not support them, so no workflow of the gate uses them: the decision of
+the runner is made in the job `runner`, and every job reads its outputs.

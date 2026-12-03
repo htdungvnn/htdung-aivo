@@ -8,6 +8,8 @@ import {
   MIN_AGE,
   MIN_HEIGHT_CM,
   MIN_WEIGHT_KG,
+  goalSchema,
+  unitSystemSchema,
 } from "./onboarding";
 
 /**
@@ -18,15 +20,9 @@ import {
  * profile answer can never hold something the onboarding would have refused.
  */
 
-const profileGoalSchema = z.enum([
-  "LOSE_FAT",
-  "BUILD_MUSCLE",
-  "IMPROVE_FITNESS",
-  "MAINTAIN_HEALTH",
-  "BUILD_HEALTHIER_HABITS",
-]);
+const profileGoalSchema = goalSchema;
 
-const profileUnitSystemSchema = z.enum(["METRIC", "IMPERIAL"]);
+const profileUnitSystemSchema = unitSystemSchema;
 
 /**
  * The body of `PUT /profile/preferences`.

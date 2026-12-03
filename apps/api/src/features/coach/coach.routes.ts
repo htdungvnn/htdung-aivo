@@ -37,6 +37,7 @@ import type { AuthConfig } from "../auth/auth.config";
 import type { AuthRepository } from "../../db/types";
 import type { FeatureGuard } from "../billing/billing.guard";
 import { SubscriptionError } from "../billing/billing.errors";
+import { readBodyState } from "../health/body-state.reader";
 import type { HealthSnapshotService } from "../health/health-snapshot.service";
 import type { CoachChatAiProvider } from "./chat.ai.provider";
 import { CoachChatContextBuilder } from "./chat.context";
@@ -358,18 +359,17 @@ export const COACH_ROUTES: RouteSpecification<
 
       const auth = getAuthContext(c);
 
-      // The body state is the conclusion of the engine at the moment of the
-      // last event. A user whose sessions predate the last write has no
-      // state, so it is computed on the spot: the screen must show what the
-      // user actually did.
-      //
-      // The health service is optional, so the route falls back to the plain
-      // read of the repository when it is absent.
-      const snapshot = deps.healthSnapshotService
-        ? await deps.healthSnapshotService.ensureLatest(auth.userId)
-        : (await deps.healthRepository?.findLatestSnapshot(auth.userId)) ?? null;
+      // The reader of the health feature owns the fallback policy: the route
+      // only orchestrates.
+      const bodyState = await readBodyState(
+        {
+          service: deps.healthSnapshotService ?? null,
+          repository: deps.healthRepository ?? null,
+        },
+        auth.userId,
+      );
 
-      return c.json({ bodyState: snapshot?.bodyState ?? null });
+      return c.json({ bodyState });
     },
   },
 

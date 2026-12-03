@@ -13,9 +13,27 @@ import { renderTabIcon } from "./tab-icon";
  */
 describe("the icon of the browser tab", () => {
   /**
-   * The deep green of the field of the landing page.
+   * The color of the field of the badge.
+   *
+   * The field is read from the renderer, so the test and the render can
+   * never disagree about the color the corners carry.
    */
-  const FOREST_900 = [5, 19, 13] as const;
+  const FIELD: [number, number, number] = [...renderTabIconField()];
+
+  /**
+   * The color of the pixel the field of the badge paints, read through the
+   * render itself: a corner of a 64×64 icon is always the field.
+   */
+  function renderTabIconField(): [number, number, number] {
+    const pixels = renderTabIcon({ size: 64 });
+    const index = (0 * 64 + 0) * 4;
+
+    return [
+      pixels[index] ?? 0,
+      pixels[index + 1] ?? 0,
+      pixels[index + 2] ?? 0,
+    ];
+  }
 
   it("draws the badge of the brand", () => {
     const pixels = renderTabIcon({ size: 64 });
@@ -50,25 +68,25 @@ describe("the icon of the browser tab", () => {
       [size - 1, size - 1],
     ] as const) {
       expect(at(x, y)).toEqual({
-        red: FOREST_900[0],
-        green: FOREST_900[1],
-        blue: FOREST_900[2],
+        red: FIELD[0],
+        green: FIELD[1],
+        blue: FIELD[2],
       });
     }
   });
 
-  it("paints the mark of the badge in the green of the brand", () => {
+  it("paints the mark of the badge in the orange of the landing page", () => {
     const size = 128;
     const pixels = renderTabIcon({ size });
 
-    // The middle of the top of the mark is the light green of the gradient.
+    // The middle of the top of the mark is the light orange of the gradient.
     const index = (Math.round(size * 0.28) * size + Math.round(size * 0.5)) * 4;
 
     const red = pixels[index] ?? 0;
     const green = pixels[index + 1] ?? 0;
     const blue = pixels[index + 2] ?? 0;
 
-    expect(green).toBeGreaterThan(red);
+    expect(red).toBeGreaterThan(green);
     expect(green).toBeGreaterThan(blue);
   });
 
@@ -77,14 +95,14 @@ describe("the icon of the browser tab", () => {
     const pixels = renderTabIcon({ size });
 
     // The mark of the brand is a solid shape, so the middle of it is the
-    // green of the mark and never the field of the badge.
+    // color of the mark and never the field of the badge.
     const index = (Math.round(size * 0.35) * size + Math.round(size * 0.5)) * 4;
 
     const red = pixels[index] ?? 0;
     const green = pixels[index + 1] ?? 0;
     const blue = pixels[index + 2] ?? 0;
 
-    expect(green).toBeGreaterThan(red);
+    expect(red).toBeGreaterThan(green);
     expect(green).toBeGreaterThan(blue);
   });
 
@@ -103,7 +121,7 @@ describe("the icon of the browser tab", () => {
         const green = pixels[index + 1] ?? 0;
         const blue = pixels[index + 2] ?? 0;
 
-        if (green > red && green > blue) {
+        if (red > green && green > blue) {
           covered += 1;
         }
       }

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { ianaTimeZoneSchema } from "./timezone";
+
 /**
  * The shared dashboard request validation.
  *
@@ -45,20 +47,7 @@ export const dashboardQuerySchema = z.object({
    * support the metric the user asked for.
    */
   bodyMetric: dashboardBodyMetricSchema.optional(),
-  tz: z
-    .string()
-    .trim()
-    .min(1)
-    .max(64)
-    .refine((value) => {
-      try {
-        new Intl.DateTimeFormat("en-US", { timeZone: value });
-        return true;
-      } catch {
-        return false;
-      }
-    }, "The timezone must be a known IANA timezone name.")
-    .optional(),
+  tz: ianaTimeZoneSchema.optional(),
 });
 
 export type DashboardPeriodInput = z.infer<typeof dashboardPeriodSchema>;

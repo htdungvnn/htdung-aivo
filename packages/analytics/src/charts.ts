@@ -8,6 +8,8 @@
 
 import type { AnalysisPeriod, ChartSeries, CopyDescriptor } from "@aivo/types";
 
+import { startOfWeek } from "./period";
+
 /** The resolution of a chart, per period. */
 export type ChartResolution = "daily" | "weekly" | "monthly";
 
@@ -86,13 +88,7 @@ export function bucketKey(
   }
 
   if (resolution === "weekly") {
-    const day = new Date(`${timestamp}T00:00:00Z`).getUTCDay();
-    const offset = day === 0 ? -6 : 1 - day;
-    const monday = new Date(
-      Date.parse(`${timestamp}T00:00:00Z`) + offset * 86_400_000,
-    );
-
-    return monday.toISOString().slice(0, 10);
+    return startOfWeek(timestamp);
   }
 
   return `${timestamp.slice(0, 7)}-01`;

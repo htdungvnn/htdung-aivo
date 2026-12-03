@@ -43,5 +43,8 @@ export function longDateLabel(locale: Locale, date: string): string {
     year: "numeric",
     month: "short",
     day: "numeric",
+    // A date key is a calendar day without a time, so it is formatted in
+    // UTC: a runtime west of UTC would otherwise show the previous day.
+    timeZone: "UTC",
   }).format(parsed);
 }

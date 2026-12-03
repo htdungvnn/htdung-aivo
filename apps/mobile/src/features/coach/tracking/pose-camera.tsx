@@ -84,11 +84,14 @@ export function PoseCamera({
   onError,
   onReady,
   onPermissionDenied,
-  isRecording = false,
-  onRecordingFinished,
   skeleton = false,
 }: PoseCameraProps) {
   const [permission, requestPermission] = useCameraPermissions();
+
+  // The recording props are accepted for API parity with the web placeholder,
+  // but `expo-mediapipe-pose` runs the inference only: the installed version
+  // has no video recording, so the props are deliberately not forwarded to
+  // the native view instead of pretending that a file will arrive.
 
   useEffect(() => {
     if (!permission || permission.granted || permission.canAskAgain === false) {
@@ -115,7 +118,6 @@ export function PoseCamera({
       minPosePresenceConfidence={MIN_POSE_CONFIDENCE}
       minTrackingConfidence={MIN_POSE_CONFIDENCE}
       maxPoses={1}
-      isRecording={isRecording}
       skeleton={skeleton}
       onCameraConfigured={() => {
         onReady?.();
@@ -125,9 +127,6 @@ export function PoseCamera({
       }}
       onLandmark={(frame: PoseFrame) => {
         onDetection({ landmarks: frame.landmarks });
-      }}
-      onRecordingFinished={(uri: string) => {
-        onRecordingFinished?.(uri);
       }}
     />
   );

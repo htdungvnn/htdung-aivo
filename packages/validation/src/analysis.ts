@@ -7,6 +7,8 @@ import {
   requireOrderedRange,
 } from "./date-range";
 
+import { ianaTimeZoneSchema } from "./timezone";
+
 /**
  * The shared analysis request validation.
  *
@@ -42,19 +44,7 @@ export const DEFAULT_ANALYSIS_PERIOD = "30d" as const;
  * The value is an IANA timezone name, for example `Asia/Ho_Chi_Minh`. The
  * server uses it to bucket the measurements into the days of the user.
  */
-export const analysisTimezoneSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(64)
-  .refine((value) => {
-    try {
-      new Intl.DateTimeFormat("en-US", { timeZone: value });
-      return true;
-    } catch {
-      return false;
-    }
-  }, "The timezone must be a known IANA timezone name.");
+export const analysisTimezoneSchema = ianaTimeZoneSchema;
 
 /**
  * The query of every analysis endpoint.

@@ -251,6 +251,28 @@ describe("the change of the weight of a week", () => {
 
     expect(change).toBe(-1);
   });
+
+  it("normalizes a longer span to a weekly rate", () => {
+    const change = weightChangePerWeek([
+      { date: "2026-01-01", weightKg: 80 },
+      { date: "2026-01-29", weightKg: 78 },
+    ]);
+
+    // Two kilograms over four weeks is half a kilogram a week.
+    expect(change).toBe(-0.5);
+  });
+
+  it("uses the measurement nearest to the week mark", () => {
+    const change = weightChangePerWeek([
+      { date: "2026-01-01", weightKg: 80 },
+      { date: "2026-01-05", weightKg: 79.4 },
+      { date: "2026-01-08", weightKg: 79 },
+    ]);
+
+    // The reference is the day a week before the latest one, not the oldest
+    // sample of the window.
+    expect(change).toBe(-1);
+  });
 });
 
 describe("the recalibration of a target", () => {

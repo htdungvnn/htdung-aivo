@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { ianaTimeZoneSchema } from "./timezone";
+
 /**
  * The shared nutrition request validation.
  *
@@ -41,24 +43,10 @@ export const MAX_PLAN_DAYS = 7;
 /**
  * The time zone of the user.
  *
- * A day belongs to the user and not to the server, so the client sends the
- * time zone it reads and the server resolves the hour of the day with it.
- * The value must be a known IANA name, because `Intl` throws on an unknown
- * one.
+ * The schema is the shared IANA one of the package: every endpoint validates
+ * the timezone the same way.
  */
-export const timeZoneSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(64)
-  .refine((value) => {
-    try {
-      new Intl.DateTimeFormat("en-US", { timeZone: value });
-      return true;
-    } catch {
-      return false;
-    }
-  }, "The timezone must be a known IANA timezone name.");
+export const timeZoneSchema = ianaTimeZoneSchema;
 
 /** The largest preparation time a plan may require, in minutes. */
 export const MAX_PREPARATION_MINUTES = 240;
@@ -77,13 +65,19 @@ export const portionAmountSchema = z.object({
   unit: portionUnitSchema,
 });
 
+/** The largest calories a single food or meal may declare. */
+export const MAX_SUMMARY_CALORIES = 10_000;
+
+/** The largest grams a single nutrient of a food or meal may declare. */
+export const MAX_SUMMARY_GRAMS = 2_000;
+
 /** The nutrition of a food or a meal. */
 export const nutritionSummarySchema = z.object({
-  calories: z.number().min(0),
-  protein: z.number().min(0),
-  carbohydrates: z.number().min(0),
-  fat: z.number().min(0),
-  fiber: z.number().min(0),
+  calories: z.number().min(0).max(MAX_SUMMARY_CALORIES),
+  protein: z.number().min(0).max(MAX_SUMMARY_GRAMS),
+  carbohydrates: z.number().min(0).max(MAX_SUMMARY_GRAMS),
+  fat: z.number().min(0).max(MAX_SUMMARY_GRAMS),
+  fiber: z.number().min(0).max(MAX_SUMMARY_GRAMS),
 });
 
 /**

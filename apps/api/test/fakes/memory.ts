@@ -207,9 +207,9 @@ export function createMemoryAuthRepository(): AuthRepository {
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       return candidates[0] ?? null;
     },
-    async incrementOtpAttempts(id) {
+    async incrementOtpAttempts(id, maxAttempts) {
       const challenge = otpChallenges.get(id);
-      if (!challenge) {
+      if (!challenge || challenge.attempts >= maxAttempts) {
         return 0;
       }
       const next = { ...challenge, attempts: challenge.attempts + 1 };
@@ -220,7 +220,9 @@ export function createMemoryAuthRepository(): AuthRepository {
       const challenge = otpChallenges.get(id);
       if (challenge && challenge.consumedAt === null) {
         otpChallenges.set(id, { ...challenge, consumedAt: now });
+        return true;
       }
+      return false;
     },
 
     async createOAuthState(input: CreateOAuthStateInput) {

@@ -93,6 +93,15 @@ export type BrandMarkRenderOptions = {
    * landing page.
    */
   gradient?: boolean;
+
+  /**
+   * The two ends of the gradient of the mark.
+   *
+   * The default is the green of the brand. The landing page and the icon of
+   * the browser tab use the orange of the landing palette, so the mark of
+   * the landing page is the mark the tab shows.
+   */
+  gradientEnds?: [Rgb, Rgb];
 };
 
 /**
@@ -106,10 +115,15 @@ const BRAND_GREEN: Rgb = parseHex(AIVO_MARK_GRADIENT_TO);
  * @param x The horizontal position of the pixel.
  * @param y The vertical position of the pixel.
  * @param size The size of the image, in pixels.
+ * @param ends The two ends of the gradient.
  */
-function gradientColor(x: number, y: number, size: number): Rgba {
-  const from = parseHex(AIVO_MARK_GRADIENT_FROM);
-  const to = parseHex(AIVO_MARK_GRADIENT_TO);
+function gradientColor(
+  x: number,
+  y: number,
+  size: number,
+  ends: [Rgb, Rgb],
+): Rgba {
+  const [from, to] = ends;
 
   const share = Math.max(0, Math.min(1, (x + y) / (2 * size)));
 
@@ -136,6 +150,10 @@ export function renderBrandMark({
   color = BRAND_GREEN,
   background = null,
   gradient = false,
+  gradientEnds = [
+    parseHex(AIVO_MARK_GRADIENT_FROM),
+    parseHex(AIVO_MARK_GRADIENT_TO),
+  ],
 }: BrandMarkRenderOptions): Uint8Array {
   const loops = scaleLoops(
     readLoops(AIVO_MARK_PATH),
@@ -148,7 +166,7 @@ export function renderBrandMark({
     {
       loops,
       color: gradient
-        ? (x, y) => gradientColor(x, y, size)
+        ? (x, y) => gradientColor(x, y, size, gradientEnds)
         : ([color[0], color[1], color[2], 1] as Rgba),
     },
   ];
@@ -180,6 +198,22 @@ export type BrandLockupRenderOptions = {
    * The color behind the lockup, or `null` for a transparent image.
    */
   background?: Rgb | null;
+
+  /**
+   * The color of the badge and of the mark of the lockup.
+   *
+   * The default is the green of the brand. The landing page and the icon of
+   * the browser tab use the orange of the landing palette, so the mark of
+   * the landing page is the mark the tab shows.
+   */
+  accent?: Rgb;
+
+  /**
+   * The two ends of the gradient of the mark.
+   *
+   * The default is the green of the brand.
+   */
+  gradientEnds?: [Rgb, Rgb];
 };
 
 /**
@@ -200,6 +234,11 @@ export function renderBrandLockup({
   size,
   ratio = 1,
   background = null,
+  accent = BRAND_GREEN,
+  gradientEnds = [
+    parseHex(AIVO_MARK_GRADIENT_FROM),
+    parseHex(AIVO_MARK_GRADIENT_TO),
+  ],
 }: BrandLockupRenderOptions): Uint8Array {
   const badge = readLoops(
     roundedRectPath(VIEW_BOX[0], VIEW_BOX[1], AIVO_BADGE_RADIUS),
@@ -233,24 +272,24 @@ export function renderBrandLockup({
     {
       loops: scaleLoops(badge, VIEW_BOX, size, ratio),
       color: [
-        BRAND_GREEN[0],
-        BRAND_GREEN[1],
-        BRAND_GREEN[2],
+        accent[0],
+        accent[1],
+        accent[2],
         AIVO_BADGE_FILL_OPACITY,
       ],
     },
     {
       loops: scaleLoops(ring, VIEW_BOX, size, ratio),
       color: [
-        BRAND_GREEN[0],
-        BRAND_GREEN[1],
-        BRAND_GREEN[2],
+        accent[0],
+        accent[1],
+        accent[2],
         AIVO_BADGE_STROKE_OPACITY,
       ],
     },
     {
       loops: scaleLoops(mark, VIEW_BOX, size, ratio),
-      color: (x, y) => gradientColor(x, y, size),
+      color: (x, y) => gradientColor(x, y, size, gradientEnds),
     },
   ];
 

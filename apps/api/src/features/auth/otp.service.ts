@@ -95,15 +95,24 @@ export class OtpService {
 
     const expected = await hashOtp(this.ctx.config.sessionSecret, email, code);
     if (!timingSafeEqual(expected, challenge.codeHash)) {
-      await this.ctx.repository.incrementOtpAttempts(challenge.id);
+      await this.ctx.repository.incrementOtpAttempts(
+        challenge.id,
+        this.ctx.config.otpMaxAttempts,
+      );
       throw authErrors.otpInvalid();
     }
 
-    // A challenge is single use: consume it before creating the session.
-    await this.ctx.repository.consumeOtpChallenge(
+    // A challenge is single use: consume it before creating the session, and
+    // refuse the verification when another request consumed it first. Two
+    // correct codes submitted at the same time must mint one session, not two.
+    const consumed = await this.ctx.repository.consumeOtpChallenge(
       challenge.id,
       now.toISOString(),
     );
+
+    if (!consumed) {
+      throw authErrors.otpInvalid();
+    }
 
     const { user, isNewUser } = await this.identities.resolveForEmail(
       email,

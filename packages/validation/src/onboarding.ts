@@ -42,7 +42,13 @@ export const MAX_WEIGHT_KG = 300;
 /** The supported workout durations, in minutes. */
 export const WORKOUT_DURATION_OPTIONS = [20, 30, 45, 60, 75] as const;
 
-const goalSchema = z.enum([
+/**
+ * The goals a user can pursue.
+ *
+ * The schema is shared: the profile preferences accept exactly the goals the
+ * onboarding accepts, so the two lists can never drift apart.
+ */
+export const goalSchema = z.enum([
   "LOSE_FAT",
   "BUILD_MUSCLE",
   "IMPROVE_FITNESS",
@@ -104,7 +110,8 @@ const dietaryRestrictionCategorySchema = z.enum([
   "AVOIDED_FOOD",
 ]);
 
-const unitSystemSchema = z.enum(["METRIC", "IMPERIAL"]);
+/** The unit systems a user can prefer. Shared with the profile validation. */
+export const unitSystemSchema = z.enum(["METRIC", "IMPERIAL"]);
 
 const physiologicalProfileSchema = z.enum(["FEMALE", "MALE"]);
 

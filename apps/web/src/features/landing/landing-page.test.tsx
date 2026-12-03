@@ -24,7 +24,7 @@ vi.mock("@/src/features/billing/api", () => ({
   getBillingPlans: getBillingPlansMock,
 }));
 
-const HEADLINE = /sức khỏe của bạn\.\s*tốt hơn\s*mỗi ngày\./i;
+const HEADLINE = /sức khỏe & vóc dáng tối ưu\.\s*được điều chỉnh riêng cho bạn mỗi ngày\./i;
 
 describe("LandingPage", () => {
   beforeEach(() => {
@@ -48,11 +48,6 @@ describe("LandingPage", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: HEADLINE }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", {
-        name: /một kế hoạch\. luôn điều chỉnh theo bạn\./i,
-      }),
-    ).toBeInTheDocument();
   });
 
   it("states the product promise in the hero", () => {
@@ -70,7 +65,7 @@ describe("LandingPage", () => {
       "href",
       "/login",
     );
-    expect(screen.getAllByTestId("final-cta-primary")[0]).toHaveAttribute(
+    expect(screen.getAllByTestId("download-cta")[0]).toHaveAttribute(
       "href",
       "/login",
     );
@@ -81,36 +76,19 @@ describe("LandingPage", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: /một kế hoạch\. luôn điều chỉnh theo bạn\./i,
+        name: /ứng dụng thể hình quốc tế không hiểu lối sống việt\. aivo thì có\./i,
       }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", {
-        name: /không chỉ trả lời\.\s*hiểu kế hoạch của bạn\./i,
+        name: /công nghệ phục vụ sức khỏe, đơn giản hoá từng phút trong ngày\./i,
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: /ăn và tập, chung một kế hoạch\./i }),
+      screen.getByRole("heading", { name: /bắt đầu miễn phí\. nâng cấp khi bạn cần\./i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", {
-        name: /thấy nhiều hơn con số trên cân\./i,
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", {
-        name: /không phải kế hoạch cho ai đó\.\s*mà là dành cho bạn\./i,
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", {
-        name: /món việt bạn thích\.\s*kế hoạch bạn cần\./i,
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", {
-        name: /bắt đầu miễn phí\. nâng cấp khi bạn cần\./i,
-      }),
+      screen.getByRole("heading", { name: /sẵn sàng thay đổi vóc dáng ngay hôm nay\?/i }),
     ).toBeInTheDocument();
   });
 
@@ -120,14 +98,7 @@ describe("LandingPage", () => {
     // The menu bar promises an order. A link of the menu must point at a
     // section that comes after the section of the previous link, so the page
     // and the menu never tell the visitor two different stories.
-    const order = [
-      "#how-it-works",
-      "#ai-coach",
-      "#features",
-      "#progress",
-      "#vietnam-food",
-      "#pricing",
-    ];
+    const order = ["#differences", "#features", "#pricing", "#download"];
 
     const positions = order.map((anchor) => {
       const section = document.querySelector(anchor);
@@ -156,10 +127,14 @@ describe("LandingPage", () => {
     ).toBe(true);
   });
 
-  it("labels the numbers of its charts as an example", () => {
+  it("states the real numbers of the product", () => {
     render(<LandingPage />);
 
-    expect(screen.getAllByText("Dữ liệu minh hoạ").length).toBeGreaterThan(0);
+    const body = document.body.textContent ?? "";
+    // The library of the Vietnamese dishes and the catalogue of the
+    // exercises are the real size of the content of AIVO.
+    expect(body).toContain("81");
+    expect(body).toContain("22");
   });
 
   it("does not invent social proof", () => {
@@ -192,6 +167,20 @@ describe("LandingPage", () => {
     expect(body).not.toMatch(/chẩn đoán|chữa bệnh/i);
   });
 
+  it("does not offer a download of an unpublished app", () => {
+    render(<LandingPage />);
+
+    // The mobile app is not published yet, so the page offers the web app
+    // and never links a store.
+    const storeLinks = Array.from(document.querySelectorAll("a")).filter(
+      (link) => /apps\.apple\.com|play\.google\.com/i.test(
+        link.getAttribute("href") ?? "",
+      ),
+    );
+
+    expect(storeLinks).toHaveLength(0);
+  });
+
   it("promises the trial with the number of days of the catalogue", async () => {
     getBillingPlansMock.mockResolvedValue({
       checkoutAvailable: false,
@@ -213,7 +202,7 @@ describe("LandingPage", () => {
     render(<LandingPage />);
 
     expect(await screen.findByTestId("hero-trial")).toHaveTextContent(
-      "Dùng thử AIVO Pro 9 ngày sau khi thiết lập. Không cần thẻ.",
+      "Dùng thử Pro 9 ngày • Không cần thẻ",
     );
   });
 
@@ -232,17 +221,16 @@ describe("LandingPage", () => {
     const pricing = headings.findIndex((text) =>
       /bắt đầu miễn phí\. nâng cấp khi bạn cần\./i.test(text),
     );
-    const nutrition = headings.findIndex((text) =>
-      /ăn và tập, chung một kế hoạch\./i.test(text),
+    const differences = headings.findIndex((text) =>
+      /ứng dụng thể hình quốc tế không hiểu lối sống việt\./i.test(text),
     );
-    const progress = headings.findIndex((text) =>
-      /thấy nhiều hơn con số trên cân\./i.test(text),
+    const features = headings.findIndex((text) =>
+      /công nghệ phục vụ sức khỏe/i.test(text),
     );
 
-    // The pricing comes after the value sections, and the progress dashboard
-    // and the personalization close the page before the call to action.
-    expect(pricing).toBeGreaterThan(nutrition);
-    expect(pricing).toBeGreaterThan(progress);
+    // The pricing comes after the value sections.
+    expect(pricing).toBeGreaterThan(differences);
+    expect(pricing).toBeGreaterThan(features);
   });
 
   it("offers a skip link to the main content", () => {

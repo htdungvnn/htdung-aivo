@@ -93,7 +93,8 @@ environment that is actually serving the request.
 | `AUTH_OAUTH_STATE_TTL_SECONDS`          | `600`                                                                                                      | The lifetime of an OAuth `state`.                       |
 | `AUTH_EXCHANGE_CODE_TTL_SECONDS`        | `120`                                                                                                      | The lifetime of an exchange code.                       |
 | `AUTH_SESSION_COOKIE_NAME`              | `aivo_session`                                                                                             | The name of the session cookie.                         |
-| `AUTH_WEB_ALLOWED_REDIRECTS`            | `https://web.aivo.website,https://web.htdung-aivo.workers.dev,http://localhost:5173,http://localhost:3000` | The web redirect allowlist, and the CORS allowlist.     |
+| `AUTH_WEB_ALLOWED_REDIRECTS`            | `https://web.aivo.website,https://web.htdung-aivo.workers.dev,http://localhost:5173,http://localhost:3000` | The web redirect allowlist.                             |
+| `AUTH_WEB_ALLOWED_ORIGINS`              | —                                                                                                          | The CORS allowlist. Falls back to the redirects when absent. |
 | `AUTH_MOBILE_ALLOWED_REDIRECTS`         | `aivo://auth/callback`                                                                                     | The mobile deep-link allowlist.                         |
 | `AUTH_FACEBOOK_SCOPES`                  | `public_profile`                                                                                           | The scopes of the Facebook consent screen.              |
 | `NUTRITION_VISION_CONFIDENCE_THRESHOLD` | `0.75`                                                                                                     | The confidence below which the user reviews the result. |

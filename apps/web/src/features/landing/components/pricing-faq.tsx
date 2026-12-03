@@ -25,20 +25,20 @@ function Faq() {
   ];
 
   return (
-    <div className="mx-auto max-w-3xl pt-6 border-t border-forest-800/80">
+    <div className="mx-auto max-w-3xl border-t border-utility-highest pt-6">
       <h3 className="mb-6 text-center text-lg font-bold text-white">
         {t("landing.faqHeading")}
       </h3>
       <div className="space-y-3">
         {questions.map((item) => (
           <div
-            className="rounded-[var(--radius-card)] border border-forest-700 bg-forest-850/80 p-4 text-xs"
+            className="rounded-[var(--radius-card)] border border-utility-highest bg-utility-low p-4 text-xs"
             key={item.question}
           >
             <div className="mb-1 font-bold text-white">
               {t(item.question)}
             </div>
-            <p className="text-slate-400">{t(item.answer)}</p>
+            <p className="text-[#aaaaaa]">{t(item.answer)}</p>
           </div>
         ))}
       </div>

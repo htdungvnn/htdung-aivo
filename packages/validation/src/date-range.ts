@@ -15,7 +15,18 @@ import { z } from "zod";
 /** A local date, as `YYYY-MM-DD`. */
 export const localDateSchema = z
   .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "The date must be in the YYYY-MM-DD format.");
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "The date must be in the YYYY-MM-DD format.")
+  .refine((value) => {
+    // The regex only checks the shape, so `2026-99-99` would pass it and
+    // collapse to the epoch downstream. The round-trip through a real date
+    // refuses every day that does not exist on the calendar.
+    const parsed = Date.parse(`${value}T00:00:00Z`);
+
+    return (
+      !Number.isNaN(parsed) &&
+      new Date(parsed).toISOString().slice(0, 10) === value
+    );
+  }, "The date must be a real calendar day.");
 
 /** The number of milliseconds of a day. */
 const DAY_MS = 86_400_000;

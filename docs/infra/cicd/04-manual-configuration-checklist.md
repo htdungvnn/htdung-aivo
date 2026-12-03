@@ -21,6 +21,13 @@ Everything in this list has to be done once, by a human.
       `PLAY_SERVICE_ACCOUNT_KEY` to `mobile`.
 - [ ] Add the environment variable `ASC_APP_ID` to `mobile`.
 - [ ] Add the repository variables `AIVO_API_URL` and `AIVO_WEB_URL`.
+- [ ] Optionally add the repository secret `AIVO_RUNNER_TOKEN`: a fine-grained
+      personal access token with the repository permission
+      **Administration: Read-only** and access to this repository. The
+      `Detect the runner` job uses it to read the registered runners of the
+      repository, so the automatic mode can pick the self-hosted machines.
+      Without it the job calls the API with the token of the workflow, and
+      when that call fails, the run falls back to the hosted runners.
 
 > The `preflight` job of `deploy-production.yml` fails the release and names
 > the missing value, so a push to `main` on an unconfigured repository fails

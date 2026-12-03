@@ -215,8 +215,23 @@ export interface AuthRepository {
    * expired code from an invalid one.
    */
   findLatestOtpChallenge(email: string): Promise<OtpChallengeRow | null>;
-  incrementOtpAttempts(id: string): Promise<number>;
-  consumeOtpChallenge(id: string, now: string): Promise<void>;
+  /**
+   * Count one failed verification of the challenge.
+   *
+   * The increment is conditional on the counter being below the maximum, so
+   * concurrent verifications can never push the attempts past the cap.
+   *
+   * @returns the new attempt count, or `0` when the challenge is unknown or
+   * already at the cap.
+   */
+  incrementOtpAttempts(id: string, maxAttempts: number): Promise<number>;
+  /**
+   * Consume a challenge exactly once.
+   *
+   * @returns whether this call was the one that consumed the challenge: a
+   * challenge that is already consumed reports `false`.
+   */
+  consumeOtpChallenge(id: string, now: string): Promise<boolean>;
 
   createOAuthState(input: CreateOAuthStateInput): Promise<void>;
   findOAuthStateByHash(stateHash: string): Promise<OAuthStateRow | null>;

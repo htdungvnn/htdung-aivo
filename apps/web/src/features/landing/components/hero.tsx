@@ -6,7 +6,6 @@ import { getBillingPlans } from "@/src/features/billing/api";
 import { useLocale } from "@/src/features/settings/locale-provider";
 
 import { PrimaryCta } from "./cta-link";
-import { GlassCard } from "./landing-primitives";
 import { useLandingAuth } from "./landing-auth-provider";
 import { Container } from "./section";
 
@@ -50,12 +49,12 @@ function HeroTrialNote() {
 
   return (
     <p
-      className="flex items-center gap-2 pt-1 text-xs text-slate-400"
+      className="flex items-center gap-2 pt-1 text-xs text-[#aaaaaa]"
       data-testid="hero-trial"
     >
       <svg
         aria-hidden="true"
-        className="h-4 w-4 shrink-0 text-mint-400"
+        className="h-4 w-4 shrink-0 text-utility-success"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
@@ -67,177 +66,182 @@ function HeroTrialNote() {
           strokeWidth="2.5"
         />
       </svg>
-      <span>{t("landing.heroTrial", { days: trialDays })}</span>
+      <span>{t("landing.cleanTrialNote", { days: trialDays })}</span>
     </p>
   );
 }
 
 /**
- * The floating card of the plan of the day.
+ * The preview of the product.
  *
  * The card shows the numbers of a day of the sample week: the calories of
- * the target, the steps and the minutes. The numbers are the same ones the
- * product preview of the page uses, so the page never tells two different
- * stories about the same day.
+ * the target, the macros and the streak. Every number is an example, so the
+ * card says so: the page never presents an illustration as a measurement.
  */
-function TodayCard() {
+function ProductPreview() {
   const { t } = useLocale();
 
+  const macros = [
+    { label: t("landing.protein"), value: "112 g", share: 62 },
+    { label: t("landing.carbs"), value: "210 g", share: 48 },
+    { label: t("landing.fat"), value: "58 g", share: 31 },
+  ];
+
   return (
-    <GlassCard className="absolute -top-2 right-0 z-20 w-52 border-forest-600/80 p-4 shadow-2xl sm:-right-4 sm:w-60 sm:p-5">
-      <p className="mb-2 text-[0.6875rem] font-medium tracking-wider text-slate-400 uppercase">
-        {t("landing.todaysPlan")}
-      </p>
-      <div className="flex items-center justify-between gap-3">
-        <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-mint-500 bg-forest-900/60 shadow-inner">
-          <div className="text-center">
-            <span className="block text-sm leading-none font-extrabold text-white tabular-nums">
+    <div className="w-full max-w-[460px] rounded-[var(--radius-panel)] border border-utility-highest bg-utility-lowest/85 p-5">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-2 rounded-full border border-utility-highest bg-utility-container px-3 py-1.5 text-[0.6875rem] font-bold text-white">
+          <span aria-hidden="true" className="text-ember-400">
+            ●
+          </span>
+          {t("landing.todaysPlan")}
+        </span>
+        <span className="inline-flex items-center gap-2 rounded-full border border-utility-highest bg-utility-container px-3 py-1.5 text-[0.6875rem] font-bold text-white">
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-1.5 animate-pulse rounded-full bg-ember-500"
+          />
+          {t("landing.todaysPlan")}
+        </span>
+      </div>
+
+      <div className="rounded-[var(--radius-card)] border border-utility-highest bg-utility-low p-5">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <p className="text-[0.6875rem] font-bold tracking-[0.14em] text-[#aaaaaa] uppercase">
+              {t("landing.caloriesPerDay")}
+            </p>
+            <p className="mt-1 text-3xl leading-none font-black tracking-[-0.03em] text-white tabular-nums">
               1.840
-            </span>
-            <span className="mt-0.5 block text-[0.5625rem] leading-tight font-medium text-slate-400">
-              kcal
+              <span className="ml-1.5 text-sm font-semibold text-[#aaaaaa]">
+                kcal
+              </span>
+            </p>
+          </div>
+          <div
+            aria-hidden="true"
+            className="grid h-20 w-20 place-items-center rounded-full border-[6px] border-ember-500"
+          >
+            <span className="text-center">
+              <span className="block text-sm leading-none font-extrabold text-white tabular-nums">
+                72%
+              </span>
+              <span className="mt-0.5 block text-[0.5625rem] leading-tight font-semibold text-[#aaaaaa]">
+                {t("landing.caloriesPerDay")}
+              </span>
             </span>
           </div>
         </div>
-        <div className="space-y-1.5 text-xs">
-          <p className="flex items-center gap-1.5 text-slate-300">
-            <span aria-hidden="true" className="text-sm text-mint-400">
-              🚶
-            </span>
-            <span className="font-bold text-white tabular-nums">8.240</span>{" "}
-            {t("landing.stepsUnit")}
-          </p>
-          <p className="flex items-center gap-1.5 text-slate-300">
-            <span aria-hidden="true" className="text-sm text-mint-400">
-              ⏱
-            </span>
-            <span className="font-bold text-white tabular-nums">30</span>{" "}
-            {t("landing.minutesUnit")}
-          </p>
-        </div>
+
+        <ul className="mt-5 space-y-3">
+          {macros.map((macro) => (
+            <li key={macro.label}>
+              <div className="mb-1.5 flex items-baseline justify-between gap-3 text-xs">
+                <span className="text-[#aaaaaa]">{macro.label}</span>
+                <span className="font-bold text-white tabular-nums">
+                  {macro.value}
+                </span>
+              </div>
+              <div
+                aria-hidden="true"
+                className="h-1.5 w-full overflow-hidden rounded-full bg-utility-high"
+              >
+                <div
+                  className="h-full rounded-full bg-ember-500"
+                  style={{ width: `${macro.share}%` }}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
-    </GlassCard>
-  );
-}
 
-/**
- * The floating card of the coach.
- *
- * The card shows the one line the coach says today: it adjusted the plan
- * because the user is tired. It is the promise of the page in one sentence.
- */
-function CoachCard() {
-  const { t } = useLocale();
+      <div className="mt-4 rounded-[var(--radius-card)] border border-utility-highest bg-utility-low p-4">
+        <p className="mb-2 text-[0.6875rem] font-bold tracking-[0.14em] text-[#aaaaaa] uppercase">
+          {t("landing.aiCoachCard")}
+        </p>
+        <p className="text-sm leading-snug font-medium text-white">
+          {t("landing.aiCoachCardBody")}
+        </p>
+      </div>
 
-  return (
-    <GlassCard className="absolute bottom-10 -left-3 z-20 flex max-w-[17rem] items-center gap-3 border-forest-500 p-3.5 shadow-xl sm:-left-6 sm:max-w-xs sm:p-4">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-mint-500/30 bg-mint-500/20 text-mint-400">
-        <svg
-          aria-hidden="true"
-          className="h-4 w-4"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            d="M13 10V3L4 14h7v7l9-11h-7z"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2.5"
-          />
-        </svg>
-      </span>
-      <p className="text-xs leading-snug font-medium text-slate-200">
-        {t("landing.heroCoachLine")}
+      <p className="mt-3 text-[0.625rem] text-[#636565]">
+        {t("landing.cleanHeroPreviewNote")}
       </p>
-    </GlassCard>
+    </div>
   );
 }
 
 /**
  * The hero.
  *
- * The promise of the product is the headline, and the mockup next to it
+ * The promise of the product is the headline, and the preview next to it
  * shows that the promise is a real, working surface: the plan of the day,
- * the numbers of the day and the coach that adjusts them.
+ * the macros of the day and the coach that adjusts them.
  */
 export function Hero() {
   const { t } = useLocale();
 
   return (
-    <section className="relative overflow-hidden border-b border-forest-800 bg-forest-900 pt-12 pb-20 md:py-24">
+    <section className="relative overflow-hidden border-b border-utility-highest bg-utility-lowest py-16 lg:py-24">
+      {/*
+        The photo of the hero sits behind the content, under two washes: one
+        that darkens it from the left, where the text is, and one that fades
+        it into the field at the bottom.
+      */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/4 left-1/2 -z-10 h-[380px] w-[650px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-mint-500/10 blur-[130px]"
+        className="absolute inset-0 bg-cover bg-center"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, rgba(15,15,15,0.94) 0%, rgba(15,15,15,0.82) 45%, rgba(15,15,15,0.65) 100%), linear-gradient(to top, rgb(15,15,15) 0%, rgba(15,15,15,0.3) 50%, rgba(15,15,15,0.8) 100%), url('/landing-clean/hero-gym.jpg')",
+        }}
       />
 
-      <Container>
-        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-8">
-          <div className="space-y-6 lg:col-span-6">
-            <p className="aivo-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-bold tracking-wide text-mint-400 uppercase">
+      <Container className="relative">
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+          <div className="flex flex-col gap-6 lg:col-span-7">
+            <p className="inline-flex w-fit items-center gap-2 rounded-full border border-utility-highest bg-utility-container px-3 py-1">
               <span
                 aria-hidden="true"
-                className="h-1.5 w-1.5 animate-pulse rounded-full bg-mint-400"
+                className="h-2 w-2 rounded-full bg-ember-500"
               />
-              {t("landing.eyebrow")}
+              <span className="text-[0.6875rem] font-semibold text-[#c4c7c8]">
+                {t("landing.cleanEyebrow")}
+              </span>
             </p>
 
-            <h1 className="text-4xl leading-[1.15] font-black tracking-tight text-white sm:text-5xl lg:text-[3.4rem]">
-              {t("landing.headlineLine1")}
-              <br />
-              {t("landing.headlineLine2")}{" "}
-              <span className="text-mint-400 underline decoration-mint-500/50 decoration-2 decoration-wavy underline-offset-8">
-                {t("landing.headlineLine3")}
+            <h1 className="text-[2rem] leading-[1.15] font-bold tracking-tight text-white sm:text-[2.75rem] lg:text-[3rem] lg:leading-[1.2]">
+              {t("landing.cleanHeadlineLine1")}
+              <br className="hidden sm:inline" />
+              <span className="text-ember-400">
+                {t("landing.cleanHeadlineLine2")}
               </span>
             </h1>
 
-            <p className="max-w-xl text-base leading-relaxed font-normal text-slate-300 sm:text-lg">
-              {t("landing.subtitle")}
+            <p className="max-w-xl text-base leading-relaxed font-normal text-[#c4c7c8] sm:text-lg">
+              {t("landing.cleanSubtitle")}
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="flex flex-wrap items-center gap-3 pt-2">
               <PrimaryCta
-                className="inline-flex items-center justify-center rounded-full bg-mint-500 px-6 py-3.5 text-sm font-bold tracking-wide text-forest-900 shadow-lg shadow-mint-500/25 transition-all hover:bg-mint-400 hover:shadow-mint-500/40"
+                className="inline-flex items-center justify-center rounded-[var(--radius-control)] bg-ember-500 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-ember-400"
+                label={t("landing.cleanPrimaryCta")}
                 testId="hero-primary-cta"
               />
               <a
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-forest-600 bg-forest-800 px-6 py-3.5 text-sm font-semibold text-slate-200 transition-all hover:border-slate-400 hover:bg-forest-750"
-                href="#how-it-works"
+                className="inline-flex items-center justify-center rounded-[var(--radius-control)] border border-utility-highest bg-utility-container px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-utility-high"
+                href="#pricing"
               >
-                <svg
-                  aria-hidden="true"
-                  className="h-4 w-4 text-mint-400"
-                  fill="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M8 5v14l11-7z" />
-                </svg>
-                {t("landing.seeHowItWorks")}
+                {t("landing.cleanSecondaryCta")}
               </a>
             </div>
 
             <HeroTrialNote />
           </div>
 
-          <div className="relative lg:col-span-6">
-            <div className="relative mx-auto max-w-md sm:max-w-lg lg:max-w-none">
-              <div className="relative aspect-[4/4.8] overflow-hidden rounded-[var(--radius-panel)] border border-forest-600 shadow-2xl">
-                {/* The photo is a stock image of a person training. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  alt={t("landing.heroImageAlt")}
-                  className="h-full w-full object-cover object-top brightness-95"
-                  src="/landing/hero-woman.jpg"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-forest-950 via-transparent to-transparent opacity-85" />
-                <p className="absolute right-4 bottom-3 text-[0.625rem] text-slate-400 italic">
-                  {t("landing.heroImageCaption")}
-                </p>
-              </div>
-
-              <TodayCard />
-              <CoachCard />
-            </div>
+          <div className="flex justify-center lg:col-span-5">
+            <ProductPreview />
           </div>
         </div>
       </Container>

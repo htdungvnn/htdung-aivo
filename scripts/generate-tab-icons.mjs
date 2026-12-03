@@ -30,6 +30,9 @@ register("./lib/typescript-resolver.mjs", import.meta.url);
 
 const { AIVO_BADGE_RADIUS, AIVO_BADGE_STROKE, AIVO_MARK_PATH, AIVO_MARK_SIZE } =
   await import("../packages/theme/src/mark.ts");
+const { parseHex, renderBrandLockup } = await import(
+  "../packages/theme/src/brand-mark-render.ts"
+);
 const { encodeIco } = await import("../packages/theme/src/ico.ts");
 const { encodePng } = await import("../packages/theme/src/png.ts");
 const { renderTabIcon } = await import("../packages/theme/src/tab-icon.ts");
@@ -73,12 +76,18 @@ const MOBILE_FAVICON_SIZE = 48;
 /**
  * The colors of the badge.
  *
- * They are the tokens of the landing palette: the solid green of the badge,
- * the light green of the gradient of the mark and the deep green of the
+ * They are the tokens of the landing palette: the orange of the badge, the
+ * light orange of the gradient of the mark and the neutral dark of the
  * field.
  */
-const MINT_500 = "#10B981";
-const MINT_300 = "#6EE7B7";
+const EMBER_500 = "#EA580C";
+const EMBER_300 = "#FB923C";
+
+/**
+ * The deep green of the field of the product.
+ *
+ * It is the field the badge of the app icon sits on.
+ */
 const FOREST_900 = "#05130D";
 
 /**
@@ -110,11 +119,11 @@ async function writeSvg(path) {
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" fill="none">`,
     "  <defs>",
     `    <linearGradient id="aivo-tab-mark" x1="0%" y1="0%" x2="100%" y2="100%">`,
-    `      <stop offset="0%" stop-color="${MINT_300}" />`,
-    `      <stop offset="100%" stop-color="${MINT_500}" />`,
+    `      <stop offset="0%" stop-color="${EMBER_300}" />`,
+    `      <stop offset="100%" stop-color="${EMBER_500}" />`,
     "    </linearGradient>",
     "  </defs>",
-    `  <rect width="${width}" height="${height}" rx="${AIVO_BADGE_RADIUS}" fill="${MINT_500}" fill-opacity="0.12" stroke="${MINT_500}" stroke-opacity="0.4" stroke-width="${AIVO_BADGE_STROKE}" />`,
+    `  <rect width="${width}" height="${height}" rx="${AIVO_BADGE_RADIUS}" fill="${EMBER_500}" fill-opacity="0.12" stroke="${EMBER_500}" stroke-opacity="0.4" stroke-width="${AIVO_BADGE_STROKE}" />`,
     `  <path d="${AIVO_MARK_PATH}" fill="url(#aivo-tab-mark)" />`,
     "</svg>",
     "",
@@ -153,8 +162,21 @@ await writeSvg(resolve(WEB_APP, "icon.svg"));
 }
 
 // The favicon of the mobile web target, the tab of the browser when the
-// app runs on the web.
-await writeIcon(resolve(MOBILE_IMAGES, "favicon.png"), MOBILE_FAVICON_SIZE);
+// app runs on the web. It carries the accent of the product, because it is
+// the icon of the app and not the icon of the landing page.
+await writeFile(
+  resolve(MOBILE_IMAGES, "favicon.png"),
+  encodePng(
+    MOBILE_FAVICON_SIZE,
+    MOBILE_FAVICON_SIZE,
+    renderBrandLockup({
+      size: MOBILE_FAVICON_SIZE,
+      background: parseHex(FOREST_900),
+    }),
+  ),
+);
+
+console.log("wrote apps/mobile/assets/images/favicon.png");
 
 // The icon of the web manifest, the icon of an installed application.
 await mkdir(resolve(WEB_PUBLIC, "icons"), { recursive: true });

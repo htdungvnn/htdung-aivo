@@ -42,8 +42,9 @@ time, so the dev server has to be restarted after a change, and a deployment
 without the variable ships a bundle that calls `http://localhost:8787`.
 
 The origin of the web app has to be in `AUTH_WEB_ALLOWED_REDIRECTS` of the
-API. The variable is both the CORS allowlist and the allowlist of the
-post-sign-in redirect.
+API. The variable is the allowlist of the post-sign-in redirect; the CORS
+allowlist is `AUTH_WEB_ALLOWED_ORIGINS`, which falls back to the redirect
+allowlist when it is not set.
 
 ## Commands
 

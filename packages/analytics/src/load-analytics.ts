@@ -13,6 +13,8 @@
  * consequence.
  */
 
+import { addDays } from "./period";
+
 /** The load of one day of the training. */
 export type LoadDayInput = {
   /** The local day, as `YYYY-MM-DD`. */
@@ -45,6 +47,15 @@ export const ACUTE_WINDOW_DAYS = 7;
 
 /** The number of days of the chronic window. */
 export const CHRONIC_WINDOW_DAYS = 28;
+
+/**
+ * The maximum monotony the engine reports.
+ *
+ * A week with the same load every day has no standard deviation, so the raw
+ * formula diverges. The engine clamps it to this finite maximum instead of
+ * returning an infinite value, which the JSON of the API could not carry.
+ */
+export const MONOTONY_MAX = 10;
 
 /**
  * The states of the ratio.
@@ -157,25 +168,12 @@ export function calculateMonotony(days: LoadDayInput[]): number | null {
   const deviation = Math.sqrt(variance);
 
   if (deviation <= 0) {
-    // Every day carried the same load: the monotony is at its maximum.
-    return Number.POSITIVE_INFINITY;
+    // Every day carried the same load: the monotony is at its maximum. The
+    // value is clamped to a finite maximum, because an infinite monotony
+    // would serialize to `null` in JSON and read as "no data" exactly when
+    // the monotony is at its highest.
+    return MONOTONY_MAX;
   }
 
   return mean / deviation;
-}
-
-/**
- * Add a number of days to a local day.
- *
- * The function is pure and it only reads the calendar part of the date, so
- * it never depends on the timezone of the server.
- */
-export function addDays(date: string, days: number): string {
-  const [year, month, day] = date.split("-").map(Number);
-
-  const moment = new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1));
-
-  moment.setUTCDate(moment.getUTCDate() + days);
-
-  return moment.toISOString().slice(0, 10);
 }

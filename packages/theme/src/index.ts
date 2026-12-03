@@ -34,11 +34,12 @@ export {
 } from "./chart-colors";
 
 export {
-  forestScale,
-  landingGlass,
-  landingGlassBorder,
-  landingMarkGreen,
-  mintScale,
+  emberScale,
+  utilityMark,
+  utilityOutline,
+  utilityScale,
+  utilitySuccess,
+  utilitySurface,
 } from "./landing-colors";
 
 export {

@@ -11,23 +11,23 @@ see §2.2.
 ```text
                         ┌──────────────────────────────────────────┐
    pull request ───────►│ ci.yml                                   │
-   (opened /            │  changes → lint, types, test, build,    │
-    synchronize /        │  security, web-e2e, mobile-ci           │
-    reopened)            │  gate: PR cannot merge until green       │
-                        └──────────────────────────────────────────┘
+   (opened /            │  runner → changes → quality, docs,      │
+     synchronize /        │  database, security, web-e2e, mobile-ci │
+     reopened)            │  gate: PR cannot merge until green       │
+                         └──────────────────────────────────────────┘
 
    push to main ───────►┌──────────────────────────────────────────┐
                         │ deploy-production.yml                    │
-                        │  preflight → validate → migrate →        │
-                        │  deploy-api → deploy-web → smoke         │
+                        │  runner → preflight → validate →        │
+                        │  migrate → deploy-api → deploy-web →    │
+                        │  smoke                                   │
                         │  concurrency: deploy-production,         │
                         │  never cancelled                         │
                         └──────────────────────────────────────────┘
 
    manual dispatch ────►┌──────────────────────────────────────────┐
                         │ mobile.yml                               │
-                        │  operation: build-preview |              │
-                        │  build-production | submit | update      │
+                        │  runner → EAS build                      │
                         │  never runs on merge                    │
                         └──────────────────────────────────────────┘
 ```
@@ -68,15 +68,16 @@ push to `main` is never cancelled, so a release is never interrupted.
 
 **Jobs.**
 
-| Job         | Depends on | Runs when                                 | What it does                                                |
-| ----------- | ---------- | ----------------------------------------- | ----------------------------------------------------------- |
-| `changes`   | —          | always                                    | Classifies the changed workspaces with `scripts/ci/detect-changes.sh` |
-| `quality`   | `changes`  | any workspace changed                     | `turbo run lint`, `check-types`, `test` and `build` with `--filter=...[$base]` |
-| `docs`      | `changes`  | any workspace, document or script changed | The six checks of the documentation, described below       |
-| `database`  | `changes`  | any workspace changed                     | Builds a local D1 database from the migrations and the seed |
-| `security`  | —          | always                                    | `pnpm audit`, gitleaks scan, secret-file check              |
-| `web-e2e`   | `changes`  | `apps/web/**` or `packages/**` changed    | Playwright suite against `vite preview`                     |
-| `mobile-ci` | `changes`  | `apps/mobile/**` or `packages/**` changed | Mobile type check, unit tests and Expo dependency check     |
+| Job         | Depends on          | Runs when                                 | What it does                                                |
+| ----------- | ------------------- | ----------------------------------------- | ----------------------------------------------------------- |
+| `runner`    | —                   | always                                    | Picks the machine of the run, see [the note of the runners](05-the-runners-of-the-gate.md#15-choosing-the-runner) |
+| `changes`   | `runner`            | always                                    | Classifies the changed workspaces with `scripts/ci/detect-changes.sh` |
+| `quality`   | `runner`, `changes` | any workspace changed                     | `turbo run lint`, `check-types`, `test` and `build` with `--filter=...[$base]` |
+| `docs`      | `runner`, `changes` | any workspace, document or script changed | The six checks of the documentation, described below       |
+| `database`  | `runner`, `changes` | any workspace changed                     | Builds a local D1 database from the migrations and the seed |
+| `security`  | `runner`            | always                                    | `pnpm audit`, gitleaks scan, secret-file check              |
+| `web-e2e`   | `runner`, `changes` | `apps/web/**` or `packages/**` changed    | Playwright suite against `vite preview`                     |
+| `mobile-ci` | `runner`, `changes` | `apps/mobile/**` or `packages/**` changed | Mobile type check, unit tests and Expo dependency check     |
 
 **Affected filtering.** `--filter=...[$base]` selects the packages that
 changed since the base reference plus everything that depends on them. This is
@@ -166,7 +167,7 @@ The action takes two inputs:
 | Input     | Meaning                                                              |
 | --------- | -------------------------------------------------------------------- |
 | `install` | `false` for the jobs that need only Node.js, like the job of the documentation. |
-| `runner`  | `macos`, `windows` or `github`. It decides whether the store of pnpm is downloaded. |
+| `runner`  | `macos`, `windows` or `github-hosted`, the machine that the job `runner` picked. It decides whether the store of pnpm is downloaded. |
 
 **The remote cache of GitHub is not used.** The `cache: pnpm` option of
 `actions/setup-node` downloaded the whole pnpm store, which is 1.08 GB, on
@@ -199,54 +200,51 @@ The setup of the workspace fell from 210 to 268 seconds per job to 19
 seconds, and the four gates of the `Quality` job finish in 89 seconds
 together.
 
-**The jobs run on a self-hosted Mac by default.** A self-hosted runner does
-not consume the hosted minutes of the plan, so the gate keeps running when
-the spending limit of the account is reached. The runner is registered for
-the repository only, it never runs a workflow of another repository, and it
+**The jobs prefer the self-hosted runners.** A self-hosted runner does not
+consume the hosted minutes of the plan, so the gate keeps running when the
+spending limit of the account is reached. The runner is registered for the
+repository only, it never runs a workflow of another repository, and it
 holds the credentials of this repository alone.
 
-**The operator chooses where the jobs run.** Every job resolves its runner
-from one expression:
+**Every run starts with the detection of the runner.** Every workflow holds
+a small job that runs on the hosted Ubuntu and picks the machine of the run.
+The policy lives in one place, the action
+[`.github/actions/detect-runner`](../../../.github/actions/detect-runner/action.yml):
+
+- The mode is the input `runner` of a manual dispatch, then the repository
+  variable `AIVO_RUNNER`, then `auto`, the default.
+- In the automatic mode the action reads the registered runners of the
+  repository through the REST API of GitHub and picks the first machine
+  that is online, not busy and carries the labels of the job, in the
+  priority Windows, then macOS, then the hosted Ubuntu.
+- Every path that does not prove an idle self-hosted runner lands on the
+  hosted runner: an API that fails, an answer that is incomplete, both
+  machines offline or busy, a pull request from a fork or from a bot.
+- The explicit values `macos`, `windows` and `github-hosted` are preserved:
+  they select the machine of their name and skip the detection of the API.
+
+The other jobs read the decision through the outputs of the job:
 
 ```yaml
-runs-on: >-
-  ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
-      && '["ubuntu-latest"]'
-      || ((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
-      && '["self-hosted","Windows","X64","aivo"]')
-      || '["self-hosted","macOS","ARM64","aivo"]') }}
+runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
 ```
 
-The value is resolved in this order:
-
-| Source                                    | When it applies                    |
-| ----------------------------------------- | ---------------------------------- |
-| The input `runner` of a manual dispatch   | A run started by hand from the Actions tab. |
-| The repository variable `AIVO_RUNNER`     | An automatic run, so a push and a pull request, which carry no input. |
-| `macos`                                  | The default, so the self-hosted Mac of the developer. |
-
-The input carries no default on purpose. A default of `macos` would never be
-empty, so it would always shadow the repository variable, and the variable
-could never move an automatic run to the runners of GitHub.
-
 `fromJSON` builds the array of the labels. A single string with commas in it
-is read as one label, so the array is the only form that works.
-
-The expression is repeated in every `runs-on`. GitHub Actions parses the
-workflows with its own reader, and that reader supports neither the anchors
-nor the aliases of YAML. A workflow that uses them is rejected before a
-single job starts, with the message "The template is not valid. A sequence
-was not expected".
+is read as one label, so the array is the only form that works. A job that
+is already queued is never reassigned to another runner, so a machine that
+turns busy between the detection and the dispatch holds the jobs in the
+queue; the full limit and its workarounds are in
+[the note of the runners](05-the-runners-of-the-gate.md#15-choosing-the-runner).
 
 The setup of the workspace takes the same choice as its own input, so the
-GitHub-hosted runner keeps the cache of the pnpm store and the Mac does not
-download it again:
+GitHub-hosted runner keeps the cache of the pnpm store and the self-hosted
+machines do not download it again:
 
 ```yaml
 - name: Set up the workspace
   uses: ./.github/actions/setup-workspace
   with:
-    runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
+    runner: ${{ needs.runner.outputs.runner }}
 ```
 
 The runner lives outside the repository, at `~/aivo-runner`, and it is started
@@ -516,14 +514,15 @@ release is reported as failed, because a different build won the race.
 
 **Jobs.**
 
-| Job          | Depends on                 | Environment  | What it does                                                              |
-| ------------ | -------------------------- | ------------ | ------------------------------------------------------------------------- |
-| `preflight`  | —                          | —            | Checks that the release secrets and variables exist                       |
-| `validate`   | `preflight`                | —            | Lint, type check, test and build the whole workspace                      |
-| `migrate`    | `validate`                 | `production` | Applies pending D1 migrations, only when `apps/api/migrations/**` changed |
-| `deploy-api` | `validate`, `migrate`      | `production` | `wrangler deploy --minify` with `DEPLOY_VERSION`                          |
-| `deploy-web` | `validate`, `deploy-api`   | `production` | `vinext-cloudflare deploy`                                                |
-| `smoke`      | `deploy-api`, `deploy-web` | `production` | Checks the API `/health` version and the web home page                    |
+| Job          | Depends on                        | Environment  | What it does                                                              |
+| ------------ | --------------------------------- | ------------ | ------------------------------------------------------------------------- |
+| `runner`     | —                                 | —            | Picks the machine of the run, see [the note of the runners](05-the-runners-of-the-gate.md#15-choosing-the-runner) |
+| `preflight`  | `runner`                          | —            | Checks that the release secrets and variables exist                       |
+| `validate`   | `runner`, `preflight`             | —            | Lint, type check, test and build the whole workspace                      |
+| `migrate`    | `runner`, `validate`              | `production` | Applies pending D1 migrations, only when `apps/api/migrations/**` changed |
+| `deploy-api` | `runner`, `validate`, `migrate`   | `production` | `wrangler deploy --minify` with `DEPLOY_VERSION`                          |
+| `deploy-web` | `runner`, `validate`, `deploy-api`| `production` | `vinext-cloudflare deploy`                                                |
+| `smoke`      | `runner`, `deploy-api`, `deploy-web` | `production` | Checks the API `/health` version and the web home page                    |
 
 The `preflight` job fails the release when `CLOUDFLARE_API_TOKEN`,
 `CLOUDFLARE_ACCOUNT_ID`, `AIVO_API_URL` or `AIVO_WEB_URL` is missing, and it
@@ -566,6 +565,7 @@ mobile build, because store releases cannot be rolled back.
 | `profile`   | choice | `preview`       | `preview`, `production`                                 |
 | `message`   | string | empty           | Free-form build message                                 |
 | `channel`   | string | empty           | The EAS Update channel. Only used by `update`.          |
+| `runner`    | choice | empty           | `auto`, `macos`, `windows`, `github-hosted`. Empty follows the repository variable `AIVO_RUNNER`, and the detection of the available runners when the variable is empty too. |
 
 **Behaviour per operation.**
 
