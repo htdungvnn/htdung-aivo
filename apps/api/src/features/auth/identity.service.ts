@@ -168,6 +168,33 @@ export class IdentityService {
   }
 
   /**
+   * The sign-in methods linked to a user.
+   *
+   * The identifier of the provider never leaves the service: the caller only
+   * learns which methods are linked and whether the provider had verified
+   * the address.
+   */
+  async listForUser(
+    userId: string,
+  ): Promise<
+    Array<{
+      provider: AuthProvider;
+      email: string | null;
+      emailVerified: boolean;
+      createdAt: string;
+    }>
+  > {
+    const rows = await this.ctx.repository.listIdentitiesByUser(userId);
+
+    return rows.map((row) => ({
+      provider: row.provider,
+      email: row.email,
+      emailVerified: row.emailVerified,
+      createdAt: row.createdAt,
+    }));
+  }
+
+  /**
    * Find a user that a provider identity may safely be linked to.
    *
    * Only a provider-verified email may participate in linking. An unverified

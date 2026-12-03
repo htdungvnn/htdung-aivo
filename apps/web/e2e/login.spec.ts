@@ -34,7 +34,7 @@ test.describe("login page", () => {
     await page.getByLabel("Email").fill("not-an-email");
     await page.getByRole("button", { name: "Tiếp tục bằng email" }).click();
 
-    await expect(page.getByRole("alert")).toHaveText(
+    await expect(page.getByRole("alert").first()).toHaveText(
       "Vui lòng nhập một địa chỉ email hợp lệ.",
     );
   });
@@ -42,7 +42,9 @@ test.describe("login page", () => {
   test("does not show a validation error before the form is submitted", async ({
     page,
   }) => {
-    await expect(page.getByRole("alert")).toHaveCount(0);
+    // The route announcer of the framework is an alert too, so only the
+    // alerts of the form are counted.
+    await expect(page.locator("main [role='alert']")).toHaveCount(0);
   });
 
   test("navigates to the verification screen for a valid email address", async ({

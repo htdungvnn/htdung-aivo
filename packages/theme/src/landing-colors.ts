@@ -1,51 +1,73 @@
 /**
  * The landing palette of AIVO.
  *
- * The landing page is the marketing surface, and it carries its own deep
- * "forest" field with a mint accent. The palette is defined here, next to
- * the product palette of `colors.ts`, so the tokens of the landing page and
- * the tokens of the app can never drift apart.
+ * The landing page is the marketing surface, and it carries the "Clean
+ * Utility" field of the brand: a neutral dark base, flat surfaces separated
+ * by a hairline outline, and an orange accent that marks the single most
+ * important action of a screen. The palette is defined here, next to the
+ * product palette of `colors.ts`, so the tokens of the landing page and the
+ * tokens of the app can never drift apart.
  *
- * The forest family is a single dark field, from the deepest band to the
- * lightest card. The mint family is the accent: the mint-500 is the solid
- * green of the buttons, and mint-300 and mint-400 are the readable mint of
- * the labels.
+ * The design system of the field follows a 90% neutral, 10% semantic rule:
+ * the surfaces carry the hierarchy, the orange carries the action, and the
+ * green is reserved for a state that is actually done.
  *
  * Every value was checked against WCAG 2.1 with the foreground and the
  * background it is used on.
  */
 
-/** The deep green field of the landing page, from the darkest to the lightest. */
-export const forestScale = {
-  950: "#030B07",
-  900: "#05130D",
-  850: "#081610",
-  800: "#0C2017",
-  750: "#10271D",
-  700: "#132B20",
-  600: "#1B3A2C",
-  500: "#234A38",
+/**
+ * The neutral field of the landing page, from the darkest to the lightest.
+ *
+ * The names follow the surface scale of the design system: `lowest` is the
+ * page itself, and the higher steps are the cards that sit on it.
+ */
+export const utilityScale = {
+  lowest: "#0F0F0F",
+  low: "#181818",
+  container: "#201F1F",
+  high: "#272727",
+  highest: "#303030",
 } as const;
 
-/** The mint accent of the landing page. */
-export const mintScale = {
-  300: "#6EE7B7",
-  400: "#34D399",
-  500: "#10B981",
-  600: "#059669",
+/**
+ * The orange accent of the landing page.
+ *
+ * The accent carries the primary call to action and the one thing a screen
+ * wants the visitor to look at. It never becomes a large field.
+ */
+export const emberScale = {
+  300: "#FB923C",
+  400: "#F97316",
+  500: "#EA580C",
+  600: "#C2410C",
 } as const;
 
-/** The green of the AIVO mark on the forest field. */
-export const landingMarkGreen = mintScale[500];
+/**
+ * The green of a state that is done.
+ *
+ * The green is never a second accent: it marks a completed metric, a
+ * finished check and nothing else.
+ */
+export const utilitySuccess = "#22C55E";
 
 /**
  * The color of a card of the landing page.
  *
- * The card is a translucent white over the forest field, so it keeps the
- * depth of the field behind it. The blur that softens the field is applied
- * by the `glass-card` class of the stylesheet.
+ * The card is a flat surface of the neutral scale, separated from the field
+ * by a hairline outline. The design system of the field forbids the
+ * translucent and the blurred surfaces: the depth comes from the tone, not
+ * from the glass.
  */
-export const landingGlass = "rgba(12, 32, 23, 0.72)";
+export const utilitySurface = utilityScale.low;
 
 /** The border of a card of the landing page. */
-export const landingGlassBorder = "rgba(255, 255, 255, 0.08)";
+export const utilityOutline = utilityScale.highest;
+
+/**
+ * The green of the AIVO mark on the neutral field.
+ *
+ * The mark of the brand is orange since the brand refresh, so the landing
+ * page and the mark never disagree about the color of the logo.
+ */
+export const utilityMark = emberScale[400];

@@ -45,6 +45,7 @@ import {
   type EmailService,
 } from "./email.service";
 import { ExchangeService } from "./exchange.service";
+import { IdentityService } from "./identity.service";
 import { OtpService } from "./otp.service";
 import { OAuthService } from "./oauth/oauth.service";
 import type { OAuthProvider } from "./oauth/provider";
@@ -77,6 +78,7 @@ export type AuthRouteDependencies = {
   config: AuthConfig;
   otpService: OtpService;
   sessions: SessionService;
+  identities: IdentityService;
   exchangeService: ExchangeService;
   oauthService: OAuthService;
   rateLimitContext: RateLimitContext;
@@ -612,16 +614,9 @@ export const AUTH_ROUTES: RouteSpecification<AuthEnv, AuthRouteDependencies>[] =
         }
 
         const { user } = await deps.sessions.validate(token);
-        const rows = await deps.repository.listIdentitiesByUser(user.id);
+        const identities = await deps.identities.listForUser(user.id);
 
-        return c.json({
-          identities: rows.map((row) => ({
-            provider: row.provider,
-            email: row.email,
-            emailVerified: row.emailVerified,
-            createdAt: row.createdAt,
-          })),
-        });
+        return c.json({ identities });
       },
     },
 
@@ -692,6 +687,10 @@ export function createAuthRoutes(options: AuthRoutesOptions) {
     }),
     sessions: new SessionService({
       config: options.config,
+      repository: options.repository,
+      now: options.now,
+    }),
+    identities: new IdentityService({
       repository: options.repository,
       now: options.now,
     }),

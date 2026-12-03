@@ -14,38 +14,32 @@ export function createD1RateLimitRepository(
       const bucketKey = `${bucket}:${key}`;
       const windowStart = now - windowMs;
 
-      const existing = await db
+      // The check and the increment happen in one atomic statement. A
+      // read-then-write limiter would let concurrent requests all read the
+      // same count and pass a limit they should have hit.
+      const result = await db
         .prepare(
-          `SELECT count, last_request_at FROM auth_rate_limit WHERE key = ?1`,
+          `INSERT INTO auth_rate_limit (key, count, last_request_at)
+           VALUES (?1, 1, ?2)
+           ON CONFLICT(key) DO UPDATE SET
+             count = CASE
+               WHEN last_request_at < ?3 THEN 1
+               ELSE count + 1
+             END,
+             last_request_at = ?2
+           WHERE last_request_at < ?3 OR count < ?4
+           RETURNING count`,
         )
-        .bind(bucketKey)
-        .all<{ count: number; last_request_at: number }>();
-      const row = existing.results?.[0];
+        .bind(bucketKey, now, windowStart, limit)
+        .all<{ count: number }>();
+      const row = result.results?.[0];
 
-      if (!row || Number(row.last_request_at) < windowStart) {
-        await db
-          .prepare(
-            `INSERT INTO auth_rate_limit (key, count, last_request_at) VALUES (?1, 1, ?2)
-             ON CONFLICT(key) DO UPDATE SET count = 1, last_request_at = excluded.last_request_at`,
-          )
-          .bind(bucketKey, now)
-          .run();
-        return { allowed: true, remaining: Math.max(0, limit - 1) };
-      }
-
-      const count = Number(row.count);
-      if (count >= limit) {
+      if (!row) {
         return { allowed: false, remaining: 0 };
       }
 
-      await db
-        .prepare(
-          `UPDATE auth_rate_limit SET count = count + 1, last_request_at = ?2 WHERE key = ?1`,
-        )
-        .bind(bucketKey, now)
-        .run();
-
-      return { allowed: true, remaining: Math.max(0, limit - count - 1) };
+      const count = Number(row.count);
+      return { allowed: true, remaining: Math.max(0, limit - count) };
     },
   };
 }

@@ -30,7 +30,7 @@ export function HeaderPreferences({ className }: { className?: string }) {
     <div className={`flex items-center gap-2 ${className ?? ""}`}>
       <button
         aria-label={themeLabel}
-        className="grid h-9 w-9 place-items-center rounded-full border border-forest-700 bg-forest-800 text-slate-300 transition-colors hover:border-mint-500/50 hover:text-mint-400"
+        className="grid h-9 w-9 place-items-center rounded-full border border-utility-highest bg-utility-low text-[#aaaaaa] transition-colors hover:border-ember-500/50 hover:text-ember-400"
         onClick={() => setMode(nextMode)}
         title={themeLabel}
         type="button"
@@ -44,13 +44,13 @@ export function HeaderPreferences({ className }: { className?: string }) {
 
       <div
         aria-label={t("settings.language")}
-        className="flex items-center gap-1 rounded-full border border-forest-700 bg-forest-800 px-2.5 py-1 text-xs font-semibold"
+        className="flex items-center gap-1 rounded-full border border-utility-highest bg-utility-low px-2.5 py-1 text-xs font-semibold"
         role="group"
       >
         {SUPPORTED_LOCALES.map((option: Locale, index: number) => (
           <span className="flex items-center gap-1" key={option}>
             {index > 0 ? (
-              <span aria-hidden="true" className="text-slate-500">
+              <span aria-hidden="true" className="text-[#636565]">
                 |
               </span>
             ) : null}
@@ -63,8 +63,8 @@ export function HeaderPreferences({ className }: { className?: string }) {
               aria-pressed={locale === option}
               className={`transition-colors ${
                 locale === option
-                  ? "text-mint-400"
-                  : "text-slate-400 hover:text-white"
+                  ? "text-ember-400"
+                  : "text-[#aaaaaa] hover:text-white"
               }`}
               onClick={() => setLocale(option)}
               type="button"

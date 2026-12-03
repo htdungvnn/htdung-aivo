@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { useVietnamese } from "./helpers";
+import { useVietnamese, waitForHydration } from "./helpers";
 
 /**
  * The appearance and the language preferences.
@@ -15,6 +15,9 @@ test.describe("dark mode and localization", () => {
     // browser, so every test starts from Vietnamese.
     await useVietnamese(page);
     await page.goto("/");
+    // The preferences are buttons of a client component, so a click before
+    // the hydration is lost.
+    await waitForHydration(page);
   });
 
   test("renders the dark theme by default", async ({ page }) => {
@@ -45,7 +48,7 @@ test.describe("dark mode and localization", () => {
     await expect(html).toHaveAttribute("lang", "en");
     await expect(
       page.getByRole("heading", { level: 1 }),
-    ).toContainText("Your health.");
+    ).toContainText("Health & body, optimised.");
 
     await page.reload();
     await expect(html).toHaveAttribute("lang", "en");

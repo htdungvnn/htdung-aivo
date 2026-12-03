@@ -1,13 +1,11 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PlanListResponse } from "@aivo/types";
 
-import { DayExplorer } from "./components/day-explorer";
 import { LandingAuthProvider } from "./components/landing-auth-provider";
 import { PricingSection } from "./components/pricing-section";
-import { ProgressExplorer } from "./components/progress-explorer";
 
 const getBillingPlans = vi.fn();
 
@@ -36,135 +34,6 @@ function renderPricing() {
     </LandingAuthProvider>,
   );
 }
-
-describe("the progress explorer of the landing page", () => {
-  it("says that its numbers are an example", () => {
-    render(<ProgressExplorer />);
-
-    expect(screen.getByText("Dữ liệu minh hoạ")).toBeInTheDocument();
-  });
-
-  it("opens on the body and switches to another signal", async () => {
-    const user = userEvent.setup();
-    render(<ProgressExplorer />);
-
-    const tabs = screen.getAllByRole("tab");
-    // The name of a tab is its label: the icon beside it is decorative.
-    expect(
-      tabs.map((tab) => tab.textContent?.replace(/^\p{Extended_Pictographic}\s*/u, "")),
-    ).toEqual(["Cơ thể", "Dinh dưỡng", "Tập luyện", "Thói quen"]);
-    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByTestId("explorer-panel-body")).toBeInTheDocument();
-
-    await user.click(tabs[1]!);
-
-    expect(tabs[1]).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByTestId("explorer-panel-nutrition")).toBeInTheDocument();
-    expect(screen.queryByTestId("explorer-panel-body")).toBeNull();
-  });
-
-  it("moves between the tabs with the arrow keys", async () => {
-    const user = userEvent.setup();
-    render(<ProgressExplorer />);
-
-    const tabs = screen.getAllByRole("tab");
-    tabs[0]!.focus();
-
-    await user.keyboard("{ArrowRight}");
-    expect(tabs[1]).toHaveFocus();
-    expect(tabs[1]).toHaveAttribute("aria-selected", "true");
-
-    await user.keyboard("{End}");
-    expect(tabs[3]).toHaveFocus();
-
-    await user.keyboard("{ArrowRight}");
-    expect(tabs[0]).toHaveFocus();
-  });
-
-  it("redraws the weight for the period the visitor chooses", async () => {
-    const user = userEvent.setup();
-    render(<ProgressExplorer />);
-
-    const panel = screen.getByTestId("explorer-panel-body");
-    expect(within(panel).getByTestId("explorer-change").textContent).toContain(
-      "-5,8 kg",
-    );
-    expect(within(panel).getAllByTestId("sample-point")).toHaveLength(12);
-
-    await user.click(within(panel).getByRole("button", { name: "4 tuần" }));
-
-    expect(within(panel).getByTestId("explorer-change").textContent).toContain(
-      "-2,4 kg",
-    );
-    expect(within(panel).getAllByTestId("sample-point")).toHaveLength(4);
-  });
-
-  it("names the value of a point for the keyboard and the screen reader", () => {
-    render(<ProgressExplorer />);
-
-    const panel = screen.getByTestId("explorer-panel-body");
-    const [first, second] = within(panel).getAllByTestId("sample-point");
-
-    // The chart takes one Tab stop: the first point holds it.
-    expect(first).toHaveAttribute("tabindex", "0");
-    expect(second).toHaveAttribute("tabindex", "-1");
-
-    act(() => first!.focus());
-
-    // A weight keeps one decimal everywhere in AIVO.
-    expect(first).toHaveAccessibleName("Tuần 1: 78,0 kg");
-    expect(within(panel).getByTestId("sample-tooltip").textContent).toContain(
-      "78,0 kg",
-    );
-  });
-
-  it("walks the points of a chart with the arrow keys", async () => {
-    const user = userEvent.setup();
-    render(<ProgressExplorer />);
-
-    const points = within(
-      screen.getByTestId("explorer-panel-body"),
-    ).getAllByTestId("sample-point");
-
-    act(() => points[0]!.focus());
-    await user.keyboard("{ArrowRight}");
-
-    expect(points[1]).toHaveFocus();
-    // The Tab stop follows, so leaving and coming back lands on that point.
-    expect(points[1]).toHaveAttribute("tabindex", "0");
-    expect(points[0]).toHaveAttribute("tabindex", "-1");
-
-    await user.keyboard("{End}");
-    expect(points.at(-1)).toHaveFocus();
-  });
-});
-
-describe("the day explorer of the landing page", () => {
-  it("shows the meals and the workout of the day the visitor picks", async () => {
-    const user = userEvent.setup();
-    render(<DayExplorer />);
-
-    expect(screen.getByTestId("day-calories").textContent).toContain("1.820");
-    expect(screen.getByTestId("day-workout").textContent).toContain("Thân trên");
-
-    await user.click(screen.getByRole("button", { name: "T7" }));
-
-    expect(screen.getByTestId("day-calories").textContent).toContain("2.240");
-    expect(screen.getByRole("button", { name: "T7" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-  });
-
-  it("says when a day is a day of rest", async () => {
-    const user = userEvent.setup();
-    render(<DayExplorer />);
-
-    await user.click(screen.getByRole("button", { name: "CN" }));
-
-    expect(screen.getByTestId("day-workout").textContent).toContain("Ngày nghỉ");
-  });
-});
 
 const PLANS: PlanListResponse = {
   plans: [

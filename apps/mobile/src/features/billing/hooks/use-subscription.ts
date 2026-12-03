@@ -78,49 +78,70 @@ export function useSubscription(): SubscriptionState {
   const [notice, setNotice] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
-  const load = useCallback(async () => {
-    const token = await getToken();
+  const load = useCallback(
+    async (isActive: () => boolean) => {
+      const token = await getToken();
 
-    if (!token) {
-      setIsLoading(false);
-      setHasError(true);
+      if (!token) {
+        if (isActive()) {
+          setIsLoading(false);
+          setHasError(true);
+        }
 
-      return;
-    }
+        return;
+      }
 
-    setIsLoading(true);
-    setHasError(false);
+      if (isActive()) {
+        setIsLoading(true);
+        setHasError(false);
+      }
 
-    try {
-      const [planList, current, allowed, trialState, usage] = await Promise.all([
-        getBillingPlans(),
-        getSubscription(token),
-        getEntitlements(token),
-        getTrial(token),
-        getUsage(token),
-      ]);
+      try {
+        const [planList, current, allowed, trialState, usage] = await Promise.all([
+          getBillingPlans(),
+          getSubscription(token),
+          getEntitlements(token),
+          getTrial(token),
+          getUsage(token),
+        ]);
 
-      setPlans(planList.plans);
-      setSubscription(current);
-      setEntitlements(allowed);
-      setTrial(trialState);
-      setUsages(usage.usages);
-    } catch {
-      setHasError(true);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [getToken]);
+        if (!isActive()) {
+          return;
+        }
+
+        setPlans(planList.plans);
+        setSubscription(current);
+        setEntitlements(allowed);
+        setTrial(trialState);
+        setUsages(usage.usages);
+      } catch {
+        if (isActive()) {
+          setHasError(true);
+        }
+      } finally {
+        if (isActive()) {
+          setIsLoading(false);
+        }
+      }
+    },
+    [getToken],
+  );
 
   useEffect(() => {
     // The load is kicked off from the effect on purpose: the screen reads the
     // state and never owns the promise. The timer keeps the state change out
-    // of the render pass of the effect.
+    // of the render pass of the effect, and the flag makes a slow response
+    // lose the race against the reload that replaced it.
+    let active = true;
+
     const timer = setTimeout(() => {
-      void load();
+      void load(() => active);
     }, 0);
 
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [load, reloadToken]);
 
   const reload = useCallback(() => {

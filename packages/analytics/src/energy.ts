@@ -13,7 +13,7 @@
 
 import type { ActivityLevel, Goal } from "@aivo/types";
 
-import { addDays } from "./period";
+import { addDays, countDays } from "./period";
 
 /**
  * The physiological inputs of the energy model.
@@ -416,7 +416,11 @@ export type WeightSample = {
  * the expectation of the target.
  *
  * The function reads the last measurement of every day, so a user who weighs
- * themselves twice a day is counted once.
+ * themselves twice a day is counted once. The reference is the measurement
+ * closest to a week before the latest one, and the change is normalized by
+ * the real span between the two measurements: a user who weighs themselves
+ * once a fortnight still gets a change expressed per week, not a change of
+ * two weeks labeled as one.
  *
  * @param samples The measurements of the user, in any order.
  * @returns The change of the week, or `null` when the user does not have a
@@ -449,13 +453,29 @@ export function weightChangePerWeek(
     return null;
   }
 
-  const reference = days.find(
-    (day) => day.date <= addDays(latest.date, -RECALIBRATION_MINIMUM_DAYS),
-  );
+  const cutoff = addDays(latest.date, -RECALIBRATION_MINIMUM_DAYS);
+
+  let reference: WeightSample | undefined;
+
+  for (const day of days) {
+    if (day.date <= cutoff) {
+      reference = day;
+    } else {
+      break;
+    }
+  }
 
   if (!reference) {
     return null;
   }
 
-  return Number((latest.weightKg - reference.weightKg).toFixed(3));
+  const spanDays = countDays(reference.date, latest.date) - 1;
+
+  if (spanDays <= 0) {
+    return null;
+  }
+
+  return Number(
+    ((latest.weightKg - reference.weightKg) * (7 / spanDays)).toFixed(3),
+  );
 }

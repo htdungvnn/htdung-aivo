@@ -63,36 +63,57 @@ export function useAnalysis(): AnalysisState {
   const [period, setPeriod] = useState<AnalysisPeriod>("30d");
   const [reloadToken, setReloadToken] = useState(0);
 
-  const load = useCallback(async () => {
-    const token = await getToken();
+  const load = useCallback(
+    async (isActive: () => boolean) => {
+      const token = await getToken();
 
-    if (!token) {
-      setIsLoading(false);
-      setHasError(true);
+      if (!token) {
+        if (isActive()) {
+          setIsLoading(false);
+          setHasError(true);
+        }
 
-      return;
-    }
+        return;
+      }
 
-    setIsLoading(true);
-    setHasError(false);
+      if (isActive()) {
+        setIsLoading(true);
+        setHasError(false);
+      }
 
-    try {
-      setOverview(await getAnalysisOverview(token, period));
-    } catch {
-      setHasError(true);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [getToken, period]);
+      try {
+        const next = await getAnalysisOverview(token, period);
+
+        if (isActive()) {
+          setOverview(next);
+        }
+      } catch {
+        if (isActive()) {
+          setHasError(true);
+        }
+      } finally {
+        if (isActive()) {
+          setIsLoading(false);
+        }
+      }
+    },
+    [getToken, period],
+  );
 
   useEffect(() => {
     // The load is kicked off from the effect on purpose: the screen reads
-    // the analysis when it appears.
+    // the analysis when it appears. The flag makes a response that arrives
+    // after the period changed lose the race against the newer load.
+    let active = true;
+
     const timer = setTimeout(() => {
-      void load();
+      void load(() => active);
     }, 0);
 
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [load, reloadToken]);
 
   return {
@@ -122,47 +143,67 @@ export function useAnalysisDimension(
   const [period, setPeriod] = useState<AnalysisPeriod>("30d");
   const [reloadToken, setReloadToken] = useState(0);
 
-  const load = useCallback(async () => {
-    if (!isAnalysisDimension(dimension)) {
-      setIsLoading(false);
-      setHasError(true);
+  const load = useCallback(
+    async (isActive: () => boolean) => {
+      if (!isAnalysisDimension(dimension)) {
+        setIsLoading(false);
+        setHasError(true);
 
-      return;
-    }
+        return;
+      }
 
-    const token = await getToken();
+      const token = await getToken();
 
-    if (!token) {
-      setIsLoading(false);
-      setHasError(true);
+      if (!token) {
+        if (isActive()) {
+          setIsLoading(false);
+          setHasError(true);
+        }
 
-      return;
-    }
+        return;
+      }
 
-    setIsLoading(true);
-    setHasError(false);
+      if (isActive()) {
+        setIsLoading(true);
+        setHasError(false);
+      }
 
-    try {
-      setDomain(
-        await readAnalysisDimension(
+      try {
+        const next = await readAnalysisDimension(
           token,
           dimension as AnalysisDimension,
           period,
-        ),
-      );
-    } catch {
-      setHasError(true);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [dimension, getToken, period]);
+        );
+
+        if (isActive()) {
+          setDomain(next);
+        }
+      } catch {
+        if (isActive()) {
+          setHasError(true);
+        }
+      } finally {
+        if (isActive()) {
+          setIsLoading(false);
+        }
+      }
+    },
+    [dimension, getToken, period],
+  );
 
   useEffect(() => {
+    // The same guard as the overview: a late response of an older period
+    // never overwrites the period the user just chose.
+    let active = true;
+
     const timer = setTimeout(() => {
-      void load();
+      void load(() => active);
     }, 0);
 
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [load, reloadToken]);
 
   return {

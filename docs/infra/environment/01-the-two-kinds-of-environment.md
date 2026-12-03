@@ -415,8 +415,10 @@ NEXT_PUBLIC_AIVO_API_URL=https://api.aivo.website
 ```
 
 The origin of the web app has to be in `AUTH_WEB_ALLOWED_REDIRECTS`. The
-value is used twice: it is the CORS allowlist and it is the allowlist of the
-post-authentication redirect.
+value is the allowlist of the post-authentication redirect. The CORS
+allowlist is its own value, `AUTH_WEB_ALLOWED_ORIGINS`, so a redirect path
+added later never silently widens the origins the browser client may call
+from; when that value is absent, CORS falls back to the redirect allowlist.
 
 The deployed API serves both the local web app and the deployed one, so both
 origins have to be listed. A missing origin does not produce an error: the

@@ -602,7 +602,7 @@ function buildTrialIdentity(env: CloudflareBindings) {
     );
     const origin = c.req.header("origin");
     const allowedOrigin =
-      origin && config.webAllowedRedirects.includes(origin) ? origin : null;
+      origin && config.webAllowedOrigins.includes(origin) ? origin : null;
 
     if (c.req.method === "OPTIONS") {
       const headers: Record<string, string> = {

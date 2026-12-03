@@ -18,7 +18,6 @@ import { PrimaryCta } from "./cta-link";
 import { PricingFaq } from "./pricing-faq";
 import { Reveal } from "./reveal";
 import { Container } from "./section";
-import { GlassCard } from "./landing-primitives";
 
 /** The plan the page recommends: the main plan of the catalogue. */
 const RECOMMENDED_PLAN = "PLUS";
@@ -75,12 +74,12 @@ export function PricingSection() {
 
   return (
     <section
-      className="scroll-mt-24 border-b border-forest-800 bg-forest-900 py-20"
+      className="scroll-mt-24 border-b border-b border-utility-highest bg-utility-lowest py-20"
       id="pricing"
     >
       <Container>
         <div className="mb-10 text-center">
-          <span className="mb-1 block text-xs font-bold tracking-wider text-mint-400 uppercase">
+          <span className="mb-1 block text-xs font-bold tracking-wider text-ember-400 uppercase">
             {t("landing.pricingEyebrow")}
           </span>
           <h2 className="mx-auto max-w-2xl text-3xl font-black tracking-tight text-white sm:text-4xl">
@@ -92,16 +91,16 @@ export function PricingSection() {
 
           <div
             aria-label={t("landing.pricingIntervalLabel")}
-            className="mt-6 inline-flex items-center gap-1 rounded-full border border-forest-700 bg-forest-800 p-1 text-xs font-medium"
+            className="mt-6 inline-flex items-center gap-1 rounded-full border border-utility-highest bg-utility-low p-1 text-xs font-medium"
             role="group"
           >
             {(["MONTHLY", "ANNUAL"] as const).map((candidate) => (
               <button
                 aria-pressed={candidate === billingInterval}
-                className={`min-h-9 rounded-full px-4 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-400 ${
+                className={`min-h-9 rounded-full px-4 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-400 ${
                   candidate === billingInterval
-                    ? "bg-mint-500 font-bold text-forest-900 shadow"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-ember-500 font-bold text-white shadow"
+                    : "text-[#aaaaaa] hover:text-white"
                 }`}
                 key={candidate}
                 onClick={() => setBillingInterval(candidate)}
@@ -119,21 +118,21 @@ export function PricingSection() {
 
         <div className="mt-12" aria-busy={loadState === "loading"}>
           {loadState === "loading" ? (
-            <p className="text-[0.9375rem] text-slate-400" role="status">
+            <p className="text-[0.9375rem] text-[#aaaaaa]" role="status">
               {t("landing.pricingLoading")}
             </p>
           ) : null}
 
           {loadState === "error" ? (
             <div
-              className="flex flex-wrap items-center gap-4 rounded-[var(--radius-card)] border border-forest-700 bg-forest-850 p-6"
+              className="flex flex-wrap items-center gap-4 rounded-[var(--radius-card)] border border-utility-highest bg-utility-low p-6"
               role="alert"
             >
               <p className="text-[0.9375rem] text-white">
                 {t("landing.pricingFailed")}
               </p>
               <button
-                className="min-h-11 rounded-full border border-forest-600 px-5 text-[0.9375rem] font-semibold text-mint-400 hover:bg-forest-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-400"
+                className="min-h-11 rounded-[var(--radius-control)] border border-utility-highest px-5 text-[0.9375rem] font-semibold text-ember-400 hover:bg-utility-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-400"
                 onClick={() => load()}
                 type="button"
               >
@@ -155,7 +154,7 @@ export function PricingSection() {
                 ))}
               </ul>
 
-              <div className="mx-auto mt-8 max-w-3xl space-y-2 border-t border-forest-800/80 pt-6 text-center text-[0.9375rem] text-slate-400">
+              <div className="mx-auto mt-8 max-w-3xl space-y-2 border-t border-utility-highest pt-6 text-center text-[0.9375rem] text-[#aaaaaa]">
                 {trialDays === null ? null : (
                   <p data-testid="pricing-trial">
                     {t("landing.pricingTrial", { days: trialDays })}
@@ -206,13 +205,13 @@ function PlanCard({
     <li
       className={`relative flex flex-col rounded-[var(--radius-panel)] p-7 ${
         recommended
-          ? "aivo-glow z-10 border-2 border-mint-500 bg-forest-850/90 shadow-2xl md:scale-105"
-          : "border border-forest-700 bg-forest-850/70"
+          ? "z-10 border-2 border-ember-500 bg-utility-low"
+          : "border border-utility-highest bg-utility-low"
       }`}
       data-testid={`pricing-plan-${plan.plan}`}
     >
       {recommended ? (
-        <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-mint-500 px-3 py-0.5 text-[0.6875rem] font-extrabold tracking-wide text-forest-900 uppercase shadow">
+        <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-ember-500 px-3 py-0.5 text-[0.6875rem] font-extrabold tracking-wide text-white uppercase shadow">
           {t("landing.pricingRecommended")}
         </span>
       ) : null}
@@ -223,7 +222,7 @@ function PlanCard({
         </h3>
 
         {tagline ? (
-          <p className="mt-1 text-[0.9375rem] text-slate-400">{t(tagline)}</p>
+          <p className="mt-1 text-[0.9375rem] text-[#aaaaaa]">{t(tagline)}</p>
         ) : null}
       </div>
 
@@ -232,7 +231,7 @@ function PlanCard({
           {price === 0 ? t("subscription.price.free") : formatPrice(price)}
         </span>
         {price === 0 ? null : (
-          <span className="text-xs font-medium text-slate-400">
+          <span className="text-xs font-medium text-[#aaaaaa]">
             {t(
               interval === "MONTHLY"
                 ? "landing.pricingPerMonth"
@@ -243,12 +242,12 @@ function PlanCard({
       </p>
 
       {price === 0 ? null : isAnnual ? (
-        <p className="mb-4 text-[0.875rem] text-slate-400">
+        <p className="mb-4 text-[0.875rem] text-[#aaaaaa]">
           {t("subscription.price.perMonth", {
             price: formatPrice(Math.round(plan.annualPriceVnd / 12)),
           })}
           {saving > 0 ? (
-            <span className="ml-2 font-semibold text-mint-400">
+            <span className="ml-2 font-semibold text-ember-400">
               {t("subscription.price.annualSaving", {
                 saving: formatPrice(saving),
               })}
@@ -257,7 +256,7 @@ function PlanCard({
         </p>
       ) : null}
 
-      <ul className="flex-1 space-y-3 border-b border-forest-700 pb-6 text-xs">
+      <ul className="flex-1 space-y-3 border-b border-utility-highest pb-6 text-xs">
         {pricingRows(plan.entitlements).map((row) => {
           const copy = entitlementLimitCopy(row);
 
@@ -266,12 +265,12 @@ function PlanCard({
               className="flex items-baseline justify-between gap-4"
               key={row.feature}
             >
-              <span className={row.enabled ? "text-white" : "text-slate-400"}>
+              <span className={row.enabled ? "text-white" : "text-[#aaaaaa]"}>
                 {row.labelKey ? t(row.labelKey) : row.feature}
               </span>
               <span
                 className={`text-right tabular-nums ${
-                  row.enabled ? "font-semibold text-white" : "text-slate-400"
+                  row.enabled ? "font-semibold text-white" : "text-[#aaaaaa]"
                 }`}
               >
                 {t(copy.key, copy.values)}
@@ -283,10 +282,10 @@ function PlanCard({
 
       <PrimaryCta
         label={ctaKey ? t(ctaKey, { days: trialDays }) : undefined}
-        className={`mt-6 flex min-h-12 items-center justify-center rounded-full px-6 text-[0.9375rem] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-400 ${
+        className={`mt-6 flex min-h-12 items-center justify-center rounded-[var(--radius-control)] px-6 text-[0.9375rem] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-400 ${
           recommended
-            ? "bg-mint-500 font-bold text-forest-900 shadow-lg shadow-mint-500/30 hover:bg-mint-400"
-            : "border border-forest-600 bg-forest-800 text-white hover:bg-forest-700"
+            ? "bg-ember-500 font-bold text-white hover:bg-ember-400"
+            : "border border-utility-highest bg-utility-container text-white hover:bg-utility-high"
         }`}
       />
     </li>

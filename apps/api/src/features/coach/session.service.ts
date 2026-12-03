@@ -162,6 +162,10 @@ export class SessionService {
 
   /**
    * The sessions of the user.
+   *
+   * The exercises of every session are read in one query: reading them one
+   * by one would issue one query per session, and a month of training would
+   * then cost thirty round trips for what one carries.
    */
   async list(
     userId: string,
@@ -170,7 +174,21 @@ export class SessionService {
   ): Promise<WorkoutSession[]> {
     const rows = await this.repository.listSessions(userId, from, to);
 
-    return Promise.all(rows.map((row) => this.toSession(row)));
+    if (rows.length === 0) {
+      return [];
+    }
+
+    const exercises = await this.repository.listExercisesForSessions(
+      rows.map((row) => row.id),
+    );
+    const bySession = new Map<string, WorkoutExerciseRow[]>();
+
+    for (const exercise of exercises) {
+      const bucket = bySession.get(exercise.sessionId);
+      bucket ? bucket.push(exercise) : bySession.set(exercise.sessionId, [exercise]);
+    }
+
+    return rows.map((row) => this.toSessionWithExercises(row, bySession.get(row.id) ?? []));
   }
 
   /**
@@ -208,6 +226,16 @@ export class SessionService {
   private async toSession(row: WorkoutSessionRow): Promise<WorkoutSession> {
     const exercises = await this.repository.listSessionExercises(row.id);
 
+    return this.toSessionWithExercises(row, exercises);
+  }
+
+  /**
+   * Map a stored session and its already-read exercises to the contract.
+   */
+  private toSessionWithExercises(
+    row: WorkoutSessionRow,
+    exercises: WorkoutExerciseRow[],
+  ): WorkoutSession {
     return {
       id: row.id,
       userId: row.userId,

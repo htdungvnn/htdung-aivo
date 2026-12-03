@@ -7,7 +7,7 @@ import { useVietnamese, waitForHydration } from "./helpers";
  *
  * The suite covers the promises the page makes: the hero communicates the
  * product, the primary call to action works, the sections are present, the
- * navigation is usable on a phone and no unsupported claim is made.
+    10| * navigation is usable on a phone and no unsupported claim is made.
  *
  * The default language of AIVO is Vietnamese, so the page renders in
  * Vietnamese until the visitor chooses another language.
@@ -21,9 +21,8 @@ test.describe("landing page", () => {
   test("shows the product promise in a single headline", async ({ page }) => {
     const headline = page.getByRole("heading", { level: 1 });
     await expect(headline).toBeVisible();
-    await expect(headline).toContainText("Sức khỏe của bạn.");
-    await expect(headline).toContainText("Tốt hơn");
-    await expect(headline).toContainText("mỗi ngày.");
+    await expect(headline).toContainText("Sức khỏe & Vóc dáng tối ưu.");
+    await expect(headline).toContainText("Được điều chỉnh riêng cho bạn mỗi ngày.");
   });
 
   test("sends the primary call to action to the login screen", async ({
@@ -37,15 +36,15 @@ test.describe("landing page", () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
-  test("offers a secondary call to action that explains the product", async ({
+  test("offers a secondary call to action that shows the pricing", async ({
     page,
   }) => {
-    const cta = page.getByRole("link", { name: "Xem cách hoạt động" });
+    const cta = page.getByRole("link", { name: "Xem bảng giá" });
     await expect(cta).toBeVisible();
-    await expect(cta).toHaveAttribute("href", "#how-it-works");
+    await expect(cta).toHaveAttribute("href", "#pricing");
   });
 
-  test("keeps the headline on two lines on a phone", async ({ page }) => {
+  test("keeps the headline on three lines on a phone", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
 
@@ -58,33 +57,26 @@ test.describe("landing page", () => {
         ),
       );
 
-    expect(lines).toBe(2);
+    expect(lines).toBe(3);
   });
 
   test("presents every product section", async ({ page }) => {
-    for (const id of [
-      "features",
-      "how-it-works",
-      "ai-coach",
-      "progress",
-      "vietnam-food",
-      "pricing",
-    ]) {
+    for (const id of ["differences", "features", "pricing", "download"]) {
       await expect(page.locator(`#${id}`)).toHaveCount(1);
     }
 
     await expect(
       page.getByRole("heading", {
-        name: /không chỉ trả lời\.\s*hiểu kế hoạch của bạn/i,
+        name: /ứng dụng thể hình quốc tế không hiểu lối sống việt/i,
       }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: /ăn và tập, chung một kế hoạch/i }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", {
-        name: /thấy nhiều hơn con số trên cân/i,
+        name: /công nghệ phục vụ sức khỏe, đơn giản hoá từng phút trong ngày/i,
       }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /bắt đầu miễn phí\. nâng cấp khi bạn cần/i }),
     ).toBeVisible();
   });
 
@@ -92,14 +84,7 @@ test.describe("landing page", () => {
     // The menu bar promises an order. A link of the menu must point at a
     // section that comes after the section of the previous link, so the page
     // and the menu never tell the visitor two different stories.
-    const order = [
-      "#how-it-works",
-      "#ai-coach",
-      "#features",
-      "#progress",
-      "#vietnam-food",
-      "#pricing",
-    ];
+    const order = ["#differences", "#features", "#pricing", "#download"];
 
     const positions = await page.evaluate(
       (anchors) =>
@@ -150,15 +135,17 @@ test.describe("landing page", () => {
     page,
   }) => {
     await expect(
-      page.getByText("Kế hoạch hôm nay", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByText(/Dinh dưỡng hôm nay/),
-    ).toBeVisible();
-    await expect(
-      page.getByText("Thân trên", { exact: true }).first(),
+      page.getByText("Kế hoạch hôm nay", { exact: true }).first(),
     ).toBeVisible();
     await expect(page.getByText("1.840").first()).toBeVisible();
+    await expect(page.getByText("Trợ lý AI", { exact: true }).first()).toBeVisible();
+  });
+
+  test("states the real numbers of the product", async ({ page }) => {
+    const body = await page.locator("body").innerText();
+
+    expect(body).toContain("81");
+    expect(body).toContain("22");
   });
 
   test("makes no unsupported claim", async ({ page }) => {
@@ -170,15 +157,23 @@ test.describe("landing page", () => {
     expect(body).not.toMatch(/diagnos/i);
   });
 
+  test("offers no link to an unpublished store", async ({ page }) => {
+    const storeLinks = page.locator(
+      'a[href*="apps.apple.com"], a[href*="play.google.com"]',
+    );
+
+    await expect(storeLinks).toHaveCount(0);
+  });
+
   test("navigates between sections from the desktop navigation", async ({
     page,
   }) => {
     await page
       .getByRole("navigation", { name: "Điều hướng chính", exact: true })
-      .getByRole("link", { name: "Trợ lý AI" })
+      .getByRole("link", { name: "Khác biệt" })
       .click();
 
-    await expect(page).toHaveURL(/#ai-coach$/);
+    await expect(page).toHaveURL(/#differences$/);
   });
 
   test("opens and closes the mobile menu", async ({ page }) => {

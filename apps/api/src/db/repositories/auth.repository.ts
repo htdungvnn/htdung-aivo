@@ -307,29 +307,30 @@ export function createD1AuthRepository(db: D1Database): AuthRepository {
       return row ? mapOtpChallenge(row) : null;
     },
 
-    async incrementOtpAttempts(id: string): Promise<number> {
-      await db
-        .prepare(
-          `UPDATE auth_otp_challenge SET attempts = attempts + 1 WHERE id = ?1`,
-        )
-        .bind(id)
-        .run();
+    async incrementOtpAttempts(id: string, maxAttempts: number): Promise<number> {
+      // The increment is conditional so that concurrent verifications can
+      // never push the counter past the cap the service enforces.
       const result = await db
-        .prepare(`SELECT attempts FROM auth_otp_challenge WHERE id = ?1`)
-        .bind(id)
+        .prepare(
+          `UPDATE auth_otp_challenge SET attempts = attempts + 1
+           WHERE id = ?1 AND attempts < ?2
+           RETURNING attempts`,
+        )
+        .bind(id, maxAttempts)
         .all<{ attempts: number }>();
       const row = firstRow(result);
       return row ? Number(row.attempts) : 0;
     },
 
-    async consumeOtpChallenge(id: string, now: string): Promise<void> {
-      await db
+    async consumeOtpChallenge(id: string, now: string): Promise<boolean> {
+      const result = await db
         .prepare(
           `UPDATE auth_otp_challenge SET consumed_at = ?2
            WHERE id = ?1 AND consumed_at IS NULL`,
         )
         .bind(id, now)
         .run();
+      return (result.meta?.changes ?? 0) > 0;
     },
 
     async createOAuthState(input: CreateOAuthStateInput): Promise<void> {

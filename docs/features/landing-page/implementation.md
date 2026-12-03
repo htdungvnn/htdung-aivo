@@ -9,9 +9,9 @@
 | Page | `apps/web/src/features/landing/landing-page.tsx` |
 | Sections | `apps/web/src/features/landing/components/*.tsx`, in the order of §8 of the specification |
 | Copy | `packages/i18n/src/dictionaries/landing.ts` (and `nav.ts` for the navigation) |
-| Sample data of the charts | `apps/web/src/features/landing/components/demo-data.ts` |
+| Real numbers of the metrics bar | `FOODS` of `@aivo/nutrition-content`, `EXERCISE_CATALOGUE` of `@aivo/coach-content` |
 | Palette of the landing page | `packages/theme/src/landing-colors.ts` |
-| Images | `apps/web/public/landing/*.jpg` |
+| Images | `apps/web/public/landing-clean/*.jpg` |
 | Tests | `landing-page.test.tsx`, `landing-interactive.test.tsx`, `landing-colors.test.ts`, `apps/web/e2e/landing.spec.ts` |
 
 ## 2. Deviations from the specification
@@ -88,6 +88,10 @@ These are deviations from §8 and §31, and the specification was revised with t
 - The footer links to the public calorie pages (`/calo`, see `food-calories.md`). Its `anchorBase` prop points the section anchors at the home page when the footer is rendered on another page.
 
 ## The Stitch redesign (2026-11-23)
+
+> Superseded by the Clean Utility redesign of §4. The notes below describe the
+> design the page followed between the two dates and are kept as the history
+> of the feature.
 
 The landing page was rebuilt on the design of the Stitch screen "AIVO - Trang
 chủ tổng hợp chi tiết & trực quan" (project `htdung-aivo`, screen
@@ -216,3 +220,131 @@ rendering at the width of the landing page. The prop removes that trap.
 A wide screen now shows more field, not longer lines: the content stays at
 1280px and centres itself. `e2e/landing.spec.ts` checks the measure at
 1920px.
+
+## 4. The Clean Utility redesign (2026-12-03)
+
+The landing page was rebuilt on the design of the Stitch screen "AIVO - Landing
+Page Tải Ứng Dụng (Clean Utility)" (project `htdung-aivo`, screen
+`c81e6a3c9bcf4cdb8c1ed38f4073de59`). The previous structure was replaced by
+the structure of that design, and the palette of the page changed with it.
+
+The design is a utility surface: a neutral dark field, flat surfaces separated
+by a hairline outline, and one orange accent that marks the action of a
+screen. It forbids the blurred and the translucent surfaces: the depth comes
+from the tone of the surface, not from the glass.
+
+### 4.1 The palette
+
+The palette lives in `packages/theme/src/landing-colors.ts`, next to the
+palette of the product, so the tokens of the landing page and the tokens of
+the app never drift apart:
+
+- `utilityScale` — the neutral field, from `lowest` (`#0F0F0F`, the page
+  itself) through `low` (`#181818`), `container` (`#201F1F`), `high`
+  (`#272727`) to `highest` (`#303030`, the outline of a card).
+- `emberScale` — the orange accent, from `300` (`#FB923C`) to `600`
+  (`#C2410C`). `emberScale[500]` (`#EA580C`) is the action colour of the
+  page.
+- `utilitySuccess` (`#22C55E`) — the green of a state that is done: a
+  completed metric and a passed posture check. It is never a second accent.
+
+`apps/web/app/globals.css` maps the scales to `--color-utility-*` and
+`--color-ember-*` inside `@theme`, so the Tailwind utilities of the design
+(`bg-utility-lowest`, `bg-ember-500`, `border-utility-highest`) work without
+touching the tokens of the signed-in experience. The landing page sits on its
+own field: `landing-page.tsx` wraps the page in a `bg-utility-lowest` element
+rather than changing the body, because the body belongs to the signed-in
+experience.
+
+The mark of the brand follows the accent: `brand-mark-render.ts` and
+`tab-icon.ts` take an `accent` and a `gradientEnds` option, so the browser
+tab icon draws the ember gradient on the neutral field while the mobile icons
+keep their own colour. `scripts/generate-tab-icons.mjs` writes the ember
+icons of the web app.
+
+### 4.2 The sections
+
+The structure of the design is followed, and every section has a file of its
+own:
+
+| Section | Anchor | File |
+| --- | --- | --- |
+| Navigation | — | `navbar.tsx` |
+| Hero | — | `hero.tsx` |
+| Metrics bar | — | `metrics-bar.tsx` |
+| Differences | `#differences` | `differences-section.tsx` |
+| Feature showcase | `#features` | `showcase-section.tsx` |
+| Pricing and FAQ | `#pricing` | `pricing-section.tsx`, `pricing-faq.tsx` |
+| Download banner | `#download` | `download-banner.tsx` |
+| Footer | — | `footer.tsx` |
+
+The order of the page is the order of the menu bar: a link of the navigation
+points at a section, and that section is the next one the visitor reads.
+`landing-page.test.tsx` and `e2e/landing.spec.ts` both check that the order
+of the sections is the order of the anchors of the menu.
+
+### 4.3 The truthful claims
+
+The design carries numbers the product cannot prove. They were replaced by
+the real ones, and the page never shows a number it cannot read:
+
+- The metrics bar reads its numbers from the code, not from a string:
+  `FOODS.length` of `@aivo/nutrition-content` (81 Vietnamese dishes),
+  `Object.keys(EXERCISE_CATALOGUE).length` of `@aivo/coach-content` (22
+  exercises) and the three culinary regions of the library.
+- The statistics of the design ("50k users", "96.8% accuracy", "12.4k
+  reviews", "ISO 27001") are gone: there is no measurement behind them.
+- The trial line reads the trial days of `GET /billing/plans`, as before.
+
+### 4.4 The store badges are omitted
+
+The mobile app is not published on the App Store or on Google Play yet, so
+the page offers no store badge, no download QR code and no link to a store.
+Every call to action of the page goes to the web sign-up (`/login`), and the
+download banner says that the app is not on the stores yet.
+`landing-page.test.tsx` and `e2e/landing.spec.ts` both assert that no link
+of the page points at `apps.apple.com` or `play.google.com`.
+
+### 4.5 The images
+
+The images of the design were downloaded from the hosted URLs of Stitch into
+`apps/web/public/landing-clean/`: `hero-gym.jpg`, `vietnam-dish.jpg`,
+`vietnam-meal-prep.jpg`, `squat-anatomy.jpg` and `spring-rolls.jpg`. They are
+plain `<img>` elements, so the page needs no image optimizer at build time.
+
+### 4.6 What was removed
+
+The components of the previous design that the new structure does not use
+were deleted: `how-it-works.tsx`, `ai-coach-section.tsx`,
+`day-explorer.tsx`, `features-section.tsx`, `final-cta.tsx`,
+`progress-section.tsx`, `progress-explorer.tsx`, `real-life-section.tsx`,
+`personalization-section.tsx`, `vietnam-first-section.tsx`, `demo-data.ts`,
+`sample-chart.tsx` and `landing-primitives.tsx`. The utility classes
+`.aivo-glass`, `.aivo-glass-hover`, `.aivo-glow`, `.aivo-pill`,
+`.aivo-packet`, `.aivo-flow` and `.aivo-core` were removed from
+`apps/web/app/globals.css` with them, because the design forbids the glass.
+
+The interactive charts and the sample data are gone: the page is a
+presentation of the product, and a number it cannot measure is not shown.
+
+### 4.7 The tests
+
+`landing-page.test.tsx` and `apps/web/e2e/landing.spec.ts` follow the new
+headings and the new anchors. `landing-interactive.test.tsx` keeps the tests
+of the pricing plans and drops the tests of the deleted charts.
+
+The headline of the hero is three lines on a 390px phone, because the copy of
+the design is longer than the copy of the previous design. The headline is
+`2rem` below the `sm` breakpoint for that reason, and `e2e/landing.spec.ts`
+checks the line count.
+
+### 4.8 The preferences of the header
+
+The theme toggle and the language switch of the header are buttons of a
+client component, so a click on them before the hydration is lost.
+`e2e/appearance.spec.ts` waits for the hydration before it clicks, through the
+`waitForHydration` helper of `e2e/helpers.ts`.
+
+The language of the framework announces the route of the page with an element
+of the role `alert`, so a test that counts the alerts of a screen counts the
+alerts of the form only: `e2e/login.spec.ts` reads `main [role='alert']`.

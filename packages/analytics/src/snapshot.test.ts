@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { BodyState } from "@aivo/types";
 
 import {
+  MONOTONY_MAX,
   acwrState,
   calculateLoadAnalytics,
   calculateMonotony,
@@ -70,7 +71,26 @@ describe("the load analytics", () => {
       day("2026-11-16", 100),
     ];
 
-    expect(calculateMonotony(days)).toBe(Number.POSITIVE_INFINITY);
+    expect(calculateMonotony(days)).toBe(MONOTONY_MAX);
+  });
+
+  it("keeps a flat week serializable, not infinite", () => {
+    const days = [
+      day("2026-11-22", 100),
+      day("2026-11-23", 100),
+      day("2026-11-24", 100),
+      day("2026-11-25", 100),
+      day("2026-11-26", 100),
+      day("2026-11-27", 100),
+      day("2026-11-28", 100),
+    ];
+
+    const load = calculateLoadAnalytics(days, "2026-11-28");
+
+    expect(load?.monotony).not.toBe(null);
+    expect(Number.isFinite(load?.monotony)).toBe(true);
+    expect(Number.isFinite(load?.strain)).toBe(true);
+    expect(JSON.parse(JSON.stringify(load?.strain))).not.toBe(null);
   });
 
   it("has no monotony with a single day", () => {

@@ -166,15 +166,7 @@ export function calculateNutritionAnalytics(
   };
 
   const macroSeries: ChartSeries[] = [
-    {
-      id: "nutrition.protein",
-      labelKey: "engineCopy.series.nutrition.protein",
-      unit: "g",
-      points: days.map((day) => ({
-        timestamp: day.date,
-        value: day.proteinGrams,
-      })),
-    },
+    proteinSeries,
     {
       id: "nutrition.carbohydrates",
       labelKey: "engineCopy.series.nutrition.carbohydrates",

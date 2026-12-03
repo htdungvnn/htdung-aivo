@@ -32,6 +32,15 @@ export type AuthConfig = {
   exchangeCodeTtlSeconds: number;
   sessionCookieName: string;
   webAllowedRedirects: string[];
+  /**
+   * The web origins CORS may answer.
+   *
+   * The CORS allowlist is a purpose of its own: a redirect path added to
+   * `AUTH_WEB_ALLOWED_REDIRECTS` must never silently widen (or break) the
+   * origins the browser client may call from. When the binding is absent the
+   * redirect allowlist is used, which keeps the existing deployments working.
+   */
+  webAllowedOrigins: string[];
   mobileAllowedRedirects: string[];
   googleClientId: string | null;
   googleClientSecret: string | null;
@@ -94,8 +103,19 @@ function readFacebookScopes(value: string | undefined): string[] {
 export function resolveAuthConfig(env: Record<string, unknown>): AuthConfig {
   const vars = env as Record<string, string | undefined>;
 
+  const sessionSecret = vars["AUTH_SESSION_SECRET"] ?? "";
+
+  if (sessionSecret.length === 0) {
+    // The secret HMACs OTPs, session tokens, OAuth state and exchange codes.
+    // Running without one is not a degraded mode: every token would be
+    // verifiable by anyone, so the worker refuses to start instead.
+    throw new Error(
+      "AUTH_SESSION_SECRET is required. Set it with `wrangler secret put AUTH_SESSION_SECRET` or in `.dev.vars`.",
+    );
+  }
+
   return {
-    sessionSecret: vars["AUTH_SESSION_SECRET"] ?? "",
+    sessionSecret,
     sessionTtlMinutes: readNumber(
       vars["AUTH_SESSION_TTL_MINUTES"],
       60 * 24 * 7,
@@ -113,6 +133,10 @@ export function resolveAuthConfig(env: Record<string, unknown>): AuthConfig {
     ),
     sessionCookieName: vars["AUTH_SESSION_COOKIE_NAME"] ?? "aivo_session",
     webAllowedRedirects: readList(vars["AUTH_WEB_ALLOWED_REDIRECTS"]),
+    webAllowedOrigins: readList(
+      vars["AUTH_WEB_ALLOWED_ORIGINS"] ??
+        vars["AUTH_WEB_ALLOWED_REDIRECTS"],
+    ),
     mobileAllowedRedirects: readList(vars["AUTH_MOBILE_ALLOWED_REDIRECTS"]),
     googleClientId: readOptional(vars["GOOGLE_CLIENT_ID"]),
     googleClientSecret: readOptional(vars["GOOGLE_CLIENT_SECRET"]),

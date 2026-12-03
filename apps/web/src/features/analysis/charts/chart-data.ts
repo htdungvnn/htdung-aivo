@@ -2,10 +2,10 @@
 
 import type { ChartSeries } from "@aivo/types";
 import type { ChartColorRole } from "@aivo/theme";
-import {
-  shortDateLabel as formatShortDateLabel,
-  type Locale,
-} from "@aivo/i18n";
+import { alignSeries } from "@aivo/analysis-content";
+
+export { fillOf } from "@aivo/analysis-content";
+export { shortDateLabel } from "@aivo/i18n";
 
 /**
  * The tokens the charts use.
@@ -45,7 +45,9 @@ export const CHART_COLORS: Record<ChartColorRole, string> = {
  *
  * Recharts expects a flat array of points, so the normalized series of the
  * API is pivoted here. The pivot is pure presentation: it moves the data
- * around, it never calculates a value.
+ * around, it never calculates a value. The alignment of the days is the
+ * shared one of `@aivo/analysis-content`, so the Web and the Mobile render
+ * the same days with the same missing values.
  */
 export type ChartDatum = {
   /** The local date of the point, as `YYYY-MM-DD`. */
@@ -62,47 +64,13 @@ export type ChartDatum = {
  * one series carries keeps a `null` for the others instead of a zero.
  */
 export function pivotSeries(series: ChartSeries[]): ChartDatum[] {
-  const dates = [
-    ...new Set(series.flatMap((entry) => entry.points.map((point) => point.timestamp))),
-  ].sort();
+  return alignSeries(series).map((day) => {
+    const datum: ChartDatum = { date: day.date, label: day.date };
 
-  return dates.map((date) => {
-    const datum: ChartDatum = { date, label: date };
-
-    for (const entry of series) {
-      const point = entry.points.find(
-        (candidate) => candidate.timestamp === date,
-      );
-
-      datum[entry.id] = point?.value ?? null;
+    for (const value of day.values) {
+      datum[value.id] = value.value;
     }
 
     return datum;
   });
-}
-
-/**
- * The label of a date on the axis.
- *
- * The short form of the day is enough on a chart, and the full date stays
- * available in the tooltip. The order of the day and the month follows the
- * locale of the visitor.
- */
-export function shortDateLabel(locale: Locale, date: string): string {
-  return formatShortDateLabel(locale, date);
-}
-
-/**
- * The share of a track a progress fills.
- *
- * The progress comes from the server and may exceed its target; the track
- * itself never draws past full. A missing progress stays missing, so an
- * empty day never reads as a day at zero.
- */
-export function fillOf(progress: number | null): number | null {
-  if (progress === null || !Number.isFinite(progress)) {
-    return null;
-  }
-
-  return Math.max(0, Math.min(1, progress));
 }
