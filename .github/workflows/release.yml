@@ -39,11 +39,12 @@ on:
       runner:
         description: >-
           Where the job runs. Leave it empty to follow the repository
-          variable AIVO_RUNNER, and to use the self-hosted Mac when that
-          variable is empty too.
+          variable AIVO_RUNNER, and to detect the available runners
+          automatically when that variable is empty too.
         required: false
         type: choice
         options:
+          - auto
           - macos
           - windows
           - github-hosted
@@ -59,24 +60,59 @@ env:
   TURBO_TELEMETRY_DISABLED: "1"
   DO_NOT_TRACK: "1"
 
-# The selection of the runner. The input of the manual dispatch wins, then
-# the repository variable `AIVO_RUNNER`, then the self-hosted Mac.
+# The selection of the runner. The mode is resolved in this order:
 #
-# The expression is written in every `runs-on`. GitHub Actions parses the
-# workflows with its own reader, and that reader supports neither the anchors
-# nor the aliases of YAML: a workflow that uses them is rejected before a
-# single job starts. The repetition is the price of a workflow that runs at
-# all.
+#   1. the input `runner` of a manual dispatch
+#   2. the repository variable `AIVO_RUNNER`
+#   3. `auto`, the detection of the available runners
+#
+# The automatic mode is the default. The job `runner` runs on the hosted
+# Ubuntu before the release and picks the first self-hosted machine that is
+# online, not busy and carries the labels of the job, in the priority
+# Windows, then macOS, then the hosted Ubuntu. A release writes a tag and
+# a GitHub release, so the choice can also be made by hand: the explicit
+# values `macos`, `windows` and `github-hosted` select the machine of their
+# name and skip the detection of the API. The full policy lives in the
+# action `.github/actions/detect-runner`.
+#
+# The release reads the decision through the outputs of the job `runner`:
+# `fromJSON(needs.runner.outputs.labels)` builds the array of the labels of
+# `runs-on`, and `needs.runner.outputs.runner` feeds the input of the setup
+# actions.
 
 jobs:
+  runner:
+    name: Detect the runner
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      runner: ${{ steps.detect.outputs.runner }}
+      labels: ${{ steps.detect.outputs.labels }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          # The action of the detection lives in the repository.
+          persist-credentials: false
+
+      - name: Select the runner
+        id: detect
+        uses: ./.github/actions/detect-runner
+        with:
+          runner-input: ${{ inputs.runner || '' }}
+          runner-variable: ${{ vars.AIVO_RUNNER || '' }}
+          # The token of the workflow cannot read the runners of the
+          # repository, because the endpoint of the runners needs the read
+          # access of an administrator. The secret is optional: when it is
+          # empty, the API is called with the token of the workflow, and a
+          # failure of the API falls back to the hosted runner.
+          runner-token: ${{ secrets.AIVO_RUNNER_TOKEN || '' }}
+
   release:
     name: Release ${{ inputs.version }}
-    runs-on: >-
-      ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
-          && '["ubuntu-latest"]'
-          || ((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
-          && '["self-hosted","Windows","X64","aivo"]')
-          || '["self-hosted","macOS","ARM64","aivo"]') }}
+    needs: runner
+    runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
 
     steps:
       - name: Checkout
@@ -94,7 +130,7 @@ jobs:
       - name: Set up the runner tools
         uses: ./.github/actions/setup-runner-tools
         with:
-          runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
+          runner: ${{ needs.runner.outputs.runner }}
 
       - name: Validate version
         env:
