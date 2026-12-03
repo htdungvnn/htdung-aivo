@@ -20,6 +20,8 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { toPosixPath } from "../lib/paths.mjs";
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const apiRoot = join(root, "apps", "api", "src");
 const docPath = join(root, "docs", "features", "api-reference", "README.md");
@@ -80,7 +82,10 @@ function readActualRoutes() {
   );
 
   for (const file of files) {
-    const feature = file.split("/").at(-2);
+    // The name of the feature is the name of the directory of the routes.
+    // The path is normalised first, because `join` produces backslashes on
+    // Windows and the separator of the repository is the forward slash.
+    const feature = toPosixPath(file).split("/").at(-2);
     const prefix = MOUNTS[feature];
 
     if (!prefix) {

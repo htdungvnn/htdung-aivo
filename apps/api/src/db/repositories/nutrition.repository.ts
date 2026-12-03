@@ -246,31 +246,35 @@ export function createD1NutritionRepository(
       // A repeated upload reuses the existing scan and must not duplicate the
       // candidates.
       if (stored.id === input.id) {
-        for (const [position, candidate] of input.candidates.entries()) {
-          await db
-            .prepare(
-              `INSERT INTO nutrition_scan_candidate
-                 (id, scan_id, food_id, name, local_name, amount_value, amount_unit, grams,
-                  raw_confidence, confidence, nutrition, nutrition_source, position)
-               VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)`,
-            )
-            .bind(
-              `${input.id}-${position}`,
-              input.id,
-              candidate.foodId,
-              candidate.name,
-              candidate.localName,
-              candidate.amountValue,
-              candidate.amountUnit,
-              candidate.grams,
-              candidate.rawConfidence,
-              candidate.confidence,
-              JSON.stringify(candidate.nutrition),
-              candidate.nutritionSource,
-              position,
-            )
-            .run();
-        }
+        // The candidates are written in one batch: a scan carries several of
+        // them, and one round trip to the database per candidate would make
+        // the upload wait for each one separately.
+        await db.batch(
+          input.candidates.map((candidate, position) =>
+            db
+              .prepare(
+                `INSERT INTO nutrition_scan_candidate
+                   (id, scan_id, food_id, name, local_name, amount_value, amount_unit, grams,
+                    raw_confidence, confidence, nutrition, nutrition_source, position)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)`,
+              )
+              .bind(
+                `${input.id}-${position}`,
+                input.id,
+                candidate.foodId,
+                candidate.name,
+                candidate.localName,
+                candidate.amountValue,
+                candidate.amountUnit,
+                candidate.grams,
+                candidate.rawConfidence,
+                candidate.confidence,
+                JSON.stringify(candidate.nutrition),
+                candidate.nutritionSource,
+                position,
+              ),
+          ),
+        );
       }
 
       return stored;
@@ -362,34 +366,35 @@ export function createD1NutritionRepository(
         )
         .run();
 
-      await db
-        .prepare(`DELETE FROM nutrition_meal_food WHERE meal_id = ?1`)
-        .bind(input.id)
-        .run();
-
-      for (const [position, food] of input.foods.entries()) {
-        await db
-          .prepare(
-            `INSERT INTO nutrition_meal_food
-               (id, meal_id, name, name_en, amount_value, amount_unit, grams,
-                nutrition, nutrition_source, confidence, position)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`,
-          )
-          .bind(
-            `${input.id}-${position}`,
-            input.id,
-            food.name,
-            food.nameEn,
-            food.amountValue,
-            food.amountUnit,
-            food.grams,
-            JSON.stringify(food.nutrition),
-            food.nutritionSource,
-            food.confidence,
-            position,
-          )
-          .run();
-      }
+      // The replace of the foods is one batch: the delete and the inserts run
+      // in order in a single round trip, instead of one trip per food.
+      await db.batch([
+        db
+          .prepare(`DELETE FROM nutrition_meal_food WHERE meal_id = ?1`)
+          .bind(input.id),
+        ...input.foods.map((food, position) =>
+          db
+            .prepare(
+              `INSERT INTO nutrition_meal_food
+                 (id, meal_id, name, name_en, amount_value, amount_unit, grams,
+                  nutrition, nutrition_source, confidence, position)
+               VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`,
+            )
+            .bind(
+              `${input.id}-${position}`,
+              input.id,
+              food.name,
+              food.nameEn,
+              food.amountValue,
+              food.amountUnit,
+              food.grams,
+              JSON.stringify(food.nutrition),
+              food.nutritionSource,
+              food.confidence,
+              position,
+            ),
+        ),
+      ]);
 
       const stored = await this.findMealById(input.userId, input.id);
       if (!stored) {

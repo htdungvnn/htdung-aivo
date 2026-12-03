@@ -45,6 +45,7 @@ on:
         type: choice
         options:
           - macos
+          - windows
           - github-hosted
 
 permissions:
@@ -73,6 +74,8 @@ jobs:
     runs-on: >-
       ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
           && '["ubuntu-latest"]'
+          || ((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
+          && '["self-hosted","Windows","X64","aivo"]')
           || '["self-hosted","macOS","ARM64","aivo"]') }}
 
     steps:
@@ -86,9 +89,17 @@ jobs:
         with:
           fetch-depth: 0
 
+      # The release is created with the GitHub CLI, and the Windows runner
+      # has no `gh`.
+      - name: Set up the runner tools
+        uses: ./.github/actions/setup-runner-tools
+        with:
+          runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
+
       - name: Validate version
         env:
           VERSION: ${{ inputs.version }}
+        shell: bash
         run: |
           set -euo pipefail
 
@@ -108,6 +119,7 @@ jobs:
           ANDROID_URL: ${{ inputs.android_url }}
           IOS_URL: ${{ inputs.ios_url }}
           EXTRA_NOTES: ${{ inputs.notes }}
+        shell: bash
         run: |
           set -euo pipefail
 
@@ -166,6 +178,7 @@ jobs:
       - name: Create tag
         env:
           VERSION: ${{ inputs.version }}
+        shell: bash
         run: |
           set -euo pipefail
 
@@ -176,6 +189,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
+        shell: bash
         run: |
           set -euo pipefail
 

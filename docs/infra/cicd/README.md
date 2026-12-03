@@ -38,5 +38,6 @@ This document is split into 5 parts. Every section links to its place.
 - [14. The runners of the gate](05-the-runners-of-the-gate.md#14-the-runners-of-the-gate)
 - [15. Choosing the runner](05-the-runners-of-the-gate.md#15-choosing-the-runner)
 - [16. Setting up the self-hosted Mac](05-the-runners-of-the-gate.md#16-setting-up-the-self-hosted-mac)
-- [17. Maintaining the self-hosted Mac](05-the-runners-of-the-gate.md#17-maintaining-the-self-hosted-mac)
-- [18. Troubleshooting the runner](05-the-runners-of-the-gate.md#18-troubleshooting-the-runner)
+- [17. Setting up the self-hosted Windows computer](05-the-runners-of-the-gate.md#17-setting-up-the-self-hosted-windows-computer)
+- [18. Maintaining the self-hosted runners](05-the-runners-of-the-gate.md#18-maintaining-the-self-hosted-runners)
+- [19. Troubleshooting the runner](05-the-runners-of-the-gate.md#19-troubleshooting-the-runner)

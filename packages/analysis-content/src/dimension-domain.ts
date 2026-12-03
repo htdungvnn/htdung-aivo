@@ -46,6 +46,24 @@ export type DimensionDomain = {
 };
 
 /**
+ * Copy one field of the answer onto the domain, when the answer carries it.
+ *
+ * The key and the value are read through the same generic, so the field that
+ * is read is also the field that is written, and no per-field cast is needed.
+ */
+function copyDomainField<K extends keyof DimensionDomain>(
+  domain: DimensionDomain,
+  answer: Partial<DimensionDomain>,
+  key: K,
+): void {
+  const value = answer[key];
+
+  if (value) {
+    domain[key] = value;
+  }
+}
+
+/**
  * Narrow the answer of a dimension endpoint into the domain of the screen.
  *
  * The endpoint answers with the domain of the dimension it was asked for, so
@@ -62,64 +80,29 @@ export function narrowDimension(
     to: response.to,
   };
 
+  // The response is a union of per-dimension shapes, so the part that
+  // belongs to the asked dimension is read through the domain shape itself.
+  const answer = response as Partial<DimensionDomain>;
+
   switch (dimension) {
-    case "body": {
-      const body = (response as { body?: BodyAnalysis }).body;
-      const goal = (response as { goal?: DimensionDomain["goal"] }).goal;
-
-      if (body) {
-        domain.body = body;
-      }
-
-      if (goal) {
-        domain.goal = goal;
-      }
-
+    case "body":
+      copyDomainField(domain, answer, "body");
+      copyDomainField(domain, answer, "goal");
       return domain;
-    }
-    case "nutrition": {
-      const nutrition = (response as { nutrition?: NutritionAnalysis })
-        .nutrition;
-
-      if (nutrition) {
-        domain.nutrition = nutrition;
-      }
-
+    case "nutrition":
+      copyDomainField(domain, answer, "nutrition");
       return domain;
-    }
-    case "workout": {
-      const workout = (response as { workout?: WorkoutAnalysis }).workout;
-
-      if (workout) {
-        domain.workout = workout;
-      }
-
+    case "workout":
+      copyDomainField(domain, answer, "workout");
       return domain;
-    }
-    case "movement": {
-      const movement = (response as { movement?: MovementAnalysis }).movement;
-
-      if (movement) {
-        domain.movement = movement;
-      }
-
+    case "movement":
+      copyDomainField(domain, answer, "movement");
       return domain;
-    }
-    case "recovery": {
-      const recovery = (response as { recovery?: RecoveryAnalysis }).recovery;
-
-      if (recovery) {
-        domain.recovery = recovery;
-      }
-
+    case "recovery":
+      copyDomainField(domain, answer, "recovery");
       return domain;
-    }
-    case "insights": {
-      const insights = (response as { insights?: AnalysisInsight[] }).insights;
-
-      domain.insights = insights ?? [];
-
+    case "insights":
+      domain.insights = answer.insights ?? [];
       return domain;
-    }
   }
 }

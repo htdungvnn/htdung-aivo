@@ -18,8 +18,10 @@
  */
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { relativePosix } from "../lib/paths.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const docsRoot = join(root, "docs");
@@ -68,7 +70,7 @@ function collect(directory) {
 const findings = [];
 
 for (const file of collect(docsRoot).sort()) {
-  const relativePath = relative(docsRoot, file);
+  const relativePath = relativePosix(docsRoot, file);
 
   if (
     !LIVE_DIRECTORIES.some((directory) => relativePath.startsWith(directory))
@@ -93,7 +95,7 @@ for (const file of collect(docsRoot).sort()) {
     const line = source.slice(0, match.index).split("\n").length;
 
     findings.push({
-      file: relative(root, file),
+      file: relativePosix(root, file),
       line,
       name,
     });

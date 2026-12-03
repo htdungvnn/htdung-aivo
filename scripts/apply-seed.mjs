@@ -27,11 +27,12 @@
  * migration twice.
  */
 
-import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { register } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { run } from "./lib/command.mjs";
 
 register("./lib/typescript-resolver.mjs", import.meta.url);
 
@@ -75,7 +76,7 @@ const seedOnly = process.argv.includes("--seed-only");
  * repository.
  */
 function wrangler(args) {
-  execFileSync("pnpm", ["exec", "wrangler", ...args], {
+  run("pnpm", ["exec", "wrangler", ...args], {
     cwd: apiDirectory,
     stdio: "inherit",
   });

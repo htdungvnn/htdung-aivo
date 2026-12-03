@@ -223,6 +223,40 @@ export function normalizeFoodText(value: string): string {
 }
 
 /**
+ * The normalized names of a curated food, remembered per food.
+ *
+ * The normalization of a name is pure, and the curated library is fixed, so
+ * each name is normalized once and read again on every later search: the
+ * food search and the scan resolution run on every keystroke and on every
+ * photo, and re-normalizing the whole library each time would repeat the
+ * same Unicode work for the same names.
+ */
+const normalizedNamesOfFoods = new WeakMap<
+  CuratedFood,
+  { local: string; english: string }
+>();
+
+/**
+ * The normalized local and English name of a curated food.
+ */
+export function foodSearchNames(food: CuratedFood): {
+  local: string;
+  english: string;
+} {
+  let names = normalizedNamesOfFoods.get(food);
+
+  if (!names) {
+    names = {
+      local: normalizeFoodText(food.name),
+      english: normalizeFoodText(food.nameEn),
+    };
+    normalizedNamesOfFoods.set(food, names);
+  }
+
+  return names;
+}
+
+/**
  * Find the foods whose name matches a piece of text.
  *
  * The Vietnamese name is matched first, because that is the name the model
@@ -239,8 +273,7 @@ export function foodsMatching(
   }
 
   return foods.filter((food) => {
-    const local = normalizeFoodText(food.name);
-    const english = normalizeFoodText(food.nameEn);
+    const { local, english } = foodSearchNames(food);
     return (
       local.includes(needle) ||
       english.includes(needle) ||

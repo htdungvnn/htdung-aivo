@@ -29,6 +29,29 @@ import {
 } from "../api";
 
 /**
+ * The day with one activity replaced by its new version.
+ *
+ * Every change of one activity (complete, skip, swap) reads the day back and
+ * writes the changed activity into it, so the screen shows the new state
+ * without reading the whole day again.
+ */
+function dayWithItem(
+  day: ScheduleDayResponse | null,
+  item: ScheduleItem,
+): ScheduleDayResponse | null {
+  if (!day) {
+    return day;
+  }
+
+  return {
+    ...day,
+    items: day.items.map((candidate) =>
+      candidate.id === item.id ? item : candidate,
+    ),
+  };
+}
+
+/**
  * The state of the schedule of the day.
  */
 export type ScheduleTodayState = {
@@ -187,16 +210,7 @@ export function useScheduleToday(
           status: "COMPLETED",
         });
 
-        setDay((current) =>
-          current
-            ? {
-                ...current,
-                items: current.items.map((candidate) =>
-                  candidate.id === result.item.id ? result.item : candidate,
-                ),
-              }
-            : current,
-        );
+        setDay((current) => dayWithItem(current, result.item));
       } catch {
         // The activity keeps its state and the user can try again: a failed
         // tap never shows a banner.
@@ -220,16 +234,7 @@ export function useScheduleToday(
       try {
         const result = await skipScheduleItem(token, item.id, reason);
 
-        setDay((current) =>
-          current
-            ? {
-                ...current,
-                items: current.items.map((candidate) =>
-                  candidate.id === result.item.id ? result.item : candidate,
-                ),
-              }
-            : current,
-        );
+        setDay((current) => dayWithItem(current, result.item));
 
         setSuggestion(result.suggestion);
 
@@ -296,16 +301,7 @@ export function useScheduleToday(
       try {
         const result = await swapScheduleExercise(token, item.id, exerciseId);
 
-        setDay((current) =>
-          current
-            ? {
-                ...current,
-                items: current.items.map((candidate) =>
-                  candidate.id === result.item.id ? result.item : candidate,
-                ),
-              }
-            : current,
-        );
+        setDay((current) => dayWithItem(current, result.item));
 
         return true;
       } catch {
@@ -330,16 +326,7 @@ export function useScheduleToday(
       try {
         const result = await swapScheduleMeal(token, item.id);
 
-        setDay((current) =>
-          current
-            ? {
-                ...current,
-                items: current.items.map((candidate) =>
-                  candidate.id === result.item.id ? result.item : candidate,
-                ),
-              }
-            : current,
-        );
+        setDay((current) => dayWithItem(current, result.item));
 
         return true;
       } catch {

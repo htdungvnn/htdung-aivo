@@ -194,30 +194,34 @@ export function createD1CoachRepository(db: D1Database): CoachRepository {
         )
         .run();
 
-      for (const exercise of input.exercises) {
-        await db
-          .prepare(
-            `INSERT INTO "coach_workout_exercise" (
-               "id", "session_id", "exercise_id", "sets", "target_reps",
-               "detected_reps", "valid_reps", "average_rep_duration_ms",
-               "minimum_angle", "maximum_angle", "form_issues"
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          )
-          .bind(
-            exercise.id,
-            input.id,
-            exercise.exerciseId,
-            exercise.sets,
-            exercise.targetReps,
-            exercise.detectedReps,
-            exercise.validReps,
-            exercise.averageRepDurationMs,
-            exercise.minimumAngle,
-            exercise.maximumAngle,
-            JSON.stringify(exercise.formIssues),
-          )
-          .run();
-      }
+      // The exercises are written in one batch: a session carries several of
+      // them, and one round trip to the database per exercise would make the
+      // completion of a workout wait for each insert separately.
+      await db.batch(
+        input.exercises.map((exercise) =>
+          db
+            .prepare(
+              `INSERT INTO "coach_workout_exercise" (
+                 "id", "session_id", "exercise_id", "sets", "target_reps",
+                 "detected_reps", "valid_reps", "average_rep_duration_ms",
+                 "minimum_angle", "maximum_angle", "form_issues"
+               ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            )
+            .bind(
+              exercise.id,
+              input.id,
+              exercise.exerciseId,
+              exercise.sets,
+              exercise.targetReps,
+              exercise.detectedReps,
+              exercise.validReps,
+              exercise.averageRepDurationMs,
+              exercise.minimumAngle,
+              exercise.maximumAngle,
+              JSON.stringify(exercise.formIssues),
+            ),
+        ),
+      );
 
       const created = await this.findSessionById(input.userId, input.sessionId);
 

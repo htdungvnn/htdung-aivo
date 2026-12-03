@@ -21,7 +21,9 @@ import { PLAN_SECTIONS } from "@/features/navigation/plan-sections";
 const SRC = resolve(__dirname, "../..");
 const APP = join(SRC, "app");
 
-/** Every source file of the app, tests excluded. */
+/**
+ * Every source file of the app, tests excluded.
+ */
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
     const path = join(dir, entry);
@@ -34,13 +36,19 @@ function sources(dir: string): string[] {
   });
 }
 
-/** The entries of a directory, with the route groups such as `(tabs)` opened. */
+/**
+ * The entries of a directory, with the route groups such as `(tabs)` opened.
+ *
+ * The entries are separated by a forward slash on every platform. `join`
+ * builds a path with a backslash on Windows, and the route of the app is
+ * written with a forward slash, so the two never match.
+ */
 function entriesOf(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
     const path = join(dir, entry);
 
     if (/^\(.+\)$/.test(entry) && statSync(path).isDirectory()) {
-      return [entry, ...entriesOf(path).map((child) => join(entry, child))];
+      return [entry, ...entriesOf(path).map((child) => `${entry}/${child}`)];
     }
 
     return [entry];

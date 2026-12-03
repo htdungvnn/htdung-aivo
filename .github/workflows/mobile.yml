@@ -50,6 +50,7 @@ on:
         type: choice
         options:
           - macos
+          - windows
           - github-hosted
 
 concurrency:
@@ -78,6 +79,8 @@ jobs:
     runs-on: >-
       ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
           && '["ubuntu-latest"]'
+          || ((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
+          && '["self-hosted","Windows","X64","aivo"]')
           || '["self-hosted","macOS","ARM64","aivo"]') }}
     timeout-minutes: 120
     environment: mobile
@@ -96,8 +99,16 @@ jobs:
         with:
           runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
 
+      # The configuration of the app is read with `jq`, and the Windows
+      # runner has no `jq`.
+      - name: Set up the runner tools
+        uses: ./.github/actions/setup-runner-tools
+        with:
+          runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
+
       - name: Verify mobile configuration
         working-directory: apps/mobile
+        shell: bash
         run: |
           set -euo pipefail
 
@@ -150,6 +161,7 @@ jobs:
 
       - name: Verify EAS
         working-directory: apps/mobile
+        shell: bash
         run: |
           eas --version
           eas project:info
@@ -159,6 +171,7 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           BUILD_MESSAGE: ${{ inputs.message }}
+        shell: bash
         run: |
           set -euo pipefail
 
