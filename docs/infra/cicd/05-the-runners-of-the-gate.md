@@ -1,8 +1,9 @@
 # The runners of the gate
 
 This document is the guideline of the runners. It explains where the jobs of
-the gate run, how to choose the machine, how to set up the self-hosted Mac,
-and how to recover when the runner is not available.
+the gate run, how to choose the machine, how to set up the self-hosted Mac and
+the self-hosted Windows computer, and how to recover when the runner is not
+available.
 
 ## Contents
 
@@ -11,16 +12,18 @@ and how to recover when the runner is not available.
 - [14. The runners of the gate](05-the-runners-of-the-gate.md#14-the-runners-of-the-gate)
 - [15. Choosing the runner](05-the-runners-of-the-gate.md#15-choosing-the-runner)
 - [16. Setting up the self-hosted Mac](05-the-runners-of-the-gate.md#16-setting-up-the-self-hosted-mac)
-- [17. Maintaining the self-hosted Mac](05-the-runners-of-the-gate.md#17-maintaining-the-self-hosted-mac)
-- [18. Troubleshooting the runner](05-the-runners-of-the-gate.md#18-troubleshooting-the-runner)
+- [17. Setting up the self-hosted Windows computer](05-the-runners-of-the-gate.md#17-setting-up-the-self-hosted-windows-computer)
+- [18. Maintaining the self-hosted runners](05-the-runners-of-the-gate.md#18-maintaining-the-self-hosted-runners)
+- [19. Troubleshooting the runner](05-the-runners-of-the-gate.md#19-troubleshooting-the-runner)
 
 ## 14. The runners of the gate
 
-The gate of AIVO runs on two kinds of machines.
+The gate of AIVO runs on three kinds of machines.
 
 | Runner         | Labels                                        | What it is                                                   |
 | -------------- | --------------------------------------------- | ------------------------------------------------------------ |
 | The self-hosted Mac | `self-hosted`, `macOS`, `ARM64`, `aivo`  | The Mac of the developer, registered for this repository only. |
+| The self-hosted Windows computer | `self-hosted`, `Windows`, `X64`, `aivo` | The Windows computer of the developer, registered for this repository only. |
 | The runner of GitHub | `ubuntu-latest`                          | A hosted runner of the plan of GitHub.                        |
 
 The Mac is the default. A self-hosted runner does not consume the hosted
@@ -30,7 +33,7 @@ account is reached.
 The hosted runner is the fallback. It is a clean machine for every job, so it
 is slower, and it costs the minutes of the plan.
 
-The two are not mixed inside one run. Every job of a run uses the same
+The three are not mixed inside one run. Every job of a run uses the same
 machine, so the log of a run is never split between two environments.
 
 ## 15. Choosing the runner
@@ -41,6 +44,8 @@ Every workflow resolves the runner from one expression:
 runs-on: >-
   ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
       && '["ubuntu-latest"]'
+      || ((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
+      && '["self-hosted","Windows","X64","aivo"]')
       || '["self-hosted","macOS","ARM64","aivo"]') }}
 ```
 
@@ -61,6 +66,7 @@ the runner in the **Where the jobs run** field.
 | --------------- | ------------------------------------------------------- |
 | Leave it empty  | The repository variable decides, and the Mac when that variable is empty too. |
 | `macos`         | The self-hosted Mac of the developer.                   |
+| `windows`       | The self-hosted Windows computer of the developer.      |
 | `github-hosted` | The hosted runners of GitHub.                            |
 
 ### For the automatic runs
@@ -71,6 +77,9 @@ Set it in **Settings → Secrets and variables → Actions → Variables**.
 ```bash
 # Move every automatic run to the hosted runners of GitHub.
 gh variable set AIVO_RUNNER --body "github-hosted"
+
+# Move every automatic run to the self-hosted Windows computer.
+gh variable set AIVO_RUNNER --body "windows"
 
 # Go back to the self-hosted Mac.
 gh variable delete AIVO_RUNNER
@@ -217,13 +226,135 @@ Connected to GitHub
 Listening for Jobs
 ```
 
-## 17. Maintaining the self-hosted Mac
+## 17. Setting up the self-hosted Windows computer
+
+The Windows computer is a second self-hosted machine. It exists so the gate
+can run on a computer that is not the Mac, and so a developer without an
+Apple machine can still contribute to AIVO.
+
+### Install the runner
+
+The runner lives outside the repository, at `C:\aivo-runner`, so the clone of
+the repository stays clean. Download the archive for the platform and extract
+it in PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force -Path C:\aivo-runner
+Set-Location C:\aivo-runner
+Invoke-WebRequest -Uri https://github.com/actions/runner/releases/download/v2.338.2/actions-runner-win-x64-2.338.2.zip -OutFile runner.zip
+Expand-Archive -Path runner.zip -DestinationPath C:\aivo-runner
+Remove-Item runner.zip
+```
+
+### Register it for the repository
+
+The registration token is valid for one hour:
+
+```powershell
+$token = gh api repos/htdungvnn/htdung-aivo/actions/runners/registration-token --jq .token
+
+Set-Location C:\aivo-runner
+.\config.cmd --unattended `
+  --url https://github.com/htdungvnn/htdung-aivo `
+  --token $token `
+  --name aivo-win-x64 `
+  --labels aivo `
+  --work _work
+```
+
+The labels of the runner are `self-hosted`, `Windows`, `X64` and `aivo`. The
+first three come from the runner itself, and `aivo` is the label of the
+repository.
+
+### Start it as a service
+
+The runner must survive a reboot and it must never sleep in the middle of a
+job. The Task Scheduler does both: it restarts the runner when it fails, and
+the power plan of the machine keeps it awake.
+
+```powershell
+Set-Location C:\aivo-runner
+.\run.cmd --once     # verifies that the runner starts
+
+$action = New-ScheduledTaskAction -Execute 'C:\aivo-runner\run.cmd' -WorkingDirectory 'C:\aivo-runner'
+$trigger = New-ScheduledTaskTrigger -AtStartup
+$settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero)
+Register-ScheduledTask -TaskName 'AIVO Actions Runner' -Action $action -Trigger $trigger -Settings $settings -User 'SYSTEM' -RunLevel Highest
+Start-ScheduledTask -TaskName 'AIVO Actions Runner'
+```
+
+The log shows the state of the runner:
+
+```powershell
+Get-Content C:\aivo-runner\_diag\*.log -Tail 20
+```
+
+```text
+Connected to GitHub
+Listening for Jobs
+```
+
+### The prerequisites of the Windows runner
+
+The machine needs the following, and the versions are the ones of
+[the runtime note](02-runtime-and-dependency-versions.md):
+
+| Tool    | Version | Why                                                        |
+| ------- | ------- | ---------------------------------------------------------- |
+| Git for Windows | Any recent | The `bash` of Git for Windows runs every step of the gate. It is the only shell the gate uses. |
+| Node.js | 24 | The scripts of the gate and the tools of the workspaces.   |
+| pnpm    | The pinned version of `package.json` | `corepack enable` puts it on the `PATH`. |
+| Wrangler | The version of `apps/api` | The gate applies the migrations and the seed with it. |
+
+The machine must not sleep and it must be reachable by GitHub. A machine that
+sleeps in the middle of a job breaks the connection to the server.
+
+### The tools that the machine does not have
+
+Two command line tools of the gate are not part of a fresh Windows machine:
+
+| Tool | Used by                                       |
+| ---- | --------------------------------------------- |
+| `jq` | The gate reads the JSON of Wrangler and of the Cloudflare CLI with it. |
+| `gh` | The release workflow creates the GitHub release with it. |
+
+They are installed by the action
+[`.github/actions/setup-runner-tools`](../../../.github/actions/setup-runner-tools/action.yml),
+which downloads them, verifies them against the checksum that the release
+publishes and puts them on the `PATH` of the job. The action only runs on the
+Windows runner, so the Mac and the hosted runner keep the tools they already
+have.
+
+### The line endings of the checkout
+
+The gate compares the content of the files byte for byte, and a Windows
+checkout holds CRLF where the committed blob holds LF. The file
+`.gitattributes` at the root of the repository sets every text file to LF, so
+the worktree holds the bytes of the commit on every platform.
+
+### The shell of the steps
+
+Every step of the gate that runs a script declares `shell: bash`. The
+default shell of a Windows runner is PowerShell, which does not understand
+the scripts of the gate. The helpers that the steps share live in
+`.github/scripts/runner-env.sh`:
+
+| Helper                    | What it does                                            |
+| ------------------------- | ------------------------------------------------------- |
+| `aivo_runner_temp`        | The temporary directory of the runner, as a POSIX path.  |
+| `aivo_runner_tool_cache`  | The tool cache of the runner, as a POSIX path.          |
+| `aivo_runner_os`          | `macos`, `windows` or `linux`.                          |
+| `aivo_runner_arch`        | `arm64` or `x64`.                                       |
+| `aivo_sha256`             | The SHA-256 of a file, as hexadecimal.                  |
+| `aivo_extract`            | The extraction of a `.zip` or a `.tar.gz`.               |
+
+## 18. Maintaining the self-hosted runners
 
 ### The runner must be online
 
 A job waits in the queue until a runner with the matching labels takes it. If
-the Mac is off, the jobs of the gate stay queued and the pull request cannot
-merge.
+the machine is off, the jobs of the gate stay queued and the pull request
+cannot merge.
 
 ```bash
 # Is the runner registered and busy?
@@ -241,8 +372,16 @@ the store of pnpm and the cache of Turborepo warm. The directory holds
 du -sh ~/aivo-runner/_work
 ```
 
+On the Windows computer:
+
+```powershell
+"{0:N1} GB" -f ((Get-ChildItem C:\aivo-runner\_work -Recurse -File | Measure-Object Length -Sum).Sum / 1GB)
+```
+
 To clean it, stop the runner first. The next job rebuilds what it needs from
-the store, which is warm either way:
+the store, which is warm either way.
+
+On the Mac:
 
 ```bash
 launchctl unload ~/Library/LaunchAgents/com.aivo.actions.runner.plist
@@ -250,7 +389,17 @@ rm -rf ~/aivo-runner/_work/htdung-aivo/htdung-aivo/node_modules
 launchctl load ~/Library/LaunchAgents/com.aivo.actions.runner.plist
 ```
 
+On the Windows computer:
+
+```powershell
+Stop-ScheduledTask -TaskName 'AIVO Actions Runner'
+Remove-Item C:\aivo-runner\_work -Recurse -Force
+Start-ScheduledTask -TaskName 'AIVO Actions Runner'
+```
+
 ### Update the runner
+
+On the Mac:
 
 ```bash
 cd ~/aivo-runner
@@ -259,6 +408,18 @@ cd ~/aivo-runner
 
 The runner updates itself when it is idle. The `launchd` agent restarts it
 after the update, because the process is replaced.
+
+On the Windows computer, stop the task, replace the files of the directory
+and start the task again:
+
+```powershell
+Stop-ScheduledTask -TaskName 'AIVO Actions Runner'
+Set-Location C:\aivo-runner
+Invoke-WebRequest -Uri https://github.com/actions/runner/releases/download/v2.338.2/actions-runner-win-x64-2.338.2.zip -OutFile runner.zip
+Expand-Archive -Path runner.zip -DestinationPath C:\aivo-runner -Force
+Remove-Item runner.zip
+Start-ScheduledTask -TaskName 'AIVO Actions Runner'
+```
 
 ### The store of pnpm
 
@@ -273,7 +434,7 @@ du -sh ~/Library/pnpm/store
 A store that is empty means the first job of the day pays the download of the
 whole store. That is slow but correct.
 
-## 18. Troubleshooting the runner
+## 19. Troubleshooting the runner
 
 ### The job stays queued
 
@@ -284,8 +445,8 @@ gh api repos/htdungvnn/htdung-aivo/actions/runners \
   --jq '.runners[] | "\(.name) \(.status) \(.busy) \(.labels | map(.name) | join(","))"'
 ```
 
-A runner with the labels `self-hosted, macOS, ARM64, aivo` matches every job
-of the gate.
+A runner with the labels `self-hosted, macOS, ARM64, aivo` or with the labels
+`self-hosted, Windows, X64, aivo` matches every job of the gate.
 
 ### The runner lost the connection to the server
 
@@ -298,6 +459,14 @@ The Mac went to sleep in the middle of a job. The `caffeinate` wrapper of the
 
 ```bash
 ps aux | grep -c "[c]affeinate"
+```
+
+On the Windows computer, the same message means that the machine slept or
+that the network dropped. Disable the sleep of the machine:
+
+```powershell
+powercfg /change standby-timeout-ac 0
+powercfg /change standby-timeout-dc 0
 ```
 
 ### The job fails on the hosted runner with a billing message

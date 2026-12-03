@@ -59,12 +59,26 @@ for (const seed of SEED_FILES) {
 
   const generated = seed.build();
 
-  if (committed === generated) {
+  // The comparison ignores the line endings.
+  //
+  // The builders write the seed with a newline of `\n`, and the files are
+  // committed with a newline of `\n`. A checkout on Windows holds the files
+  // with CRLF, because Git converts the line endings of the text files when
+  // it writes them to the disk. The comparison of the bytes then failed on
+  // the Windows runner, and it reported a difference that did not exist.
+  //
+  // The seed is applied to the database, and SQLite accepts both endings, so
+  // the line endings of the file are not part of the content of the seed.
+  const committedNormalized = committed.replace(/\r\n/g, "\n");
+
+  if (committedNormalized === generated) {
     console.log(`${seed.file} matches the packages.`);
     continue;
   }
 
-  const committedRows = committed.split("\n").filter((line) => line.startsWith("  ("));
+  const committedRows = committedNormalized
+    .split("\n")
+    .filter((line) => line.startsWith("  ("));
   const generatedRows = generated.split("\n").filter((line) => line.startsWith("  ("));
 
   failures.push(

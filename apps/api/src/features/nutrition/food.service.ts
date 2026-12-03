@@ -4,7 +4,9 @@ import type {
   PortionAmount,
 } from "@aivo/types";
 import {
+  EMPTY_NUTRITION,
   FOODS,
+  foodSearchNames,
   foodsMatching,
   normalizeFoodText,
   scaleToGrams,
@@ -40,26 +42,16 @@ export type ResolvedFood = {
 };
 
 /**
- * The nutrition of a portion that could not be resolved to a curated food.
- *
- * An unresolved food carries no invented nutrition: the values are zero and
- * the source says the estimate was not resolved, so the user knows that the
- * entry is incomplete rather than being shown a fabricated number.
- */
-const EMPTY_NUTRITION: NutritionSummary = {
-  calories: 0,
-  protein: 0,
-  carbohydrates: 0,
-  fat: 0,
-  fiber: 0,
-};
-
-/**
  * Resolve the food the model identified.
  *
  * The Vietnamese name is matched first, because that is the name the model
  * returns for a local dish and because it is the name the curated library
  * uses.
+ *
+ * An unresolved food carries no invented nutrition: the values are zero and
+ * the source says the estimate was not resolved, so the user knows that the
+ * entry is incomplete rather than being shown a fabricated number. The
+ * zero summary itself is the shared one of the nutrition engine.
  */
 export function resolveCandidate(candidate: {
   name: string;
@@ -72,8 +64,9 @@ export function resolveCandidate(candidate: {
 
   for (const name of names) {
     const matches = foodsMatching(name, FOODS);
+    const normalizedNeedle = normalizeFoodText(name);
     const exact = matches.find(
-      (food) => normalizeFoodText(food.name) === normalizeFoodText(name),
+      (food) => foodSearchNames(food).local === normalizedNeedle,
     );
     const food = exact ?? matches[0];
     if (food) {
@@ -152,8 +145,9 @@ export function searchFoods(query: string, limit = 20): CuratedFood[] {
   const contains: CuratedFood[] = [];
 
   for (const food of FOODS) {
-    const local = normalizeFoodText(food.name);
-    const english = normalizeFoodText(food.nameEn);
+    // The normalized names of the library are remembered, so a search
+    // normalizes only the query and not every name of the library again.
+    const { local, english } = foodSearchNames(food);
 
     if (local.startsWith(needle) || english.startsWith(needle)) {
       starts.push(food);

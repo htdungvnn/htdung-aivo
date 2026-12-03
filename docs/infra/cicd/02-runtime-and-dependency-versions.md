@@ -20,6 +20,21 @@
 | Playwright                    | ^1.65.0                                 | `apps/web` → `devDependencies`                                |
 | Vitest                        | ^5.1.0                                 | Forced by an `overrides` entry in `pnpm-workspace.yaml`       |
 
+**The self-hosted Windows runner needs three tools that the other runners
+already have.** They are installed by the action
+`.github/actions/setup-runner-tools`, which downloads them on the Windows
+runner, verifies them against the checksum that the release publishes and puts
+them on the `PATH` of the job:
+
+| Tool             | Version     | Why                                                                                    |
+| ---------------- | ----------- | -------------------------------------------------------------------------------------- |
+| `jq`             | 1.8.2       | The gate reads the JSON of Wrangler and of the Cloudflare CLI with it.                 |
+| `gh`             | 2.106.0     | The release workflow creates the GitHub release with it.                                |
+| Git for Windows | Any recent  | Its `bash` runs every step of the gate. A Windows runner defaults to PowerShell, so every step that runs a script declares `shell: bash`. |
+
+The action only runs when the runner is the Windows one, so the Mac and the
+hosted runners keep the tools they already have.
+
 **Dependency overrides.** `pnpm-workspace.yaml` pins the transitive
 development dependencies that `pnpm audit --audit-level=high` reports, so that
 the security gate passes:

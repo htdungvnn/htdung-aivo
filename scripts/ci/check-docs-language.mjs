@@ -21,8 +21,10 @@
  */
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { relativePosix } from "../lib/paths.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const docsRoot = join(root, "docs");
@@ -234,7 +236,7 @@ for (const file of collect(docsRoot).sort()) {
     }
 
     findings.push({
-      file: relative(root, file),
+      file: relativePosix(root, file),
       line: line.number,
       text: line.text.trim().slice(0, 160),
     });

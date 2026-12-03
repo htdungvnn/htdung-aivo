@@ -14,17 +14,19 @@ description: 'Prepare the AIVO workspace: the pinned pnpm, Node.js and the depen
 #
 # The input `install` is `false` for the jobs that only need Node.js, like
 # the job of the documentation. The scripts of the documentation run on
-# Node.js alone and they need none of the dependencies of the workspace, so
-# the install would be a waste of a minute.
+# Node.js alone and they need none of the dependencies, so the install would
+# be a waste of a minute.
 #
 # The input `runner` tells the action where the job runs. It does not select
-# the runner itself, the `runs-on` of the job does that, but the setup of the
-# workspace depends on it:
+# the runner itself, the `runs-on` of the job does that, but the setup of
+# the workspace depends on it:
 #
-#   macos   the store of pnpm and the tool cache of Node.js are already on
-#           the disk of the machine, so nothing is downloaded
+#   macos    the store of pnpm and the tool cache of Node.js are already on
+#            the disk of the machine, so nothing is downloaded
+#   windows  the machine is a self-hosted Windows computer, so the store of
+#            pnpm is warm as well and nothing is downloaded
 #   github  the runner of GitHub has no warm store and no tool cache
-#           between the jobs, so the cache of the store is enabled
+#            between the jobs, so the cache of the store is enabled
 
 inputs:
   install:
@@ -34,8 +36,8 @@ inputs:
 
   runner:
     description: >-
-      Where the job runs: `macos` for the self-hosted Mac, `github` for the
-      runners of GitHub.
+      Where the job runs: `macos` for the self-hosted Mac, `windows` for the
+      self-hosted Windows computer, `github` for the runners of GitHub.
     required: false
     default: 'macos'
 
@@ -45,6 +47,11 @@ runs:
     # `corepack enable` puts the pnpm of the `packageManager` field of
     # `package.json` on the PATH. The version is pinned by the repository, so
     # every job and every machine use the same pnpm.
+    #
+    # The step runs in `bash` on every platform. The Windows runner has the
+    # bash of Git for Windows, and it is the shell that the other steps of
+    # the job use as well, so the pnpm that the step installs is the pnpm the
+    # later steps find.
     - name: Enable pnpm
       shell: bash
       run: corepack enable
@@ -59,13 +66,13 @@ runs:
     # The input decides, and it is the same input that decides the `runs-on`
     # of the job, so the two can never disagree.
     - name: Set up Node.js on the self-hosted runner
-      if: inputs.runner == 'macos'
+      if: inputs.runner == 'macos' || inputs.runner == 'windows'
       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
       with:
         node-version: 24
 
     - name: Set up Node.js on the GitHub-hosted runner
-      if: inputs.runner != 'macos'
+      if: inputs.runner != 'macos' && inputs.runner != 'windows'
       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
       with:
         node-version: 24

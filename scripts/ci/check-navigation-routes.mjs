@@ -60,7 +60,16 @@ function readCodeRoutes() {
  */
 function readNoteRoutes() {
   const source = readFileSync(notePath, "utf8");
-  const blocks = [...source.matchAll(/```text\n([\s\S]*?)```/g)].map(
+
+  // The block of the note is a fenced block of paths, one per line.
+  //
+  // The line endings are normalised first: the checkout of a Windows runner
+  // holds the file with CRLF, and the pattern of the fence looks for a
+  // newline right after the backticks, so the block was never found on
+  // Windows and the check failed with "The route table of the note could not
+  // be found".
+  const normalized = source.replace(/\r\n/g, "\n");
+  const blocks = [...normalized.matchAll(/```text\n([\s\S]*?)```/g)].map(
     (match) => match[1],
   );
 

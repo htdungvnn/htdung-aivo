@@ -1,0 +1,111 @@
+name: 'Set up the runner tools'
+description: >-
+  Install the command line tools the gate needs: `jq` and `gh`.
+
+# The gate uses two command line tools that the runner has to provide:
+#
+#   jq   the gate reads the JSON of Wrangler, of the Cloudflare CLI and of
+#        the EAS CLI with it
+#   gh   the release workflow creates the GitHub release with it
+#
+# The macOS runner has both of them, because they were installed by hand on
+# that machine. A fresh Windows runner has neither of them: `jq` ships no
+# installer for Windows, and `gh` is not part of the image of the runner.
+#
+# The action therefore downloads the two tools on the Windows runner and
+# leaves the other platforms alone. The binaries are verified against the
+# checksum that the release publishes, so a corrupted download never runs.
+#
+# The tools are installed in the tool cache of the runner, so the download
+# happens once and every later job finds them already in place.
+
+inputs:
+  runner:
+    description: >-
+      Where the job runs: `macos` for the self-hosted Mac, `windows` for the
+      self-hosted Windows computer, `github` for the runners of GitHub.
+    required: false
+    default: 'macos'
+
+runs:
+  using: composite
+  steps:
+    # The versions of the two tools. They are pinned, because the checksum
+    # that verifies the download belongs to one exact version.
+    - name: Install the tools on the Windows runner
+      if: inputs.runner == 'windows'
+      shell: bash
+      env:
+        JQ_VERSION: '1.8.2'
+        GH_VERSION: '2.106.0'
+      run: |
+        set -euo pipefail
+
+        source .github/scripts/runner-env.sh
+
+        # The tool cache of the runner survives the jobs, so the tools are
+        # downloaded once and every later job finds them in place.
+        #
+        # The path of the cache is a Windows path on the Windows runner, and
+        # the shell of Git for Windows needs a POSIX path.
+        tools_dir="$(aivo_runner_tool_cache)/aivo-tools"
+        mkdir -p "$tools_dir"
+
+        # `jq` ships one executable per platform and no archive. The file is
+        # named after its platform, so it is renamed to `jq.exe` and the
+        # runner finds it on the PATH under the name the gate calls.
+        jq_exe="$tools_dir/jq.exe"
+        if [ ! -x "$jq_exe" ]; then
+          echo "Downloading jq $JQ_VERSION."
+
+          jq_base="https://github.com/jqlang/jq/releases/download/jq-${JQ_VERSION}"
+          jq_asset="jq-windows-amd64.exe"
+
+          curl -sSfL --retry 3 -o "$tools_dir/$jq_asset" "$jq_base/$jq_asset"
+          curl -sSfL --retry 3 -o "$tools_dir/jq-checksums.txt" "$jq_base/sha256sum.txt"
+
+          expected="$(grep " $jq_asset\$" "$tools_dir/jq-checksums.txt" | awk '{print $1}')"
+          actual="$(aivo_sha256 "$tools_dir/$jq_asset")"
+
+          if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
+            echo "::error::Checksum mismatch for $jq_asset"
+            exit 1
+          fi
+
+          mv "$tools_dir/$jq_asset" "$jq_exe"
+        fi
+
+        # `gh` ships one archive per platform. The archive holds the
+        # executable in a `bin` directory, so it is extracted and the `bin`
+        # directory goes on the PATH.
+        gh_dir="$tools_dir/gh"
+        if [ ! -x "$gh_dir/bin/gh.exe" ]; then
+          echo "Downloading gh $GH_VERSION."
+
+          gh_base="https://github.com/cli/cli/releases/download/v${GH_VERSION}"
+          gh_asset="gh_${GH_VERSION}_windows_amd64.zip"
+
+          curl -sSfL --retry 3 -o "$tools_dir/$gh_asset" "$gh_base/$gh_asset"
+          curl -sSfL --retry 3 -o "$tools_dir/gh-checksums.txt" "$gh_base/gh_${GH_VERSION}_checksums.txt"
+
+          expected="$(grep " $gh_asset\$" "$tools_dir/gh-checksums.txt" | awk '{print $1}')"
+          actual="$(aivo_sha256 "$tools_dir/$gh_asset")"
+
+          if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
+            echo "::error::Checksum mismatch for $gh_asset"
+            exit 1
+          fi
+
+          rm -rf "$gh_dir"
+          aivo_extract "$tools_dir/$gh_asset" "$gh_dir"
+        fi
+
+        # The PATH of the runner is the one of the machine, so the tools are
+        # added to it for the rest of the job and for every job that follows
+        # on the same runner.
+        {
+          echo "$(cygpath -m "$tools_dir")"
+          echo "$(cygpath -m "$gh_dir/bin")"
+        } >> "$GITHUB_PATH"
+
+        echo "The tools of the runner are ready."

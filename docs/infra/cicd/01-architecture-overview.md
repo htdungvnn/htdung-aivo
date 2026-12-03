@@ -166,7 +166,7 @@ The action takes two inputs:
 | Input     | Meaning                                                              |
 | --------- | -------------------------------------------------------------------- |
 | `install` | `false` for the jobs that need only Node.js, like the job of the documentation. |
-| `runner`  | `macos` or `github`. It decides whether the store of pnpm is downloaded. |
+| `runner`  | `macos`, `windows` or `github`. It decides whether the store of pnpm is downloaded. |
 
 **The remote cache of GitHub is not used.** The `cache: pnpm` option of
 `actions/setup-node` downloaded the whole pnpm store, which is 1.08 GB, on
@@ -212,6 +212,8 @@ from one expression:
 runs-on: >-
   ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
       && '["ubuntu-latest"]'
+      || ((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
+      && '["self-hosted","Windows","X64","aivo"]')
       || '["self-hosted","macOS","ARM64","aivo"]') }}
 ```
 
@@ -258,15 +260,41 @@ The `launchd` agent sets the `PATH` explicitly, because the runner does not
 read the shell profile of the user. The Node.js of the runner is the one of
 nvm, and `corepack` provides the pinned pnpm of the repository.
 
+**The gate also runs on a self-hosted Windows computer.** The runner is
+registered with the labels `self-hosted`, `Windows`, `X64` and `aivo`, and it
+lives outside the repository, at `C:\aivo-runner`. The full setup is in
+[the note of the runners](05-the-runners-of-the-gate.md#17-setting-up-the-self-hosted-windows-computer).
+
+The Windows runner needs four adaptations, because it is not a macOS machine
+and because the default shell of a Windows runner is PowerShell:
+
+- Every step that runs a script declares `shell: bash`, so the `bash` of Git
+  for Windows runs it. A step without that declaration runs in PowerShell on
+  the Windows runner and in `bash` on the other runners.
+- The temporary directory of the runner is a Windows path, and the `bash` of
+  Git for Windows needs a POSIX path. The helpers of
+  `.github/scripts/runner-env.sh` convert it, and the steps that write into
+  the temporary directory use them.
+- The Windows release of gitleaks is a `.zip` and its executable is
+  `gitleaks.exe`, so the secret scan reads the archive and the name of the
+  binary from the platform. The `gitleaks-action` cannot run on the Windows
+  runner, because it builds the name of a `.tar.gz` for every platform, so
+  the Windows runner scans the history with the same binary.
+- The `jq` and the `gh` of the gate are not part of a fresh Windows machine.
+  The action `.github/actions/setup-runner-tools` downloads them, verifies
+  them against the checksum that the release publishes and puts them on the
+  `PATH` of the job.
+
 Two steps of the gate need a macOS variant, because their Linux form does not
 exist on a Mac:
 
 - The secret scan downloads the Darwin archive of gitleaks and verifies it
   with `shasum -a 256` instead of `sha256sum`. The step decides the archive
-  from `uname`, so it stays correct if the job is moved back to Linux.
+  from the platform, so it stays correct if the job is moved back to Linux.
 - The Playwright step installs the browser without `--with-deps`, because
   that flag installs the system libraries of the browser and is supported on
-  Linux only.
+  Linux only. The same flag fails on the Windows runner, where the
+  dependencies are installed by the installer of the browser.
 
 **The docs job keeps the documentation true.** The documentation of the
 repository is written by hand, so it drifts from the code: a route is added

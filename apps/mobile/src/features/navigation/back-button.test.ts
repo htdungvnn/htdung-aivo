@@ -83,7 +83,7 @@ function hasBack(source: string): boolean {
 }
 
 const SUB_PAGES = routes(TABS)
-  .map((path) => relative(TABS, path))
+  .map((path) => relative(TABS, path).split(/[\\/]/).join("/"))
   .filter((path) => !ROOTS.has(path) && !OWN_EXIT.has(path));
 
 describe("the sub pages of the app", () => {

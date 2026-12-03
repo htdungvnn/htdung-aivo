@@ -23,6 +23,7 @@ on:
         type: choice
         options:
           - macos
+          - windows
           - github-hosted
 
 concurrency:
@@ -63,6 +64,8 @@ jobs:
     runs-on: >-
       ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
           && '["ubuntu-latest"]'
+          || ((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
+          && '["self-hosted","Windows","X64","aivo"]')
           || '["self-hosted","macOS","ARM64","aivo"]') }}
     permissions:
       contents: read
@@ -97,6 +100,7 @@ jobs:
       # back to `origin/main`.
       - name: Resolve the comparison base
         id: base
+        shell: bash
         run: |
           set -euo pipefail
           if [ "${{ github.event_name }}" = "pull_request" ]; then
@@ -122,6 +126,7 @@ jobs:
       # where the token of the repository is not available.
       - name: Filter the changed workspaces
         id: filter
+        shell: bash
         run: |
           set -euo pipefail
           bash scripts/ci/detect-changes.sh "${{ steps.base.outputs.value }}" >> "$GITHUB_OUTPUT"
@@ -145,6 +150,8 @@ jobs:
     runs-on: >-
       ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
           && '["ubuntu-latest"]'
+          || ((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
+          && '["self-hosted","Windows","X64","aivo"]')
           || '["self-hosted","macOS","ARM64","aivo"]') }}
     steps:
       - name: Check out the repository
@@ -168,15 +175,19 @@ jobs:
       # whole store on every job and it never held more than a few hundred
       # kilobytes of the cache of Turborepo.
       - name: Lint the affected workspaces
+        shell: bash
         run: pnpm turbo run lint "--filter=...[${{ needs.changes.outputs.turbo-base }}]"
 
       - name: Type check the affected workspaces
+        shell: bash
         run: pnpm turbo run check-types "--filter=...[${{ needs.changes.outputs.turbo-base }}]"
 
       - name: Test the affected workspaces
+        shell: bash
         run: pnpm turbo run test "--filter=...[${{ needs.changes.outputs.turbo-base }}]"
 
       - name: Build the affected workspaces
+        shell: bash
         run: pnpm turbo run build "--filter=...[${{ needs.changes.outputs.turbo-base }}]"
 
   docs:
@@ -186,6 +197,8 @@ jobs:
     runs-on: >-
       ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
           && '["ubuntu-latest"]'
+          || ((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
+          && '["self-hosted","Windows","X64","aivo"]')
           || '["self-hosted","macOS","ARM64","aivo"]') }}
     steps:
       - name: Check out the repository
@@ -205,28 +218,33 @@ jobs:
       # check compares the two and fails when a route is missing from the
       # table or listed but not served.
       - name: Check the endpoint table against the code
+        shell: bash
         run: node scripts/ci/check-api-reference.mjs
 
       # The documentation is written in English. A Vietnamese sentence is a
       # defect, so the check fails when one is found outside of the quoted
       # product copy.
       - name: Check that the documentation is in English
+        shell: bash
         run: node scripts/ci/check-docs-language.mjs
 
       # The documentation names the files of the repository. A file that was
       # renamed leaves a dead pointer behind.
       - name: Check the paths of the documentation
+        shell: bash
         run: node scripts/ci/check-doc-paths.mjs
 
       # The documentation names the migrations of the schema. A migration
       # that was renamed leaves a dead pointer behind.
       - name: Check the migrations of the documentation
+        shell: bash
         run: node scripts/ci/check-doc-migrations.mjs
 
       # The route table of the navigation note is hand written. It drifts
       # from `packages/navigation/src/routes.ts` every time a route is
       # added.
       - name: Check the route table of the navigation
+        shell: bash
         run: node scripts/ci/check-navigation-routes.mjs
 
       # The curated food library carries the prices and the program library
@@ -235,6 +253,7 @@ jobs:
       # the seed and the packages silently disagreeing. The check also builds
       # a fresh database and asserts that the seed is applied to it.
       - name: Check the seed of AIVO
+        shell: bash
         run: node scripts/ci/check-seed-data.mjs
 
   # The gate of the database.
@@ -255,6 +274,8 @@ jobs:
     runs-on: >-
       ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
           && '["ubuntu-latest"]'
+          || ((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
+          && '["self-hosted","Windows","X64","aivo"]')
           || '["self-hosted","macOS","ARM64","aivo"]') }}
     steps:
       - name: Check out the repository
@@ -265,6 +286,13 @@ jobs:
         with:
           runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
 
+      # The Windows runner has no `jq` and no `gh`, so the tools are
+      # installed before the steps that use them.
+      - name: Set up the runner tools
+        uses: ./.github/actions/setup-runner-tools
+        with:
+          runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
+
       # The script applies the migrations and then the seed to a local
       # database. It is the same script the release runs against the remote
       # database, so the two never drift apart.
@@ -272,25 +300,43 @@ jobs:
       # The local database starts empty on every run, so the job proves that
       # the seed builds a database that does not exist yet.
       - name: Build the database from the migrations and the seed
+        shell: bash
         run: node scripts/apply-seed.mjs --local
 
       # The rows are asserted after the seed, so a seed that applies without
       # writing anything is a failure and not a silent success.
       - name: Assert the rows of the seed
         working-directory: apps/api
+        shell: bash
         run: |
           set -euo pipefail
-          pnpm exec wrangler d1 execute aivo --local --command \
-            "SELECT (SELECT count(*) FROM nutrition_price_observation) AS prices,
-                    (SELECT count(*) FROM catalog_program_template) AS templates,
-                    (SELECT count(*) FROM catalog_exercise_guide) AS guides,
-                    (SELECT count(*) FROM ai_control) AS ai_control;" \
-            --json > "$RUNNER_TEMP/seed.json"
-          cat "$RUNNER_TEMP/seed.json"
-          prices="$(jq -r '.[0].results[0].prices // 0' < "$RUNNER_TEMP/seed.json")"
-          templates="$(jq -r '.[0].results[0].templates // 0' < "$RUNNER_TEMP/seed.json")"
-          guides="$(jq -r '.[0].results[0].guides // 0' < "$RUNNER_TEMP/seed.json")"
-          controls="$(jq -r '.[0].results[0].ai_control // 0' < "$RUNNER_TEMP/seed.json")"
+
+          source ../../.github/scripts/runner-env.sh
+
+          # The temporary directory of the runner is a Windows path on the
+          # Windows runner, and the shell of Git for Windows needs a POSIX
+          # path.
+          temp="$(aivo_runner_temp)"
+
+          # The query is written to a file instead of being passed to
+          # `--command`, because a command that holds a newline is split by
+          # the shell of the Windows runner and the query reaches SQLite
+          # incomplete.
+          query="$temp/seed-counts.sql"
+          cat > "$query" <<'SQL'
+          SELECT (SELECT count(*) FROM nutrition_price_observation) AS prices,
+                 (SELECT count(*) FROM catalog_program_template) AS templates,
+                 (SELECT count(*) FROM catalog_exercise_guide) AS guides,
+                 (SELECT count(*) FROM ai_control) AS ai_control;
+          SQL
+
+          pnpm exec wrangler d1 execute aivo --local --file "$query" \
+            --json > "$temp/seed.json"
+          cat "$temp/seed.json"
+          prices="$(jq -r '.[0].results[0].prices // 0' < "$temp/seed.json")"
+          templates="$(jq -r '.[0].results[0].templates // 0' < "$temp/seed.json")"
+          guides="$(jq -r '.[0].results[0].guides // 0' < "$temp/seed.json")"
+          controls="$(jq -r '.[0].results[0].ai_control // 0' < "$temp/seed.json")"
           if [ "$prices" -eq 0 ] || [ "$templates" -eq 0 ] || [ "$guides" -eq 0 ] || [ "$controls" -eq 0 ]; then
             echo "::error::The seed did not write every table. prices=$prices templates=$templates guides=$guides ai_control=$controls"
             exit 1
@@ -306,6 +352,8 @@ jobs:
     runs-on: >-
       ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
           && '["ubuntu-latest"]'
+          || ((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
+          && '["self-hosted","Windows","X64","aivo"]')
           || '["self-hosted","macOS","ARM64","aivo"]') }}
     permissions:
       contents: read
@@ -325,6 +373,7 @@ jobs:
       # is therefore not repeated here, which saves another checkout of the
       # whole store.
       - name: Enable pnpm
+        shell: bash
         run: corepack enable
 
       - name: Set up Node.js
@@ -332,7 +381,15 @@ jobs:
         with:
           node-version: 24
 
+      # The Windows runner has no `jq` and no `gh`, so the tools are
+      # installed before the steps that use them.
+      - name: Set up the runner tools
+        uses: ./.github/actions/setup-runner-tools
+        with:
+          runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
+
       - name: Audit the dependencies
+        shell: bash
         run: pnpm audit --audit-level=high
 
       # The repository is a pnpm workspace, and the lock file of the tree that
@@ -344,9 +401,14 @@ jobs:
       # updates against it, where the `workspace:` protocol cannot be resolved
       # and the whole security run fails with `security_update_not_possible`.
       - name: Check the lock files of the repository
+        shell: bash
         run: node scripts/ci/check-lock-files.mjs
 
       - name: Scan the committed history for secrets
+        # The action downloads a `.tar.gz` archive that exists for macOS and
+        # Linux only, so it cannot run on the Windows runner. The Windows
+        # runner scans the same history with the binary of the step below.
+        if: (inputs.runner || vars.AIVO_RUNNER || 'macos') != 'windows'
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -357,6 +419,7 @@ jobs:
           GITLEAKS_ENABLE_SUMMARY: "true"
 
       - name: Verify that local secret files are not tracked
+        shell: bash
         run: |
           set -euo pipefail
           for file in apps/api/.dev.vars apps/api/.dev.vars.local .dev.vars .env .env.local; do
@@ -393,23 +456,33 @@ jobs:
       # false positives, for example the OAuth token of a local agent
       # configuration.
       - name: Scan the tracked files for secrets
+        shell: bash
         env:
           GITLEAKS_VERSION: 8.30.1
         run: |
           set -euo pipefail
 
-          # The archive of the runner depends on its platform. The job runs on
-          # a self-hosted Mac, so the Darwin archive is the one that is
-          # downloaded. `uname` decides, so the step stays correct when the
-          # job is moved to a Linux runner.
-          case "$(uname -s)" in
-            Darwin)
+          source .github/scripts/runner-env.sh
+
+          # The archive of the runner depends on its platform. The Windows
+          # release of gitleaks is a `.zip`, because a Windows release of a
+          # binary is a `.zip` on every platform, and the executable of the
+          # archive is `gitleaks.exe` instead of `gitleaks`.
+          case "$(aivo_runner_os)" in
+            macos)
               os="darwin"
-              arch="$(uname -m)"
+              archive="gitleaks_${GITLEAKS_VERSION}_${os}_$(aivo_runner_arch).tar.gz"
+              binary="gitleaks"
               ;;
-            Linux)
+            linux)
               os="linux"
-              arch="x64"
+              archive="gitleaks_${GITLEAKS_VERSION}_${os}_x64.tar.gz"
+              binary="gitleaks"
+              ;;
+            windows)
+              os="windows"
+              archive="gitleaks_${GITLEAKS_VERSION}_${os}_x64.zip"
+              binary="gitleaks.exe"
               ;;
             *)
               echo "::error::Unsupported runner platform: $(uname -s)"
@@ -417,34 +490,82 @@ jobs:
               ;;
           esac
 
-          archive="gitleaks_${GITLEAKS_VERSION}_${os}_${arch}.tar.gz"
+          # The temporary directory of the runner is a Windows path on the
+          # Windows runner, and the tools of the shell of Git for Windows
+          # need a POSIX path.
+          temp="$(aivo_runner_temp)"
           base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
 
-          curl -sSfL -o "$RUNNER_TEMP/$archive" "$base/$archive"
-          curl -sSfL -o "$RUNNER_TEMP/checksums.txt" "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          curl -sSfL -o "$temp/$archive" "$base/$archive"
+          curl -sSfL -o "$temp/checksums.txt" "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
 
           # Verify the checksum before the binary is executed.
-          expected="$(grep " $archive\$" "$RUNNER_TEMP/checksums.txt" | awk '{print $1}')"
-          actual="$(shasum -a 256 "$RUNNER_TEMP/$archive" | awk '{print $1}')"
+          expected="$(grep " $archive\$" "$temp/checksums.txt" | awk '{print $1}')"
+          actual="$(aivo_sha256 "$temp/$archive")"
           if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
             echo "::error::Checksum mismatch for $archive"
             exit 1
           fi
 
-          tar -xz -C "$RUNNER_TEMP" -f "$RUNNER_TEMP/$archive" gitleaks
+          rm -rf "$temp/gitleaks-bin"
+          aivo_extract "$temp/$archive" "$temp/gitleaks-bin"
 
           # The tracked files are copied into a temporary directory, so that the
           # scan sees exactly the content of the commit and none of the local
           # state of the runner.
-          rm -rf "$RUNNER_TEMP/tracked"
-          mkdir -p "$RUNNER_TEMP/tracked"
-          git ls-files -z | tar --null -T - -cf - | tar -xf - -C "$RUNNER_TEMP/tracked"
+          rm -rf "$temp/tracked"
+          mkdir -p "$temp/tracked"
+          git ls-files -z | tar --null -T - -cf - | tar -xf - -C "$temp/tracked"
 
-          "$RUNNER_TEMP/gitleaks" detect \
+          "$temp/gitleaks-bin/$binary" detect \
             --config .gitleaks.toml \
             --no-git \
             --redact \
-            --source "$RUNNER_TEMP/tracked"
+            --source "$temp/tracked"
+
+      # The `gitleaks/gitleaks-action` scans the committed history through the
+      # API of GitHub. The action downloads its binary from an archive that
+      # only exists for macOS and Linux: the Windows release of gitleaks is a
+      # `.zip`, and the action builds the name of a `.tar.gz` for every
+      # platform, so the download answers a 404 on the Windows runner.
+      #
+      # The Windows runner therefore scans the history with the binary of the
+      # step above, which is the same scanner with the same configuration.
+      # The comparison covers the commits of the branch against the base of
+      # the comparison, so the scan of the history is the same on the three
+      # platforms.
+      - name: Scan the committed history for secrets on the Windows runner
+        if: (inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
+        shell: bash
+        env:
+          GITLEAKS_VERSION: 8.30.1
+        run: |
+          set -euo pipefail
+
+          source .github/scripts/runner-env.sh
+
+          temp="$(aivo_runner_temp)"
+          binary="$temp/gitleaks-bin/gitleaks.exe"
+
+          if [ ! -x "$binary" ]; then
+            echo "::error::The binary of gitleaks is missing. The step that installs it must run first."
+            exit 1
+          fi
+
+          # The base of the comparison is the base of the pull request, and
+          # the main branch when the run is not a pull request. It is the
+          # same base the change detection used, so the scan covers exactly
+          # the commits of the change.
+          base="${{ github.event.pull_request.base.sha }}"
+          if [ -z "$base" ]; then
+            base="origin/main"
+          fi
+
+          "$binary" detect \
+            --config .gitleaks.toml \
+            --redact \
+            --log-opts="--no-merges --first-parent $base..HEAD"
+
 
   web-e2e:
     name: Web end-to-end tests
@@ -453,6 +574,8 @@ jobs:
     runs-on: >-
       ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
           && '["ubuntu-latest"]'
+          || ((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
+          && '["self-hosted","Windows","X64","aivo"]')
           || '["self-hosted","macOS","ARM64","aivo"]') }}
     steps:
       - name: Check out the repository
@@ -465,20 +588,25 @@ jobs:
 
       # `--with-deps` installs the system libraries of the browser. It is
       # supported on Linux only, and it fails on a Mac. The browser of macOS
-      # ships with the system, so the step installs the browser alone.
+      # ships with the system, so the step installs the browser alone. The
+      # same flag fails on Windows, where the dependencies are installed by
+      # the installer of the browser.
       - name: Install the Playwright browsers
+        shell: bash
         run: |
           set -euo pipefail
-          if [ "$(uname -s)" = "Darwin" ]; then
+          if [ "$(uname -s)" = "Darwin" ] || [ "$(uname -s)" = "MINGW64_NT"* ]; then
             pnpm --filter web exec playwright install chromium
           else
             pnpm --filter web exec playwright install --with-deps chromium
           fi
 
       - name: Build the web app
+        shell: bash
         run: pnpm --filter web build
 
       - name: Run the end-to-end tests
+        shell: bash
         run: pnpm --filter web test:e2e
         env:
           CI: "true"
@@ -499,6 +627,8 @@ jobs:
     runs-on: >-
       ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
           && '["ubuntu-latest"]'
+          || ((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
+          && '["self-hosted","Windows","X64","aivo"]')
           || '["self-hosted","macOS","ARM64","aivo"]') }}
     steps:
       - name: Check out the repository
@@ -515,9 +645,11 @@ jobs:
       # CSS import. The tracked `apps/mobile/types/expo.d.ts` provides the
       # same reference, so the check works on a clean checkout.
       - name: Type check the mobile app
+        shell: bash
         run: pnpm --filter mobile check-types
 
       - name: Test the mobile app
+        shell: bash
         run: pnpm --filter mobile test
 
       # `expo install --check` reports a dependency version that does not
@@ -527,4 +659,5 @@ jobs:
       - name: Check the Expo dependencies
         continue-on-error: true
         working-directory: apps/mobile
+        shell: bash
         run: pnpm exec expo install --check
