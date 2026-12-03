@@ -1,0 +1,256 @@
+name: 'Detect the runner'
+description: >-
+  Select the machine of the run and export it for `runs-on` and for the
+  inputs of the setup actions.
+
+# Every workflow of the repository holds one small job that runs this action
+# on the hosted Ubuntu and exports two outputs:
+#
+#   runner  the name of the machine: `macos`, `windows` or `github-hosted`
+#   labels  the array of the labels, as JSON, for `fromJSON` of `runs-on`
+#
+# The mode of the run arrives through the inputs. A composite action cannot
+# read the context `secrets` of the caller, so the token has to be passed in,
+# and every value enters the script as data and never as interpolated code:
+# the actor of a pull request is chosen by whoever opens it, and an
+# interpolated value would run as code.
+#
+#   runner-input     the input `runner` of a manual dispatch, or empty
+#   runner-variable  the repository variable `AIVO_RUNNER`, or empty
+#   runner-token     an optional token with read access to the runners
+#
+# The rest of the context of the run is read from the `github` context of the
+# action itself.
+#
+# The modes of the run:
+#
+#   macos           the self-hosted Mac, no detection
+#   windows         the self-hosted Windows computer, no detection
+#   github-hosted   the hosted runners of GitHub, no detection
+#   auto            the detection of the available runners, the default
+#
+# In the automatic mode the action reads the registered runners of the
+# repository through the REST API of GitHub and picks the first machine that
+# is online, not busy and carries the labels of the job. The priority is the
+# Windows computer, then the Mac, then the hosted Ubuntu.
+#
+# Every path that does not prove an idle self-hosted runner ends at the
+# hosted runner: an API call that fails, an answer that is incomplete, an
+# empty list of runners, a machine that is offline or busy, a pull request
+# from a fork or from a bot. The hosted runner is slower and costs the
+# minutes of the plan, but it is never wrong.
+
+inputs:
+  runner-input:
+    description: >-
+      The input `runner` of a manual dispatch, or an empty string on an
+      automatic run.
+    required: false
+    default: ''
+
+  runner-variable:
+    description: >-
+      The repository variable `AIVO_RUNNER`, or an empty string when it is
+      not set.
+    required: false
+    default: ''
+
+  runner-token:
+    description: >-
+      An optional token with read access to the runners of the repository.
+      When it is empty, the API is called with the token of the workflow.
+    required: false
+    default: ''
+
+outputs:
+  runner:
+    description: >-
+      The machine of the run: `macos`, `windows` or `github-hosted`.
+    value: ${{ steps.select.outputs.runner }}
+
+  labels:
+    description: >-
+      The array of the labels as a JSON string, for `fromJSON` of `runs-on`.
+    value: ${{ steps.select.outputs.labels }}
+
+runs:
+  using: composite
+  steps:
+    - name: Select the runner
+      id: select
+      # The same pin as the summary of the release in deploy-production.yml.
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+      env:
+        AIVO_RUNNER_INPUT: ${{ inputs.runner-input }}
+        AIVO_RUNNER_VARIABLE: ${{ inputs.runner-variable }}
+        AIVO_RUNNER_TOKEN: ${{ inputs.runner-token }}
+        AIVO_EVENT_NAME: ${{ github.event_name }}
+        AIVO_ACTOR: ${{ github.actor }}
+        AIVO_REPOSITORY: ${{ github.repository }}
+        AIVO_PR_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+      with:
+        script: |
+          const runnerLabels = {
+            windows: ['self-hosted', 'windows', 'x64', 'aivo'],
+            macos: ['self-hosted', 'macos', 'arm64', 'aivo'],
+          };
+
+          // The value of `runs-on` for every mode. It is a string that holds
+          // a JSON array, because `runs-on` reads the labels through
+          // `fromJSON` and a single string with commas would be one label.
+          const labelsOf = {
+            'windows': '["self-hosted","Windows","X64","aivo"]',
+            'macos': '["self-hosted","macOS","ARM64","aivo"]',
+            'github-hosted': '["ubuntu-latest"]',
+          };
+
+          // The race of the availability. The decision is measured here, and
+          // GitHub Actions dispatches the jobs afterwards. A job that is
+          // already queued is never reassigned: if the runner turns busy in
+          // between, the jobs wait for it instead of moving to another
+          // runner. The note is part of every summary, so the operator
+          // meets it where the decision is reported.
+          const raceNote = [
+            'The availability was measured before the jobs were dispatched.',
+            'A job that is already queued is not reassigned: if the runner turns busy in between, the jobs wait for it.',
+            'Set the repository variable AIVO_RUNNER to github-hosted, or pick the runner by hand, when the machines are busy.',
+          ].join(' ');
+
+          function select(runner, why, note) {
+            core.setOutput('runner', runner);
+            core.setOutput('labels', labelsOf[runner]);
+            core.notice('The jobs of this run go to ' + runner + '. ' + why);
+            core.summary
+              .addHeading('The runner of the run')
+              .addRaw('**' + runner + '** — ' + why)
+              .addRaw('')
+              .addRaw(note ? note : '')
+              .write();
+          }
+
+          async function choose() {
+            // The mode of the run: the input of a manual dispatch, then the
+            // repository variable, then the automatic detection.
+            const input = (process.env.AIVO_RUNNER_INPUT || '').trim().toLowerCase();
+            const variable = (process.env.AIVO_RUNNER_VARIABLE || '').trim().toLowerCase();
+            const mode = input || variable || 'auto';
+
+            // An explicit choice is preserved. The value of the input and of
+            // the variable wins over the detection, so an operator who picks
+            // a machine always gets that machine.
+            if (mode !== 'auto') {
+              if (labelsOf[mode]) {
+                select(mode, 'The runner was chosen by hand or by the repository variable AIVO_RUNNER.', raceNote);
+              } else {
+                select('github-hosted', 'The value "' + mode + '" is not one of macos, windows, github-hosted or auto.');
+              }
+              return;
+            }
+
+            // A pull request from a fork is code that nobody of the
+            // repository reviewed, and a pull request of a bot arrives
+            // without a review either. A self-hosted runner keeps the
+            // credentials and the caches of the repository on its disk
+            // between the jobs, so such a pull request never runs on it.
+            const event = process.env.AIVO_EVENT_NAME || '';
+            const actor = process.env.AIVO_ACTOR || '';
+            const repository = process.env.AIVO_REPOSITORY || '';
+            const headRepository = process.env.AIVO_PR_HEAD_REPOSITORY || '';
+            const fromFork = event === 'pull_request' && headRepository !== '' && headRepository !== repository;
+            if (fromFork || actor.endsWith('[bot]')) {
+              select('github-hosted', fromFork
+                ? 'The pull request comes from a fork, so it never runs on a self-hosted runner.'
+                : 'The pull request was opened by ' + actor + ', so it never runs on a self-hosted runner.');
+              return;
+            }
+
+            // The registered runners of the repository. The endpoint of the
+            // repository lists the runners that are registered for it, so a
+            // runner that the answer holds is a runner that the repository
+            // can use. The optional token covers the case where the token of
+            // the workflow cannot read the runners, because the endpoint
+            // needs the read access of an administrator of the repository.
+            const owner = repository.split('/')[0];
+            const repo = repository.split('/')[1];
+            const token = (process.env.AIVO_RUNNER_TOKEN || '').trim();
+            const headers = token ? { authorization: 'Bearer ' + token } : undefined;
+
+            let runners = [];
+            try {
+              for (let page = 1; page <= 10; page = page + 1) {
+                const response = await github.request('GET /repos/{owner}/{repo}/actions/runners', {
+                  owner: owner,
+                  repo: repo,
+                  per_page: 100,
+                  page: page,
+                  headers: headers,
+                });
+                const data = response.data;
+                if (!data || !Array.isArray(data.runners) || typeof data.total_count !== 'number') {
+                  throw new Error('the answer of the API is incomplete');
+                }
+                runners = runners.concat(data.runners);
+                if (data.runners.length === 0 || runners.length >= data.total_count) break;
+              }
+            } catch (error) {
+              select('github-hosted', 'The detection failed (' + error.message + '). ' +
+                'To read the runners, add the repository secret AIVO_RUNNER_TOKEN: a token with read access to the runners of the repository.');
+              return;
+            }
+
+            // A runner can take the jobs when it is online, when it is not
+            // busy and when its labels cover the labels of the job. The
+            // comparison is case-insensitive, like the matching of GitHub.
+            function canTake(runner, required) {
+              if (runner.status !== 'online') return false;
+              if (runner.busy !== false) return false;
+              const carried = (runner.labels || []).map((label) => String(label.name || '').toLowerCase());
+              return required.every((name) => carried.indexOf(name) !== -1);
+            }
+
+            const idleWindows = runners.filter((runner) => canTake(runner, runnerLabels.windows));
+            const idleMacos = runners.filter((runner) => canTake(runner, runnerLabels.macos));
+
+            // The table of the summary shows what the API answered, so an
+            // operator can see why the run went where it went.
+            const rows = runners.length === 0
+              ? [['(none)', '', '', 'The repository has no registered runner.']]
+              : runners.map((runner) => [
+                  String(runner.name || ''),
+                  String(runner.status || ''),
+                  runner.busy === true ? 'busy' : 'idle',
+                  (runner.labels || []).map((label) => String(label.name || '')).join(', '),
+                ]);
+
+            core.summary
+              .addHeading('The runners that the API reports')
+              .addTable([
+                [
+                  { data: 'Runner', header: true },
+                  { data: 'Status', header: true },
+                  { data: 'Busy', header: true },
+                  { data: 'Labels', header: true },
+                ],
+              ].concat(rows))
+              .addRaw('')
+              .write();
+
+            // The priority of the gate: Windows, then macOS, then the hosted
+            // runner. A machine that is offline or busy is skipped, and the
+            // run lands on the hosted runner when neither machine is idle.
+            if (idleWindows.length > 0) {
+              select('windows', 'The Windows runner is online and idle: ' +
+                idleWindows.map((runner) => String(runner.name || '')).join(', ') + '.', raceNote);
+              return;
+            }
+            if (idleMacos.length > 0) {
+              select('macos', 'The Mac runner is online and idle: ' +
+                idleMacos.map((runner) => String(runner.name || '')).join(', ') + '.', raceNote);
+              return;
+            }
+            select('github-hosted', runners.length === 0
+              ? 'The repository has no registered runner.'
+              : 'No self-hosted runner is online and idle.');
+          }
+
+          await choose();

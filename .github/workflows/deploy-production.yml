@@ -24,11 +24,12 @@ on:
       runner:
         description: >-
           Where the jobs run. Leave it empty to follow the repository
-          variable AIVO_RUNNER, and to use the self-hosted Mac when that
-          variable is empty too.
+          variable AIVO_RUNNER, and to detect the available runners
+          automatically when that variable is empty too.
         required: false
         type: choice
         options:
+          - auto
           - macos
           - windows
           - github-hosted
@@ -44,16 +45,61 @@ env:
   TURBO_TELEMETRY_DISABLED: "1"
   DO_NOT_TRACK: "1"
 
-# The selection of the runner. The input of the manual dispatch wins, then
-# the repository variable `AIVO_RUNNER`, then the self-hosted Mac.
+# The selection of the runner. The mode is resolved in this order:
 #
-# The expression is written in every `runs-on`. GitHub Actions parses the
-# workflows with its own reader, and that reader supports neither the
-# anchors nor the aliases of YAML: a workflow that uses them is rejected
-# before a single job starts. The repetition is the price of a workflow
-# that runs at all.
+#   1. the input `runner` of a manual dispatch
+#   2. the repository variable `AIVO_RUNNER`
+#   3. `auto`, the detection of the available runners
+#
+# The automatic mode is the default. The job `runner` runs on the hosted
+# Ubuntu before every other job and picks the first self-hosted machine that
+# is online, not busy and carries the labels of the job, in the priority
+# Windows, then macOS, then the hosted Ubuntu. A release runs on one machine
+# only: every job of the run reads the same decision, so the database
+# migration and the two deployments never split between two environments.
+#
+# The explicit values are preserved: `macos`, `windows` and `github-hosted`
+# select the machine of their name and skip the detection of the API. The
+# full policy lives in the action `.github/actions/detect-runner`.
+#
+# Every job reads the decision through the outputs of the job `runner`:
+# `fromJSON(needs.runner.outputs.labels)` builds the array of the labels of
+# `runs-on`, and `needs.runner.outputs.runner` feeds the input of the setup
+# actions.
 
 jobs:
+  # The detection of the runner. It runs on the hosted Ubuntu on every run,
+  # also when the mode is explicit, because every other job reads its
+  # outputs. In an explicit mode the job only maps the name of the machine
+  # to its labels and the API is never called.
+  runner:
+    name: Detect the runner
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      runner: ${{ steps.detect.outputs.runner }}
+      labels: ${{ steps.detect.outputs.labels }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          # The action of the detection lives in the repository.
+          persist-credentials: false
+
+      - name: Select the runner
+        id: detect
+        uses: ./.github/actions/detect-runner
+        with:
+          runner-input: ${{ inputs.runner || '' }}
+          runner-variable: ${{ vars.AIVO_RUNNER || '' }}
+          # The token of the workflow cannot read the runners of the
+          # repository, because the endpoint of the runners needs the read
+          # access of an administrator. The secret is optional: when it is
+          # empty, the API is called with the token of the workflow, and a
+          # failure of the API falls back to the hosted runner.
+          runner-token: ${{ secrets.AIVO_RUNNER_TOKEN || '' }}
+
   # The release must never start with an incomplete configuration. Without
   # this check the pipeline would run the whole quality gate first and only
   # then fail with an authentication error deep inside a deployment step.
@@ -65,12 +111,8 @@ jobs:
   # reported as a success, and the failure is what stops every downstream job.
   preflight:
     name: Check the release configuration
-    runs-on: >-
-      ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
-          && '["ubuntu-latest"]'
-          || ((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
-          && '["self-hosted","Windows","X64","aivo"]')
-          || '["self-hosted","macOS","ARM64","aivo"]') }}
+    needs: runner
+    runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
     steps:
       - name: Check the required secrets and variables
         env:
@@ -97,13 +139,8 @@ jobs:
 
   validate:
     name: Validate
-    needs: preflight
-    runs-on: >-
-      ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
-          && '["ubuntu-latest"]'
-          || ((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
-          && '["self-hosted","Windows","X64","aivo"]')
-          || '["self-hosted","macOS","ARM64","aivo"]') }}
+    needs: [runner, preflight]
+    runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -111,7 +148,7 @@ jobs:
       - name: Set up the workspace
         uses: ./.github/actions/setup-workspace
         with:
-          runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
+          runner: ${{ needs.runner.outputs.runner }}
 
       - name: Lint
         shell: bash
@@ -131,13 +168,8 @@ jobs:
 
   migrate:
     name: Apply the database migrations and the seed
-    needs: validate
-    runs-on: >-
-      ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
-          && '["ubuntu-latest"]'
-          || ((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
-          && '["self-hosted","Windows","X64","aivo"]')
-          || '["self-hosted","macOS","ARM64","aivo"]') }}
+    needs: [runner, validate]
+    runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
     environment: production
     steps:
       - name: Check out the repository
@@ -148,7 +180,7 @@ jobs:
       - name: Set up the workspace
         uses: ./.github/actions/setup-workspace
         with:
-          runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
+          runner: ${{ needs.runner.outputs.runner }}
 
       # The migration only runs when a migration file changed in this commit.
       # `wrangler d1 migrations apply` is idempotent, so a re-run is safe.
@@ -242,13 +274,8 @@ jobs:
 
   deploy-api:
     name: Deploy the API
-    needs: [validate, migrate]
-    runs-on: >-
-      ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
-          && '["ubuntu-latest"]'
-          || ((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
-          && '["self-hosted","Windows","X64","aivo"]')
-          || '["self-hosted","macOS","ARM64","aivo"]') }}
+    needs: [runner, validate, migrate]
+    runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
     environment: production
     steps:
       - name: Check out the repository
@@ -259,14 +286,14 @@ jobs:
       - name: Set up the workspace
         uses: ./.github/actions/setup-workspace
         with:
-          runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
+          runner: ${{ needs.runner.outputs.runner }}
 
       # The version of the deployed Worker is read from the JSON of
       # Wrangler with `jq`, and the Windows runner has no `jq`.
       - name: Set up the runner tools
         uses: ./.github/actions/setup-runner-tools
         with:
-          runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
+          runner: ${{ needs.runner.outputs.runner }}
 
       # `wrangler whoami` without `--json` exits with 0 even when it is not
       # authenticated, which would let a missing token pass this step silently.
@@ -318,13 +345,8 @@ jobs:
 
   deploy-web:
     name: Deploy the web app
-    needs: [validate, deploy-api]
-    runs-on: >-
-      ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
-          && '["ubuntu-latest"]'
-          || ((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
-          && '["self-hosted","Windows","X64","aivo"]')
-          || '["self-hosted","macOS","ARM64","aivo"]') }}
+    needs: [runner, validate, deploy-api]
+    runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
     environment: production
     steps:
       - name: Check out the repository
@@ -333,14 +355,14 @@ jobs:
       - name: Set up the workspace
         uses: ./.github/actions/setup-workspace
         with:
-          runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
+          runner: ${{ needs.runner.outputs.runner }}
 
       # The report of the Cloudflare CLI is read with `jq`, and the Windows
       # runner has no `jq`.
       - name: Set up the runner tools
         uses: ./.github/actions/setup-runner-tools
         with:
-          runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
+          runner: ${{ needs.runner.outputs.runner }}
 
       # `cf auth whoami` exits with 0 even when it is not authenticated and only
       # reports the problem in its JSON output, so the exit code alone is not a
@@ -374,13 +396,8 @@ jobs:
 
   smoke:
     name: Smoke test
-    needs: [deploy-api, deploy-web]
-    runs-on: >-
-      ${{ fromJSON((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'github-hosted'
-          && '["ubuntu-latest"]'
-          || ((inputs.runner || vars.AIVO_RUNNER || 'macos') == 'windows'
-          && '["self-hosted","Windows","X64","aivo"]')
-          || '["self-hosted","macOS","ARM64","aivo"]') }}
+    needs: [runner, deploy-api, deploy-web]
+    runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
     environment: production
     steps:
       - name: Check out the repository
@@ -395,7 +412,7 @@ jobs:
       - name: Set up the runner tools
         uses: ./.github/actions/setup-runner-tools
         with:
-          runner: ${{ inputs.runner || vars.AIVO_RUNNER || 'macos' }}
+          runner: ${{ needs.runner.outputs.runner }}
 
       # The API answers `/health` with the version of the deployed commit. If
       # the version does not match, an older release won the race and the
