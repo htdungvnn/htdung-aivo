@@ -190,7 +190,7 @@ jobs:
         # `expo/expo-github-action@v8` declares the `node20` runtime, which
         # the hosted runners no longer provide, so the job failed to start.
         # `v9` declares the `node24` runtime.
-        uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # v9
+        uses: expo/expo-github-action@fff17c9d151baaa36bea7a3c408ba2345fd38b7e # v9
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
